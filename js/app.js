@@ -780,8 +780,9 @@ async function assignClientToChariot(qrId){
   const c=CHARIOTS.find(x=>String(x.qr_id)===String(qrId));
   if(!c){alert('Chariot introuvable.');return}
   if(isDelivered(c)){alert('Un chariot déjà livré ne peut pas être affecté à un nouveau client depuis cette action.');return}
-  const client=String(await sbiAskClientWithSuggestions(c.client||'')||'').trim().toUpperCase();
-  if(!client)return;
+  const clientResult=await sbiAskClientWithSuggestions(c.client||'');
+  if(clientResult===null)return;
+  const client=String(clientResult).trim().toUpperCase();
   if(!confirm('Affecter le chariot '+chariotReference(c)+' au client '+client+' ?'))return;
   const special=isSbiHandlingEquipment(c.engine);
   const payload={client,status:special?'Prêt à livrer':'Réservé',...(special?{stock:'STOCK1'}:{}),updated_at:new Date().toISOString()};

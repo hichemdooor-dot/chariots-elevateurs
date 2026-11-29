@@ -2473,7 +2473,7 @@ function ensureDeliveryModalStyles(){
 let SBI_DELIVERY_DRIVER_NAMES=['AISSA','YOUNES','BILLAL','HAMZA'];
 async function loadSharedDeliveryDriverNames(){
   const configType='Configuration chauffeurs',configQr='SYSTEM',cacheKey='sbi_delivery_drivers_v1';
-    const name=String(value||'').trim().split(' ').filter(Boolean).join(' ').toLocaleUpperCase('fr');
+  const normalize=values=>[...new Set((values||[]).map(value=>String(value||'').trim().split(/\s+/).filter(Boolean).join(' ').toLocaleUpperCase('fr')).filter(Boolean))];
   try{
     const {data,error}=await supabaseClient.from('maintenance').select('travaux,created_at').eq('qr_id',configQr).eq('type',configType).order('created_at',{ascending:false}).limit(1);
     if(error)throw error;

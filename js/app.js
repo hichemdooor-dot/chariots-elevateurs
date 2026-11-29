@@ -3194,7 +3194,7 @@ function showChariotSavedChoice(qrId){
       </div>
     </section>`;
   document.body.appendChild(overlay);
-  const dialog=overlay.querySelector('[role="dialog]');
+  const dialog=overlay.querySelector('[role="dialog"]');
   dialog.setAttribute('tabindex','-1');
   // Never let a delayed Enter/click event from the form submission activate
   // one of the choices. A choice is accepted only after a fresh user gesture.

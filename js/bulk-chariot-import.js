@@ -4,7 +4,7 @@
   const fields=['stock','client','chassis','serial_number','color','engine','engine_number','capacity','lifting_height','fork_dimension','mast_type','tire_type','delivery_date','observations'];
   const labels={stock:'Stock',client:'Client',chassis:'N° châssis',serial_number:'N° de série',color:'Couleur',engine:'Type moteur',engine_number:'N° moteur',capacity:'Capacité',lifting_height:'Hauteur',fork_dimension:'Fourche',mast_type:'Type de mât',tire_type:'Type de pneu',delivery_date:'Date livraison',observations:'Observations'};
   const required=['chassis','color','engine','capacity'];
-  const choices={stock:['STOCK1','STOCK2','SHOWROOM','FABRICATION'],color:['Jaune','Orange','Rouge','Vert','Gris'],engine:['ISUZU','MITSUBISHI','XINCHAI','YANMAR','GPL','ÉLECTRIQUE','GERBEUR ÉLECTRIQUE','GERBEUR MAIN CENTRE','TRANSPALETTE'],capacity:['1.5T','2T','1.8T','2.5T','3T','3.8T','3.5T (TT)','5T','7T','10T','12T'],lifting_height:['3M','3.5M','4M','4.3M','4.5M','6M'],fork_dimension:['1,2 m','1,5 m','2 m','2.5 m','Autre'],mast_type:['DUPLEX','TRIPLEX'],tire_type:['PNEUMATIQUE','PNEU PLEIN']};
+  const choices={stock:['STOCK1','STOCK2','SHOWROOM','FABRICATION'],color:['Jaune','Orange','Rouge','Vert','Gris'],engine:['ISUZU','MITSUBISHI','XINCHAI','YANMAR','CUMMINS','CUMMINS','GPL','ÉLECTRIQUE','GERBEUR ÉLECTRIQUE','GERBEUR MAIN CENTRE','TRANSPALETTE'],capacity:['1.5T','2T','1.8T','2.5T','3T','3.8T','4T','3.5T (TT)','5T','7T','10T','12T'],lifting_height:['3M','3.5M','4M','4.3M','4.5M','6M','18M'],fork_dimension:['1,2 m','1,5 m','2 m','2.5 m','Autre'],mast_type:['DUPLEX','TRIPLEX'],tire_type:['PNEUMATIQUE','PNEU PLEIN']};
   let rows=[];
   let ocrWorker=null,ocrCandidate=null;
   const ocrFields=['chassis','engine','engine_number','capacity','color','lifting_height','fork_dimension','mast_type','tire_type'];
@@ -45,8 +45,8 @@
     const patterns={
       chassis:/(?:chassis|ch[aâ]ssis|ch[aâ]ss|frame)\\s*[:#-]?\\s*([A-Z0-9-]{5,})/i,
       engine_number:/(?:n[°o]?\\s*moteur|engine\\s*(?:no|number)|motor\\s*(?:no|number))\\s*[:#-]?\\s*([A-Z0-9-]{3,})/i,
-      capacity:/(?:capacit[eé]|capacity)\\s*[:#-]?\\s*(2\\.5|3\\.5|3\\.8|3|5|7|10|12)\\s*T?/i,
-      lifting_height:/(?:hauteur|height)\\s*[:#-]?\\s*(3|4|4\\.3|4\\.5|6)\\s*M?/i
+      capacity:/(?:capacit[eé]|capacity)\\s*[:#-]?\\s*(2\\.5|3\\.5|3\\.8|4|3|5|7|10|12)\\s*T?/i,
+      lifting_height:/(?:hauteur|height)\\s*[:#-]?\\s*(18|3|4|4\\.3|4\\.5|6)\\s*M?/i
     };
     Object.entries(patterns).forEach(([k,re])=>{for(const line of lines){const m=line.match(re);if(m){result[k]=m[1].toUpperCase();break}}});
     const codeLines=codeText.split(/\\r?\\n/).map(x=>x.trim()).filter(x=>/[A-Z0-9]{5,}/i.test(x));
@@ -54,7 +54,7 @@
     if(!result.engine_number&&codeLines.length>1)result.engine_number=codeLines[1].replace(/[^A-Z0-9-]/gi,'').toUpperCase();
     for(const line of lines){
       const u=line.toUpperCase();
-      if(!result.engine){const e=['GERBEUR MAIN CENTRE','GERBEUR ELECTRIQUE','GERBEUR ÉLECTRIQUE','TRANSPALETTE','ISUZU','MITSUBISHI','XINCHAI','YANMAR'].find(x=>u.includes(x));if(e)result.engine=e}
+      if(!result.engine){const e=['GERBEUR MAIN CENTRE','GERBEUR ELECTRIQUE','GERBEUR ÉLECTRIQUE','TRANSPALETTE','ISUZU','MITSUBISHI','XINCHAI','YANMAR','CUMMINS'].find(x=>u.includes(x));if(e)result.engine=e}
       if(!result.color){const c=['JAUNE','ORANGE','ROUGE','VERT','GRIS'].find(x=>u.includes(x));if(c)result.color=c[0]+c.slice(1).toLowerCase()}
       if(!result.tire_type){if(u.includes('PNEUMATIQUE'))result.tire_type='PNEUMATIQUE';else if(u.includes('PNEU PLEIN'))result.tire_type='PNEU PLEIN'}
       if(!result.mast_type){if(u.includes('TRIPLEX'))result.mast_type='TRIPLEX';else if(u.includes('DUPLEX'))result.mast_type='DUPLEX'}

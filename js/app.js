@@ -1363,20 +1363,20 @@ function compactWorkflowHtml(c){
 }
 
 // Render row-action menus in the document body so table overflow cannot clip them.
+function closeSbiRowMenu(menu){
+  if(!menu)return;
+  menu.open=false;
+  const panel=menu.__sbiPortaledPanel||menu.querySelector(':scope > .sbi-row-menu-panel');
+  if(menu.__sbiPanelOrigin&&panel&&panel.parentNode===document.body){
+    const origin=menu.__sbiPanelOrigin;
+    if(origin.parent)origin.parent.insertBefore(panel,origin.next&&origin.next.parentNode===origin.parent?origin.next:null);
+  }
+  if(panel)panel.style.cssText='';
+  menu.__sbiPortaledPanel=null;
+  menu.__sbiPanelOrigin=null;
+}
 if(!window.__SBI_ROW_MENU_PORTAL_BOUND){
   window.__SBI_ROW_MENU_PORTAL_BOUND=true;
-  function closeSbiRowMenu(menu){
-    if(!menu)return;
-    menu.open=false;
-    const panel=menu.__sbiPortaledPanel||menu.querySelector(':scope > .sbi-row-menu-panel');
-    if(menu.__sbiPanelOrigin&&panel&&panel.parentNode===document.body){
-      const origin=menu.__sbiPanelOrigin;
-      if(origin.parent)origin.parent.insertBefore(panel,origin.next&&origin.next.parentNode===origin.parent?origin.next:null);
-    }
-    if(panel)panel.style.cssText='';
-    menu.__sbiPortaledPanel=null;
-    menu.__sbiPanelOrigin=null;
-  }
   function positionSbiRowMenu(menu){
     const panel=menu && menu.__sbiPortaledPanel;
     const summary=menu && menu.querySelector(':scope > summary');

@@ -1185,19 +1185,20 @@ function isSbiHandlingEquipment(value){return ['GERBEUR ÉLECTRIQUE','GERBEUR MA
 function chariotReference(c){return isSbiHandlingEquipment(c?.engine)?(String(c?.serial_number||'').trim()||String(c?.qr_id||'—')):(String(c?.chassis||'').trim()||String(c?.qr_id||'—'))}
 function setupEquipmentTypeFields(){
   const form=document.getElementById('chariotForm');if(!form)return;
-  const model=form.querySelector('[name="engine"]'),capacity=form.querySelector('[name="capacity"]'),height=form.querySelector('[name="lifting_height"]');
+  const model=form.querySelector('[name="engine"]'),equipmentType=form.querySelector('[name="equipment_type"]'),capacity=form.querySelector('[name="capacity"]'),height=form.querySelector('[name="lifting_height"]'),color=form.querySelector('[name="color"]');
   const modelLabel=model?.closest('.field')?.querySelector('label');
   const wrappers={chassis:document.getElementById('chassisFieldWrap'),serialNumber:document.getElementById('serialNumberFieldWrap'),color:document.getElementById('colorFieldWrap'),engineNumber:document.getElementById('engineNumberFieldWrap'),fork:document.getElementById('forkFieldWrap'),mast:document.getElementById('mastFieldWrap'),tire:document.getElementById('tireFieldWrap'),height:document.getElementById('heightFieldWrap')};
   if(!model||!capacity||!height)return;
   const standardCapacity=['1.8T','2.5T','3T','3.8T','4T','3.5T (TT)','5T','7T','10T','12T'],standardHeights=['3M','4M','4.3M','4.5M','6M','18M'];
   const setOptions=(el,values,current)=>{const wanted=String(current||el.value||''),selected=values.includes(wanted)?wanted:'';el.innerHTML='<option value="">Choisir...</option>'+values.map(v=>'<option value="'+v+'">'+v+'</option>').join('');el.value=selected;};
   const update=()=>{
-    const type=String(model.value||'').trim().toLocaleUpperCase('fr'),special=isSbiHandlingEquipment(type),trans=type==='TRANSPALETTE',mainCentre=type==='GERBEUR MAIN CENTRE';
+    const type=String(model.value||'').trim().toLocaleUpperCase('fr'),telehandler=String(equipmentType?.value||'').trim().toLocaleUpperCase('fr')==='CHARIOT TÉLESCOPIQUE',special=isSbiHandlingEquipment(type),trans=type==='TRANSPALETTE',mainCentre=type==='GERBEUR MAIN CENTRE';
     if(modelLabel)modelLabel.textContent=special?'Modèle':'Type moteur';
     Object.values(wrappers).forEach(el=>{if(el)el.style.display=special?'none':''});
     // Le numéro de série reste visible pour les gerbeurs et transpalettes.
     if(special&&wrappers.serialNumber)wrappers.serialNumber.style.display='';
-    if(!special){setOptions(capacity,standardCapacity,capacity.value);setOptions(height,standardHeights,height.value);}
+    if(telehandler){setOptions(capacity,['4T'],'4T');setOptions(height,['18M'],'18M');if(color)setOptions(color,['Rouge'],'Rouge');}
+    else if(!special){setOptions(capacity,standardCapacity,capacity.value);setOptions(height,standardHeights,height.value);if(color)setOptions(color,['Jaune','Orange','Rouge','Vert','Gris'],color.value);}
     else{
       if(wrappers.engineNumber)wrappers.engineNumber.style.display='none';if(wrappers.fork)wrappers.fork.style.display='none';if(wrappers.mast)wrappers.mast.style.display='none';if(wrappers.tire)wrappers.tire.style.display='none';
       if(wrappers.height)wrappers.height.style.display=trans?'none':'';
@@ -1208,7 +1209,7 @@ function setupEquipmentTypeFields(){
     }
     updateSaveButtonState();
   };
-  model.addEventListener('change',update);capacity.addEventListener('change',update);update();
+  model.addEventListener('change',update);equipmentType?.addEventListener('change',update);capacity.addEventListener('change',update);update();
 }
 
 function setupAutomaticHeightMastField(){
@@ -2746,7 +2747,7 @@ async function detailPage(){
     group('identification','Identification',specialEquipment?[
       ['Client',current.client],['Commercial responsable',commercialInfo.name||'Non renseigné'],['Modèle',current.engine],['N° de série',current.serial_number]
     ]:[
-      ['Client',current.client],['Commercial responsable',commercialInfo.name||'Non renseigné'],['N° châssis',current.chassis],['N° de série',current.serial_number],['Moteur',current.engine],['N° moteur',current.engine_number]
+      ['Client',current.client],['Commercial responsable',commercialInfo.name||'Non renseigné'],...(current.equipment_type?[['Type de chariot',current.equipment_type]]:[]),['N° châssis',current.chassis],['N° de série',current.serial_number],['Moteur',current.engine],['N° moteur',current.engine_number]
     ]),
     group('characteristics','Caractéristiques du chariot',specialEquipment?[
       ['Capacité',fmtCapacity(current.capacity)],...(String(current.engine||'').trim().toLocaleUpperCase('fr')==='TRANSPALETTE'?[]:[['Hauteur de levage',current.lifting_height]]),['Statut',current.status,normalizeStatus(current.status).replace(/\s+/g,'-')]
@@ -3221,6 +3222,8 @@ function showChariotSavedChoice(qrId){
 async function saveChariot(){
   if(!requireValidLicense()||!requireAdmin())return;
   const f=$('#chariotForm'),p=Object.fromEntries(new FormData(f).entries());
+  const telehandler=String(p.equipment_type||'').trim().toLocaleUpperCase('fr')==='CHARIOT TÉLESCOPIQUE';
+  if(telehandler){p.engine='CUMMINS';p.capacity='4T';p.lifting_height='18M';p.color='Rouge';}
   const special=isSbiHandlingEquipment(p.engine),trans=String(p.engine||'').trim().toLocaleUpperCase('fr')==='TRANSPALETTE',mainCentre=String(p.engine||'').trim().toLocaleUpperCase('fr')==='GERBEUR MAIN CENTRE';
   const required=[['engine',special?'Modèle':'Type de moteur'],['capacity','Capacité']];if(special)required.unshift(['serial_number','N° de série']);else required.unshift(['chassis','N° châssis'],['color','Couleur']);
   if(!special)required.push(['fork_dimension','Fourche'],['tire_type','Type de pneu']);if(special&&!trans)required.push(['lifting_height','Hauteur de levage']);

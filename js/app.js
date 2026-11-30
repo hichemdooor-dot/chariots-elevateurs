@@ -1189,6 +1189,7 @@ function setupEquipmentTypeFields(){
   const modelLabel=model?.closest('.field')?.querySelector('label');
   const wrappers={chassis:document.getElementById('chassisFieldWrap'),serialNumber:document.getElementById('serialNumberFieldWrap'),color:document.getElementById('colorFieldWrap'),engineNumber:document.getElementById('engineNumberFieldWrap'),fork:document.getElementById('forkFieldWrap'),mast:document.getElementById('mastFieldWrap'),tire:document.getElementById('tireFieldWrap'),height:document.getElementById('heightFieldWrap')};
   if(!model||!capacity||!height)return;
+  const standardEngines=['ISUZU','MITSUBISHI','XINCHAI','YANMAR','CUMMINS','GPL','ÉLECTRIQUE','GERBEUR ÉLECTRIQUE','GERBEUR MAIN CENTRE','TRANSPALETTE'];
   const standardCapacity=['1.8T','2.5T','3T','3.8T','4T','3.5T (TT)','5T','7T','10T','12T'],standardHeights=['3M','4M','4.3M','4.5M','6M','18M'];
   const setOptions=(el,values,current)=>{const wanted=String(current||el.value||''),selected=values.includes(wanted)?wanted:'';el.innerHTML='<option value="">Choisir...</option>'+values.map(v=>'<option value="'+v+'">'+v+'</option>').join('');el.value=selected;};
   const update=()=>{
@@ -1197,8 +1198,8 @@ function setupEquipmentTypeFields(){
     Object.values(wrappers).forEach(el=>{if(el)el.style.display=special?'none':''});
     // Le numéro de série reste visible pour les gerbeurs et transpalettes.
     if(special&&wrappers.serialNumber)wrappers.serialNumber.style.display='';
-    if(telehandler){setOptions(capacity,['4T'],'4T');setOptions(height,['18M'],'18M');if(color)setOptions(color,['Rouge'],'Rouge');}
-    else if(!special){setOptions(capacity,standardCapacity,capacity.value);setOptions(height,standardHeights,height.value);if(color)setOptions(color,['Jaune','Orange','Rouge','Vert','Gris'],color.value);}
+    if(telehandler){setOptions(model,['CUMMINS'],'CUMMINS');setOptions(capacity,['4T'],'4T');setOptions(height,['18M'],'18M');if(color)setOptions(color,['Rouge'],'Rouge');}
+    else if(!special){setOptions(model,standardEngines,model.value);setOptions(capacity,standardCapacity,capacity.value);setOptions(height,standardHeights,height.value);if(color)setOptions(color,['Jaune','Orange','Rouge','Vert','Gris'],color.value);}
     else{
       if(wrappers.engineNumber)wrappers.engineNumber.style.display='none';if(wrappers.fork)wrappers.fork.style.display='none';if(wrappers.mast)wrappers.mast.style.display='none';if(wrappers.tire)wrappers.tire.style.display='none';
       if(wrappers.height)wrappers.height.style.display=trans?'none':'';
@@ -1278,7 +1279,7 @@ function renderWorkflowAction(c,planned){
   else if(st==='reserve'){b.textContent='Envoyer en modification';b.style.display='inline-flex';b.title='Envoyer le chariot en production pour sa modification.';b.onclick=()=>startModificationFromDetail(id)}
   else if(st==='modification production'){b.textContent='Modification terminée';b.style.display='inline-flex';b.className='btn save-ready workflow-preparation-action';b.title='Transférer le chariot vers Préparation livraison.';b.onclick=()=>finishModificationFromDetail(id)}
   else if(st==='preparation livraison'){b.textContent='Prêt à livrer';b.style.display='inline-flex';b.title='Marquer la préparation comme terminée.';b.onclick=()=>markReadyToDeliver(id)}
-  else if(st==='pret a livrer'&&isAdmin()){b.textContent='Livrer';b.style.display='inline-flex';b.title='Réservé à l’administrateur.';b.onclick=async()=>{const ok=await performWorkflowAction(id,'deliver');if(ok)location.reload()}}
+  else if(st==='pret a livrer'&&isAdmin()){b.textContent='Livrer';b.style.display='inline-flex';b.title='Réservé à l’administrateur.';b.onclick=async()=>{try{const ok=await performWorkflowAction(id,'deliver');if(ok)location.reload()}catch(error){console.error('Livraison impossible',error);alert('Livraison impossible : '+friendlySupabaseError(error))}}}
   else if(st==='bloque / non conforme'){b.textContent='Réintégrer au stock';b.style.display='inline-flex';b.title='Réservé à l’administrateur, après vérification de l’état physique.';b.onclick=async()=>{const ok=await performWorkflowAction(id,'recover-blocked');if(ok)location.reload()}}
 }
 async function startModificationFromDetail(qrId){if(!requireAdmin())return;const ok=await performWorkflowAction(qrId,'start-modification');if(ok)location.reload();}

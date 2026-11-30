@@ -1190,6 +1190,7 @@ function setupEquipmentTypeFields(){
   const wrappers={chassis:document.getElementById('chassisFieldWrap'),serialNumber:document.getElementById('serialNumberFieldWrap'),color:document.getElementById('colorFieldWrap'),engineNumber:document.getElementById('engineNumberFieldWrap'),fork:document.getElementById('forkFieldWrap'),mast:document.getElementById('mastFieldWrap'),tire:document.getElementById('tireFieldWrap'),height:document.getElementById('heightFieldWrap')};
   if(!model||!capacity||!height)return;
   const standardEngines=['ISUZU','MITSUBISHI','XINCHAI','YANMAR','CUMMINS','GPL','ÉLECTRIQUE','GERBEUR ÉLECTRIQUE','GERBEUR MAIN CENTRE','TRANSPALETTE'];
+  const setModelOptions=current=>{const selected=standardEngines.includes(String(current||model.value||''))?String(current||model.value||''):'';model.innerHTML='<option value="">Choisir...</option><optgroup label="Thermique">'+['ISUZU','MITSUBISHI','XINCHAI','YANMAR','CUMMINS','GPL'].map(v=>'<option value="'+v+'">'+v+'</option>').join('')+'</optgroup><optgroup label="Électrique">'+['ÉLECTRIQUE','GERBEUR ÉLECTRIQUE','GERBEUR MAIN CENTRE','TRANSPALETTE'].map(v=>'<option value="'+v+'">'+v+'</option>').join('')+'</optgroup>';model.value=selected;};
   const standardCapacity=['1.8T','2.5T','3T','3.8T','4T','3.5T (TT)','5T','7T','10T','12T'],standardHeights=['3M','4M','4.3M','4.5M','6M','18M'];
   const setOptions=(el,values,current)=>{const wanted=String(current||el.value||''),selected=values.includes(wanted)?wanted:'';el.innerHTML='<option value="">Choisir...</option>'+values.map(v=>'<option value="'+v+'">'+v+'</option>').join('');el.value=selected;};
   const update=()=>{
@@ -1198,8 +1199,8 @@ function setupEquipmentTypeFields(){
     Object.values(wrappers).forEach(el=>{if(el)el.style.display=special?'none':''});
     // Le numéro de série reste visible pour les gerbeurs et transpalettes.
     if(special&&wrappers.serialNumber)wrappers.serialNumber.style.display='';
-    if(telehandler){setOptions(model,['CUMMINS'],'CUMMINS');setOptions(capacity,['4T'],'4T');setOptions(height,['18M'],'18M');if(color)setOptions(color,['Rouge'],'Rouge');}
-    else if(!special){setOptions(model,standardEngines,model.value);setOptions(capacity,standardCapacity,capacity.value);setOptions(height,standardHeights,height.value);if(color)setOptions(color,['Jaune','Orange','Rouge','Vert','Gris'],color.value);}
+    if(telehandler){model.innerHTML='<option value="CUMMINS">CUMMINS</option>';model.value='CUMMINS';setOptions(capacity,['4T'],'4T');setOptions(height,['18M'],'18M');if(color)setOptions(color,['Rouge'],'Rouge');}
+    else if(!special){setModelOptions(model.value);setOptions(capacity,standardCapacity,capacity.value);setOptions(height,standardHeights,height.value);if(color)setOptions(color,['Jaune','Orange','Rouge','Vert','Gris'],color.value);}
     else{
       if(wrappers.engineNumber)wrappers.engineNumber.style.display='none';if(wrappers.fork)wrappers.fork.style.display='none';if(wrappers.mast)wrappers.mast.style.display='none';if(wrappers.tire)wrappers.tire.style.display='none';
       if(wrappers.height)wrappers.height.style.display=trans?'none':'';
@@ -2748,7 +2749,7 @@ async function detailPage(){
     group('identification','Identification',specialEquipment?[
       ['Client',current.client],['Commercial responsable',commercialInfo.name||'Non renseigné'],['Modèle',current.engine],['N° de série',current.serial_number]
     ]:[
-      ['Client',current.client],['Commercial responsable',commercialInfo.name||'Non renseigné'],...(current.equipment_type?[['Type de chariot',current.equipment_type]]:[]),['N° châssis',current.chassis],['N° de série',current.serial_number],['Moteur',current.engine],['N° moteur',current.engine_number]
+      ['Client',current.client],['Commercial responsable',commercialInfo.name||'Non renseigné'],...(current.equipment_type?[['Type de chariot',String(current.equipment_type).replace(/^CHARIOT\s+/i,'')]]:[]),['N° châssis',current.chassis],['N° de série',current.serial_number],['Moteur',current.engine],['N° moteur',current.engine_number]
     ]),
     group('characteristics','Caractéristiques du chariot',specialEquipment?[
       ['Capacité',fmtCapacity(current.capacity)],...(String(current.engine||'').trim().toLocaleUpperCase('fr')==='TRANSPALETTE'?[]:[['Hauteur de levage',current.lifting_height]]),['Statut',current.status,normalizeStatus(current.status).replace(/\s+/g,'-')]

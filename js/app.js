@@ -1363,6 +1363,18 @@ function compactWorkflowHtml(c){
 }
 
 // Render row-action menus in the document body so table overflow cannot clip them.
+function closeSbiRowMenu(menu){
+  if(!menu)return;
+  menu.open=false;
+  const panel=menu.__sbiPortaledPanel||menu.querySelector(':scope > .sbi-row-menu-panel');
+  if(menu.__sbiPanelOrigin&&panel&&panel.parentNode===document.body){
+    const origin=menu.__sbiPanelOrigin;
+    if(origin.parent)origin.parent.insertBefore(panel,origin.next&&origin.next.parentNode===origin.parent?origin.next:null);
+  }
+  if(panel)panel.style.cssText='';
+  menu.__sbiPortaledPanel=null;
+  menu.__sbiPanelOrigin=null;
+}
 if(!window.__SBI_ROW_MENU_PORTAL_BOUND){
   window.__SBI_ROW_MENU_PORTAL_BOUND=true;
   function positionSbiRowMenu(menu){
@@ -1405,6 +1417,10 @@ if(!window.__SBI_ROW_MENU_PORTAL_BOUND){
     const panel=menu.__sbiPortaledPanel||menu.querySelector(':scope > .sbi-row-menu-panel');
     if(!panel)return;
     if(menu.open){
+      // Only one row-action popup should be visible at a time.
+      document.querySelectorAll('details.sbi-row-menu[open]').forEach(other=>{
+        if(other!==menu)closeSbiRowMenu(other);
+      });
       if(!menu.__sbiPanelOrigin){
         menu.__sbiPanelOrigin={parent:panel.parentNode,next:panel.nextSibling};
       }
@@ -1412,13 +1428,7 @@ if(!window.__SBI_ROW_MENU_PORTAL_BOUND){
       if(panel.parentNode!==document.body)document.body.appendChild(panel);
       requestAnimationFrame(()=>positionSbiRowMenu(menu));
     }else{
-      if(menu.__sbiPanelOrigin&&panel.parentNode===document.body){
-        const origin=menu.__sbiPanelOrigin;
-        if(origin.parent)origin.parent.insertBefore(panel,origin.next&&origin.next.parentNode===origin.parent?origin.next:null);
-      }
-      panel.style.cssText='';
-      menu.__sbiPortaledPanel=null;
-      menu.__sbiPanelOrigin=null;
+      closeSbiRowMenu(menu);
     }
   },true);
   window.addEventListener('resize',()=>{
@@ -1434,12 +1444,12 @@ if(!window.__SBI_ROW_MENU_PORTAL_BOUND){
 if(!window.__SBI_ROW_MENU_OUTSIDE_CLICK_BOUND){
   window.__SBI_ROW_MENU_OUTSIDE_CLICK_BOUND=true;
   const closeSbiRowMenus=()=>{
-    document.querySelectorAll('details.sbi-row-menu[open]').forEach(menu=>{menu.open=false});
+    document.querySelectorAll('details.sbi-row-menu[open]').forEach(closeSbiRowMenu);
   };
   document.addEventListener('pointerdown',event=>{
     document.querySelectorAll('details.sbi-row-menu[open]').forEach(menu=>{
       const panel=menu.__sbiPortaledPanel||menu.querySelector(':scope > .sbi-row-menu-panel');
-      if(!menu.contains(event.target)&&!(panel&&panel.contains(event.target)))menu.open=false;
+      if(!menu.contains(event.target)&&!(panel&&panel.contains(event.target)))closeSbiRowMenu(menu);
     });
   },true);
   document.addEventListener('keydown',event=>{

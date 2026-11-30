@@ -2749,7 +2749,7 @@ async function detailPage(){
     group('identification','Identification',specialEquipment?[
       ['Client',current.client],['Commercial responsable',commercialInfo.name||'Non renseigné'],['Modèle',current.engine],['N° de série',current.serial_number]
     ]:[
-      ['Client',current.client],['Commercial responsable',commercialInfo.name||'Non renseigné'],...(current.equipment_type?[['Type de chariot',String(current.equipment_type).replace(/^CHARIOT\s+/i,'')]]:[]),['N° châssis',current.chassis],['N° de série',current.serial_number],['Moteur',current.engine],['N° moteur',current.engine_number]
+      ['Client',current.client],['Commercial responsable',commercialInfo.name||'Non renseigné'],...(current.equipment_type?[['Catégorie',String(current.equipment_type).replace(/^CHARIOT\s+/i,'')]]:[]),['N° châssis',current.chassis],['N° de série',current.serial_number],['Moteur',current.engine],['N° moteur',current.engine_number]
     ]),
     group('characteristics','Caractéristiques du chariot',specialEquipment?[
       ['Capacité',fmtCapacity(current.capacity)],...(String(current.engine||'').trim().toLocaleUpperCase('fr')==='TRANSPALETTE'?[]:[['Hauteur de levage',current.lifting_height]]),['Statut',current.status,normalizeStatus(current.status).replace(/\s+/g,'-')]

@@ -2670,7 +2670,7 @@ function showChariotObservationPopup(chariot){
   setTimeout(()=>{const button=root.querySelector('.sbi-observation-confirm');if(button)try{button.focus({preventScroll:true})}catch(e){button.focus()}},50);
 }
 
-async async function publicSharedChariotPage(){
+async function publicSharedChariotPage(){
   document.documentElement.classList.add('public-share-mode','fiche-popup-mode');
   document.getElementById('licenseGate')?.remove();
   const params=new URLSearchParams(location.search);
@@ -2731,7 +2731,7 @@ async async function publicSharedChariotPage(){
   }
 }
 
-function detailPage(){
+async function detailPage(){
   if(!await session())return;
   await loadChariots();
   try{await loadDeliveryPlans()}catch(e){DELIVERY_PLANS=readCachedDeliveryPlans()}

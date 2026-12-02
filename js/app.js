@@ -155,6 +155,7 @@ function startSbiRealtime(onChange, tables=['chariots','maintenance']){
   let channel=supabaseClient.channel(channelName);
   tables.forEach(table=>{
     channel=channel.on('postgres_changes',{event:'*',schema:'public',table},payload=>{
+      if(table==='chariots')invalidateChariotsCache();
       const event={table,event:payload?.eventType||'*',payload};
       try{
         const result=onChange(event);
@@ -503,7 +504,31 @@ function hydrateCachedChariots(){
     return true;
   }catch(_){return false}
 }
-async function loadChariots(){
+let SBI_CHARIOTS_LOADED_AT=0;
+let SBI_CHARIOTS_CACHE_VERSION=0;
+let SBI_CHARIOTS_LOAD_PROMISE=null;
+const SBI_CHARIOTS_CACHE_TTL_MS=5000;
+function invalidateChariotsCache(){SBI_CHARIOTS_LOADED_AT=0;SBI_CHARIOTS_CACHE_VERSION++}
+async function loadChariots(options={}){
+  const force=options?.force===true;
+  if(!force&&SBI_CHARIOTS_LOADED_AT&&Date.now()-SBI_CHARIOTS_LOADED_AT<SBI_CHARIOTS_CACHE_TTL_MS)return CHARIOTS;
+  if(SBI_CHARIOTS_LOAD_PROMISE)return SBI_CHARIOTS_LOAD_PROMISE;
+  const request=(async()=>{
+    let rows,version;
+    // If Realtime reports a change during a request, fetch once more so a slow
+    // response cannot restore a stale fleet snapshot.
+    for(let attempt=0;attempt<3;attempt++){
+      version=SBI_CHARIOTS_CACHE_VERSION;
+      rows=await loadChariotsFromServer();
+      if(version===SBI_CHARIOTS_CACHE_VERSION)break;
+    }
+    SBI_CHARIOTS_LOADED_AT=version===SBI_CHARIOTS_CACHE_VERSION?Date.now():0;
+    return rows;
+  })().catch(error=>{SBI_CHARIOTS_LOADED_AT=0;throw error});
+  SBI_CHARIOTS_LOAD_PROMISE=request;
+  try{return await request}finally{if(SBI_CHARIOTS_LOAD_PROMISE===request)SBI_CHARIOTS_LOAD_PROMISE=null}
+}
+async function loadChariotsFromServer(){
   // Keep the original Supabase query as the primary path because this is the
   // schema/query that the working version of the application used.
   try{
@@ -2354,20 +2379,16 @@ async function chariotsPage(){
   }
   startSbiRealtime(async evt=>{
     if(document.visibilityState==='hidden')return;
-    const before=new Map(CHARIOTS.map(c=>[String(c.qr_id),String(c.updated_at||'')]));
+    const before=evt?.table==='chariots'?new Map(CHARIOTS.map(c=>[String(c.qr_id),String(c.updated_at||'')])):null;
     try{
-      await loadChariots();
+      if(evt?.table==='chariots')await loadChariots();
       try{await loadDeliveryPlans()}catch(e){DELIVERY_PLANS=readCachedDeliveryPlans()}
       render();
       const qr=evt?.payload?.new?.qr_id||evt?.payload?.old?.qr_id||'';
-      const changed=qr?String(before.get(String(qr))||'')!==String(CHARIOTS.find(c=>String(c.qr_id)===String(qr))?.updated_at||''):true;
+      const changed=qr?String(before?.get(String(qr))||'')!==String(CHARIOTS.find(c=>String(c.qr_id)===String(qr))?.updated_at||''):true;
       if(evt?.table==='chariots')highlightCard(qr,changed?'Mise à jour':'');
     }catch(e){console.warn('Actualisation temps réel chariots/planning',e)}
   },['chariots','maintenance']);
-  window.__SBI_CHARIOTS_LIVE_TIMER=window.__SBI_CHARIOTS_LIVE_TIMER||setInterval(async()=>{
-    if(document.visibilityState==='hidden')return;
-    try{await loadChariots();await loadDeliveryPlans();render()}catch(e){try{DELIVERY_PLANS=readCachedDeliveryPlans();render()}catch(_){}}
-  },30000);
 }
 function workflowStepState(c,stepIndex,planned){
   const st=normalizeStatus(c?.status);
@@ -3476,7 +3497,6 @@ async function stockPage(){
     if(document.visibilityState==='hidden')return;
     try{await loadChariots();render();const qr=evt?.payload?.new?.qr_id||evt?.payload?.old?.qr_id||'';if(qr)highlightLiveListItem('stockList',qr,'Stock actualisé');}catch(e){console.warn('Actualisation temps réel stock',e)}
   },['chariots']);
-  window.__SBI_STOCK_LIVE_TIMER=window.__SBI_STOCK_LIVE_TIMER||setInterval(async()=>{if(document.visibilityState==='hidden')return;try{await loadChariots();render()}catch(e){}},30000);
 }
 async function deliveredPage(){
   if(!await session())return;
@@ -3505,7 +3525,6 @@ async function deliveredPage(){
     if(document.visibilityState==='hidden')return;
     try{await loadChariots();render();const qr=evt?.payload?.new?.qr_id||evt?.payload?.old?.qr_id||'';if(qr)highlightLiveListItem('deliveredList',qr,'Liste des livrés actualisée');}catch(e){console.warn('Actualisation temps réel livrés',e)}
   },['chariots']);
-  window.__SBI_DELIVERED_LIVE_TIMER=window.__SBI_DELIVERED_LIVE_TIMER||setInterval(async()=>{if(document.visibilityState==='hidden')return;try{await loadChariots();render()}catch(e){}},30000);
 }
 async function qrPage(){if(!await session())return;await loadChariots();const sel=$('#qrSelect');const rows=[...CHARIOTS].sort((a,b)=>Number(b.id)-Number(a.id));sel.innerHTML='<option value="">Choisir un chariot...</option>'+rows.map(c=>`<option value="${esc(c.qr_id)}">${esc(c.qr_id)} — ${esc(chariotReference(c))} — ${esc(c.engine||'')} — ${esc(fmtCapacity(c.capacity))}</option>`).join('');sel.value=rows[0]?.qr_id||'';renderQR(sel.value);sel.onchange=()=>renderQR(sel.value)}
 function renderQR(id){const box=$('#qr');if(!box)return;box.innerHTML='';const c=CHARIOTS.find(x=>x.qr_id===id);if(!c){$('#qrLabel').textContent='';return}const url=location.origin+location.pathname.replace('qr-codes.html','chariot.html')+'?id='+encodeURIComponent(id);new QRCode(box,{text:url,width:220,height:220,correctLevel:QRCode.CorrectLevel.M});$('#qrLabel').textContent=id}

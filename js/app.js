@@ -2891,6 +2891,8 @@ async function newPage(){
   if(old&&!isAdmin()){location.href='chariot.html?id='+encodeURIComponent(old.qr_id);return}
   if(old){editingQrId=old.qr_id;$('#formTitle').textContent='Modifier '+old.qr_id;for(const [k,v] of Object.entries(old)){const el=document.querySelector(`[name="${k}"]`);if(el)el.value=v??''}}
   else{$('[name="qr_id"]').value=nextQr();editingQrId=null;}
+  const commercialField=document.getElementById('commercialResponsibleSelect');
+  if(commercialField){const wrapper=commercialField.closest('.field');if(wrapper)wrapper.style.display=old?'none':'';if(!old)commercialField.value=getSbiCommercialName();}
   if(!old&&chassisPrefill){const chassisField=document.querySelector('[name="chassis"]');if(chassisField)chassisField.value=chassisPrefill;}
   setupAutomaticStatusField(old);
   setupAutomaticHeightMastField();
@@ -3234,6 +3236,8 @@ function showChariotSavedChoice(qrId){
 async function saveChariot(){
   if(!requireValidLicense()||!requireAdmin())return;
   const f=$('#chariotForm'),p=Object.fromEntries(new FormData(f).entries());
+  const commercialResponsable=String(p.commercial_responsable||'').trim();
+  delete p.commercial_responsable;
   const telehandler=String(p.equipment_type||'').trim().toLocaleUpperCase('fr')==='CHARIOT TÉLESCOPIQUE';
   if(telehandler){p.engine='CUMMINS';p.capacity='4T';p.lifting_height='18M';p.color='Rouge';}
   const special=isSbiHandlingEquipment(p.engine),trans=String(p.engine||'').trim().toLocaleUpperCase('fr')==='TRANSPALETTE',mainCentre=String(p.engine||'').trim().toLocaleUpperCase('fr')==='GERBEUR MAIN CENTRE';
@@ -3291,6 +3295,7 @@ async function saveChariot(){
   }else{
     try{await supabaseClient.from('maintenance').insert({qr_id:p.qr_id,date:new Date().toISOString().slice(0,10),technicien:getUserDisplayName(),type:'Création chariot',travaux:`Chariot créé • Châssis : ${p.chassis||'—'} • Moteur : ${p.engine||'—'} • Statut initial : ${p.status||'—'}`,created_by:currentUser.id})}catch(e){console.warn('Historique création non enregistré',e)}
   }
+  if(!oldId&&commercialResponsable){const saved=await saveChariotCommercial(p.qr_id,commercialResponsable,'Affectation à la création du chariot');if(!saved)alert('Chariot créé, mais commercial responsable non enregistré.');}
   try{
     const cfg={};['engine','capacity','lifting_height','fork_dimension','mast_type','tire_type','color'].forEach(k=>{if(String(p[k]||'').trim())cfg[k]=p[k]});
     localStorage.setItem('sbi:lastChariotConfig',JSON.stringify(cfg));

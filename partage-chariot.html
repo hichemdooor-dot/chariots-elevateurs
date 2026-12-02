@@ -55,7 +55,6 @@ button{font:inherit}.btn{border:0;border-radius:10px;padding:11px 16px;backgroun
 </main>
 <script>
 const SUPABASE_URL="https://hkakedonludcqgjjzkei.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY="sb_publishable_AQWeYHI3Xli_1iBKVr9EPg_8L8PR-Hc";
 const stateEl=document.getElementById("state"),contentEl=document.getElementById("content");
 const token=new URLSearchParams(location.search).get("token")||"";
 let shareTitle="Fiche chariot SBI";
@@ -78,7 +77,7 @@ async function load(){
   try{
     const response=await fetch(SUPABASE_URL+"/functions/v1/sbi-share-chariot",{
       method:"POST",
-      headers:{"Content-Type":"application/json","apikey":SUPABASE_PUBLISHABLE_KEY},
+      headers:{"Content-Type":"text/plain;charset=UTF-8"},
       body:JSON.stringify({action:"view",token})
     });
     const result=await response.json().catch(()=>({}));

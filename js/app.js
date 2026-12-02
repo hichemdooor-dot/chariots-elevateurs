@@ -683,7 +683,7 @@ async function exportChariotsPDF(){
 function getUserDisplayName(){return currentUser?.user_metadata?.full_name||currentUser?.user_metadata?.name||currentUser?.email?.split('@')[0]||'Utilisateur'}
 const SBI_COMMERCIAL_NAMES=['IDRIS','MOHAMED','DJOUDI'];
 function getSbiCommercialName(name=getUserDisplayName()){
-  const normalized=String(name||'').trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
+  const normalized=String(name||'').trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'');
   return SBI_COMMERCIAL_NAMES.find(item=>item===normalized)||'';
 }
 async function getChariotCommercial(qrId){
@@ -1175,7 +1175,7 @@ async function transitionChariotStatus(qrId,nextStatus,reason='',options={}){
   if(['reserve','livre'].includes(to)&&String(c.client||'').trim()){
     const commercial=getSbiCommercialName();
     if(commercial){
-      try{const existing=await getChariotCommercial(qrId);if(!existing.name)await saveChariotCommercial(qrId,commercial,'Attribution automatique lors du passage au statut '+nextStatus)}catch(e){console.warn('Attribution commerciale automatique impossible',e)}
+      try{const existing=await getChariotCommercial(qrId);if(!existing.row)await saveChariotCommercial(qrId,commercial,'Attribution automatique lors du passage au statut '+nextStatus)}catch(e){console.warn('Attribution commerciale automatique impossible',e)}
     }
   }
   return true;
@@ -2892,7 +2892,13 @@ async function newPage(){
   if(old){editingQrId=old.qr_id;$('#formTitle').textContent='Modifier '+old.qr_id;for(const [k,v] of Object.entries(old)){const el=document.querySelector(`[name="${k}"]`);if(el)el.value=v??''}}
   else{$('[name="qr_id"]').value=nextQr();editingQrId=null;}
   const commercialField=document.getElementById('commercialResponsibleSelect');
-  if(commercialField){const wrapper=commercialField.closest('.field');if(wrapper)wrapper.style.display=old?'none':'';if(!old)commercialField.value=getSbiCommercialName();}
+  const commercialCustom=document.getElementById('commercialResponsibleCustom');
+  if(commercialField){
+    const wrapper=commercialField.closest('.field');if(wrapper)wrapper.style.display=old?'none':'';
+    if(!old)commercialField.value=getSbiCommercialName();
+    const syncCustom=()=>{if(!commercialCustom)return;commercialCustom.hidden=commercialField.value!=='__custom__';if(!commercialCustom.hidden)commercialCustom.focus()};
+    commercialField.addEventListener('change',syncCustom);syncCustom();
+  }
   if(!old&&chassisPrefill){const chassisField=document.querySelector('[name="chassis"]');if(chassisField)chassisField.value=chassisPrefill;}
   setupAutomaticStatusField(old);
   setupAutomaticHeightMastField();
@@ -3236,8 +3242,12 @@ function showChariotSavedChoice(qrId){
 async function saveChariot(){
   if(!requireValidLicense()||!requireAdmin())return;
   const f=$('#chariotForm'),p=Object.fromEntries(new FormData(f).entries());
-  const commercialResponsable=String(p.commercial_responsable||'').trim();
+  const selectedCommercial=String(p.commercial_responsable||'').trim();
+  const manualCommercial=String(p.commercial_responsable_custom||'').trim();
+  const commercialResponsable=selectedCommercial==='__custom__'?manualCommercial:selectedCommercial==='__none__'?'':selectedCommercial;
+  const noCommercialSelected=selectedCommercial==='__none__';
   delete p.commercial_responsable;
+  delete p.commercial_responsable_custom;
   const telehandler=String(p.equipment_type||'').trim().toLocaleUpperCase('fr')==='CHARIOT TÉLESCOPIQUE';
   if(telehandler){p.engine='CUMMINS';p.capacity='4T';p.lifting_height='18M';p.color='Rouge';}
   const special=isSbiHandlingEquipment(p.engine),trans=String(p.engine||'').trim().toLocaleUpperCase('fr')==='TRANSPALETTE',mainCentre=String(p.engine||'').trim().toLocaleUpperCase('fr')==='GERBEUR MAIN CENTRE';
@@ -3246,6 +3256,7 @@ async function saveChariot(){
   for(const [k,label] of required)if(!String(p[k]||'').trim()){alert(label+' obligatoire.');return}
   if(special){p.chassis='';p.color='';if(mainCentre){p.capacity='1.5T';p.lifting_height='3.5M';}if(!trans){const allowed=p.capacity==='2T'?['3.5M','4M']:p.capacity==='1.5T'?['3M','3.5M']:[];if(!allowed.includes(String(p.lifting_height||''))){alert('Hauteur incompatible avec la capacité du gerbeur.');return}}p.engine_number='';p.fork_dimension='';p.mast_type='';p.tire_type='';if(trans)p.lifting_height='';}
   const oldId=new URLSearchParams(location.search).get('id')||'',old=CHARIOTS.find(c=>String(c.qr_id)===String(oldId));
+  if(!oldId&&selectedCommercial==='__custom__'&&!manualCommercial){alert('Saisissez le nom du commercial.');return}
   if(oldId&&!isAdmin()){alert('La modification d’un chariot est réservée à l’administrateur.');return}
   // Normalisation définitive : le nom du client est toujours stocké en MAJUSCULES.
   p.client=String(p.client||'').trim().toUpperCase();
@@ -3296,6 +3307,10 @@ async function saveChariot(){
     try{await supabaseClient.from('maintenance').insert({qr_id:p.qr_id,date:new Date().toISOString().slice(0,10),technicien:getUserDisplayName(),type:'Création chariot',travaux:`Chariot créé • Châssis : ${p.chassis||'—'} • Moteur : ${p.engine||'—'} • Statut initial : ${p.status||'—'}`,created_by:currentUser.id})}catch(e){console.warn('Historique création non enregistré',e)}
   }
   if(!oldId&&commercialResponsable){const saved=await saveChariotCommercial(p.qr_id,commercialResponsable,'Affectation à la création du chariot');if(!saved)alert('Chariot créé, mais commercial responsable non enregistré.');}
+  else if(!oldId&&noCommercialSelected){
+    const {error}=await supabaseClient.from('maintenance').insert({qr_id:p.qr_id,date:new Date().toISOString().slice(0,10),technicien:getUserDisplayName(),type:'Commercial responsable',travaux:JSON.stringify({commercial:'',reason:'Aucun commercial à la création'}),created_by:currentUser?.id||null});
+    if(error)alert('Chariot créé, mais le choix « Aucun commercial » n’a pas pu être enregistré.');
+  }
   try{
     const cfg={};['engine','capacity','lifting_height','fork_dimension','mast_type','tire_type','color'].forEach(k=>{if(String(p[k]||'').trim())cfg[k]=p[k]});
     localStorage.setItem('sbi:lastChariotConfig',JSON.stringify(cfg));

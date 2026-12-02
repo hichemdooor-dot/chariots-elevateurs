@@ -2704,6 +2704,7 @@ async function detailPage(){
         if(!data?.token)throw new Error(data?.error||'Le lien de partage n’a pas pu être créé.');
         const shareUrl=new URL('partage-chariot.html',location.href);
         shareUrl.searchParams.set('token',data.token);
+        shareUrl.searchParams.set('v',Date.now().toString(36));
         const title='SBI — '+chariotReference(current);
         const text='Fiche détaillée du chariot '+chariotReference(current)+' · BENOUATAS INDUSTRIE';
         if(navigator.share){

@@ -507,8 +507,11 @@ function hydrateCachedChariots(){
 let SBI_CHARIOTS_LOADED_AT=0;
 let SBI_CHARIOTS_CACHE_VERSION=0;
 let SBI_CHARIOTS_LOAD_PROMISE=null;
+let SBI_STOCK_CHARIOTS_CACHE=[];
+let SBI_STOCK_CHARIOTS_LOADED_AT=0;
+let SBI_STOCK_CHARIOTS_LOAD_PROMISE=null;
 const SBI_CHARIOTS_CACHE_TTL_MS=5000;
-function invalidateChariotsCache(){SBI_CHARIOTS_LOADED_AT=0;SBI_CHARIOTS_CACHE_VERSION++}
+function invalidateChariotsCache(){SBI_CHARIOTS_LOADED_AT=0;SBI_STOCK_CHARIOTS_LOADED_AT=0;SBI_CHARIOTS_CACHE_VERSION++}
 async function loadChariots(options={}){
   const force=options?.force===true;
   if(!force&&SBI_CHARIOTS_LOADED_AT&&Date.now()-SBI_CHARIOTS_LOADED_AT<SBI_CHARIOTS_CACHE_TTL_MS)return CHARIOTS;
@@ -1376,6 +1379,33 @@ function formatPlannedDate(iso){if(!iso)return '—';try{return parseLocalDate(i
 function parseLocalDate(iso){const [y,m,d]=String(iso).split('-').map(Number);return new Date(y||2000,(m||1)-1,d||1)}
 function localISODateGlobal(d=new Date()){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${day}`}
 function isStock(c){return normalizeStatus(c.status)==='en stock'&&!String(c.client||'').trim()}
+async function loadStockChariots(){
+  if(SBI_STOCK_CHARIOTS_LOADED_AT&&Date.now()-SBI_STOCK_CHARIOTS_LOADED_AT<SBI_CHARIOTS_CACHE_TTL_MS){CHARIOTS=SBI_STOCK_CHARIOTS_CACHE;return CHARIOTS}
+  if(SBI_STOCK_CHARIOTS_LOAD_PROMISE)return SBI_STOCK_CHARIOTS_LOAD_PROMISE;
+  const request=(async()=>{
+    let rows,version;
+    for(let attempt=0;attempt<3;attempt++){
+      version=SBI_CHARIOTS_CACHE_VERSION;
+      try{
+        const fields='id,qr_id,chassis,serial_number,engine_number,engine,client,capacity,lifting_height,mast_type,fork_dimension,tire_type,color,status,stock,delivery_date,updated_at';
+        const result=await withTimeout(supabaseClient.from('chariots').select(fields).ilike('status','en stock').order('id',{ascending:false}),10000);
+        if(result?.error)throw result.error;
+        rows=Array.isArray(result?.data)?result.data.filter(isStock):[];
+      }catch(error){
+        // Keep the stock page usable if a server-side filtered read is unavailable.
+        console.warn('Lecture rapide du stock indisponible; utilisation de la liste complète.',error);
+        rows=(await loadChariots()).filter(isStock);
+      }
+      if(version===SBI_CHARIOTS_CACHE_VERSION)break;
+    }
+    SBI_STOCK_CHARIOTS_CACHE=rows;
+    SBI_STOCK_CHARIOTS_LOADED_AT=version===SBI_CHARIOTS_CACHE_VERSION?Date.now():0;
+    CHARIOTS=rows;
+    return rows;
+  })().catch(error=>{SBI_STOCK_CHARIOTS_LOADED_AT=0;throw error});
+  SBI_STOCK_CHARIOTS_LOAD_PROMISE=request;
+  try{return await request}finally{if(SBI_STOCK_CHARIOTS_LOAD_PROMISE===request)SBI_STOCK_CHARIOTS_LOAD_PROMISE=null}
+}
 function compactWorkflowHtml(c){
   const st=normalizeStatus(c?.status);
   const order={'en stock':0,'reserve':1,'modification production':2,'preparation livraison':3,'pret a livrer':4,'livre':5};
@@ -3460,7 +3490,7 @@ async function modificationProductionPage(){
 
 async function stockPage(){
   if(!await session())return;
-  await loadChariots();
+  await loadStockChariots();
   const ids=['engineFilter','capacityFilter','mastFilter','heightFilter'];
   const pageSize=10;
   let currentPage=1;
@@ -3495,7 +3525,7 @@ async function stockPage(){
   render();
   startSbiRealtime(async evt=>{
     if(document.visibilityState==='hidden')return;
-    try{await loadChariots();render();const qr=evt?.payload?.new?.qr_id||evt?.payload?.old?.qr_id||'';if(qr)highlightLiveListItem('stockList',qr,'Stock actualisé');}catch(e){console.warn('Actualisation temps réel stock',e)}
+    try{await loadStockChariots();render();const qr=evt?.payload?.new?.qr_id||evt?.payload?.old?.qr_id||'';if(qr)highlightLiveListItem('stockList',qr,'Stock actualisé');}catch(e){console.warn('Actualisation temps réel stock',e)}
   },['chariots']);
 }
 async function deliveredPage(){

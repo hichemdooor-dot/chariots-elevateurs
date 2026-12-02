@@ -2670,7 +2670,68 @@ function showChariotObservationPopup(chariot){
   setTimeout(()=>{const button=root.querySelector('.sbi-observation-confirm');if(button)try{button.focus({preventScroll:true})}catch(e){button.focus()}},50);
 }
 
-async function detailPage(){
+async async function publicSharedChariotPage(){
+  document.documentElement.classList.add('public-share-mode','fiche-popup-mode');
+  document.getElementById('licenseGate')?.remove();
+  const params=new URLSearchParams(location.search);
+  const id=String(params.get('id')||'').trim();
+  const token=String(params.get('token')||'').trim();
+  const detail=document.getElementById('detail');
+  const title=document.getElementById('title');
+  const status=document.getElementById('status');
+  if(!id||!token){detail.textContent='Lien de partage invalide. Demandez à SBI un nouveau lien.';return}
+  detail.textContent='Chargement de la fiche…';
+  try{
+    const {data,error}=await supabaseClient.functions.invoke('sbi-share-chariot',{body:{action:'view',token}});
+    if(error)throw error;
+    const c=data?.chariot;
+    if(!c||String(c.qr_id)!==id)throw new Error(data?.error||'Cette fiche n’est pas disponible.');
+    const reference=String(c.chassis||c.serial_number||c.qr_id||'Chariot SBI');
+    document.title='SBI — '+reference+' | BENOUATAS INDUSTRIE';
+    title.textContent=reference;
+    status.textContent=String(c.status||'—');
+    detail.replaceChildren();
+    const value=v=>v===null||v===undefined||String(v).trim()===''?'—':String(v).trim();
+    const addSection=(heading,rows)=>{
+      const section=document.createElement('section');
+      section.className='card detail-public-card';
+      const h=document.createElement('h2');h.textContent=heading;
+      const grid=document.createElement('div');grid.className='detail-public-rows';
+      rows.forEach(([label,val])=>{
+        const row=document.createElement('div');row.className='detail-public-row';
+        const name=document.createElement('span');name.textContent=label;
+        const content=document.createElement('strong');content.textContent=value(val);
+        row.append(name,content);grid.append(row);
+      });
+      section.append(h,grid);detail.append(section);
+    };
+    addSection('Identification',[
+      ['Client',c.client],['Commercial responsable',c.commercial_name],['N° châssis',c.chassis],
+      ['N° de série',c.serial_number],['Modèle',c.engine],['N° moteur',c.engine_number]
+    ]);
+    addSection('Caractéristiques',[
+      ['Capacité',c.capacity],['Hauteur de levage',c.lifting_height],['Type de mât',c.mast_type],
+      ['Dimensions des fourches',c.fork_dimension],['Type de pneu',c.tire_type],['Couleur',c.color],['Statut',c.status]
+    ]);
+    addSection('Informations stock',[['Emplacement',c.stock],['Date d’ajout',c.created_at?String(c.created_at).slice(0,10):'']]);
+    addSection('Livraison',[
+      ['Date prévue',c.planned_delivery?.date],['Heure prévue',c.planned_delivery?.time],
+      ['Chauffeur',c.planned_delivery?.driver],['Destination',c.planned_delivery?.destination],
+      ['Date de livraison effective',c.delivery_date]
+    ]);
+    const notes=document.createElement('section');notes.className='card detail-public-card';
+    const heading=document.createElement('h2');heading.textContent='Observations';
+    const paragraph=document.createElement('p');paragraph.style.whiteSpace='pre-wrap';paragraph.textContent=value(c.observations);
+    notes.append(heading,paragraph);detail.append(notes);
+  }catch(error){
+    detail.replaceChildren();
+    const message=document.createElement('div');message.className='empty';message.setAttribute('role','status');
+    message.textContent=error?.message||'Impossible de charger cette fiche. Vérifiez votre connexion et réessayez.';
+    detail.append(message);
+  }
+}
+
+function detailPage(){
   if(!await session())return;
   await loadChariots();
   try{await loadDeliveryPlans()}catch(e){DELIVERY_PLANS=readCachedDeliveryPlans()}
@@ -2702,7 +2763,8 @@ async function detailPage(){
         const {data,error}=await supabaseClient.functions.invoke('sbi-share-chariot',{body:{action:'create',qr_id:current.qr_id}});
         if(error)throw error;
         if(!data?.token)throw new Error(data?.error||'Le lien de partage n’a pas pu être créé.');
-        const shareUrl=new URL('partage-chariot.html',location.href);
+        const shareUrl=new URL('chariot.html',location.href);
+        shareUrl.searchParams.set('id',current.qr_id);
         shareUrl.searchParams.set('token',data.token);
         shareUrl.searchParams.set('v',Date.now().toString(36));
         const title='SBI — '+chariotReference(current);

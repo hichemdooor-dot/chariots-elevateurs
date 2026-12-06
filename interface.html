@@ -75,7 +75,7 @@ async function interfaceSettingsPage(){
  try{settings={...settings,...JSON.parse(localStorage.getItem('sbi-interface-theme-v1')||'{}')}}catch(_){}
  const fields={style:'themeStyle',primary:'themePrimary',background:'themeBackground',surface:'themeSurface',text:'themeText',muted:'themeMuted',font:'themeFont',density:'themeDensity',radius:'themeRadius'};
  function read(){const s={};Object.keys(fields).forEach(k=>s[k]=$(fields[k]).type==='range'?Number($(fields[k]).value):$(fields[k]).value);return s}
- function fill(s){Object.keys(fields).forEach(k=>$(fields[k]).value=s[k]);$('radiusValue').textContent=s.radius+' px';preview(s)}
+ function fill(s){Object.keys(fields).forEach(k=>$(fields[k]).value=s[k]);$('radiusValue').textContent=s.radius+' px';api.apply(s);preview(s)}
  function preview(s){
   $('previewTop').style.background=s.primary;
   $('previewTop').style.borderRadius=s.radius+'px '+s.radius+'px 0 0';

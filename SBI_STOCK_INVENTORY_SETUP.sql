@@ -19,7 +19,7 @@ alter table public.stock_inventory_history enable row level security;
 drop policy if exists "SBI users read own stock inventories" on public.stock_inventory_history;
 create policy "SBI users read own stock inventories"
   on public.stock_inventory_history for select to authenticated
-  using (auth.uid() = created_by);
+  using (true);
 
 drop policy if exists "SBI users create own stock inventories" on public.stock_inventory_history;
 create policy "SBI users create own stock inventories"

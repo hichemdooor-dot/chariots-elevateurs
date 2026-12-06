@@ -76,7 +76,25 @@ async function interfaceSettingsPage(){
  const fields={style:'themeStyle',primary:'themePrimary',background:'themeBackground',surface:'themeSurface',text:'themeText',muted:'themeMuted',font:'themeFont',density:'themeDensity',radius:'themeRadius'};
  function read(){const s={};Object.keys(fields).forEach(k=>s[k]=$(fields[k]).type==='range'?Number($(fields[k]).value):$(fields[k]).value);return s}
  function fill(s){Object.keys(fields).forEach(k=>$(fields[k]).value=s[k]);$('radiusValue').textContent=s.radius+' px';preview(s)}
- function preview(s){$('previewTop').style.background=s.primary;$('previewBody').style.background=s.surface;$('previewBody').style.color=s.text;$('previewBody').style.borderColor=s.muted;$('previewTop').style.color=s.style==='dark'?'#ffffff':'#ffffff';$('previewBody').style.boxShadow=s.style==='modern'?'0 8px 24px rgba(20,55,90,.12)':'none';$('previewBody').style.border=s.style==='minimal'?'1px solid '+s.muted:'1px solid '+s.muted;$('previewBody').style.background=s.surface;$('previewBody').style.color=s.text;$('previewBody').style.fontFamily=s.font+',sans-serif';$('previewBody').style.borderRadius=s.radius+'px';$('previewBody').style.padding=s.style==='minimal'?'10px':'14px';$('previewTop').style.borderRadius=s.radius+'px '+s.radius+'px 0 0';$('previewTop').style.padding=s.style==='minimal'?'0 8px':'0 13px';$('previewTitle').style.color=s.text;$('previewNumber').style.color=s.primary;$('previewButton').style.background=s.primary;$('previewButton').style.borderRadius=s.radius+'px';$('previewBox').style.borderRadius=s.radius+'px';$('previewBox').style.borderColor=s.muted;$('previewBox').style.boxShadow=s.style==='modern'?'0 4px 12px rgba(20,55,90,.08)':'none';$('previewBody').style.background=s.surface;$('previewBody').style.color=s.text;$('previewBody').style.fontFamily=s.font+',sans-serif';$('previewBody').style.borderRadius=s.radius+'px';$('previewBody').style.borderColor=s.muted;$('previewBody').style.background=s.surface;$('previewBody').style.color=s.text;$('previewBody').style.fontFamily=s.font+',sans-serif';$('previewBody').style.borderRadius=s.radius+'px';$('previewBody').style.borderColor=s.muted;$('previewBody').style.background=s.surface;$('previewBody').style.color=s.text;$('previewBody').style.fontFamily=s.font+',sans-serif';$('previewBody').style.borderRadius=s.radius+'px';$('previewBody').style.borderColor=s.muted;$('previewBody').style.background=s.surface;$('previewBody').style.color=s.text;$('previewBody').style.fontFamily=s.font+',sans-serif';$('previewBody').style.borderRadius=s.radius+'px';$('previewBody').style.borderColor=s.muted;$('previewBody').style.background=s.surface;$('previewBody').style.color=s.text;$('previewBody').style.fontFamily=s.font+',sans-serif';$('previewButton').style.background=s.primary;$('previewBody').style.background=s.surface;$('previewBody').style.color=s.text;$('previewBody').style.fontFamily=s.font+',sans-serif';$('previewTitle').style.color=s.text;$('previewNumber').style.color=s.primary;$('previewBody').style.borderRadius=s.radius+'px';$('previewTop').style.borderRadius=s.radius+'px '+s.radius+'px 0 0';$('previewButton').style.borderRadius=s.radius+'px';$('previewBody').style.borderColor=s.muted}
+ function preview(s){
+  $('previewTop').style.background=s.primary;
+  $('previewTop').style.borderRadius=s.radius+'px '+s.radius+'px 0 0';
+  $('previewBody').style.background=s.surface;
+  $('previewBody').style.color=s.text;
+  $('previewBody').style.fontFamily=s.font+',sans-serif';
+  $('previewBody').style.borderRadius='0 0 '+s.radius+'px '+s.radius+'px';
+  $('previewBody').style.borderColor=s.muted;
+  $('previewBody').style.boxShadow=s.style==='modern'?'0 8px 24px rgba(20,55,90,.12)':'none';
+  $('previewBody').style.padding=s.style==='minimal'?'10px':'14px';
+  $('previewTitle').style.color=s.text;
+  $('previewNumber').style.color=s.primary;
+  $('previewButton').style.background=s.primary;
+  $('previewButton').style.borderRadius=s.radius+'px';
+  $('previewBox').style.borderRadius=s.radius+'px';
+  $('previewBox').style.borderColor=s.muted;
+  $('previewBox').style.boxShadow=s.style==='modern'?'0 4px 12px rgba(20,55,90,.08)':'none';
+  $('previewBox').style.padding=s.density==='compact'?'8px':'13px';
+ } 
  function live(){const s=read();$('radiusValue').textContent=s.radius+' px';api.apply(s);preview(s)}
  Object.values(fields).forEach(id=>$(id).addEventListener('input',live));
  document.querySelectorAll('[data-preset]').forEach(b=>b.addEventListener('click',()=>fill(api.presets[b.dataset.preset])));

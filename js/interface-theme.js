@@ -138,6 +138,34 @@ function apply(value){
  html[data-sbi-style="dark"] .nav-separator{background:#334155!important}
  @media(max-width:800px){.overlay .side .dash-menu{padding:5px 2px 28px!important}.overlay .side .nav-group-toggle{min-height:46px!important;font-size:13px!important}.overlay .side .nav a{min-height:45px!important;font-size:13px!important}}
 
+
+ /* Final contrast and background pass: prevent legacy hard-coded page colors from fighting the selected theme. */
+ body,.layout,.content,main,.page,.page-content,.main-content,.workspace,.content-wrapper{background:var(--sbi-background)!important;color:var(--sbi-text)!important}
+ .card,.panel,.section,.modal,.modal-content,.popup,.drawer,.dropdown-menu,.popover,.settings-panel,.filter-panel,.table-wrap,.list-container,.empty-state,.summary-card,.info-card,.form-card,.search-panel,.accordion-item,.details-panel{background:var(--sbi-surface)!important;color:var(--sbi-text)!important}
+ .card *, .panel *, .section *, .modal-content *, .popup *, .drawer *, .dropdown-menu *, .popover *, .settings-panel *, .filter-panel *{border-color:color-mix(in srgb,var(--sbi-text) 14%,var(--sbi-surface))}
+ .card h1,.card h2,.card h3,.card h4,.panel h1,.panel h2,.panel h3,.section h1,.section h2,.section h3,.modal h1,.modal h2,.modal h3{color:var(--sbi-text)!important}
+ .card p,.panel p,.section p,.modal p,.card small,.panel small,.section small{color:var(--sbi-muted)}
+ .field label,label,.form-label,.control-label{color:var(--sbi-text)!important}
+ .table-wrap table,.data-table,table:not(.calendar-grid){background:var(--sbi-surface)!important;color:var(--sbi-text)!important}
+ .table-wrap td,.data-table td,table:not(.calendar-grid) td{background:var(--sbi-surface)!important;color:var(--sbi-text)!important}
+ .table-wrap th,.data-table th,table:not(.calendar-grid) th{background:color-mix(in srgb,var(--sbi-primary) 12%,var(--sbi-surface))!important;color:var(--sbi-text)!important}
+ .table-wrap tr:hover td,.data-table tr:hover td,table tr:hover td{background:color-mix(in srgb,var(--sbi-primary) 7%,var(--sbi-surface))!important}
+ .kv,.details .kv,.info-box,.summary-box,.detail-box{background:color-mix(in srgb,var(--sbi-background) 65%,var(--sbi-surface))!important;color:var(--sbi-text)!important}
+ .kv small,.details small,.info-box small,.summary-box small{color:var(--sbi-muted)!important}
+ .btn.light,.btn-secondary,.secondary-action,.chip:not(.active){background:color-mix(in srgb,var(--sbi-background) 75%,var(--sbi-surface))!important;color:var(--sbi-text)!important}
+ .notice,.alert,.warning-box{color:inherit}
+ html[data-sbi-style="dark"] body,html[data-sbi-style="dark"] .layout,html[data-sbi-style="dark"] .content,html[data-sbi-style="dark"] main,html[data-sbi-style="dark"] .page,html[data-sbi-style="dark"] .page-content,html[data-sbi-style="dark"] .main-content,html[data-sbi-style="dark"] .workspace,html[data-sbi-style="dark"] .content-wrapper{background:#111827!important;color:#e5edf7!important}
+ html[data-sbi-style="dark"] .card,html[data-sbi-style="dark"] .panel,html[data-sbi-style="dark"] .section,html[data-sbi-style="dark"] .modal,html[data-sbi-style="dark"] .modal-content,html[data-sbi-style="dark"] .popup,html[data-sbi-style="dark"] .drawer,html[data-sbi-style="dark"] .dropdown-menu,html[data-sbi-style="dark"] .popover,html[data-sbi-style="dark"] .settings-panel,html[data-sbi-style="dark"] .filter-panel,html[data-sbi-style="dark"] .table-wrap,html[data-sbi-style="dark"] .list-container,html[data-sbi-style="dark"] .empty-state,html[data-sbi-style="dark"] .summary-card,html[data-sbi-style="dark"] .info-card,html[data-sbi-style="dark"] .form-card,html[data-sbi-style="dark"] .search-panel,html[data-sbi-style="dark"] .accordion-item{background:#1f2937!important;color:#e5edf7!important;border-color:#374151!important}
+ html[data-sbi-style="dark"] h1,html[data-sbi-style="dark"] h2,html[data-sbi-style="dark"] h3,html[data-sbi-style="dark"] h4,html[data-sbi-style="dark"] h5,html[data-sbi-style="dark"] h6,html[data-sbi-style="dark"] p,html[data-sbi-style="dark"] label,html[data-sbi-style="dark"] .field label,html[data-sbi-style="dark"] .page-title,html[data-sbi-style="dark"] .card-title{color:#e5edf7!important}
+ html[data-sbi-style="dark"] small,html[data-sbi-style="dark"] .sub,html[data-sbi-style="dark"] .muted,html[data-sbi-style="dark"] .meta,html[data-sbi-style="dark"] .hint,html[data-sbi-style="dark"] .help-text{color:#a8b7c9!important}
+ html[data-sbi-style="dark"] .kv,html[data-sbi-style="dark"] .details .kv,html[data-sbi-style="dark"] .info-box,html[data-sbi-style="dark"] .summary-box,html[data-sbi-style="dark"] .detail-box{background:#273449!important;color:#e5edf7!important;border-color:#374151!important}
+ html[data-sbi-style="dark"] .table-wrap table,html[data-sbi-style="dark"] .data-table,html[data-sbi-style="dark"] table:not(.calendar-grid){background:#1f2937!important;color:#e5edf7!important}
+ html[data-sbi-style="dark"] .table-wrap td,html[data-sbi-style="dark"] .data-table td,html[data-sbi-style="dark"] table:not(.calendar-grid) td{background:#1f2937!important;color:#e5edf7!important;border-color:#374151!important}
+ html[data-sbi-style="dark"] .table-wrap th,html[data-sbi-style="dark"] .data-table th,html[data-sbi-style="dark"] table:not(.calendar-grid) th{background:#273449!important;color:#e5edf7!important}
+ html[data-sbi-style="dark"] .btn.light,html[data-sbi-style="dark"] .btn-secondary,html[data-sbi-style="dark"] .secondary-action,html[data-sbi-style="dark"] .chip:not(.active){background:#273449!important;color:#e5edf7!important;border-color:#475569!important}
+ html[data-sbi-style="dark"] input:not([type=checkbox]):not([type=radio]):not([type=color]),html[data-sbi-style="dark"] select,html[data-sbi-style="dark"] textarea,html[data-sbi-style="dark"] .form-control,html[data-sbi-style="dark"] .search{background:#111827!important;color:#e5edf7!important;border-color:#475569!important}
+ html[data-sbi-style="dark"] input::placeholder,html[data-sbi-style="dark"] textarea::placeholder{color:#94a3b8!important}
+
  /* Distinct visual systems: header, navigation, cards, tables and controls. */
 html[data-sbi-style="classic"] .top{background:linear-gradient(110deg,#073b68,var(--sbi-primary))!important;box-shadow:0 3px 12px rgba(7,40,70,.2)!important}
 html[data-sbi-style="classic"] .side{background:#fff!important;border-right:3px solid var(--sbi-primary)!important}

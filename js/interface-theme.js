@@ -201,6 +201,51 @@ html[data-sbi-style="dark"] .btn{box-shadow:none!important}
 html[data-sbi-style="dark"] .data-table th,html[data-sbi-style="dark"] table th{background:#273449!important;color:#e5edf7!important}
 html[data-sbi-style="dark"] .table-wrap{border-color:#374151!important}
 @media(max-width:800px){html[data-sbi-style="modern"] .top{height:64px!important;margin:0!important;width:100%!important;border-radius:0 0 16px 16px!important}html[data-sbi-style="modern"] .overlay .side{margin:0!important;height:100%!important;border-radius:0 16px 16px 0!important}html[data-sbi-style="minimal"] .overlay .side{background:#f8fafc!important}html[data-sbi-style="dark"] .overlay .side{background:#0b1220!important}}
+
+ /* Dashboard latest-chariots panel: keep the table and title aligned with the active theme. */
+ .professional-dashboard .latest-panel,
+ .professional-dashboard .latest-panel .section-heading,
+ .professional-dashboard .latest-panel .table-scroll{
+   background:var(--sbi-surface)!important;color:var(--sbi-text)!important;
+ }
+ .professional-dashboard .latest-panel .section-heading h2,
+ .professional-dashboard .latest-panel h2{
+   color:var(--sbi-text)!important;opacity:1!important;
+ }
+ .professional-dashboard .latest-panel .text-link{color:var(--sbi-primary)!important}
+ .professional-dashboard .latest-panel table,
+ .professional-dashboard .latest-panel .dash-table,
+ .professional-dashboard .latest-panel .modern-table{
+   background:var(--sbi-surface)!important;color:var(--sbi-text)!important;
+ }
+ .professional-dashboard .latest-panel table thead th,
+ .professional-dashboard .latest-panel .dash-table thead th,
+ .professional-dashboard .latest-panel .modern-table thead th{
+   background:color-mix(in srgb,var(--sbi-primary) 12%,var(--sbi-surface))!important;
+   color:var(--sbi-text)!important;border-color:color-mix(in srgb,var(--sbi-text) 14%,var(--sbi-surface))!important;
+ }
+ .professional-dashboard .latest-panel table tbody tr,
+ .professional-dashboard .latest-panel .dash-table tbody tr,
+ .professional-dashboard .latest-panel .modern-table tbody tr{
+   background:var(--sbi-surface)!important;
+ }
+ .professional-dashboard .latest-panel table tbody td,
+ .professional-dashboard .latest-panel .dash-table tbody td,
+ .professional-dashboard .latest-panel .modern-table tbody td{
+   background:var(--sbi-surface)!important;color:var(--sbi-text)!important;
+   border-color:color-mix(in srgb,var(--sbi-text) 13%,var(--sbi-surface))!important;
+ }
+ .professional-dashboard .latest-panel table tbody tr:hover td{background:color-mix(in srgb,var(--sbi-primary) 6%,var(--sbi-surface))!important}
+ html[data-sbi-style="dark"] .professional-dashboard .latest-panel,
+ html[data-sbi-style="dark"] .professional-dashboard .latest-panel .section-heading,
+ html[data-sbi-style="dark"] .professional-dashboard .latest-panel .table-scroll,
+ html[data-sbi-style="dark"] .professional-dashboard .latest-panel table,
+ html[data-sbi-style="dark"] .professional-dashboard .latest-panel .dash-table,
+ html[data-sbi-style="dark"] .professional-dashboard .latest-panel .modern-table{background:#1f2937!important;color:#e5edf7!important}
+ html[data-sbi-style="dark"] .professional-dashboard .latest-panel h2{color:#e5edf7!important}
+ html[data-sbi-style="dark"] .professional-dashboard .latest-panel table thead th{background:#273449!important;color:#e5edf7!important}
+ html[data-sbi-style="dark"] .professional-dashboard .latest-panel table tbody td{background:#1f2937!important;color:#e5edf7!important;border-color:#374151!important}
+
 `;
  /* Theme preferences are account-scoped in Supabase, not shared browser storage. */
  return s;

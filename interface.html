@@ -30,6 +30,19 @@
 .interface-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px}
 #interfaceMessage{min-height:20px;margin-top:10px;font-size:12px}
 @media(max-width:760px){.interface-layout{grid-template-columns:1fr}.interface-preview{position:sticky;top:6px;z-index:5;order:-1}.interface-layout>section{order:1}.interface-grid{grid-template-columns:1fr 1fr}}
+#previewTop[data-style="classic"]{background:linear-gradient(110deg,#073b68,var(--sbi-primary))!important;border-radius:4px 4px 0 0!important}
+#previewBody[data-style="classic"]{border-top:3px solid var(--sbi-primary)!important;border-radius:0 0 4px 4px!important}
+#previewTop[data-style="modern"]{height:58px!important;border-radius:14px 14px 0 0!important;background:linear-gradient(115deg,var(--sbi-primary),#102b49)!important}
+#previewBody[data-style="modern"]{border:0!important;border-radius:0 0 14px 14px!important;box-shadow:0 10px 28px rgba(22,55,90,.12)!important;padding:18px!important}
+#previewBody[data-style="modern"] .preview-stat{border:0!important;box-shadow:0 5px 16px rgba(20,55,90,.10)!important}
+#previewTop[data-style="minimal"]{background:#fff!important;color:#1f2937!important;border-bottom:1px solid #e5e7eb!important;border-radius:0!important}
+#previewBody[data-style="minimal"]{border:1px solid #e5e7eb!important;border-radius:0!important;box-shadow:none!important}
+#previewBody[data-style="minimal"] .preview-stat{border-radius:2px!important;box-shadow:none!important}
+#previewTop[data-style="dark"]{background:#0b1220!important;border-bottom:1px solid #334155!important}
+#previewBody[data-style="dark"]{background:#111827!important;color:#e5edf7!important;border-color:#334155!important}
+#previewBody[data-style="dark"] .preview-stat{background:#1f2937!important;border-color:#475569!important}
+#previewBody[data-style="dark"] .preview-nav span{background:#273449!important;color:#cbd5e1!important}
+#previewBody[data-style="dark"] .preview-table th{background:#273449!important;color:#e5edf7!important}
 @media(max-width:420px){.interface-grid{grid-template-columns:1fr}}
 </style></head><body>
 <div id="licenseGate" class="license-gate"><div class="license-inner"><img src="assets/sbi-benouatas-logo.webp?v=20261015f"><div class="license-loader"></div><h2>Vérification de la licence...</h2><div id="licenseInfo" class="license-info">Vérification en cours...</div></div></div>
@@ -80,7 +93,7 @@
 </aside>
 </div>
 </main></div><div class="overlay"><aside class="side" data-nav></aside></div><footer>Thème global • Apparence synchronisée avec Supabase<br>© 2026 · BENOUATAS INDUSTRIE · ALGÉRIE</footer>
-<script src="js/shell.js?v=20261206-interface-theme"></script><script src="maintenance-config.js?v=7"></script><script src="js/app.js?v=20261206-interface-theme"></script><script src="js/interface-theme.js?v=1"></script>
+<script src="js/shell.js?v=20261206-interface-theme"></script><script src="maintenance-config.js?v=7"></script><script src="js/app.js?v=20261206-interface-theme"></script><script src="js/interface-theme.js?v=20261206-distinct-themes"></script>
 <script>
 async function interfaceSettingsPage(){
  if(!await session())return;
@@ -92,6 +105,7 @@ async function interfaceSettingsPage(){
  function read(){const s={};Object.keys(fields).forEach(k=>s[k]=$(fields[k]).type==='range'?Number($(fields[k]).value):$(fields[k]).value);return s}
  function fill(s){Object.keys(fields).forEach(k=>$(fields[k]).value=s[k]);$('radiusValue').textContent=s.radius+' px';api.apply(s);preview(s)}
  function preview(s){
+  $('previewTop').dataset.style=s.style;$('previewBody').dataset.style=s.style;
   $('previewTop').style.background=s.primary;
   $('previewTop').style.borderRadius=s.radius+'px '+s.radius+'px 0 0';
   $('previewBody').style.background=s.surface;

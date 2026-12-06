@@ -753,7 +753,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 /* SBI global interface theme: load after the page's shared Supabase client. */
 (function(){
   function loadTheme(){
-    if(document.getElementById('sbi-interface-theme-loader'))return;
+    if(document.getElementById('sbi-interface-theme-loader')||window.SBI_INTERFACE_THEME)return;
     const script=document.createElement('script');
     script.id='sbi-interface-theme-loader';
     script.src='js/interface-theme.js?v=1';

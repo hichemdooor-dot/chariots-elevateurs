@@ -11,6 +11,7 @@ const PRESETS={
  minimal:{...DEFAULTS,style:'minimal',primary:'#334155',background:'#ffffff',surface:'#ffffff',text:'#1f2937',muted:'#64748b',radius:4},
  dark:{...DEFAULTS,style:'dark',primary:'#3b9cff',background:'#111827',surface:'#1f2937',text:'#e5edf7',muted:'#a8b7c9',radius:12}
 };
+let current=clean(DEFAULTS);
 let readyResolve;
 const ready=new Promise(resolve=>readyResolve=resolve);
 function clean(value){
@@ -24,6 +25,7 @@ function clean(value){
 }
 function apply(value){
  const s=clean(value),root=document.documentElement;
+ current=s;
  root.style.setProperty('--sbi-primary',s.primary);
  root.style.setProperty('--sbi-background',s.background);
  root.style.setProperty('--sbi-surface',s.surface);
@@ -70,11 +72,11 @@ function apply(value){
  html[data-sbi-density="compact"] .grid4,html[data-sbi-density="compact"] .stats-grid{gap:7px}
  html[data-sbi-density="comfortable"] .card{padding:var(--sbi-card-padding,13px)}
  `;
- try{localStorage.setItem(KEY,JSON.stringify(s))}catch(_){}
+ /* Theme preferences are account-scoped in Supabase, not shared browser storage. */
  return s;
 }
 async function load(){
- try{const cached=localStorage.getItem(KEY);if(cached)apply(JSON.parse(cached))}catch(_){}
+ 
  try{
   if(typeof supabaseClient==='undefined')return readyResolve(clean(DEFAULTS));
   const {data:userData,error:userError}=await supabaseClient.auth.getUser();
@@ -82,7 +84,7 @@ async function load(){
   const {data,error}=await supabaseClient.from('sbi_user_interface_settings').select('settings').eq('user_id',userData.user.id).maybeSingle();
   if(!error&&data?.settings)apply(data.settings);
  }catch(e){console.warn('Interface SBI: lecture des paramètres impossible',e)}
- readyResolve(clean((()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(_){return {}}})()));
+ readyResolve(current);
 }
 async function save(value){
  const settings=clean(value);
@@ -94,6 +96,6 @@ async function save(value){
  apply(settings);
  return settings;
 }
-window.SBI_INTERFACE_THEME={defaults:DEFAULTS,presets:PRESETS,apply,save,ready,load};
+window.SBI_INTERFACE_THEME={defaults:DEFAULTS,presets:PRESETS,apply,save,ready,load,getCurrent:()=>({...current})};
 load();
 })();

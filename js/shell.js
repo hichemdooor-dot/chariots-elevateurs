@@ -756,7 +756,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     if(document.getElementById('sbi-interface-theme-loader')||window.SBI_INTERFACE_THEME)return;
     const script=document.createElement('script');
     script.id='sbi-interface-theme-loader';
-    script.src='js/interface-theme.js?v=20261206-bg-text-fix';
+    script.src='js/interface-theme.js?v=20261206-dashboard-table-contrast';
     script.defer=true;
     (document.head||document.documentElement).appendChild(script);
   }

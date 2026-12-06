@@ -48,7 +48,7 @@
 <div class="interface-field"><label for="themeDensity">Densité de l’interface</label><select id="themeDensity"><option value="comfortable">Confortable</option><option value="compact">Compacte</option></select></div>
 <div class="interface-field"><label for="themeRadius">Arrondi des éléments : <span id="radiusValue">9 px</span></label><input id="themeRadius" type="range" min="4" max="20" step="1"></div>
 </div>
-<div class="interface-actions"><button class="btn" id="saveInterface" type="button">Enregistrer pour tout le site</button><button class="btn light" id="resetInterface" type="button">Restaurer le thème SBI</button></div>
+<div class="interface-actions"><button class="btn" id="saveInterface" type="button">Enregistrer mon thème</button><button class="btn light" id="resetInterface" type="button">Restaurer le thème SBI</button></div>
 <div id="interfaceMessage" role="status" aria-live="polite"></div>
 </section>
 <aside class="interface-preview">
@@ -63,11 +63,6 @@
 <script>
 async function interfaceSettingsPage(){
  if(!await session())return;
- if(!isAdmin()){
-  document.getElementById('interfaceAccess').hidden=false;
-  document.getElementById('interfaceAccess').textContent='Accès réservé à l’administrateur SBI.';
-  return;
- }
  const $=id=>document.getElementById(id),api=window.SBI_INTERFACE_THEME;
  await api.ready;
  $('interfaceEditor').hidden=false;
@@ -98,7 +93,7 @@ async function interfaceSettingsPage(){
  function live(){const s=read();$('radiusValue').textContent=s.radius+' px';api.apply(s);preview(s)}
  Object.values(fields).forEach(id=>$(id).addEventListener('input',live));
  document.querySelectorAll('[data-preset]').forEach(b=>b.addEventListener('click',()=>fill(api.presets[b.dataset.preset])));
- $('saveInterface').onclick=async()=>{try{$('saveInterface').disabled=true;$('interfaceMessage').textContent='Enregistrement...';await api.save(read());$('interfaceMessage').textContent='Thème enregistré. Il sera appliqué sur toutes les pages et tous les appareils.'}catch(e){$('interfaceMessage').textContent='Erreur : '+e.message}finally{$('saveInterface').disabled=false}};
+ $('saveInterface').onclick=async()=>{try{$('saveInterface').disabled=true;$('interfaceMessage').textContent='Enregistrement...';await api.save(read());$('interfaceMessage').textContent='Thème enregistré. Votre thème personnel sera appliqué sur toutes les pages et tous vos appareils.'}catch(e){$('interfaceMessage').textContent='Erreur : '+e.message}finally{$('saveInterface').disabled=false}};
  $('resetInterface').onclick=()=>{fill(api.defaults);live();$('interfaceMessage').textContent='Thème SBI par défaut rétabli. Cliquez sur Enregistrer pour le publier.'};
  fill(settings);live();
 }

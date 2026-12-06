@@ -27,12 +27,16 @@
 <div id="interfaceAccess" class="card" hidden></div>
 <div class="interface-layout" id="interfaceEditor" hidden>
 <section class="card">
-<h2>Thème général</h2><p class="sub">Choisissez une base de couleurs ou ajustez chaque élément.</p>
+<h2>Style général du site</h2><p class="sub">Changez l’apparence complète : navigation, cartes, boutons, tableaux, formulaires et couleurs.</p>
+<div class="interface-field" style="margin-bottom:16px"><label for="themeStyle">Style visuel</label><select id="themeStyle"><option value="classic">Classique SBI</option><option value="modern">Moderne</option><option value="minimal">Minimaliste</option><option value="dark">Sombre</option></select></div>
 <div class="interface-presets">
 <button class="interface-preset" type="button" data-preset="blue"><i style="background:#087bf0"></i> SBI Bleu</button>
 <button class="interface-preset" type="button" data-preset="navy"><i style="background:#123b63"></i> Marine</button>
 <button class="interface-preset" type="button" data-preset="teal"><i style="background:#078b83"></i> Turquoise</button>
 <button class="interface-preset" type="button" data-preset="purple"><i style="background:#7255d8"></i> Violet</button>
+<button class="interface-preset" type="button" data-preset="modern"><i style="background:#087bf0"></i> Moderne</button>
+<button class="interface-preset" type="button" data-preset="minimal"><i style="background:#334155"></i> Minimaliste</button>
+<button class="interface-preset" type="button" data-preset="dark"><i style="background:#1f2937"></i> Sombre</button>
 </div>
 <div class="interface-grid">
 <div class="interface-field"><label for="themePrimary">Couleur principale</label><input id="themePrimary" type="color"></div>
@@ -48,13 +52,13 @@
 <div id="interfaceMessage" role="status" aria-live="polite"></div>
 </section>
 <aside class="interface-preview">
-<div class="card"><h2>Aperçu en direct</h2><p class="sub">Exemple de rendu avec les paramètres sélectionnés.</p>
+<div class="card"><h2>Aperçu en direct</h2><p class="sub">Aperçu du style complet : navigation, cartes, boutons et densité.</p>
 <div id="previewTop" class="preview-top">SBI · BENOUATAS INDUSTRIE</div>
-<div id="previewBody" class="preview-body"><strong id="previewTitle">Tableau de bord</strong><div class="preview-box"><div class="sub">Équipements en stock</div><div style="font-size:25px;font-weight:800" id="previewNumber">128</div></div><span id="previewButton" class="preview-btn">Action principale</span></div>
+<div id="previewBody" class="preview-body"><strong id="previewTitle">Tableau de bord</strong><div class="preview-box" id="previewBox"><div class="sub">Équipements en stock</div><div style="font-size:25px;font-weight:800" id="previewNumber">128</div></div><span id="previewButton" class="preview-btn">Action principale</span></div>
 </div>
 </aside>
 </div>
-</main></div><div class="overlay"><aside class="side" data-nav></aside></div><footer>Personnalisation globale • Paramètres synchronisés avec Supabase<br>© 2026 · BENOUATAS INDUSTRIE · ALGÉRIE</footer>
+</main></div><div class="overlay"><aside class="side" data-nav></aside></div><footer>Thème global • Apparence synchronisée avec Supabase<br>© 2026 · BENOUATAS INDUSTRIE · ALGÉRIE</footer>
 <script src="js/shell.js?v=20261206-interface-theme"></script><script src="maintenance-config.js?v=7"></script><script src="js/app.js?v=20261206-interface-theme"></script><script src="js/interface-theme.js?v=1"></script>
 <script>
 async function interfaceSettingsPage(){
@@ -69,10 +73,10 @@ async function interfaceSettingsPage(){
  $('interfaceEditor').hidden=false;
  let settings={...api.defaults};
  try{settings={...settings,...JSON.parse(localStorage.getItem('sbi-interface-theme-v1')||'{}')}}catch(_){}
- const fields={primary:'themePrimary',background:'themeBackground',surface:'themeSurface',text:'themeText',muted:'themeMuted',font:'themeFont',density:'themeDensity',radius:'themeRadius'};
+ const fields={style:'themeStyle',primary:'themePrimary',background:'themeBackground',surface:'themeSurface',text:'themeText',muted:'themeMuted',font:'themeFont',density:'themeDensity',radius:'themeRadius'};
  function read(){const s={};Object.keys(fields).forEach(k=>s[k]=$(fields[k]).type==='range'?Number($(fields[k]).value):$(fields[k]).value);return s}
  function fill(s){Object.keys(fields).forEach(k=>$(fields[k]).value=s[k]);$('radiusValue').textContent=s.radius+' px';preview(s)}
- function preview(s){$('previewTop').style.background=s.primary;$('previewButton').style.background=s.primary;$('previewBody').style.background=s.surface;$('previewBody').style.color=s.text;$('previewBody').style.fontFamily=s.font+',sans-serif';$('previewTitle').style.color=s.text;$('previewNumber').style.color=s.primary;$('previewBody').style.borderRadius=s.radius+'px';$('previewTop').style.borderRadius=s.radius+'px '+s.radius+'px 0 0';$('previewButton').style.borderRadius=s.radius+'px';$('previewBody').style.borderColor=s.muted}
+ function preview(s){$('previewTop').style.background=s.primary;$('previewBody').style.background=s.surface;$('previewBody').style.color=s.text;$('previewBody').style.borderColor=s.muted;$('previewTop').style.color=s.style==='dark'?'#ffffff':'#ffffff';$('previewBody').style.boxShadow=s.style==='modern'?'0 8px 24px rgba(20,55,90,.12)':'none';$('previewBody').style.border=s.style==='minimal'?'1px solid '+s.muted:'1px solid '+s.muted;$('previewBody').style.background=s.surface;$('previewBody').style.color=s.text;$('previewBody').style.fontFamily=s.font+',sans-serif';$('previewBody').style.borderRadius=s.radius+'px';$('previewBody').style.padding=s.style==='minimal'?'10px':'14px';$('previewTop').style.borderRadius=s.radius+'px '+s.radius+'px 0 0';$('previewTop').style.padding=s.style==='minimal'?'0 8px':'0 13px';$('previewTitle').style.color=s.text;$('previewNumber').style.color=s.primary;$('previewButton').style.background=s.primary;$('previewButton').style.borderRadius=s.radius+'px';$('previewBox').style.borderRadius=s.radius+'px';$('previewBox').style.borderColor=s.muted;$('previewBox').style.boxShadow=s.style==='modern'?'0 4px 12px rgba(20,55,90,.08)':'none';$('previewBody').style.background=s.surface;$('previewBody').style.color=s.text;$('previewBody').style.fontFamily=s.font+',sans-serif';$('previewBody').style.borderRadius=s.radius+'px';$('previewBody').style.borderColor=s.muted;$('previewBody').style.background=s.surface;$('previewBody').style.color=s.text;$('previewBody').style.fontFamily=s.font+',sans-serif';$('previewBody').style.borderRadius=s.radius+'px';$('previewBody').style.borderColor=s.muted;$('previewBody').style.background=s.surface;$('previewBody').style.color=s.text;$('previewBody').style.fontFamily=s.font+',sans-serif';$('previewBody').style.borderRadius=s.radius+'px';$('previewBody').style.borderColor=s.muted;$('previewBody').style.background=s.surface;$('previewBody').style.color=s.text;$('previewBody').style.fontFamily=s.font+',sans-serif';$('previewBody').style.borderRadius=s.radius+'px';$('previewBody').style.borderColor=s.muted;$('previewBody').style.background=s.surface;$('previewBody').style.color=s.text;$('previewBody').style.fontFamily=s.font+',sans-serif';$('previewButton').style.background=s.primary;$('previewBody').style.background=s.surface;$('previewBody').style.color=s.text;$('previewBody').style.fontFamily=s.font+',sans-serif';$('previewTitle').style.color=s.text;$('previewNumber').style.color=s.primary;$('previewBody').style.borderRadius=s.radius+'px';$('previewTop').style.borderRadius=s.radius+'px '+s.radius+'px 0 0';$('previewButton').style.borderRadius=s.radius+'px';$('previewBody').style.borderColor=s.muted}
  function live(){const s=read();$('radiusValue').textContent=s.radius+' px';api.apply(s);preview(s)}
  Object.values(fields).forEach(id=>$(id).addEventListener('input',live));
  document.querySelectorAll('[data-preset]').forEach(b=>b.addEventListener('click',()=>fill(api.presets[b.dataset.preset])));

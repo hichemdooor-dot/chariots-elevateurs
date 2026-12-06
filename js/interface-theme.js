@@ -71,6 +71,34 @@ function apply(value){
  html[data-sbi-density="compact"] table th,html[data-sbi-density="compact"] table td{padding:6px 8px}
  html[data-sbi-density="compact"] .grid4,html[data-sbi-density="compact"] .stats-grid{gap:7px}
  html[data-sbi-density="comfortable"] .card{padding:var(--sbi-card-padding,13px)}
+
+ /* Global component coverage: apply the selected theme to shared and page-specific UI on every page. */
+ :root{color-scheme:light}
+ body,main,.content,.layout,.page,.page-content{background:var(--sbi-background)!important;color:var(--sbi-text)!important}
+ h1,h2,h3,h4,h5,h6,.page-title,.card-title,.section-title,label,.field label{color:var(--sbi-text)!important}
+ p,small,.sub,.muted,.meta,.hint,.help-text,.empty,.description{color:var(--sbi-muted)}
+ a:not(.btn):not(.nav a){color:var(--sbi-primary)}
+ button:not(.btn):not(.menu-btn):not(.close),input,select,textarea,.form-control,.search,.filter-grid select{font-family:${s.font},sans-serif}
+ input:not([type=checkbox]):not([type=radio]):not([type=color]),select,textarea,.form-control,.search,.filter-grid select{background:var(--sbi-surface)!important;color:var(--sbi-text)!important;border-color:color-mix(in srgb,var(--sbi-text) 22%,var(--sbi-surface))!important;border-radius:var(--sbi-radius)!important}
+ input::placeholder,textarea::placeholder{color:var(--sbi-muted)!important;opacity:.85}
+ button,.btn,.chip,.badge,.pagination button,.tab,.tab-button,.action-btn{border-radius:var(--sbi-radius)}
+ .card,.section,.details,.kv,.panel,.modal,.modal-content,.popup,.dropdown-menu,.popover,.toast,.notification,.settings-panel,.filter-panel,.sbi-smart-filter-panel,.table-wrap,.accordion,.accordion-item,.profile-card,.stat-card{border-color:color-mix(in srgb,var(--sbi-text) 16%,var(--sbi-surface))}
+ .section,.panel,.modal-content,.popup,.dropdown-menu,.popover,.settings-panel,.filter-panel,.accordion-item{background:var(--sbi-surface)!important;color:var(--sbi-text)!important}
+ .section h3,.accordion-header,.table-wrap thead th,.data-table th,table thead th{background:color-mix(in srgb,var(--sbi-primary) 9%,var(--sbi-surface))!important;color:var(--sbi-text)!important}
+ .details .kv,.kv,.info-box,.summary-box{background:color-mix(in srgb,var(--sbi-background) 72%,var(--sbi-surface))!important;color:var(--sbi-text)!important;border-color:color-mix(in srgb,var(--sbi-text) 12%,var(--sbi-surface))!important}
+ table, .data-table{background:var(--sbi-surface)!important;color:var(--sbi-text)!important}
+ table td,.data-table td{color:var(--sbi-text)!important;border-color:color-mix(in srgb,var(--sbi-text) 12%,var(--sbi-surface))!important}
+ .nav a,.nav-group-label,.sidebar-title{font-family:${s.font},sans-serif}
+ .btn:not(.light):not(.danger):not(.success),button.primary,.btn-primary,.action-primary,.chip.active,.pagination button.active{background:var(--sbi-primary)!important;border-color:var(--sbi-primary)!important;color:#fff!important}
+ .btn.light,.btn-secondary,.secondary-action{background:color-mix(in srgb,var(--sbi-background) 75%,var(--sbi-surface))!important;color:var(--sbi-text)!important;border:1px solid color-mix(in srgb,var(--sbi-text) 16%,var(--sbi-surface))!important}
+ .top,.side,.overlay .side{font-family:${s.font},sans-serif}
+ .top{color:#fff!important}
+ .content .card,.content .section,.content .panel,.content .modal-content{border-radius:var(--sbi-radius)}
+ .content hr,.divider{border-color:color-mix(in srgb,var(--sbi-text) 15%,var(--sbi-surface))}
+ html[data-sbi-density="compact"] .section,html[data-sbi-density="compact"] .panel{padding:9px}
+ html[data-sbi-density="compact"] .section h3{padding:8px 10px}
+ html[data-sbi-density="comfortable"] .section,html[data-sbi-density="comfortable"] .panel{padding:13px}
+
  /* Distinct visual systems: header, navigation, cards, tables and controls. */
 html[data-sbi-style="classic"] .top{background:linear-gradient(110deg,#073b68,var(--sbi-primary))!important;box-shadow:0 3px 12px rgba(7,40,70,.2)!important}
 html[data-sbi-style="classic"] .side{background:#fff!important;border-right:3px solid var(--sbi-primary)!important}

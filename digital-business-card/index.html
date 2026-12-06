@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#090a0d"><meta name="description" content="BENOUATAS INDUSTRIE · ALGÉRIE — Explore our interactive forklift presentation.">
+<title>BENOUATAS INDUSTRIE · ALGÉRIE | Digital Business Card</title>
+<style>
+:root{--gold:#d9b45b;--gold2:#f1d58b;--bg:#090a0d;--panel:#14161b;--muted:#a8a9ae;--line:#393226}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#292316 0,#111216 38%,var(--bg) 72%);color:#f7f3e9;font-family:Inter,Arial,sans-serif}
+.wrap{max-width:1120px;margin:auto;padding:0 20px}.top{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:22px 0;border-bottom:1px solid #ffffff18}.brand{font-size:12px;letter-spacing:3px;color:var(--gold2);font-weight:800}.tag{font-size:10px;letter-spacing:2px;color:#aaa;text-transform:uppercase}
+.hero{padding:58px 0 35px;text-align:center}.eyebrow{color:var(--gold);letter-spacing:4px;font-size:10px;font-weight:700}.hero h1{font-size:clamp(30px,6vw,58px);line-height:1.04;letter-spacing:-1.8px;margin:15px auto 13px;max-width:800px}.hero h1 span{color:var(--gold2)}.hero p{max-width:600px;margin:0 auto;color:#b8b8bd;font-size:15px;line-height:1.7}.actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:25px}.btn{border:1px solid #78623a;background:linear-gradient(135deg,#e7c879,#b88a35);color:#111;padding:13px 19px;border-radius:8px;font-weight:800;text-decoration:none;font-size:12px;letter-spacing:.4px;cursor:pointer}.btn.secondary{background:#17191e;color:#f5f0e5;border-color:#514733}
+.section-title{text-align:center;margin:20px 0 16px}.section-title small{color:var(--gold);letter-spacing:3px;font-size:10px}.section-title h2{margin:8px 0;font-size:clamp(22px,4vw,32px)}.viewer{position:relative;height:min(66vh,620px);min-height:370px;background:radial-gradient(ellipse at 50% 42%,#292a2d,#101115 62%,#08090b);border:1px solid #4a3c25;border-radius:16px;overflow:hidden;box-shadow:0 24px 70px #0008}.viewer canvas{display:block;width:100%;height:100%;touch-action:none}.hint{position:absolute;left:14px;top:14px;color:#e1d8c7;background:#111318d9;border:1px solid #5b4b2d;border-radius:20px;padding:8px 12px;font-size:10px;letter-spacing:1px;pointer-events:none}.controls{display:flex;justify-content:center;gap:9px;flex-wrap:wrap;margin:14px 0 8px}.controls button{background:#17191e;color:#f5f2ea;border:1px solid #66532f;border-radius:8px;padding:10px 15px;font-weight:700;cursor:pointer}.controls button.active{background:var(--gold);color:#111;border-color:var(--gold)}
+.grid{display:grid;grid-template-columns:1.2fr .8fr;gap:16px;margin:34px 0}.panel{background:linear-gradient(145deg,#181a20,#101115);border:1px solid #ffffff18;border-radius:14px;padding:24px}.panel h3{margin:0 0 10px;color:var(--gold2);font-size:16px}.panel p{color:#b5b5bb;font-size:13px;line-height:1.7;margin:0}.qrbox{display:flex;align-items:center;gap:18px}.qrbox img{width:118px;height:118px;background:white;padding:7px;border-radius:8px}.qrbox .qrtext{font-size:12px;color:#b5b5bb;line-height:1.6}.qrbox strong{display:block;color:#f4e6c4;font-size:13px;margin-bottom:5px}.foot{border-top:1px solid #ffffff18;text-align:center;padding:24px 0 32px;color:#777;font-size:10px;letter-spacing:2px}.note{color:#777;font-size:11px;text-align:center;line-height:1.6;margin:12px 0 28px}
+@media(max-width:700px){.top{align-items:flex-start;flex-direction:column}.hero{padding:42px 0 28px}.grid{grid-template-columns:1fr}.qrbox{align-items:center}.viewer{min-height:340px;height:55vh}.wrap{padding:0 14px}}
+</style></head><body>
+<div class="wrap">
+<header class="top"><div class="brand">BENOUATAS INDUSTRIE · ALGÉRIE</div><div class="tag">Digital business card</div></header>
+<section class="hero"><div class="eyebrow">INDUSTRIAL EQUIPMENT · ALGERIA</div><h1>Discover our forklifts<br><span>in interactive 3D.</span></h1><p>Explore the forklift from every angle. Rotate the model, zoom in and inspect its design directly from your phone.</p><div class="actions"><a class="btn" href="#explore">EXPLORE THE 3D MODEL</a><button class="btn secondary" id="shareBtn">SHARE THIS CARD</button></div></section>
+<section id="explore"><div class="section-title"><small>PRODUCT EXPERIENCE</small><h2>Interactive forklift</h2></div><div class="viewer" id="viewer"><div class="hint">DRAG TO ROTATE · PINCH TO ZOOM</div></div><div class="controls"><button id="front">Front view</button><button id="side" class="active">Side view</button><button id="rear">Rear view</button><button id="reset">Reset</button></div><p class="note">Drag to rotate · Pinch or scroll to zoom · Use the view buttons for quick angles</p></section>
+<section class="grid"><div class="panel"><h3>BENOUATAS INDUSTRIE</h3><p>Industrial equipment and forklift solutions in Algeria. This digital card brings our product presentation together in one simple mobile-friendly experience.</p></div><div class="panel"><h3>Share our digital card</h3><div class="qrbox"><img id="qr" alt="QR code for this digital business card"><div class="qrtext"><strong>SCAN TO EXPLORE</strong>Scan this QR code to open this page and view the interactive forklift. The QR code updates automatically to this page's published address.</div></div></div></section>
+<footer class="foot">BENOUATAS INDUSTRIE · ALGÉRIE</footer>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+const host=document.getElementById('viewer');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x101115);
+const camera=new THREE.PerspectiveCamera(38,host.clientWidth/host.clientHeight,.1,100);camera.position.set(7,4.2,7);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(host.clientWidth,host.clientHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;host.appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,1.1,0);controls.enableDamping=true;controls.minDistance=3.8;controls.maxDistance=15;controls.maxPolarAngle=Math.PI*.49;
+scene.add(new THREE.HemisphereLight(0xffffff,0x34313a,2));
+const key=new THREE.DirectionalLight(0xffedcf,3.2);key.position.set(5,9,6);key.castShadow=true;scene.add(key);
+const fill=new THREE.DirectionalLight(0x8da8d5,1.1);fill.position.set(-6,4,-5);scene.add(fill);
+const gold=new THREE.MeshStandardMaterial({color:0xe5a900,roughness:.42,metalness:.16});
+const dark=new THREE.MeshStandardMaterial({color:0x202329,roughness:.75});
+const black=new THREE.MeshStandardMaterial({color:0x08090b,roughness:.9});
+const steel=new THREE.MeshStandardMaterial({color:0x8c929a,metalness:.8,roughness:.3});
+const seatmat=new THREE.MeshStandardMaterial({color:0x24201d,roughness:.9});
+const glass=new THREE.MeshStandardMaterial({color:0x242c32,metalness:.25,roughness:.25});
+const root=new THREE.Group();scene.add(root);
+function box(parent,mat,x,y,z,sx,sy,sz){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+function cyl(parent,mat,x,y,z,r,depth,axis='z'){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,depth,24),mat);m.position.set(x,y,z);if(axis==='z')m.rotation.x=Math.PI/2;else if(axis==='x')m.rotation.z=Math.PI/2;m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+box(root,dark,0,.73,0,2.55,.38,1.05);
+box(root,gold,-.87,1.08,0,.85,.65,1.03);
+box(root,gold,.48,1.05,0,1.2,.58,1.02);
+box(root,gold,-1.48,.98,0,.28,.9,1.0);
+box(root,gold,-.98,1.38,0,.72,.26,1.0);
+box(root,dark,-1.53,1.1,0,.22,.78,1.08);
+for(const x of [-.98,.93]) for(const z of [-.64,.64]){cyl(root,black,x,.55,z,.43,.25,'z');cyl(root,steel,x,.55,z+(z>0?.135:-.135),.19,.025,'z');cyl(root,dark,x,.55,z+(z>0?.153:-.153),.09,.03,'z')}
+for(const x of [-.18,.88])for(const z of [-.49,.49])box(root,dark,x,2.2,z,.12,2.0,.12);
+box(root,dark,.35,3.22,0,1.25,.16,1.15);
+box(root,glass,.35,2.93,0,1.0,.06,.92);
+box(root,dark,.18,1.42,0,.66,.14,.72);
+box(root,seatmat,.35,1.72,-.04,.42,.5,.48);
+box(root,seatmat,.56,1.98,-.04,.13,.48,.48);
+const column=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.58,12),dark);column.position.set(.65,1.77,.28);column.rotation.z=-.42;root.add(column);
+const steering=new THREE.Mesh(new THREE.TorusGeometry(.19,.025,8,24),black);steering.position.set(.82,2.02,.28);steering.rotation.y=Math.PI/2;root.add(steering);
+for(const z of [-.39,.39]){box(root,steel,1.43,1.82,z,.12,2.15,.13);box(root,dark,1.43,1.82,z,.06,2.1,.06)}
+box(root,steel,1.53,.93,0,.18,.16,.92);
+box(root,dark,1.57,1.24,0,.12,.55,.86);
+for(const z of [-.3,.3]){box(root,steel,2.22,.19,z,.95,.09,.12);box(root,steel,1.79,.52,z,.08,.68,.12)}
+box(root,dark,1.47,2.85,0,.13,.12,.85);
+for(const z of [-.46,.46])cyl(root,black,1.4,2.3,z,.035,.72,'y');
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x181a1f,roughness:1}));floor.rotation.x=-Math.PI/2;floor.position.y=.03;floor.receiveShadow=true;scene.add(floor);
+const grid=new THREE.GridHelper(30,30,0x4a4030,0x292b30);grid.position.y=.035;scene.add(grid);
+const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;const ctx=canvas.getContext('2d');ctx.fillStyle='#e8b52e';ctx.font='bold 48px Arial';ctx.fillText('BENOUATAS',12,78);const tex=new THREE.CanvasTexture(canvas);const label=new THREE.Mesh(new THREE.PlaneGeometry(.68,.17),new THREE.MeshBasicMaterial({map:tex,transparent:true}));label.position.set(-.84,1.42,.523);root.add(label);
+function setView(v){if(v==='front')camera.position.set(7,3,0);if(v==='side')camera.position.set(0,3.5,8);if(v==='rear')camera.position.set(-7,3,0);controls.target.set(0,1.25,0);controls.update();document.querySelectorAll('button').forEach(b=>b.classList.remove('active'));document.getElementById(v)?.classList.add('active')}
+document.getElementById('front').onclick=()=>setView('front');document.getElementById('side').onclick=()=>setView('side');document.getElementById('rear').onclick=()=>setView('rear');document.getElementById('reset').onclick=()=>{camera.position.set(7,4.2,7);controls.target.set(0,1.1,0);controls.update();document.querySelectorAll('button').forEach(b=>b.classList.remove('active'))};
+function resize(){const w=host.clientWidth,h=host.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}new ResizeObserver(resize).observe(host);
+function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
+</script>
+<script>
+const qr=document.getElementById('qr');
+function updateQR(){const url=location.href;qr.src='https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=8&data='+encodeURIComponent(url);}
+updateQR();
+document.getElementById('shareBtn').addEventListener('click',async()=>{const data={title:'BENOUATAS INDUSTRIE · ALGÉRIE',text:'Explore our interactive forklift in 3D.',url:location.href};try{if(navigator.share)await navigator.share(data);else if(navigator.clipboard){await navigator.clipboard.writeText(location.href);alert('Link copied.');}else{prompt('Copy this link:',location.href)}}catch(e){}});
+</script></body></html>

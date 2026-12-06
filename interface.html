@@ -14,10 +14,22 @@
 .preview-top{height:42px;border-radius:10px 10px 0 0;background:#087bf0;color:#fff;display:flex;align-items:center;padding:0 13px;font-weight:800}
 .preview-body{padding:14px;border:1px solid #e1e8ef;border-top:0;border-radius:0 0 10px 10px;background:#fff}
 .preview-box{padding:13px;border:1px solid #dce5ed;border-radius:9px;margin:10px 0}
+.preview-nav{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.preview-nav span{padding:6px 9px;border-radius:7px;background:#f0f4f8;color:#35516b;font-size:11px;font-weight:700}
+.preview-nav span.active{background:#e5f1ff;color:#087bf0}
+.preview-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.preview-stat{padding:10px;border:1px solid #dce5ed;border-radius:8px}
+.preview-stat small{display:block;font-size:10px;color:#6d8399}
+.preview-stat strong{font-size:19px}
+.preview-table{width:100%;border-collapse:collapse;margin-top:10px;font-size:10px}
+.preview-table th,.preview-table td{padding:7px 5px;text-align:left;border-bottom:1px solid #dce5ed}
+.preview-table th{background:#f0f4f8;color:#35516b}
+.preview-actions{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.preview-btn.secondary{background:#eaf0f6;color:#35516b}
 .preview-btn{display:inline-block;padding:9px 13px;border-radius:8px;background:#087bf0;color:white;font-size:12px;font-weight:800}
 .interface-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px}
 #interfaceMessage{min-height:20px;margin-top:10px;font-size:12px}
-@media(max-width:760px){.interface-layout{grid-template-columns:1fr}.interface-preview{position:static}.interface-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:760px){.interface-layout{grid-template-columns:1fr}.interface-preview{position:sticky;top:6px;z-index:5;order:-1}.interface-layout>section{order:1}.interface-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:420px){.interface-grid{grid-template-columns:1fr}}
 </style></head><body>
 <div id="licenseGate" class="license-gate"><div class="license-inner"><img src="assets/sbi-benouatas-logo.webp?v=20261015f"><div class="license-loader"></div><h2>Vérification de la licence...</h2><div id="licenseInfo" class="license-info">Vérification en cours...</div></div></div>
@@ -54,7 +66,16 @@
 <aside class="interface-preview">
 <div class="card"><h2>Aperçu en direct</h2><p class="sub">Aperçu du style complet : navigation, cartes, boutons et densité.</p>
 <div id="previewTop" class="preview-top">SBI · BENOUATAS INDUSTRIE</div>
-<div id="previewBody" class="preview-body"><strong id="previewTitle">Tableau de bord</strong><div class="preview-box" id="previewBox"><div class="sub">Équipements en stock</div><div style="font-size:25px;font-weight:800" id="previewNumber">128</div></div><span id="previewButton" class="preview-btn">Action principale</span></div>
+<div id="previewBody" class="preview-body">
+<div class="preview-nav" id="previewNav"><span class="active">Tableau de bord</span><span>Stock</span><span>Livraisons</span></div>
+<strong id="previewTitle">Vue d’ensemble</strong>
+<div class="preview-stats">
+<div class="preview-stat" id="previewBox"><small>Équipements en stock</small><strong id="previewNumber">128</strong></div>
+<div class="preview-stat"><small>Livraisons prévues</small><strong id="previewSecond">08</strong></div>
+</div>
+<table class="preview-table" id="previewTable"><thead><tr><th>Chariot</th><th>Statut</th></tr></thead><tbody><tr><td>HANGCHA 3T</td><td>En stock</td></tr><tr><td>HANGCHA 5T</td><td>Préparation</td></tr></tbody></table>
+<div class="preview-actions"><span id="previewButton" class="preview-btn">+ Nouveau chariot</span><span id="previewSecondary" class="preview-btn secondary">Voir le stock</span></div>
+</div>
 </div>
 </aside>
 </div>
@@ -75,6 +96,15 @@ async function interfaceSettingsPage(){
   $('previewTop').style.borderRadius=s.radius+'px '+s.radius+'px 0 0';
   $('previewBody').style.background=s.surface;
   $('previewBody').style.color=s.text;
+  $('previewBody').style.borderColor=s.muted;
+  $('previewBody').style.boxShadow=s.style==='modern'?'0 8px 24px rgba(20,55,90,.12)':'none';
+  $('previewBody').style.padding=s.density==='compact'?'9px':'14px';
+  $('previewNav').querySelectorAll('span').forEach((el,i)=>{el.style.background=i===0?'color-mix(in srgb,'+s.primary+' 14%,white)':'color-mix(in srgb,'+s.background+' 70%,white)';el.style.color=i===0?s.primary:s.text;borderRadius=s.radius+'px'});
+  $('previewTable').style.color=s.text;
+  $('previewTable').querySelectorAll('th').forEach(el=>{el.style.background=s.background;el.style.color=s.text});
+  $('previewTable').querySelectorAll('td').forEach(el=>{el.style.borderColor=s.muted});
+  document.querySelectorAll('.preview-stat').forEach(el=>{el.style.background=s.surface;el.style.borderColor=s.muted;el.style.borderRadius=s.radius+'px';el.style.padding=s.density==='compact'?'7px':'10px'});
+  $('previewSecondary').style.borderRadius=s.radius+'px';
   $('previewBody').style.fontFamily=s.font+',sans-serif';
   $('previewBody').style.borderRadius='0 0 '+s.radius+'px '+s.radius+'px';
   $('previewBody').style.borderColor=s.muted;
@@ -86,6 +116,8 @@ async function interfaceSettingsPage(){
   $('previewButton').style.borderRadius=s.radius+'px';
   $('previewBox').style.borderRadius=s.radius+'px';
   $('previewBox').style.borderColor=s.muted;
+  $('previewNumber').style.color=s.primary;
+  $('previewSecond').style.color=s.primary;
   $('previewBox').style.boxShadow=s.style==='modern'?'0 4px 12px rgba(20,55,90,.08)':'none';
   $('previewBox').style.padding=s.density==='compact'?'8px':'13px';
  } 

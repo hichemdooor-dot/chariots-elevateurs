@@ -77,7 +77,9 @@ async function load(){
  try{const cached=localStorage.getItem(KEY);if(cached)apply(JSON.parse(cached))}catch(_){}
  try{
   if(typeof supabaseClient==='undefined')return readyResolve(clean(DEFAULTS));
-  const {data,error}=await supabaseClient.from('sbi_interface_settings').select('settings').eq('id',true).maybeSingle();
+  const {data:userData,error:userError}=await supabaseClient.auth.getUser();
+  if(userError||!userData?.user)return readyResolve(clean(DEFAULTS));
+  const {data,error}=await supabaseClient.from('sbi_user_interface_settings').select('settings').eq('user_id',userData.user.id).maybeSingle();
   if(!error&&data?.settings)apply(data.settings);
  }catch(e){console.warn('Interface SBI: lecture des paramètres impossible',e)}
  readyResolve(clean((()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(_){return {}}})()));
@@ -87,7 +89,7 @@ async function save(value){
  if(typeof supabaseClient==='undefined')throw new Error('Connexion Supabase indisponible.');
  const {data:userData,error:userError}=await supabaseClient.auth.getUser();
  if(userError||!userData?.user)throw new Error('Connectez-vous pour enregistrer les paramètres.');
- const {error}=await supabaseClient.from('sbi_interface_settings').upsert({id:true,settings,updated_by:userData.user.id,updated_at:new Date().toISOString()},{onConflict:'id'});
+ const {error}=await supabaseClient.from('sbi_user_interface_settings').upsert({user_id:userData.user.id,settings,updated_at:new Date().toISOString()},{onConflict:'user_id'});
  if(error)throw error;
  apply(settings);
  return settings;

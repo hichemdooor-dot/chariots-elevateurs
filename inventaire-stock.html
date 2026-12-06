@@ -61,7 +61,7 @@ body{background:#f2f6fb}
 <div class="layout"><aside class="side desktop" data-nav></aside><main class="content">
 <div class="page-head"><div><h1 class="page-title">Inventaire du stock</h1><div class="sub">Vérification physique de tous les équipements enregistrés dans SBI</div></div><div class="actions inv-actions"><button class="btn light" id="refreshInventory">Actualiser le stock</button><button class="btn" id="printInventory" disabled>Imprimer / PDF</button></div></div>
 <div class="inv-wrap">
-<section class="card"><div class="inv-toolbar"><div><strong>Nouvel inventaire</strong><div class="inv-muted">Tous les chariots et équipements : désignation, numéro, couleur, stock et présence.</div></div><button class="btn" id="startInventory">＋ Démarrer l’inventaire</button></div><div id="inventoryNotice" class="inv-alert" style="margin-top:12px">Démarrez un inventaire pour charger tous les chariots et équipements enregistrés, quel que soit leur statut.</div></section>
+<section class="card"><div class="inv-toolbar"><div><strong>Nouvel inventaire</strong><div class="inv-muted">Uniquement les équipements ayant un nom ou modèle renseigné.</div></div><button class="btn" id="startInventory">＋ Démarrer l’inventaire</button></div><div id="inventoryNotice" class="inv-alert" style="margin-top:12px">Démarrez un inventaire pour charger uniquement les équipements avec un nom ou modèle renseigné.</div></section>
 <section class="card" id="activeInventory" hidden>
 <div class="inv-print-head"><h2>BENOUATAS INDUSTRIE · ALGÉRIE</h2><h3>Rapport d’inventaire physique du stock</h3><p id="printMeta"></p></div>
 <div class="inv-kpis"><div class="inv-kpi"><strong id="kpiTotal">0</strong><span>Stock théorique</span></div><div class="inv-kpi"><strong id="kpiPresent">0</strong><span>Présents</span></div><div class="inv-kpi"><strong id="kpiAbsent">0</strong><span>Absents</span></div><div class="inv-kpi"><strong id="kpiReview">0</strong><span>À vérifier / non contrôlés</span></div></div>
@@ -80,7 +80,7 @@ async function stockInventoryPage(){
  let snapshot=[],history=[],active=false;
  const statusLabel={present:'Présent',absent:'Absent',review:'À vérifier'};
  const escHtml=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- function stockRows(){return CHARIOTS.map(c=>({qr_id:c.qr_id||'',name:c.equipment_type||c.engine||'Chariot élévateur',chassis:c.chassis||c.serial_number||'',serial_number:c.serial_number||'',engine:c.engine||'',engine_number:c.engine_number||'',capacity:c.capacity||'',color:c.color||'',stock:c.stock??'—',status:c.status||''}));}
+ function stockRows(){return CHARIOTS.filter(c=>String(c.equipment_type||c.engine||'').trim()).map(c=>({qr_id:c.qr_id||'',name:String(c.equipment_type||c.engine).trim(),chassis:c.chassis||c.serial_number||'',serial_number:c.serial_number||'',engine:c.engine||'',engine_number:c.engine_number||'',capacity:c.capacity||'',color:c.color||'',stock:c.stock??'—',status:c.status||''}));}
  function counts(){return snapshot.reduce((a,x)=>{a[x.check_status||'review']=(a[x.check_status||'review']||0)+1;return a},{})}
  function renderRows(){
   const q=$('inventorySearch').value.trim().toLowerCase();
@@ -113,11 +113,11 @@ async function stockInventoryPage(){
   win.document.close();
  }
  $('startInventory').onclick=async()=>{
-  try{await loadChariots();snapshot=stockRows().map(x=>({...x,check_status:'review',note:''}));active=true;$('activeInventory').hidden=false;$('inventoryNotice').textContent='Inventaire démarré : '+snapshot.length+' équipement(s) enregistré(s), tous statuts confondus.';$('responsibleName').value=getUserDisplayName();$('signatureName').value='';$('printInventory').disabled=false;renderRows()}
+  try{await loadChariots();snapshot=stockRows().map(x=>({...x,check_status:'review',note:''}));active=true;$('activeInventory').hidden=false;$('inventoryNotice').textContent='Inventaire démarré : '+snapshot.length+' équipement(s) avec nom ou modèle renseigné.';$('responsibleName').value=getUserDisplayName();$('signatureName').value='';$('printInventory').disabled=false;renderRows()}
   catch(e){$('inventoryNotice').textContent='Impossible de charger le stock : '+e.message}
  };
  $('inventorySearch').addEventListener('input',renderRows);
- $('refreshInventory').onclick=async()=>{try{await loadChariots();$('inventoryNotice').textContent='Stock actualisé : '+stockRows().length+' équipement(s) au total, tous statuts confondus. Démarrez un nouvel inventaire pour prendre un nouvel instantané.'}catch(e){alert(e.message)}};
+ $('refreshInventory').onclick=async()=>{try{await loadChariots();$('inventoryNotice').textContent='Stock actualisé : '+stockRows().length+' équipement(s) avec nom ou modèle renseigné. Démarrez un nouvel inventaire pour prendre un nouvel instantané.'}catch(e){alert(e.message)}};
  $('validateInventory').onclick=async()=>{
   if(!active)return;
   const responsible=$('responsibleName').value.trim(),signature=$('signatureName').value.trim();

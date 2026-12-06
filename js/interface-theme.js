@@ -73,7 +73,7 @@ function apply(value){
  html[data-sbi-density="comfortable"] .card{padding:var(--sbi-card-padding,13px)}
 
  /* Global component coverage: apply the selected theme to shared and page-specific UI on every page. */
- :root{color-scheme:light}
+ :root{color-scheme:${s.style==='dark'?'dark':'light'}}
  body,main,.content,.layout,.page,.page-content{background:var(--sbi-background)!important;color:var(--sbi-text)!important}
  h1,h2,h3,h4,h5,h6,.page-title,.card-title,.section-title,label,.field label{color:var(--sbi-text)!important}
  p,small,.sub,.muted,.meta,.hint,.help-text,.empty,.description{color:var(--sbi-muted)}

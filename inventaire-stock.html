@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102f4b"><link rel="stylesheet" href="css/style.css?v=20261206-stock-inventory-v1"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><title>SBI — Inventaire du stock</title>
+<style>
+.inv-wrap{display:grid;gap:16px}.inv-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.inv-kpi{padding:15px;border:1px solid #dce6ef;border-radius:13px;background:#fff}.inv-kpi strong{display:block;font-size:25px;color:#173c5b}.inv-kpi span{font-size:11px;color:#708398}.inv-toolbar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}.inv-toolbar input{flex:1;min-width:180px}.inv-table-wrap{overflow:auto}.inv-table{width:100%;border-collapse:collapse;min-width:760px}.inv-table th,.inv-table td{padding:11px 10px;border-bottom:1px solid #e8eef3;text-align:left;font-size:12px}.inv-table th{background:#f4f8fb;color:#48637b;font-weight:800}.inv-table select,.inv-table input{min-width:130px;width:100%;padding:8px;border:1px solid #d5e0e9;border-radius:8px;background:#fff}.inv-state{font-weight:800}.inv-history-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #e8eef3}.inv-muted{color:#718397;font-size:12px}.inv-sign{display:grid;grid-template-columns:1fr 1fr;gap:12px}.inv-sign label{display:grid;gap:6px;font-size:12px;font-weight:700}.inv-sign input{width:100%}.inv-alert{padding:12px;border-radius:10px;background:#fff8e8;color:#79551b;font-size:12px}.inv-status{display:inline-flex;padding:5px 9px;border-radius:20px;font-size:11px;font-weight:800;background:#edf2f7;color:#486078}.inv-status.done{background:#e6f6ed;color:#187747}.inv-status.missing{background:#fff0ee;color:#b43b32}.inv-status.review{background:#fff5df;color:#946515}
+@media(max-width:700px){.inv-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.inv-sign{grid-template-columns:1fr}.inv-toolbar>*{width:100%}}
+@media print{header.top,.side,.overlay,footer,.page-head .actions,.inv-toolbar,.inv-actions,.inv-history,.inv-sign,.inv-alert,.inv-no-print{display:none!important}body{background:#fff!important}.layout,.content{display:block!important;margin:0!important;padding:0!important}.card{box-shadow:none!important;border:0!important;padding:0!important}.inv-wrap{gap:8px}.inv-kpis{grid-template-columns:repeat(4,1fr)}.inv-table{min-width:0}.inv-table th,.inv-table td{font-size:9px;padding:6px}.inv-table select,.inv-table input{border:0;appearance:none;padding:0;font-size:9px}.inv-print-head{display:block!important}}
+.inv-print-head{display:none}
+</style></head><body>
+<div id="licenseGate" class="license-gate"><div class="license-inner"><img src="assets/sbi-benouatas-logo.webp?v=20261015f"><div class="license-loader"></div><h2>Vérification de la licence...</h2><div id="licenseInfo" class="license-info">Vérification en cours...</div></div></div>
+<header class="top"><button class="menu-btn mobile-only" onclick="toggleMenu()">☰</button><div class="brand">SBI</div><div class="avatar">H</div></header>
+<div class="layout"><aside class="side desktop" data-nav></aside><main class="content">
+<div class="page-head"><div><h1 class="page-title">Inventaire du stock</h1><div class="sub">Vérification physique des chariots enregistrés « En stock »</div></div><div class="actions inv-actions"><button class="btn light" id="refreshInventory">Actualiser le stock</button><button class="btn" id="printInventory" disabled>Imprimer / PDF</button></div></div>
+<div class="inv-wrap">
+<section class="card"><div class="inv-toolbar"><div><strong>Nouvel inventaire</strong><div class="inv-muted">La liste est un instantané du stock au démarrage. Aucun statut chariot ne sera modifié.</div></div><button class="btn" id="startInventory">＋ Démarrer l’inventaire</button></div><div id="inventoryNotice" class="inv-alert" style="margin-top:12px">Démarrez un inventaire pour charger les chariots actuellement en stock.</div></section>
+<section class="card" id="activeInventory" hidden>
+<div class="inv-print-head"><h2>BENOUATAS INDUSTRIE · ALGÉRIE</h2><h3>Rapport d’inventaire physique du stock</h3><p id="printMeta"></p></div>
+<div class="inv-kpis"><div class="inv-kpi"><strong id="kpiTotal">0</strong><span>Stock théorique</span></div><div class="inv-kpi"><strong id="kpiPresent">0</strong><span>Présents</span></div><div class="inv-kpi"><strong id="kpiAbsent">0</strong><span>Absents</span></div><div class="inv-kpi"><strong id="kpiReview">0</strong><span>À vérifier / non contrôlés</span></div></div>
+<div class="inv-toolbar inv-no-print" style="margin:14px 0"><input id="inventorySearch" type="search" placeholder="Rechercher châssis, moteur, capacité..."><span class="inv-muted" id="inventoryProgress">0 / 0 contrôlés</span></div>
+<div class="inv-table-wrap"><table class="inv-table"><thead><tr><th>N° châssis / QR</th><th>Moteur</th><th>Capacité</th><th>Couleur</th><th>Emplacement</th><th>Présence physique</th><th>Observations</th></tr></thead><tbody id="inventoryRows"></tbody></table></div>
+<div class="inv-sign" style="margin-top:18px"><label>Nom du responsable de l’inventaire<input id="responsibleName" type="text" placeholder="Nom et prénom" required></label><label>Confirmation / signature électronique (saisir votre nom complet)<input id="signatureName" type="text" placeholder="Nom complet pour signer" required></label></div>
+<div class="inv-alert" style="margin-top:12px">La validation enregistre un rapport historique. Elle ne supprime aucun chariot et ne modifie ni le statut, ni l’emplacement dans le stock SBI.</div>
+<div class="inv-toolbar inv-no-print" style="margin-top:14px"><span class="inv-muted" id="saveMessage">Contrôlez chaque chariot avant validation.</span><button class="btn" id="validateInventory">Valider et enregistrer l’inventaire</button></div>
+</section>
+<section class="card inv-history"><div class="inv-toolbar"><div><strong>Historique des inventaires</strong><div class="inv-muted">Rapports enregistrés et comparables dans le temps</div></div><button class="btn light" id="reloadHistory">Actualiser l’historique</button></div><div id="inventoryHistory" style="margin-top:8px"><div class="inv-muted">Chargement...</div></div></section>
+</div></main></div><div class="overlay"><aside class="side" data-nav></aside></div><footer>Inventaire physique • Historique sécurisé dans Supabase<br>© 2026 · BENOUATAS INDUSTRIE · ALGÉRIE</footer>
+<script src="js/shell.js?v=20261206-stock-inventory-v1"></script><script src="js/app.js?v=20261206-stock-inventory-v1"></script><script>
+async function stockInventoryPage(){
+ if(!await session())return;
+ const $=id=>document.getElementById(id);
+ let snapshot=[],history=[],active=false;
+ const statusLabel={present:'Présent',absent:'Absent',review:'À vérifier'};
+ const escHtml=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ function stockRows(){return CHARIOTS.filter(isStock).map(c=>({qr_id:c.qr_id||'',chassis:c.chassis||'',serial_number:c.serial_number||'',engine:c.engine||'',engine_number:c.engine_number||'',capacity:c.capacity||'',color:c.color||'',stock:c.stock||'',status:c.status||''}));}
+ function counts(){return snapshot.reduce((a,x)=>{a[x.check_status||'review']=(a[x.check_status||'review']||0)+1;return a},{})}
+ function renderRows(){
+  const q=$('inventorySearch').value.trim().toLowerCase();
+  const rows=snapshot.filter(x=>[x.chassis,x.qr_id,x.engine,x.capacity,x.color,x.stock].some(v=>String(v||'').toLowerCase().includes(q)));
+  $('inventoryRows').innerHTML=rows.map((x)=>'<tr><td><strong>'+escHtml(x.chassis||'—')+'</strong><div class="inv-muted">'+escHtml(x.qr_id)+'</div></td><td>'+escHtml(x.engine||'—')+'<div class="inv-muted">'+escHtml(x.engine_number||'')+'</div></td><td>'+escHtml(x.capacity||'—')+'</td><td>'+escHtml(x.color||'—')+'</td><td>'+escHtml(x.stock||'—')+'</td><td><select data-inv-status="'+escHtml(x.qr_id)+'"><option value="review" '+((x.check_status||'review')==='review'?'selected':'')+'>Non contrôlé / à vérifier</option><option value="present" '+(x.check_status==='present'?'selected':'')+'>Présent</option><option value="absent" '+(x.check_status==='absent'?'selected':'')+'>Absent</option></select></td><td><input data-inv-note="'+escHtml(x.qr_id)+'" value="'+escHtml(x.note||'')+'" placeholder="Observation..."></td></tr>').join('')||'<tr><td colspan="7">Aucun résultat.</td></tr>';
+  $('inventoryRows').querySelectorAll('[data-inv-status]').forEach(el=>el.addEventListener('change',()=>{const x=snapshot.find(v=>v.qr_id===el.dataset.invStatus);if(x)x.check_status=el.value;renderSummary()}));
+  $('inventoryRows').querySelectorAll('[data-inv-note]').forEach(el=>el.addEventListener('change',()=>{const x=snapshot.find(v=>v.qr_id===el.dataset.invNote);if(x)x.note=el.value}));
+  renderSummary();
+ }
+ function renderSummary(){
+  const c=counts(),total=snapshot.length,present=c.present||0,absent=c.absent||0,review=total-present-absent;
+  $('kpiTotal').textContent=total;$('kpiPresent').textContent=present;$('kpiAbsent').textContent=absent;$('kpiReview').textContent=review;
+  $('inventoryProgress').textContent=(present+absent)+' / '+total+' contrôlés';
+  $('validateInventory').disabled=!total||review>0;
+  $('saveMessage').textContent=review?'Il reste '+review+' chariot(s) à contrôler.':'Tous les chariots sont contrôlés. Vous pouvez valider.';
+ }
+ async function loadHistory(){
+  $('inventoryHistory').innerHTML='<div class="inv-muted">Chargement...</div>';
+  const {data,error}=await supabaseClient.from('stock_inventory_history').select('*').order('created_at',{ascending:false}).limit(50);
+  if(error){$('inventoryHistory').innerHTML='<div class="inv-alert">Historique indisponible. Vérifiez que le script SQL SBI_STOCK_INVENTORY_SETUP.sql a été exécuté. '+escHtml(error.message)+'</div>';return}
+  history=data||[];
+  $('inventoryHistory').innerHTML=history.length?history.map(h=>'<div class="inv-history-item"><div><strong>'+escHtml(new Date(h.created_at).toLocaleString('fr-FR'))+'</strong><div class="inv-muted">Responsable : '+escHtml(h.responsible_name)+' · '+h.total_count+' chariots · '+h.present_count+' présents · '+h.absent_count+' absents</div></div><div style="display:flex;gap:7px;flex-wrap:wrap"><span class="inv-status '+(h.absent_count?'missing':'done')+'">'+(h.absent_count?'Écart détecté':'Inventaire validé')+'</span><button class="btn light" data-history-print="'+h.id+'">Voir / imprimer</button></div></div>').join(''):'<div class="inv-muted">Aucun inventaire enregistré.</div>';
+  $('inventoryHistory').querySelectorAll('[data-history-print]').forEach(b=>b.onclick=()=>printHistory(b.dataset.historyPrint));
+ }
+ function printHistory(id){
+  const h=history.find(v=>String(v.id)===String(id));if(!h)return;
+  const items=Array.isArray(h.items)?h.items:[];
+  const win=window.open('','_blank');if(!win){alert('Autorisez les fenêtres contextuelles pour imprimer le rapport.');return}
+  const rows=items.map(x=>'<tr><td>'+escHtml(x.chassis||x.qr_id)+'</td><td>'+escHtml(x.engine)+'</td><td>'+escHtml(x.capacity)+'</td><td>'+escHtml(x.stock)+'</td><td>'+escHtml(statusLabel[x.check_status]||x.check_status)+'</td><td>'+escHtml(x.note)+'</td></tr>').join('');
+  win.document.write('<!doctype html><html lang="fr"><meta charset="utf-8"><title>Inventaire SBI</title><style>body{font:12px Arial;padding:24px;color:#17344d}h1{font-size:20px}table{width:100%;border-collapse:collapse;margin-top:18px}th,td{border:1px solid #ccd7e1;padding:7px;text-align:left}th{background:#edf3f8}.sig{margin-top:35px}</style><h1>BENOUATAS INDUSTRIE · ALGÉRIE</h1><h2>Rapport d’inventaire physique du stock</h2><p>Date : '+escHtml(new Date(h.created_at).toLocaleString('fr-FR'))+'<br>Responsable : '+escHtml(h.responsible_name)+'<br>Signature : '+escHtml(h.signature_name)+'</p><p>Stock théorique : '+h.total_count+' | Présents : '+h.present_count+' | Absents : '+h.absent_count+'</p><table><thead><tr><th>Châssis</th><th>Moteur</th><th>Capacité</th><th>Emplacement</th><th>Présence</th><th>Observation</th></tr></thead><tbody>'+rows+'</tbody></table><div class="sig">Signature du responsable : __________________________</div><script>window.onload=()=>window.print()<\/script></html>');
+  win.document.close();
+ }
+ $('startInventory').onclick=async()=>{
+  try{await loadChariots();snapshot=stockRows().map(x=>({...x,check_status:'review',note:''}));active=true;$('activeInventory').hidden=false;$('inventoryNotice').textContent='Inventaire démarré : '+snapshot.length+' chariot(s) enregistré(s) en stock à cet instant.';$('responsibleName').value=getUserDisplayName();$('signatureName').value='';$('printInventory').disabled=false;renderRows()}
+  catch(e){$('inventoryNotice').textContent='Impossible de charger le stock : '+e.message}
+ };
+ $('inventorySearch').addEventListener('input',renderRows);
+ $('refreshInventory').onclick=async()=>{try{await loadChariots();$('inventoryNotice').textContent='Stock actualisé : '+stockRows().length+' chariot(s) actuellement en stock. Démarrez un nouvel inventaire pour prendre un nouvel instantané.'}catch(e){alert(e.message)}};
+ $('validateInventory').onclick=async()=>{
+  if(!active)return;
+  const responsible=$('responsibleName').value.trim(),signature=$('signatureName').value.trim();
+  if(!responsible||!signature){alert('Saisissez le nom du responsable et sa signature électronique.');return}
+  if(signature.toLocaleLowerCase('fr')!==responsible.toLocaleLowerCase('fr')){alert('La signature doit correspondre au nom du responsable.');return}
+  const c=counts(),total=snapshot.length,present=c.present||0,absent=c.absent||0;
+  if((c.review||0)>0){alert('Tous les chariots doivent être contrôlés avant validation.');return}
+  const payload={responsible_name:responsible,signature_name:signature,total_count:total,present_count:present,absent_count:absent,items:snapshot,created_by:currentUser.id};
+  $('validateInventory').disabled=true;
+  const {error}=await supabaseClient.from('stock_inventory_history').insert(payload);
+  if(error){$('validateInventory').disabled=false;alert('Enregistrement impossible : '+error.message+'\nVérifiez le script SQL.');return}
+  active=false;$('activeInventory').hidden=true;$('inventoryNotice').textContent='Inventaire validé et enregistré. Les données du stock n’ont pas été modifiées.';$('printInventory').disabled=true;await loadHistory();
+ };
+ $('printInventory').onclick=()=>{if(!active)return;const c=counts();$('printMeta').textContent='Date : '+new Date().toLocaleString('fr-FR')+' · Responsable : '+$('responsibleName').value+' · Présents : '+(c.present||0)+' · Absents : '+(c.absent||0);window.print()};
+ $('reloadHistory').onclick=loadHistory;
+ await loadHistory();
+}
+initPage(stockInventoryPage);
+</script><script src="js/button-icons.js?v=20261206-stock-inventory-v1"></script></body></html>

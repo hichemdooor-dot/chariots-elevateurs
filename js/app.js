@@ -106,6 +106,8 @@ let SBI_GLOBAL_FORM_SUBMIT_UNTIL=0;
 let SBI_GLOBAL_LAST_REFRESH_REQUEST=0;
 let SBI_GLOBAL_POLL_WARNING_SHOWN=false;
 
+function sbiHasActiveInventory(){const panel=document.getElementById('activeInventory');return !!panel&&!panel.hidden}
+let SBI_ACTIVE_INVENTORY_NOTICE_SHOWN=false;
 function sbiHasFocusedEditor(){
   const active=document.activeElement;
   if(active&&(['INPUT','TEXTAREA','SELECT'].includes(active.tagName)||active.isContentEditable))return true;
@@ -119,14 +121,21 @@ function sbiRealtimeNotice(message){
   window.__sbiRealtimeToastTimer=setTimeout(()=>box.classList.remove('show'),6000);
 }
 function sbiRunPendingRefresh(){
+  if(sbiHasActiveInventory()){SBI_GLOBAL_RELOAD_PENDING=false;clearTimeout(SBI_GLOBAL_RELOAD_TIMER);return}
   if(!SBI_GLOBAL_RELOAD_PENDING||document.visibilityState==='hidden'||sbiHasFocusedEditor())return;
   const wait=Math.max(0,SBI_GLOBAL_FORM_SUBMIT_UNTIL-Date.now());
   if(wait){clearTimeout(SBI_GLOBAL_RELOAD_TIMER);SBI_GLOBAL_RELOAD_TIMER=setTimeout(sbiRunPendingRefresh,Math.min(wait+250,2500));return;}
   SBI_GLOBAL_RELOAD_PENDING=false;
   clearTimeout(SBI_GLOBAL_RELOAD_TIMER);
-  SBI_GLOBAL_RELOAD_TIMER=setTimeout(()=>{if(document.visibilityState==='visible'&&!sbiHasFocusedEditor())location.reload()},900);
+  SBI_GLOBAL_RELOAD_TIMER=setTimeout(()=>{if(document.visibilityState==='visible'&&!sbiHasFocusedEditor()&&!sbiHasActiveInventory())location.reload()},900);
 }
 function sbiRequestAutoRefresh(source='realtime'){
+  if(sbiHasActiveInventory()){
+    SBI_GLOBAL_RELOAD_PENDING=false;clearTimeout(SBI_GLOBAL_RELOAD_TIMER);
+    if(!SBI_ACTIVE_INVENTORY_NOTICE_SHOWN){sbiRealtimeNotice('Actualisation automatique suspendue pendant l’inventaire. Enregistrez votre travail, puis actualisez manuellement.');SBI_ACTIVE_INVENTORY_NOTICE_SHOWN=true}
+    return
+  }
+  SBI_ACTIVE_INVENTORY_NOTICE_SHOWN=false;
   if(document.visibilityState==='hidden'){SBI_GLOBAL_RELOAD_PENDING=true;return;}
   const now=Date.now();
   if(now-SBI_GLOBAL_LAST_REFRESH_REQUEST<1800)return;
@@ -137,7 +146,7 @@ function sbiRequestAutoRefresh(source='realtime'){
     return;
   }
   clearTimeout(SBI_GLOBAL_RELOAD_TIMER);
-  SBI_GLOBAL_RELOAD_TIMER=setTimeout(()=>{if(document.visibilityState==='visible'&&!sbiHasFocusedEditor())location.reload()},source==='poll'?350:900);
+  SBI_GLOBAL_RELOAD_TIMER=setTimeout(()=>{if(document.visibilityState==='visible'&&!sbiHasFocusedEditor()&&!sbiHasActiveInventory())location.reload()},source==='poll'?350:900);
 }
 document.addEventListener('focusout',()=>setTimeout(sbiRunPendingRefresh,350),true);
 document.addEventListener('submit',()=>{SBI_GLOBAL_FORM_SUBMIT_UNTIL=Date.now()+6000},true);

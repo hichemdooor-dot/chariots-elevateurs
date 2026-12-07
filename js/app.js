@@ -3360,8 +3360,8 @@ async function saveChariotRecord(){
   const oldId=new URLSearchParams(location.search).get('id')||'';
   const clientReservationOnly=!oldId&&!!document.getElementById('clientReservationOnly')?.checked;
   const telehandler=String(p.equipment_type||'').trim().toLocaleUpperCase('fr')==='CHARIOT TÉLESCOPIQUE';
-  if(telehandler){p.engine='CUMMINS';p.capacity='4T';p.lifting_height='18M';p.color='Rouge';}
-  const special=isSbiHandlingEquipment(p.engine),trans=String(p.engine||'').trim().toLocaleUpperCase('fr')==='TRANSPALETTE',mainCentre=String(p.engine||'').trim().toLocaleUpperCase('fr')==='GERBEUR MAIN CENTRE';
+  if(telehandler&&!clientReservationOnly){p.engine='CUMMINS';p.capacity='4T';p.lifting_height='18M';p.color='Rouge';}
+  const special=!clientReservationOnly&&isSbiHandlingEquipment(p.engine),trans=!clientReservationOnly&&String(p.engine||'').trim().toLocaleUpperCase('fr')==='TRANSPALETTE',mainCentre=!clientReservationOnly&&String(p.engine||'').trim().toLocaleUpperCase('fr')==='GERBEUR MAIN CENTRE';
   if(clientReservationOnly){['stock','chassis','serial_number','color','engine','engine_number','capacity','lifting_height','fork_dimension','mast_type','tire_type','equipment_type'].forEach(k=>{p[k]='';});}
   const required=clientReservationOnly?[['client','Client']]:[['engine',special?'Modèle':'Type de moteur'],['capacity','Capacité']];if(!clientReservationOnly){if(special)required.unshift(['serial_number','N° de série']);else required.unshift(['chassis','N° châssis'],['color','Couleur']);if(!special)required.push(['fork_dimension','Fourche'],['tire_type','Type de pneu']);if(special&&!trans)required.push(['lifting_height','Hauteur de levage']);}
   for(const [k,label] of required)if(!String(p[k]||'').trim()){alert(label+' obligatoire.');return}

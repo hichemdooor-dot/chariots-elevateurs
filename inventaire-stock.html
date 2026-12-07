@@ -246,7 +246,7 @@ async function stockInventoryPage(){
     qrScanBusy=true;
     const found=applyScannedQr(raw);
     if(found){stopQrScanner(false);return;}
-    else setTimeout(()=>{qrScanBusy=false;},1200);
+    else setTimeout(()=>{qrScanBusy=false;if(qrScanning)qrFrame=requestAnimationFrame(scanQrFrame);},1200);
    }
   }catch(error){console.warn('QR scan frame failed:',error);}
   finally{if(qrScanning&&!qrScanBusy)qrFrame=requestAnimationFrame(scanQrFrame);}

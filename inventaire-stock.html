@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102f4b"><link rel="stylesheet" href="css/style.css?v=20261207-inventory-qr-rollback-v6"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><title>SBI — Inventaire du stock</title>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102f4b"><link rel="stylesheet" href="css/style.css?v=20261207-inventory-qr-scan-v1"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><title>SBI — Inventaire du stock</title>
 <style>
 .inv-wrap{display:grid;gap:16px}.inv-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.inv-kpi{padding:15px;border:1px solid #dce6ef;border-radius:13px;background:#fff}.inv-kpi strong{display:block;font-size:25px;color:#173c5b}.inv-kpi span{font-size:11px;color:#708398}.inv-toolbar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}.inv-toolbar input{flex:1;min-width:180px}.inv-table-wrap{overflow:auto}.inv-table{width:100%;border-collapse:collapse;min-width:850px}.inv-table th,.inv-table td{padding:11px 10px;border-bottom:1px solid #e8eef3;text-align:left;font-size:12px}.inv-table th{background:#f4f8fb;color:#48637b;font-weight:800}.inv-table select,.inv-table input{min-width:130px;width:100%;padding:8px;border:1px solid #d5e0e9;border-radius:8px;background:#fff}.inv-state{font-weight:800}.inv-history-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #e8eef3}.inv-muted{color:#718397;font-size:12px}.inv-sign{display:grid;grid-template-columns:1fr 1fr;gap:12px}.inv-sign label{display:grid;gap:6px;font-size:12px;font-weight:700}.inv-sign input{width:100%}.inv-alert{padding:12px;border-radius:10px;background:#fff8e8;color:#79551b;font-size:12px}.inv-status{display:inline-flex;padding:5px 9px;border-radius:20px;font-size:11px;font-weight:800;background:#edf2f7;color:#486078}.inv-status.done{background:#e6f6ed;color:#187747}.inv-status.missing{background:#fff0ee;color:#b43b32}.inv-status.review{background:#fff5df;color:#946515}
 @media(max-width:700px){.inv-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.inv-sign{grid-template-columns:1fr}.inv-toolbar>*{width:100%}}
@@ -78,6 +78,13 @@ body{background:#f2f6fb}
 .inv-pagination .btn:disabled{opacity:.4;cursor:not-allowed}
 .inv-page-info{font-size:12px;font-weight:700;color:#526d86;text-align:center}
 @media(max-width:700px){.inv-pagination{gap:9px;justify-content:space-between}.inv-pagination .btn{min-height:40px;padding:0 12px}.inv-page-info{font-size:11px}}
+
+.inv-qr-panel{margin:0 0 14px;padding:14px;border:1px solid #cfe0ef;border-radius:12px;background:#f7fbff}
+.inv-qr-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;color:#173f63}
+#inventoryQrVideo{display:block;width:100%;max-width:520px;max-height:55vh;margin:0 auto;background:#101820;border-radius:10px;object-fit:cover}
+#qrScanMessage{margin-top:9px;text-align:center}
+@media(max-width:700px){.inv-qr-head{align-items:flex-start;flex-direction:column}.inv-qr-head .btn{width:100%}}
+
 @media print{.inv-pagination{display:none!important}}
 
 .inventory-print-all{display:none}
@@ -118,6 +125,12 @@ body{background:#f2f6fb}
 <div class="inv-print-head"><h2>BENOUATAS INDUSTRIE · ALGÉRIE</h2><h3>Rapport d’inventaire physique du stock</h3><p id="printMeta"></p></div>
 <div class="inv-kpis"><div class="inv-kpi"><strong id="kpiTotal">0</strong><span>Stock théorique</span></div><div class="inv-kpi"><strong id="kpiPresent">0</strong><span>Présents</span></div><div class="inv-kpi"><strong id="kpiAbsent">0</strong><span>Absents</span></div><div class="inv-kpi"><strong id="kpiReview">0</strong><span>À vérifier / non contrôlés</span></div></div>
 <div class="inv-toolbar inv-no-print" style="margin:14px 0"><input id="inventorySearch" type="search" placeholder="Rechercher un nom de client ou numéro..."><span class="inv-muted" id="inventoryProgress">0 / 0 contrôlés</span></div>
+<div class="inv-toolbar inv-no-print" style="margin:0 0 12px"><button class="btn" type="button" id="startQrScan">▦ Scanner le QR d’un chariot</button><span class="inv-muted">Scannez le QR de la fiche de livraison pour marquer automatiquement le chariot comme présent.</span></div>
+<div id="qrScanPanel" class="inv-qr-panel inv-no-print" hidden>
+ <div class="inv-qr-head"><strong>Scanner un QR code</strong><button class="btn light" type="button" id="stopQrScan">Fermer le scanner</button></div>
+ <video id="inventoryQrVideo" playsinline muted></video>
+ <div id="qrScanMessage" class="inv-muted" role="status">Autorisez l’accès à la caméra pour commencer le scan.</div>
+</div>
 <div id="inventoryPrintAll" class="inventory-print-all"></div><div class="inv-table-wrap"><table class="inv-table"><thead><tr><th>Nom du client</th><th>Type de moteur</th><th>N° châssis</th><th>N° série</th><th>Couleur</th><th>Stock</th><th>Présence</th></tr></thead><tbody id="inventoryRows"></tbody></table></div><div id="inventoryPagination" class="inv-pagination" aria-label="Pagination"></div>
 <div class="inv-sign" style="margin-top:18px"><label>Nom du responsable de l’inventaire<input id="responsibleName" type="text" placeholder="Nom et prénom" required></label><label>Confirmation / signature électronique (saisir votre nom complet)<input id="signatureName" type="text" placeholder="Nom complet pour signer" required></label></div>
 <div class="inv-alert" style="margin-top:12px">La validation enregistre un rapport historique. Elle ne supprime aucun chariot et ne modifie ni le statut, ni l’emplacement dans le stock SBI.</div>
@@ -125,7 +138,7 @@ body{background:#f2f6fb}
 </section>
 <section class="card inv-history"><div class="inv-toolbar"><div><strong>Historique des inventaires</strong><div class="inv-muted">Rapports enregistrés et comparables dans le temps</div></div><button class="btn light" id="reloadHistory">Actualiser l’historique</button></div><div id="inventoryHistory" style="margin-top:8px"><div class="inv-muted">Chargement...</div></div></section>
 </div></main></div><div class="overlay"><aside class="side" data-nav></aside></div><footer>Inventaire physique • Historique sécurisé dans Supabase<br>© 2026 · BENOUATAS INDUSTRIE · ALGÉRIE</footer>
-<script src="js/shell.js?v=20261207-inventory-qr-rollback-v6"></script><script src="js/app.js?v=20261207-stock-inventory-no-autorefresh-v1"></script><script>
+<script src="js/shell.js?v=20261207-inventory-qr-scan-v1"></script><script src="js/app.js?v=20261207-stock-inventory-no-autorefresh-v1"></script><script>
 async function stockInventoryPage(){
  if(!await session())return;
  const $=id=>document.getElementById(id);
@@ -185,6 +198,84 @@ async function stockInventoryPage(){
   win.document.write('<!doctype html><html lang="fr"><meta charset="utf-8"><title>Inventaire SBI</title><style>body{font:12px Arial;padding:24px;color:#17344d}h1{font-size:20px}table{width:100%;border-collapse:collapse;margin-top:18px}th,td{border:1px solid #ccd7e1;padding:7px;text-align:left}th{background:#edf3f8}.sig{margin-top:35px}</style><h1>BENOUATAS INDUSTRIE · ALGÉRIE</h1><h2>Rapport d’inventaire physique du stock</h2><p>Date : '+escHtml(new Date(h.created_at).toLocaleString('fr-FR'))+'<br>Responsable : '+escHtml(h.responsible_name)+'<br>Signature : '+escHtml(h.signature_name)+'</p><p>Stock théorique : '+h.total_count+' | Présents : '+h.present_count+' | Absents : '+h.absent_count+'</p><table><thead><tr><th>Nom / modèle</th><th>N° châssis</th><th>N° série</th><th>Couleur</th><th>Stock</th><th>Présence</th></tr></thead><tbody>'+rows+'</tbody></table><div class="sig">Signature du responsable : __________________________</div><script>window.onload=()=>window.print()<\/script></html>');
   win.document.close();
  }
+
+ let qrStream=null,qrFrame=0,qrDetector=null,qrScanning=false,qrScanBusy=false;
+ const qrVideo=$('inventoryQrVideo'),qrPanel=$('qrScanPanel'),qrMessage=$('qrScanMessage');
+ function stopQrScanner(){
+  qrScanning=false;
+  if(qrFrame)cancelAnimationFrame(qrFrame);
+  qrFrame=0;
+  if(qrStream){qrStream.getTracks().forEach(track=>track.stop());qrStream=null;}
+  if(qrVideo){qrVideo.pause();qrVideo.srcObject=null;}
+  if(qrPanel)qrPanel.hidden=true;
+  const button=$('startQrScan');if(button)button.disabled=false;
+ }
+ function applyScannedQr(raw){
+  let qrId=String(raw||'').trim();
+  try{const parsed=new URL(qrId,location.href);qrId=parsed.searchParams.get('id')||parsed.searchParams.get('qr')||qrId;}catch(e){}
+  const item=snapshot.find(x=>String(x.qr_id||'')===qrId);
+  if(!item){qrMessage.textContent='QR non reconnu dans cet inventaire. Vérifiez que le chariot appartient à la liste chargée.';return false;}
+  item.check_status='present';
+  $('inventorySearch').value='';
+  currentPage=Math.max(1,Math.ceil((snapshot.indexOf(item)+1)/pageSize));
+  renderRows();
+  qrMessage.textContent='Chariot reconnu : '+(item.chassis||item.client||qrId)+' — marqué Présent.';
+  return true;
+ }
+ async function scanQrFrame(){
+  if(!qrScanning||qrScanBusy)return;
+  qrFrame=requestAnimationFrame(scanQrFrame);
+  try{
+   if(qrVideo.readyState<2)return;
+   let raw='';
+   if(qrDetector){
+    const codes=await qrDetector.detect(qrVideo);
+    if(codes.length)raw=codes[0].rawValue||'';
+   }else if(typeof window.jsQR==='function'){
+    const canvas=scanQrFrame.canvas||(scanQrFrame.canvas=document.createElement('canvas'));
+    const width=qrVideo.videoWidth,height=qrVideo.videoHeight;
+    if(!width||!height)return;
+    canvas.width=width;canvas.height=height;
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(qrVideo,0,0,width,height);
+    const result=window.jsQR(ctx.getImageData(0,0,width,height).data,width,height,{inversionAttempts:'attemptBoth'});
+    if(result)raw=result.data;
+   }else{
+    qrMessage.textContent='Lecture QR indisponible sur ce navigateur. Essayez avec Chrome récent.';
+    stopQrScanner();return;
+   }
+   if(raw){
+    qrScanBusy=true;
+    const found=applyScannedQr(raw);
+    if(found){stopQrScanner();}
+    else setTimeout(()=>{qrScanBusy=false;},1200);
+   }
+  }catch(error){console.warn('QR scan frame failed:',error);}
+  finally{qrScanBusy=false;}
+ }
+ async function startQrScanner(){
+  if(!active){$('inventoryNotice').textContent='Démarrez d’abord un inventaire avant de scanner les chariots.';return;}
+  if(!navigator.mediaDevices?.getUserMedia){$('inventoryNotice').textContent='La caméra n’est pas disponible. Ouvrez le site en HTTPS avec un navigateur récent.';return;}
+  qrPanel.hidden=false;$('startQrScan').disabled=true;qrMessage.textContent='Démarrage de la caméra…';
+  try{
+   if('BarcodeDetector' in window){
+    try{qrDetector=new BarcodeDetector({formats:['qr_code']});}
+    catch(e){qrDetector=null;}
+   }
+   if(!qrDetector&&typeof window.jsQR!=='function'){
+    await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';script.onload=resolve;script.onerror=()=>reject(new Error('La bibliothèque de lecture QR n’a pas pu être chargée.'));document.head.appendChild(script);});
+   }
+   qrStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'}}});
+   qrVideo.srcObject=qrStream;await qrVideo.play();qrScanning=true;qrMessage.textContent='Pointez la caméra vers le QR code imprimé sur la fiche de livraison.';scanQrFrame();
+  }catch(error){
+   stopQrScanner();
+   qrPanel.hidden=false;
+   qrMessage.textContent=error?.name==='NotAllowedError'?'Accès caméra refusé. Autorisez la caméra dans les paramètres du navigateur.':(error?.message||'Impossible de démarrer la caméra.');
+  }
+ }
+ $('startQrScan').addEventListener('click',startQrScanner);
+ $('stopQrScan').addEventListener('click',stopQrScanner);
+ window.addEventListener('pagehide',stopQrScanner);
+
  $('startInventory').onclick=async()=>{
   try{await loadChariots();snapshot=stockRows().map(x=>({...x,check_status:'review',note:''}));active=true;$('activeInventory').hidden=false;$('inventoryNotice').textContent='Inventaire démarré : '+snapshot.length+' équipement(s) avec client renseigné, non livrés.';$('responsibleName').value=getUserDisplayName();$('signatureName').value='';$('printInventory').disabled=false;renderRows()}
   catch(e){$('inventoryNotice').textContent='Impossible de charger le stock : '+e.message}
@@ -215,4 +306,4 @@ async function stockInventoryPage(){
  await loadHistory();
 }
 initPage(stockInventoryPage);
-</script><script src="js/button-icons.js?v=20261207-inventory-qr-rollback-v6"></script></body></html>
+</script><script src="js/button-icons.js?v=20261207-inventory-qr-scan-v1"></script></body></html>

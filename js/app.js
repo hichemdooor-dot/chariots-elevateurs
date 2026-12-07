@@ -3005,6 +3005,24 @@ async function newPage(){
   document.querySelectorAll('#chariotForm input,#chariotForm select,#chariotForm textarea').forEach(el=>el.addEventListener('input',updateSaveButtonState));
   document.querySelectorAll('#chariotForm select').forEach(el=>el.addEventListener('change',updateSaveButtonState));
   updateSaveButtonState()
+  // A fresh form must not inherit browser-restored values or the last saved defaults.
+  if(!old&&params.get('fresh')==='1'){
+    const form=document.getElementById('chariotForm');
+    const qrId=document.querySelector('[name="qr_id"]')?.value||'';
+    form?.reset();
+    const qrField=document.querySelector('[name="qr_id"]');
+    if(qrField)qrField.value=qrId;
+    if(commercialField)commercialField.value='';
+    if(commercialCustom){commercialCustom.value='';commercialCustom.hidden=true}
+    const destinationSearch=document.getElementById('destinationSearch');
+    const destinationValue=document.getElementById('destinationValue');
+    if(destinationSearch){destinationSearch.value='';destinationSearch.dispatchEvent(new Event('input',{bubbles:true}))}
+    if(destinationValue)destinationValue.value='';
+    clientField?.dispatchEvent(new Event('input',{bubbles:true}));
+    commercialField?.dispatchEvent(new Event('change',{bubbles:true}));
+    document.getElementById('stockSelect')?.dispatchEvent(new Event('change',{bubbles:true}));
+    updateSaveButtonState();
+  }
 }
 function setupChassisPrefix(old){
   const field=document.querySelector('[name="chassis"]');

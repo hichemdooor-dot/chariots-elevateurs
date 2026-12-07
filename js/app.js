@@ -3297,7 +3297,7 @@ function showChariotSavedChoice(qrId){
     });
   };
   bindExplicitChoice('[data-choice="done"]',()=> 'chariot.html?id='+encodeURIComponent(qrId));
-  bindExplicitChoice('[data-choice="another"]',()=> 'nouveau-chariot.html?fresh=1');
+  bindExplicitChoice('[data-choice="another"]',()=> 'nouveau-chariot.html');
   // Keep focus away from either action button; require a new tap/key press.
   dialog.focus({preventScroll:true});
   requestAnimationFrame(()=>{if(document.activeElement!==dialog)dialog.focus({preventScroll:true})});

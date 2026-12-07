@@ -4,6 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SBI — Fiche de livraison</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <style>
 /* Fiche autonome : aucun en-tête de navigation du site */
 *{box-sizing:border-box}body{margin:0;background:#e9edf1;color:#111;font-family:Arial,sans-serif}.toolbar{max-width:1100px;margin:12px auto;display:flex;justify-content:flex-end;gap:8px;padding:0 12px}.toolbar button,.toolbar a{border:0;border-radius:8px;padding:10px 14px;background:#15345b;color:white;text-decoration:none;font-weight:700;cursor:pointer}.toolbar a{background:#fff;color:#15345b;border:1px solid #cbd5df}.manual-layout{display:block;min-width:0;width:100%;margin:0;padding:0}.manual-panel{display:block;max-width:none;min-width:0;width:100%;margin:0;background:#fff;border:1px solid #d5dbe2;border-radius:12px;padding:12px}.sheet-column{min-width:0;width:100%;background:#fff;border:1px solid #d5dbe2;border-radius:10px;padding:10px;box-shadow:0 2px 8px #0000000b}.sheet-heading{font-size:12px;font-weight:800;letter-spacing:.05em;color:#667085;margin-bottom:8px}.sheet-viewport{position:relative;width:100%;aspect-ratio:297/210;overflow:hidden;background:#fff;border:1px solid #d5dbe2}.sheet-viewport #sheet{position:absolute!important;left:0!important;top:0!important;width:1122px!important;height:794px!important;min-height:794px!important;max-height:794px!important;margin:0!important;padding:11px 19px!important;transform-origin:top left!important;box-shadow:none!important;border:0!important;border-radius:0!important;overflow:hidden!important}.manual-panel.open{display:block}@media screen and (min-width:901px){body{display:grid;grid-template-columns:minmax(280px,30%) minmax(0,1fr);column-gap:14px;align-items:start;padding:0 12px}.toolbar{grid-column:1/-1;max-width:none;width:100%;padding:0;margin:12px 0}.manual-layout{grid-column:1;grid-row:2}.sheet-column{grid-column:2;grid-row:2}.manual-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.size-controls{grid-template-columns:repeat(2,minmax(0,1fr))}}.manual-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.manual-grid label{display:block;font-size:12px;font-weight:700;margin-bottom:3px;color:#15345b}.manual-grid input,.manual-grid select{width:100%;padding:7px 9px;border:1px solid #cbd5df;border-radius:7px;font:14px Arial;min-height:36px}.manual-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.size-and-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px;margin-top:12px;padding-top:12px;border-top:1px solid #e1e6eb}.size-and-actions .size-controls{margin-top:0;padding-top:0;border-top:0}.size-and-actions .toolbar{display:flex;flex-direction:column;justify-content:center;gap:8px;margin:0;padding:0}.size-and-actions .toolbar a,.size-and-actions .toolbar button{white-space:nowrap}.size-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px;margin-top:12px;padding-top:12px;border-top:1px solid #e1e6eb}.size-controls>div{min-width:0;display:flex;flex-direction:column;align-items:stretch}.size-controls label{display:block;min-width:0;font-size:12px;font-weight:700;line-height:1.3;color:#15345b;margin-bottom:4px;overflow-wrap:anywhere;word-break:normal}.size-controls .size-value{display:block;font-size:12px;line-height:1.3;color:#667085;font-weight:400;white-space:normal}.size-controls input[type=range]{display:block;width:100%;min-width:0;max-width:100%;min-height:24px;margin:7px 0 0;padding:0;accent-color:#15345b}.manual-actions button{border:0;border-radius:7px;padding:10px 13px;background:#15345b;color:#fff;font-weight:700;cursor:pointer}.brand{height:25mm;flex:0 0 25mm;width:calc(100% + 10mm);min-width:0;margin-left:-5mm;margin-right:-5mm;background:#fff;display:flex;align-items:center;justify-content:center;padding:1mm 2mm 2mm;border-bottom:1mm solid #d71920;overflow:hidden;line-height:normal}.brand .brand-banner{display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:22mm!important;min-width:0!important;object-fit:contain!important;object-position:center center!important;margin:0 auto;transform:scale(2);transform-origin:center center}
@@ -74,6 +75,13 @@
  .spec{padding:8px 2px}
  .value{font-size:12px}
 }
+
+.delivery-qr{display:flex;align-items:center;justify-content:flex-end;gap:2mm;min-height:24mm;flex:0 0 24mm;margin-left:auto;padding-right:1mm}
+.delivery-qr[hidden]{display:none!important}
+#deliveryQrCode{width:22mm;height:22mm;flex:0 0 22mm;background:#fff}
+#deliveryQrCode canvas,#deliveryQrCode img{display:block!important;width:22mm!important;height:22mm!important}
+.delivery-qr-copy{font:800 8pt Arial,sans-serif;line-height:1.25;text-align:right;color:#15345b}
+.delivery-qr-copy strong{display:block;font-size:7pt;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -85,6 +93,7 @@
   <div id="client" class="client">Chargement…</div>
   <div id="destination" class="destination"></div>
   <div id="sold" class="sold">VENDU</div>
+  <div id="deliveryQr" class="delivery-qr" hidden aria-label="QR code du chariot"><div class="delivery-qr-copy">IDENTIFICATION SBI<strong id="deliveryQrId"></strong></div><div id="deliveryQrCode"></div></div>
   <section id="extraOptions" style="display:none;white-space:pre-wrap;text-align:center;font-family:Arial,sans-serif;font-size:18pt;font-weight:700;color:#15345b;border:1px solid #d5dbe2;padding:2mm 3mm;overflow-wrap:anywhere"><div style="font-size:10pt;color:#d71920;margin-bottom:1mm">OPTIONS SUPPLÉMENTAIRES</div><div id="extraOptionsText"></div></section>
   <section class="specs">
     <div class="spec"><div class="label">CAPACITÉ</div><div id="capacity" class="value">—</div></div>
@@ -262,6 +271,13 @@ async function saveClientLogo(){
   alert('Logo enregistré pour ce client dans ce navigateur.');
  }catch(e){console.error('Enregistrement du logo impossible',e);alert('Impossible d’enregistrer le logo. Vérifiez l’espace disponible du navigateur puis réessayez.')}
 }
+function renderDeliveryQr(qrId){
+ const wrap=document.getElementById('deliveryQr'),box=document.getElementById('deliveryQrCode');
+ if(!wrap||!box||!qrId||typeof QRCode==='undefined'){if(wrap)wrap.hidden=true;return}
+ const url=location.origin+location.pathname.replace('fiche-livraison.html','chariot.html')+'?id='+encodeURIComponent(String(qrId));
+ box.innerHTML='';new QRCode(box,{text:url,width:120,height:120,correctLevel:QRCode.CorrectLevel.M});
+ document.getElementById('deliveryQrId').textContent=String(qrId);wrap.hidden=false;
+}
 async function loadDeliveryFiche(){
  try{
   const params=new URLSearchParams(location.search), qr=params.get('qr')||'';
@@ -284,6 +300,7 @@ async function loadDeliveryFiche(){
   if(!c){document.getElementById('sheet').innerHTML='<div class="error">Chariot introuvable. Retournez à la liste et ouvrez la fiche depuis le bon chariot.</div>';return}
   const plan=typeof getDeliveryPlan==='function'?getDeliveryPlan(c.qr_id):null;
   currentFicheAuditContext={qr_id:String(c.qr_id||qr),chassis_number:String(c.chassis||c.chassis_number||c.numero_chassis||c.serial_number||''),client_name:String(c.client||''),destination:String(plan?.destination||c.destination||c.delivery_destination||'')};
+  renderDeliveryQr(c.qr_id||qr);
   const historyLink=document.getElementById('chariotHistoryLink');if(historyLink)historyLink.href='historique-impressions.html?qr='+encodeURIComponent(String(c.qr_id||qr));
   const editor=document.getElementById('manualPanel');
   editor.classList.add('open');

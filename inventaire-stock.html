@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102f4b"><link rel="stylesheet" href="css/style.css?v=20261207-stock-inventory-history-fix-v2"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><title>SBI — Inventaire du stock</title>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102f4b"><link rel="stylesheet" href="css/style.css?v=20261207-stock-inventory-start-fix-v3"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><title>SBI — Inventaire du stock</title>
 <style>
 .inv-wrap{display:grid;gap:16px}.inv-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.inv-kpi{padding:15px;border:1px solid #dce6ef;border-radius:13px;background:#fff}.inv-kpi strong{display:block;font-size:25px;color:#173c5b}.inv-kpi span{font-size:11px;color:#708398}.inv-toolbar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}.inv-toolbar input{flex:1;min-width:180px}.inv-table-wrap{overflow:auto}.inv-table{width:100%;border-collapse:collapse;min-width:850px}.inv-table th,.inv-table td{padding:11px 10px;border-bottom:1px solid #e8eef3;text-align:left;font-size:12px}.inv-table th{background:#f4f8fb;color:#48637b;font-weight:800}.inv-table select,.inv-table input{min-width:130px;width:100%;padding:8px;border:1px solid #d5e0e9;border-radius:8px;background:#fff}.inv-state{font-weight:800}.inv-history-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #e8eef3}.inv-muted{color:#718397;font-size:12px}.inv-sign{display:grid;grid-template-columns:1fr 1fr;gap:12px}.inv-sign label{display:grid;gap:6px;font-size:12px;font-weight:700}.inv-sign input{width:100%}.inv-alert{padding:12px;border-radius:10px;background:#fff8e8;color:#79551b;font-size:12px}.inv-status{display:inline-flex;padding:5px 9px;border-radius:20px;font-size:11px;font-weight:800;background:#edf2f7;color:#486078}.inv-status.done{background:#e6f6ed;color:#187747}.inv-status.missing{background:#fff0ee;color:#b43b32}.inv-status.review{background:#fff5df;color:#946515}
 @media(max-width:700px){.inv-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.inv-sign{grid-template-columns:1fr}.inv-toolbar>*{width:100%}}
@@ -145,7 +145,7 @@ body{background:#f2f6fb}
 </section>
 <section class="card inv-history"><div class="inv-toolbar"><div><strong>Historique des inventaires</strong><div class="inv-muted">Rapports enregistrés et comparables dans le temps</div></div><button class="btn light" id="reloadHistory">Actualiser l’historique</button></div><div id="inventoryHistory" style="margin-top:8px"><div class="inv-muted">Chargement...</div></div></section>
 </div></main></div><div class="overlay"><aside class="side" data-nav></aside></div><footer>Inventaire physique • Historique sécurisé dans Supabase<br>© 2026 · BENOUATAS INDUSTRIE · ALGÉRIE</footer>
-<script src="js/shell.js?v=20261207-stock-inventory-history-fix-v2"></script><script src="js/app.js?v=20261207-stock-inventory-no-autorefresh-v1"></script><script>
+<script src="js/shell.js?v=20261207-stock-inventory-start-fix-v3"></script><script src="js/app.js?v=20261207-stock-inventory-no-autorefresh-v1"></script><script>
 async function stockInventoryPage(){
  if(!await session())return;
  const $=id=>document.getElementById(id);
@@ -226,8 +226,30 @@ async function stockInventoryPage(){
   win.document.close();
  }
  $('startInventory').onclick=async()=>{
-  try{stopInventoryCamera();scanReviewOnly=false;await loadChariots();snapshot=stockRows().map(x=>({...x,check_status:'review',note:''}));active=true;$('activeInventory').hidden=false;$('inventoryNotice').textContent='Inventaire démarré : '+snapshot.length+' équipement(s) avec client renseigné, non livrés.';$('responsibleName').value=getUserDisplayName();$('signatureName').value='';$('printInventory').disabled=false;renderRows();$('scanInput').focus()}
-  catch(e){$('inventoryNotice').textContent='Impossible de charger le stock : '+e.message}
+  const button=$('startInventory'),notice=$('inventoryNotice');
+  if(button.disabled)return;
+  button.disabled=true;button.textContent='Chargement du stock…';
+  notice.textContent='Connexion à Supabase et chargement des équipements attribués à un client…';
+  notice.setAttribute('aria-live','polite');
+  try{
+   stopInventoryCamera();scanReviewOnly=false;
+   await loadChariots();
+   snapshot=stockRows().map(x=>({...x,check_status:'review',note:''}));
+   active=true;$('activeInventory').hidden=false;
+   notice.textContent=snapshot.length
+    ?'Inventaire démarré : '+snapshot.length+' équipement(s) avec client renseigné, non livrés.'
+    :'Aucun équipement à inventorier. Vérifiez que les chariots ont un nom de client et ne sont pas au statut « Livré ».';
+   $('responsibleName').value=getUserDisplayName();$('signatureName').value='';
+   $('printInventory').disabled=!snapshot.length;
+   $('manualInventory').open=!!snapshot.length;
+   renderRows();
+   if(snapshot.length){$('scanInput').focus();$('activeInventory').scrollIntoView({behavior:'smooth',block:'start'})}
+  }catch(e){
+   console.error('Démarrage de l’inventaire impossible:',e);
+   notice.textContent='Impossible de charger les équipements depuis Supabase : '+(e?.message||'Erreur inconnue')+'. Vérifiez la connexion Internet puis réessayez.';
+  }finally{
+   button.disabled=false;button.textContent='＋ Démarrer l’inventaire';
+  }
  };
  $('inventorySearch').addEventListener('input',()=>{currentPage=1;renderRows()});
  $('scanInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();markScanned($('scanInput').value)}});
@@ -259,4 +281,4 @@ async function stockInventoryPage(){
  await loadHistory();
 }
 initPage(stockInventoryPage);
-</script><script src="js/button-icons.js?v=20261207-stock-inventory-history-fix-v2"></script></body></html>
+</script><script src="js/button-icons.js?v=20261207-stock-inventory-start-fix-v3"></script></body></html>

@@ -16,7 +16,7 @@
 <div class="wrap">
 <header class="top"><div class="brand">BENOUATAS INDUSTRIE · ALGÉRIE</div><div class="tag">Digital business card</div></header>
 <section class="hero"><div class="eyebrow">INDUSTRIAL EQUIPMENT · ALGERIA</div><h1>Discover our forklifts<br><span>in interactive 3D.</span></h1><p>Explore the forklift from every angle. Rotate the model, zoom in and inspect its design directly from your phone.</p><div class="actions"><a class="btn" href="#explore">EXPLORE THE 3D MODEL</a><button class="btn secondary" id="shareBtn">SHARE THIS CARD</button></div></section>
-<section id="explore"><div class="section-title"><small>PRODUCT EXPERIENCE</small><h2>Interactive forklift</h2></div><div class="viewer" id="viewer"><div class="hint">DRAG TO ROTATE · PINCH TO ZOOM</div></div><div class="controls"><button id="front">Front view</button><button id="side" class="active">Side view</button><button id="rear">Rear view</button><button id="reset">Reset</button></div><p class="note">Drag to rotate · Pinch or scroll to zoom · Use the view buttons for quick angles</p></section>
+<section id="explore"><div class="section-title"><small>PRODUCT EXPERIENCE</small><h2>Interactive forklift</h2></div><div class="viewer" id="viewer"><div class="hint">DRAG TO ROTATE · PINCH TO ZOOM</div></div><div class="controls"><button id="front">Front view</button><button id="side" class="active">Side view</button><button id="rear">Rear view</button><button id="reset">Reset</button></div><p class="note">Drag to rotate · Pinch or scroll to zoom · Use the view buttons for quick angles</p><p class="note">Fourches : 1,07 m de longueur · écartement : 0,92 m</p></section>
 <section class="grid"><div class="panel"><h3>BENOUATAS INDUSTRIE</h3><p>Industrial equipment and forklift solutions in Algeria. This digital card brings our product presentation together in one simple mobile-friendly experience.</p></div><div class="panel"><h3>Share our digital card</h3><div class="qrbox"><img id="qr" alt="QR code for this digital business card"><div class="qrtext"><strong>SCAN TO EXPLORE</strong>Scan this QR code to open this page and view the interactive forklift. The QR code updates automatically to this page's published address.</div></div></div></section>
 <footer class="foot">BENOUATAS INDUSTRIE · ALGÉRIE</footer>
 </div>
@@ -59,7 +59,7 @@ const steering=new THREE.Mesh(new THREE.TorusGeometry(.19,.025,8,24),black);stee
 for(const z of [-.39,.39]){box(root,steel,1.43,1.82,z,.12,2.15,.13);box(root,dark,1.43,1.82,z,.06,2.1,.06)}
 box(root,steel,1.53,.93,0,.18,.16,.92);
 box(root,dark,1.57,1.24,0,.12,.55,.86);
-for(const z of [-.3,.3]){box(root,steel,2.22,.19,z,.95,.09,.12);box(root,steel,1.79,.52,z,.08,.68,.12)}
+for(const z of [-.46,.46]){box(root,steel,2.325,.19,z,1.07,.09,.12);box(root,steel,1.79,.52,z,.08,.68,.12)}
 box(root,dark,1.47,2.85,0,.13,.12,.85);
 for(const z of [-.46,.46])cyl(root,black,1.4,2.3,z,.035,.72,'y');
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x181a1f,roughness:1}));floor.rotation.x=-Math.PI/2;floor.position.y=.03;floor.receiveShadow=true;scene.add(floor);

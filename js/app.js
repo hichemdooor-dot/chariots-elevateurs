@@ -1196,7 +1196,7 @@ function setupEquipmentTypeFields(){
   const form=document.getElementById('chariotForm');if(!form)return;
   const model=form.querySelector('[name="engine"]'),equipmentType=form.querySelector('[name="equipment_type"]'),capacity=form.querySelector('[name="capacity"]'),height=form.querySelector('[name="lifting_height"]'),color=form.querySelector('[name="color"]');
   const modelLabel=model?.closest('.field')?.querySelector('label');
-  const wrappers={chassis:document.getElementById('chassisFieldWrap'),serialNumber:document.getElementById('serialNumberFieldWrap'),color:document.getElementById('colorFieldWrap'),engineNumber:document.getElementById('engineNumberFieldWrap'),fork:document.getElementById('forkFieldWrap'),mast:document.getElementById('mastFieldWrap'),tire:document.getElementById('tireFieldWrap'),height:document.getElementById('heightFieldWrap')};
+  const wrappers={chassis:document.getElementById('chassisFieldWrap'),serialNumber:document.getElementById('serialNumberFieldWrap'),color:document.getElementById('colorFieldWrap'),engineNumber:document.getElementById('engineNumberFieldWrap'),fork:document.getElementById('forkFieldWrap'),forkSpacing:document.getElementById('forkSpacingFieldWrap'),mast:document.getElementById('mastFieldWrap'),tire:document.getElementById('tireFieldWrap'),height:document.getElementById('heightFieldWrap')};
   if(!model||!capacity||!height)return;
   const standardEngines=['ISUZU','MITSUBISHI','XINCHAI','YANMAR','CUMMINS','GPL','ÉLECTRIQUE','GERBEUR ÉLECTRIQUE','GERBEUR MAIN CENTRE','TRANSPALETTE'];
   const setModelOptions=current=>{const selected=standardEngines.includes(String(current||model.value||''))?String(current||model.value||''):'';model.innerHTML='<option value="">Choisir...</option><optgroup label="Thermique">'+['ISUZU','MITSUBISHI','XINCHAI','YANMAR','CUMMINS','GPL'].map(v=>'<option value="'+v+'">'+v+'</option>').join('')+'</optgroup><optgroup label="Électrique">'+['ÉLECTRIQUE','GERBEUR ÉLECTRIQUE','GERBEUR MAIN CENTRE','TRANSPALETTE'].map(v=>'<option value="'+v+'">'+v+'</option>').join('')+'</optgroup>';model.value=selected;};
@@ -1216,7 +1216,7 @@ function setupEquipmentTypeFields(){
       if(trans){height.value='';setOptions(capacity,['1.5T','2T'],capacity.value);}
       else if(mainCentre){setOptions(capacity,['1.5T'],'1.5T');setOptions(height,['3.5M'],'3.5M');capacity.value='1.5T';height.value='3.5M';}
       else{setOptions(capacity,['1.5T','2T'],capacity.value);const allowed=capacity.value==='2T'?['3.5M','4M']:capacity.value==='1.5T'?['3M','3.5M']:['3M','3.5M','4M'];setOptions(height,allowed,height.value);}
-      ['chassis','color','engine_number','fork_dimension','mast_type','tire_type'].forEach(k=>{const el=form.querySelector('[name="'+k+'"]');if(el)el.value='';});
+      ['chassis','color','engine_number','fork_dimension','fork_length','fork_spacing','mast_type','tire_type'].forEach(k=>{const el=form.querySelector('[name="'+k+'"]');if(el)el.value='';});
     }
     updateSaveButtonState();
   };
@@ -2961,7 +2961,7 @@ async function newPage(){
   }
   const old=CHARIOTS.find(c=>String(c.qr_id)===String(id));
   if(old&&!isAdmin()){location.href='chariot.html?id='+encodeURIComponent(old.qr_id);return}
-  if(old){editingQrId=old.qr_id;$('#formTitle').textContent='Modifier '+old.qr_id;for(const [k,v] of Object.entries(old)){const el=document.querySelector(`[name="${k}"]`);if(el)el.value=v??''}}
+  if(old){editingQrId=old.qr_id;$('#formTitle').textContent='Modifier '+old.qr_id;for(const [k,v] of Object.entries(old)){const el=document.querySelector(`[name="${k}"]`);if(el)el.value=v??''}const forkValue=String(old.fork_dimension||'');const forkParts=forkValue.match(/^(.*?)\s*\(longueur\)\s*·\s*(.*?)\s*\(écartement\)$/i);const forkLength=forkParts?forkParts[1].trim():forkValue.replace(/\s*\(longueur\)\s*$/i,'').trim();const forkLengthField=document.querySelector('[name="fork_length"]'),forkSpacingField=document.querySelector('[name="fork_spacing"]');if(forkLengthField)forkLengthField.value=forkLength;if(forkSpacingField)forkSpacingField.value=forkParts?forkParts[2].trim():''}
   else{$('[name="qr_id"]').value=nextQr();editingQrId=null;}
   const commercialField=document.getElementById('commercialResponsibleSelect');
   const commercialCustom=document.getElementById('commercialResponsibleCustom');
@@ -3327,6 +3327,9 @@ async function saveChariot(){
 async function saveChariotRecord(){
   if(!requireValidLicense()||!requireAdmin())return;
   const f=$('#chariotForm'),p=Object.fromEntries(new FormData(f).entries());
+  const forkLength=String(p.fork_length||'').trim(),forkSpacing=String(p.fork_spacing||'').trim();
+  p.fork_dimension=forkLength?(forkSpacing?`${forkLength} (longueur) · ${forkSpacing} (écartement)`:`${forkLength} (longueur)`):'';
+  delete p.fork_length;delete p.fork_spacing;
   const selectedCommercial=String(p.commercial_responsable||'').trim();
   const manualCommercial=String(p.commercial_responsable_custom||'').trim();
   const commercialResponsable=selectedCommercial==='__custom__'?manualCommercial:selectedCommercial==='__none__'?'':selectedCommercial;

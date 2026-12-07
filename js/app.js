@@ -3004,7 +3004,6 @@ async function newPage(){
   setupChariotDestinationField(old);
   // Apply the equipment-specific layout after restoring saved form values.
   setupEquipmentTypeFields();
-  setupClientReservationOnlyMode(old);
   const deleteBtn=document.querySelector('#chariotForm .btn.danger');
   if(!isAdmin()){
     if(clientField){clientField.value='';clientField.disabled=true;clientField.title='L’affectation d’un client est réservée à l’administrateur.'}
@@ -3031,20 +3030,11 @@ function setupChassisPrefix(old){
       try{if(start!=null&&end!=null)field.setSelectionRange(start,end)}catch(e){}
     }
   };
-  const apply=()=>{
-    const value=String(field.value||'').toUpperCase().trim();
-    if(value.startsWith(prefix))return;
-    if(!value){
-      field.value=prefix;
-      try{field.setSelectionRange(prefix.length,prefix.length)}catch(e){}
-    }
-  };
   field.placeholder=prefix;
-  field.addEventListener('focus',()=>{ if(!String(field.value||'').trim()) apply(); else normalize(); });
+  field.addEventListener('focus',normalize);
   field.addEventListener('input',normalize);
   field.addEventListener('change',normalize);
-  // For a new chariot, propose G6 immediately. Existing chassis values stay untouched.
-  if(!old)apply();
+
 }
 function setupEngineNumberPrefix(){
   const engineField=document.querySelector('[name="engine"]');
@@ -3224,7 +3214,7 @@ function setupLiveDuplicateGuard(old){
   let lastPopupKey='';
   let lastDuplicate=false;
   const check=()=>{
-    const chassis=norm(fields.chassis?.value),engine=norm(fields.engine?.value);
+    const rawChassis=norm(fields.chassis?.value),chassis=rawChassis==='g6'?'':rawChassis,engine=norm(fields.engine?.value);
     const capacity=norm(String(form.querySelector('[name="capacity"]')?.value||'').replace(/\s*T\s*$/i,''));
     const duplicate=!!chassis&&!!engine&&!!capacity&&(CHARIOTS||[]).find(c=>norm(c?.chassis)===chassis&&norm(c?.engine)===engine&&norm(String(c?.capacity||'').replace(/\s*T\s*$/i,''))===capacity&&String(c?.qr_id)!==String(old?.qr_id||''));
     if(duplicate){
@@ -3261,25 +3251,11 @@ function setupLastUsedConfiguration(old){
   remember();
 }
 
-function setupClientReservationOnlyMode(old){
- const toggle=document.getElementById('clientReservationOnly'),wrapper=document.getElementById('clientReservationOnlyField');
- if(!toggle||!wrapper)return;
- wrapper.hidden=!!old;
- const fieldIds=['stockFieldWrap','chassisFieldWrap','serialNumberFieldWrap','colorFieldWrap','engineFieldWrap','engineNumberFieldWrap','capacityFieldWrap','heightFieldWrap','forkFieldWrap','mastFieldWrap','tireFieldWrap','statusFieldWrap'];
- const fields=fieldIds.map(id=>document.getElementById(id)).filter(Boolean);
- const apply=()=>{
-  const enabled=!old&&toggle.checked;
-  fields.forEach(field=>{field.style.display=enabled?'none':''});
-  const notice=document.getElementById('clientReservationNotice');if(notice)notice.hidden=!enabled;
-  if(enabled)fields.forEach(field=>field.querySelectorAll('input,select,textarea').forEach(input=>{if(!input.readOnly&&!input.disabled)input.value=''}));
-  updateSaveButtonState();
- };
- toggle.addEventListener('change',apply);apply();
-}
 function updateSaveButtonState(){
  const model=String(document.querySelector('[name="engine"]')?.value||'').trim().toLocaleUpperCase('fr'),special=isSbiHandlingEquipment(model),trans=model==='TRANSPALETTE';
- const reservationOnly=!!document.getElementById('clientReservationOnly')?.checked;
- const required=reservationOnly?['client']:['engine','capacity'];if(!reservationOnly){if(!special)required.push('chassis','color','fork_dimension','tire_type');if(special&&!trans)required.push('lifting_height');}
+ const chassis=String(document.querySelector('[name="chassis"]')?.value||'').trim().toUpperCase(),serial=String(document.querySelector('[name="serial_number"]')?.value||'').trim();
+ const hasReference=special?!!serial:!!(chassis&&chassis!=='G6'||serial);
+ const required=['engine','capacity'];if(!special)required.push('color','fork_dimension','tire_type');if(special&&!trans)required.push('lifting_height');if(!hasReference)required.push('client');
  const ok=required.every(k=>String(document.querySelector(`[name="${k}"]`)?.value||'').trim());$('#saveBtn')?.classList.toggle('save-ready',ok);
 }
 function showChariotSavedChoice(qrId){
@@ -3358,12 +3334,13 @@ async function saveChariotRecord(){
   delete p.commercial_responsable;
   delete p.commercial_responsable_custom;
   const oldId=new URLSearchParams(location.search).get('id')||'';
-  const clientReservationOnly=!oldId&&!!document.getElementById('clientReservationOnly')?.checked;
   const telehandler=String(p.equipment_type||'').trim().toLocaleUpperCase('fr')==='CHARIOT TÉLESCOPIQUE';
-  if(telehandler&&!clientReservationOnly){p.engine='CUMMINS';p.capacity='4T';p.lifting_height='18M';p.color='Rouge';}
-  const special=!clientReservationOnly&&isSbiHandlingEquipment(p.engine),trans=!clientReservationOnly&&String(p.engine||'').trim().toLocaleUpperCase('fr')==='TRANSPALETTE',mainCentre=!clientReservationOnly&&String(p.engine||'').trim().toLocaleUpperCase('fr')==='GERBEUR MAIN CENTRE';
-  if(clientReservationOnly){['stock','chassis','serial_number','color','engine','engine_number','capacity','lifting_height','fork_dimension','mast_type','tire_type','equipment_type'].forEach(k=>{p[k]='';});}
-  const required=clientReservationOnly?[['client','Client']]:[['engine',special?'Modèle':'Type de moteur'],['capacity','Capacité']];if(!clientReservationOnly){if(special)required.unshift(['serial_number','N° de série']);else required.unshift(['chassis','N° châssis'],['color','Couleur']);if(!special)required.push(['fork_dimension','Fourche'],['tire_type','Type de pneu']);if(special&&!trans)required.push(['lifting_height','Hauteur de levage']);}
+  if(telehandler){p.engine='CUMMINS';p.capacity='4T';p.lifting_height='18M';p.color='Rouge';}
+  const special=isSbiHandlingEquipment(p.engine),trans=String(p.engine||'').trim().toLocaleUpperCase('fr')==='TRANSPALETTE',mainCentre=String(p.engine||'').trim().toLocaleUpperCase('fr')==='GERBEUR MAIN CENTRE';
+  p.chassis=String(p.chassis||'').trim().toUpperCase();if(p.chassis==='G6')p.chassis='';
+  const hasReference=special?!!String(p.serial_number||'').trim():!!(String(p.chassis||'').trim()||String(p.serial_number||'').trim());
+  const required=[['engine',special?'Modèle':'Type de moteur'],['capacity','Capacité']];if(!special)required.unshift(['color','Couleur']);
+  if(!special)required.push(['fork_dimension','Fourche'],['tire_type','Type de pneu']);if(special&&!trans)required.push(['lifting_height','Hauteur de levage']);if(!hasReference)required.unshift(['client','Client']);
   for(const [k,label] of required)if(!String(p[k]||'').trim()){alert(label+' obligatoire.');return}
   if(special){p.chassis='';p.color='';if(mainCentre){p.capacity='1.5T';p.lifting_height='3.5M';}if(!trans){const allowed=p.capacity==='2T'?['3.5M','4M']:p.capacity==='1.5T'?['3M','3.5M']:[];if(!allowed.includes(String(p.lifting_height||''))){alert('Hauteur incompatible avec la capacité du gerbeur.');return}}p.engine_number='';p.fork_dimension='';p.mast_type='';p.tire_type='';if(trans)p.lifting_height='';}
   const old=CHARIOTS.find(c=>String(c.qr_id)===String(oldId));
@@ -3401,7 +3378,7 @@ async function saveChariotRecord(){
   }
   delete p.status_display;
   const capacityKey=value=>norm(String(value??'').replace(/\s*T\s*$/i,''));
-  const duplicate=clientReservationOnly?null:special?CHARIOTS.find(c=>norm(c.serial_number)===norm(p.serial_number)&&String(c.qr_id)!==String(oldId)):CHARIOTS.find(c=>norm(c.chassis)===norm(p.chassis)&&norm(c.engine)===norm(p.engine)&&capacityKey(c.capacity)===capacityKey(p.capacity)&&String(c.qr_id)!==String(oldId));
+  const duplicate=special?(String(p.serial_number||'').trim()?CHARIOTS.find(c=>norm(c.serial_number)===norm(p.serial_number)&&String(c.qr_id)!==String(oldId)):null):(String(p.chassis||'').trim()?CHARIOTS.find(c=>norm(c.chassis)===norm(p.chassis)&&norm(c.engine)===norm(p.engine)&&capacityKey(c.capacity)===capacityKey(p.capacity)&&String(c.qr_id)!==String(oldId)):null);
   if(duplicate){if(special){alert('Ce numéro de série existe déjà sur le chariot '+chariotReference(duplicate)+'.');return}showDuplicatePopup(duplicate,{chassis:{value:p.chassis},engine:{value:p.engine},capacity:{value:p.capacity}});return}
   p.updated_at=new Date().toISOString();
   // Keep the date when editing other fields, but clear it when a delivered
@@ -3415,7 +3392,7 @@ async function saveChariotRecord(){
     const changes=Object.keys(labels).filter(k=>String(old[k]??'')!==String(p[k]??'')).map(k=>`${labels[k]} : ${old[k]||'—'} → ${p[k]||'—'}`);
     if(changes.length){try{await supabaseClient.from('maintenance').insert({qr_id:p.qr_id,date:new Date().toISOString().slice(0,10),technicien:getUserDisplayName(),type:'Modification chariot',travaux:changes.join(' • '),created_by:currentUser.id})}catch(e){console.warn('Notification modification non enregistrée',e)}}
   }else{
-    try{await supabaseClient.from('maintenance').insert({qr_id:p.qr_id,date:new Date().toISOString().slice(0,10),technicien:getUserDisplayName(),type:clientReservationOnly?'Réservation client':'Création chariot',travaux:clientReservationOnly?`Réservation client créée • Client : ${p.client} • Chariot à définir`:`Chariot créé • Châssis : ${p.chassis||'—'} • Moteur : ${p.engine||'—'} • Statut initial : ${p.status||'—'}`,created_by:currentUser.id})}catch(e){console.warn('Historique création non enregistré',e)}
+    try{await supabaseClient.from('maintenance').insert({qr_id:p.qr_id,date:new Date().toISOString().slice(0,10),technicien:getUserDisplayName(),type:'Création chariot',travaux:`Chariot créé • Châssis : ${p.chassis||'—'} • Série : ${p.serial_number||'—'} • Moteur : ${p.engine||'—'} • Statut initial : ${p.status||'—'}`,created_by:currentUser.id})}catch(e){console.warn('Historique création non enregistré',e)}
   }
   if(!oldId&&commercialResponsable){const saved=await saveChariotCommercial(p.qr_id,commercialResponsable,'Affectation à la création du chariot');if(!saved)alert('Chariot créé, mais commercial responsable non enregistré.');}
   else if(!oldId&&noCommercialSelected){

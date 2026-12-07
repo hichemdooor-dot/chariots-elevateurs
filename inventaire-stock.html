@@ -121,7 +121,7 @@ body{background:#f2f6fb}
 <div id="inventoryPrintAll" class="inventory-print-all"></div><div class="inv-table-wrap"><table class="inv-table"><thead><tr><th>Nom du client</th><th>Type de moteur</th><th>N° châssis</th><th>N° série</th><th>Couleur</th><th>Stock</th><th>Présence</th></tr></thead><tbody id="inventoryRows"></tbody></table></div><div id="inventoryPagination" class="inv-pagination" aria-label="Pagination"></div>
 <div class="inv-sign" style="margin-top:18px"><label>Nom du responsable de l’inventaire<input id="responsibleName" type="text" placeholder="Nom et prénom" required></label><label>Confirmation / signature électronique (saisir votre nom complet)<input id="signatureName" type="text" placeholder="Nom complet pour signer" required></label></div>
 <div class="inv-alert" style="margin-top:12px">La validation enregistre un rapport historique. Elle ne supprime aucun chariot et ne modifie ni le statut, ni l’emplacement dans le stock SBI.</div>
-<div class="inv-toolbar inv-no-print" style="margin-top:14px"><span class="inv-muted" id="saveMessage">Contrôlez chaque chariot avant validation.</span><button class="btn" id="validateInventory">Valider et enregistrer l’inventaire</button></div>
+<div class="inv-toolbar inv-no-print" style="margin-top:14px"><span class="inv-muted" id="saveMessage">Vous pouvez enregistrer l’inventaire même si certains équipements ne sont pas encore contrôlés.</span><button class="btn" id="validateInventory">Enregistrer l’inventaire</button></div>
 </section>
 <section class="card inv-history"><div class="inv-toolbar"><div><strong>Historique des inventaires</strong><div class="inv-muted">Rapports enregistrés et comparables dans le temps</div></div><button class="btn light" id="reloadHistory">Actualiser l’historique</button></div><div id="inventoryHistory" style="margin-top:8px"><div class="inv-muted">Chargement...</div></div></section>
 </div></main></div><div class="overlay"><aside class="side" data-nav></aside></div><footer>Inventaire physique • Historique sécurisé dans Supabase<br>© 2026 · BENOUATAS INDUSTRIE · ALGÉRIE</footer>
@@ -153,15 +153,15 @@ async function stockInventoryPage(){
   const c=counts(),total=snapshot.length,present=c.present||0,absent=c.absent||0,review=total-present-absent;
   $('kpiTotal').textContent=total;$('kpiPresent').textContent=present;$('kpiAbsent').textContent=absent;$('kpiReview').textContent=review;
   $('inventoryProgress').textContent=(present+absent)+' / '+total+' contrôlés';
-  $('validateInventory').disabled=!total||review>0;
-  $('saveMessage').textContent=review?'Il reste '+review+' chariot(s) à contrôler.':'Tous les chariots sont contrôlés. Vous pouvez valider.';
+  $('validateInventory').disabled=!total;
+  $('saveMessage').textContent=review?'Il reste '+review+' équipement(s) non contrôlé(s). Vous pouvez enregistrer l’inventaire partiel.':'Tous les équipements sont contrôlés. Vous pouvez enregistrer l’inventaire.';
  }
  async function loadHistory(){
   $('inventoryHistory').innerHTML='<div class="inv-muted">Chargement...</div>';
   const {data,error}=await supabaseClient.from('stock_inventory_history').select('*').order('created_at',{ascending:false}).limit(50);
   if(error){$('inventoryHistory').innerHTML='<div class="inv-alert">Historique indisponible. Vérifiez que le script SQL SBI_STOCK_INVENTORY_SETUP.sql a été exécuté. '+escHtml(error.message)+'</div>';return}
   history=data||[];
-  $('inventoryHistory').innerHTML=history.length?history.map(h=>'<div class="inv-history-item"><div><strong>'+escHtml(new Date(h.created_at).toLocaleString('fr-FR'))+'</strong><div class="inv-muted">Responsable : '+escHtml(h.responsible_name)+' · '+h.total_count+' chariots · '+h.present_count+' présents · '+h.absent_count+' absents</div></div><div style="display:flex;gap:7px;flex-wrap:wrap"><span class="inv-status '+(h.absent_count?'missing':'done')+'">'+(h.absent_count?'Écart détecté':'Inventaire validé')+'</span><button class="btn light" data-history-print="'+h.id+'">Voir / imprimer</button></div></div>').join(''):'<div class="inv-muted">Aucun inventaire enregistré.</div>';
+  $('inventoryHistory').innerHTML=history.length?history.map(h=>'<div class="inv-history-item"><div><strong>'+escHtml(new Date(h.created_at).toLocaleString('fr-FR'))+'</strong><div class="inv-muted">Responsable : '+escHtml(h.responsible_name)+' · '+h.total_count+' équipements · '+h.present_count+' présents · '+h.absent_count+' absents · '+Math.max(0,(h.total_count||0)-(h.present_count||0)-(h.absent_count||0))+' non contrôlés</div></div><div style="display:flex;gap:7px;flex-wrap:wrap"><span class="inv-status '+((h.total_count||0)>(h.present_count||0)+(h.absent_count||0)?'review':h.absent_count?'missing':'done')+'">'+((h.total_count||0)>(h.present_count||0)+(h.absent_count||0)?'Inventaire partiel':h.absent_count?'Écart détecté':'Inventaire complet')+'</span><button class="btn light" data-history-print="'+h.id+'">Voir / imprimer</button></div></div>').join(''):'<div class="inv-muted">Aucun inventaire enregistré.</div>';
   $('inventoryHistory').querySelectorAll('[data-history-print]').forEach(b=>b.onclick=()=>printHistory(b.dataset.historyPrint));
  }
  function printHistory(id){
@@ -184,7 +184,6 @@ async function stockInventoryPage(){
   if(!responsible||!signature){alert('Saisissez le nom du responsable et sa signature électronique.');return}
   if(signature.toLocaleLowerCase('fr')!==responsible.toLocaleLowerCase('fr')){alert('La signature doit correspondre au nom du responsable.');return}
   const c=counts(),total=snapshot.length,present=c.present||0,absent=c.absent||0;
-  if((c.review||0)>0){alert('Tous les chariots doivent être contrôlés avant validation.');return}
   const payload={responsible_name:responsible,signature_name:signature,total_count:total,present_count:present,absent_count:absent,items:snapshot,created_by:currentUser.id};
   $('validateInventory').disabled=true;
   const {error}=await supabaseClient.from('stock_inventory_history').insert(payload);

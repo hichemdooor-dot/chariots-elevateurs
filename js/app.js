@@ -3297,12 +3297,32 @@ function showChariotSavedChoice(qrId){
     });
   };
   bindExplicitChoice('[data-choice="done"]',()=> 'chariot.html?id='+encodeURIComponent(qrId));
-  bindExplicitChoice('[data-choice="another"]',()=> 'nouveau-chariot.html?fresh=1');
+  bindExplicitChoice('[data-choice="another"]',()=> 'nouveau-chariot.html');
   // Keep focus away from either action button; require a new tap/key press.
   dialog.focus({preventScroll:true});
   requestAnimationFrame(()=>{if(document.activeElement!==dialog)dialog.focus({preventScroll:true})});
 }
+let SBI_CHARIOT_SAVE_PENDING=false;
 async function saveChariot(){
+  if(SBI_CHARIOT_SAVE_PENDING)return;
+  SBI_CHARIOT_SAVE_PENDING=true;
+  const saveButton=document.getElementById('saveBtn');
+  const wasDisabled=!!saveButton?.disabled;
+  if(saveButton){saveButton.disabled=true;saveButton.textContent='Enregistrement…'}
+  try{
+    await saveChariotRecord();
+  }catch(error){
+    alert('Erreur : '+friendlySupabaseError(error));
+  }finally{
+    SBI_CHARIOT_SAVE_PENDING=false;
+    if(saveButton&&!document.getElementById('chariotSavedChoice')){
+      saveButton.disabled=wasDisabled;
+      saveButton.textContent='Enregistrer le chariot';
+      updateSaveButtonState();
+    }
+  }
+}
+async function saveChariotRecord(){
   if(!requireValidLicense()||!requireAdmin())return;
   const f=$('#chariotForm'),p=Object.fromEntries(new FormData(f).entries());
   const selectedCommercial=String(p.commercial_responsable||'').trim();

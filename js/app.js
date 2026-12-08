@@ -1,15 +1,14 @@
 const SUPABASE_URL="https://hkakedonludcqjgjzkei.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_AQWeYHI3Xli_1iBKVr9EPg_8L8PR-Hc";
 const SBI_AUTH_STORAGE_KEY='sbi-supabase-auth';
-const SBI_REMEMBER_KEY='sbi-remember-login';
+const SBI_REMEMBER_KEY='sbi-remember-login-v2';
 function sbiInitialRememberPreference(){
   try{
     const saved=localStorage.getItem(SBI_REMEMBER_KEY);
     if(saved!==null)return saved==='true';
-    // Preserve an existing installation's persistent session once, then honor the new control.
-    const legacySession=!!localStorage.getItem(SBI_AUTH_STORAGE_KEY);
-    localStorage.setItem(SBI_REMEMBER_KEY,legacySession?'true':'false');
-    return legacySession;
+    // Default to a persistent login on new and existing installations.
+    localStorage.setItem(SBI_REMEMBER_KEY,'true');
+    return true;
   }catch(_){return true}
 }
 let SBI_REMEMBER_LOGIN=sbiInitialRememberPreference();

@@ -82,7 +82,10 @@ body{background:#f2f6fb}
 .inv-qr-panel{margin:0 0 14px;padding:14px;border:1px solid #cfe0ef;border-radius:12px;background:#f7fbff}
 .inv-qr-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;color:#173f63}
 #inventoryQrVideo{display:block;width:100%;max-width:520px;max-height:55vh;margin:0 auto;background:#101820;border-radius:10px;object-fit:cover}
-#qrScanMessage{margin-top:9px;text-align:center}
+#qrScanMessage{margin-top:9px;padding:11px 13px;border-radius:9px;text-align:center;background:#edf3f7;color:#486078;font-size:14px;font-weight:700}
+#qrScanMessage.success{background:#e8f7ed;border:1px solid #bce5ca;color:#167345}
+#qrScanMessage.error{background:#fff0ee;border:1px solid #f1c2bc;color:#aa3028}
+@media(max-width:700px){#qrScanMessage{font-size:13px}}
 @media(max-width:700px){.inv-qr-head{align-items:flex-start;flex-direction:column}.inv-qr-head .btn{width:100%}}
 
 @media print{.inv-pagination{display:none!important}}
@@ -129,7 +132,7 @@ body{background:#f2f6fb}
 <div id="qrScanPanel" class="inv-qr-panel inv-no-print" hidden>
  <div class="inv-qr-head"><strong>Scanner un QR code</strong><button class="btn light" type="button" id="stopQrScan">Fermer le scanner</button></div>
  <video id="inventoryQrVideo" playsinline muted></video>
- <div id="qrScanMessage" class="inv-muted" role="status">Autorisez l’accès à la caméra pour commencer le scan.</div>
+ <div id="qrScanMessage" class="inv-qr-message" role="status" aria-live="polite">Autorisez l’accès à la caméra pour commencer le scan.</div>
 </div>
 <div id="inventoryPrintAll" class="inventory-print-all"></div><div class="inv-table-wrap"><table class="inv-table"><thead><tr><th>Nom du client</th><th>Type de moteur</th><th>N° châssis</th><th>N° série</th><th>Couleur</th><th>Stock</th><th>Présence</th></tr></thead><tbody id="inventoryRows"></tbody></table></div><div id="inventoryPagination" class="inv-pagination" aria-label="Pagination"></div>
 <div class="inv-sign" style="margin-top:18px"><label>Nom du responsable de l’inventaire<input id="responsibleName" type="text" placeholder="Nom et prénom" required></label><label>Confirmation / signature électronique (saisir votre nom complet)<input id="signatureName" type="text" placeholder="Nom complet pour signer" required></label></div>
@@ -210,16 +213,20 @@ async function stockInventoryPage(){
   if(qrPanel&&hidePanel)qrPanel.hidden=true;
   const button=$('startQrScan');if(button)button.disabled=false;
  }
+ function setQrMessage(message,type=''){
+  qrMessage.textContent=message;
+  qrMessage.className='inv-qr-message'+(type?' '+type:'');
+ }
  function applyScannedQr(raw){
   let qrId=String(raw||'').trim();
   try{const parsed=new URL(qrId,location.href);qrId=parsed.searchParams.get('id')||parsed.searchParams.get('qr')||qrId;}catch(e){}
   const item=snapshot.find(x=>String(x.qr_id||'')===qrId);
-  if(!item){qrMessage.textContent='QR non reconnu dans cet inventaire. Vérifiez que le chariot appartient à la liste chargée.';return false;}
+  if(!item){setQrMessage('QR non reconnu dans cet inventaire. Vérifiez que le chariot appartient à la liste chargée.','error');return false;}
   item.check_status='present';
   $('inventorySearch').value='';
   currentPage=Math.max(1,Math.ceil((snapshot.indexOf(item)+1)/pageSize));
   renderRows();
-  qrMessage.textContent='Chariot reconnu : '+(item.chassis||item.client||qrId)+' — marqué Présent.';
+  setQrMessage('✓ Scan réussi — '+(item.chassis||item.client||qrId)+' marqué Présent.','success');
   return true;
  }
  async function scanQrFrame(){
@@ -239,7 +246,7 @@ async function stockInventoryPage(){
     const result=window.jsQR(ctx.getImageData(0,0,width,height).data,width,height,{inversionAttempts:'attemptBoth'});
     if(result)raw=result.data;
    }else{
-    qrMessage.textContent='Lecture QR indisponible sur ce navigateur. Essayez avec Chrome récent.';
+    setQrMessage('Lecture QR indisponible sur ce navigateur. Essayez avec Chrome récent.','error');
     stopQrScanner();return;
    }
    const now=Date.now();
@@ -253,7 +260,7 @@ async function stockInventoryPage(){
  async function startQrScanner(){
   if(!active){$('inventoryNotice').textContent='Démarrez d’abord un inventaire avant de scanner les chariots.';return;}
   if(!navigator.mediaDevices?.getUserMedia){$('inventoryNotice').textContent='La caméra n’est pas disponible. Ouvrez le site en HTTPS avec un navigateur récent.';return;}
-  qrPanel.hidden=false;$('startQrScan').disabled=true;qrMessage.textContent='Démarrage de la caméra…';
+  qrPanel.hidden=false;$('startQrScan').disabled=true;setQrMessage('Démarrage de la caméra…');
   try{
    if('BarcodeDetector' in window){
     try{qrDetector=new BarcodeDetector({formats:['qr_code']});}
@@ -263,11 +270,11 @@ async function stockInventoryPage(){
     await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';script.onload=resolve;script.onerror=()=>reject(new Error('La bibliothèque de lecture QR n’a pas pu être chargée.'));document.head.appendChild(script);});
    }
    qrStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'}}});
-   qrVideo.srcObject=qrStream;await qrVideo.play();qrScanning=true;qrMessage.textContent='Pointez la caméra vers le QR code imprimé sur la fiche de livraison.';scanQrFrame();
+   qrVideo.srcObject=qrStream;await qrVideo.play();qrScanning=true;setQrMessage('Pointez la caméra vers le QR code imprimé sur la fiche de livraison.');scanQrFrame();
   }catch(error){
    stopQrScanner();
    qrPanel.hidden=false;
-   qrMessage.textContent=error?.name==='NotAllowedError'?'Accès caméra refusé. Autorisez la caméra dans les paramètres du navigateur.':(error?.message||'Impossible de démarrer la caméra.');
+   setQrMessage(error?.name==='NotAllowedError'?'Accès caméra refusé. Autorisez la caméra dans les paramètres du navigateur.':(error?.message||'Impossible de démarrer la caméra.'),'error');
   }
  }
  $('startQrScan').addEventListener('click',startQrScanner);

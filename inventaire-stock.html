@@ -79,13 +79,21 @@ body{background:#f2f6fb}
 .inv-page-info{font-size:12px;font-weight:700;color:#526d86;text-align:center}
 @media(max-width:700px){.inv-pagination{gap:9px;justify-content:space-between}.inv-pagination .btn{min-height:40px;padding:0 12px}.inv-page-info{font-size:11px}}
 
-.inv-qr-panel{margin:0 0 14px;padding:14px;border:1px solid #cfe0ef;border-radius:12px;background:#f7fbff}
-.inv-qr-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;color:#173f63}
-#inventoryQrVideo{display:block;width:100%;max-width:520px;max-height:55vh;margin:0 auto;background:#101820;border-radius:10px;object-fit:cover}
-#qrScanMessage{margin-top:9px;padding:11px 13px;border-radius:9px;text-align:center;background:#edf3f7;color:#486078;font-size:14px;font-weight:700}
+.inv-qr-panel{position:fixed!important;inset:0!important;z-index:99999;margin:0!important;padding:16px;border:0;border-radius:0;background:#101820;color:#fff;display:flex;flex-direction:column;gap:10px;overflow:auto}
+#qrScanPanel[hidden]{display:none!important}
+.inv-qr-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;color:#fff;flex-shrink:0}
+#inventoryQrVideo{display:block;width:min(100%,800px);height:min(68dvh,680px);max-width:800px;max-height:none;min-height:0;flex:1 1 auto;margin:0 auto;background:#05080b;border-radius:12px;object-fit:contain}
+#qrScanMessage{width:min(100%,800px);min-height:48px;flex-shrink:0;margin:0 auto;padding:11px 13px;border-radius:9px;text-align:center;background:#edf3f7;color:#486078;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center}
 #qrScanMessage.success{background:#e8f7ed;border:1px solid #bce5ca;color:#167345}
 #qrScanMessage.error{background:#fff0ee;border:1px solid #f1c2bc;color:#aa3028}
-@media(max-width:700px){#qrScanMessage{font-size:13px}}
+@media(max-width:700px){
+ #qrScanPanel{padding:calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 12px);gap:10px}
+ #qrScanPanel .inv-qr-head{align-items:center;flex-direction:row}
+ #qrScanPanel .inv-qr-head strong{font-size:18px;color:#fff}
+ #qrScanPanel .inv-qr-head .btn{width:auto;min-width:100px;min-height:44px}
+ #inventoryQrVideo{width:100%;max-width:none;height:auto;max-height:70dvh;min-height:0;flex:1 1 auto;aspect-ratio:3/4;border-radius:12px;object-fit:cover}
+ #qrScanMessage{width:100%;min-height:56px;font-size:14px}
+}
 @media(max-width:700px){.inv-qr-head{align-items:flex-start;flex-direction:column}.inv-qr-head .btn{width:100%}}
 
 @media print{.inv-pagination{display:none!important}}
@@ -129,7 +137,7 @@ body{background:#f2f6fb}
 <div class="inv-kpis"><div class="inv-kpi"><strong id="kpiTotal">0</strong><span>Stock théorique</span></div><div class="inv-kpi"><strong id="kpiPresent">0</strong><span>Présents</span></div><div class="inv-kpi"><strong id="kpiAbsent">0</strong><span>Absents</span></div><div class="inv-kpi"><strong id="kpiReview">0</strong><span>À vérifier / non contrôlés</span></div></div>
 <div class="inv-toolbar inv-no-print" style="margin:14px 0"><input id="inventorySearch" type="search" placeholder="Rechercher un nom de client ou numéro..."><span class="inv-muted" id="inventoryProgress">0 / 0 contrôlés</span></div>
 <div class="inv-toolbar inv-no-print" style="margin:0 0 12px"><button class="btn" type="button" id="startQrScan">▦ Scanner le QR d’un chariot</button><span class="inv-muted">Scannez le QR de la fiche de livraison pour marquer automatiquement le chariot comme présent.</span></div>
-<div id="qrScanPanel" class="inv-qr-panel inv-no-print" hidden>
+<div id="qrScanPanel" class="inv-qr-panel inv-no-print" role="dialog" aria-modal="true" aria-label="Scanner QR code" hidden>
  <div class="inv-qr-head"><strong>Scanner un QR code</strong><button class="btn light" type="button" id="stopQrScan">Fermer le scanner</button></div>
  <video id="inventoryQrVideo" playsinline muted></video>
  <div id="qrScanMessage" class="inv-qr-message" role="status" aria-live="polite">Autorisez l’accès à la caméra pour commencer le scan.</div>

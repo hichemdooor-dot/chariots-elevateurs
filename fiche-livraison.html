@@ -275,7 +275,7 @@ async function saveClientLogo(){
 function renderDeliveryQr(qrId){
  const wrap=document.getElementById('deliveryQr'),box=document.getElementById('deliveryQrCode');
  if(!wrap||!box||!qrId||typeof QRCode==='undefined'){if(wrap)wrap.hidden=true;return}
- const url=location.origin+location.pathname.replace('fiche-livraison.html','chariot.html')+'?id='+encodeURIComponent(String(qrId));
+ const url=location.origin+location.pathname.replace('fiche-livraison.html','digital-business-card/index.html')+'?id='+encodeURIComponent(String(qrId));
  box.innerHTML='';new QRCode(box,{text:url,width:120,height:120,correctLevel:QRCode.CorrectLevel.M});
  wrap.hidden=false;
 }

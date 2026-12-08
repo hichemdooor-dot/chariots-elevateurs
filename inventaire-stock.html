@@ -199,10 +199,10 @@ async function stockInventoryPage(){
   win.document.close();
  }
 
- let qrStream=null,qrFrame=0,qrDetector=null,qrScanning=false,qrScanBusy=false;
+ let qrStream=null,qrFrame=0,qrDetector=null,qrScanning=false,qrLastCode='',qrLastSeenAt=0;
  const qrVideo=$('inventoryQrVideo'),qrPanel=$('qrScanPanel'),qrMessage=$('qrScanMessage');
  function stopQrScanner(hidePanel=true){
-  qrScanning=false;
+  qrScanning=false;qrLastCode='';qrLastSeenAt=0;
   if(qrFrame)cancelAnimationFrame(qrFrame);
   qrFrame=0;
   if(qrStream){qrStream.getTracks().forEach(track=>track.stop());qrStream=null;}
@@ -223,7 +223,7 @@ async function stockInventoryPage(){
   return true;
  }
  async function scanQrFrame(){
-  if(!qrScanning||qrScanBusy)return;
+  if(!qrScanning)return;
   try{
    if(qrVideo.readyState<2)return;
    let raw='';
@@ -242,14 +242,13 @@ async function stockInventoryPage(){
     qrMessage.textContent='Lecture QR indisponible sur ce navigateur. Essayez avec Chrome récent.';
     stopQrScanner();return;
    }
+   const now=Date.now();
    if(raw){
-    qrScanBusy=true;
-    const found=applyScannedQr(raw);
-    if(found){stopQrScanner(false);return;}
-    else setTimeout(()=>{qrScanBusy=false;if(qrScanning)qrFrame=requestAnimationFrame(scanQrFrame);},1200);
-   }
+    if(raw!==qrLastCode){qrLastCode=raw;applyScannedQr(raw);}
+    qrLastSeenAt=now;
+   }else if(now-qrLastSeenAt>700){qrLastCode='';}
   }catch(error){console.warn('QR scan frame failed:',error);}
-  finally{if(qrScanning&&!qrScanBusy)qrFrame=requestAnimationFrame(scanQrFrame);}
+  finally{if(qrScanning)qrFrame=requestAnimationFrame(scanQrFrame);}
  }
  async function startQrScanner(){
   if(!active){$('inventoryNotice').textContent='Démarrez d’abord un inventaire avant de scanner les chariots.';return;}

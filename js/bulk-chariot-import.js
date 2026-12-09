@@ -1,10 +1,13 @@
 /* SBI mobile bulk import — isolated from the standard single-chariot form. */
 (()=> {
   const $=s=>document.querySelector(s);
-  const fields=['stock','client','chassis','serial_number','color','engine','engine_number','capacity','lifting_height','fork_dimension','mast_type','tire_type','delivery_date','observations'];
+  const fields=['stock','client','chassis','serial_number','capacity','color','engine','engine_number','lifting_height','fork_dimension','mast_type','tire_type','delivery_date','observations'];
   const labels={stock:'Stock',client:'Client',chassis:'N° châssis',serial_number:'N° de série',color:'Couleur',engine:'Type moteur',engine_number:'N° moteur',capacity:'Capacité',lifting_height:'Hauteur',fork_dimension:'Fourche',mast_type:'Type de mât',tire_type:'Type de pneu',delivery_date:'Date livraison',observations:'Observations'};
   const required=['chassis','color','engine','capacity'];
   const choices={stock:['STOCK1','STOCK2','SHOWROOM','FABRICATION'],color:['Jaune','Orange','Rouge','Vert','Gris'],engine:['ISUZU','MITSUBISHI','XINCHAI','YANMAR','CUMMINS','GPL','ÉLECTRIQUE','GERBEUR ÉLECTRIQUE','GERBEUR MAIN CENTRE','TRANSPALETTE'],capacity:['1.5T','2T','1.8T','2.5T','3T','3.8T','4T','3.5T (TT)','5T','7T','10T','12T'],lifting_height:['3M','3.5M','4M','4.3M','4.5M','6M','18M'],fork_dimension:['1,2 m','1,07 m','0,92 m','1,5 m','2 m','2.5 m','Autre'],mast_type:['DUPLEX','TRIPLEX'],tire_type:['PNEUMATIQUE','PNEU PLEIN']};
+  const capacityEngineChoices={'3T':['ISUZU','XINCHAI','GPL'],'3.8T':['MITSUBISHI','XINCHAI'],'5T':['MITSUBISHI'],'3.5T (TT)':['YANMAR'],'7T':['ISUZU']};
+  const isHandlingEquipment=value=>['GERBEUR ÉLECTRIQUE','GERBEUR MAIN CENTRE','TRANSPALETTE'].includes(String(value||'').trim().toLocaleUpperCase('fr'));
+  const chassisWithG6=value=>{const chassis=String(value||'').trim().toLocaleUpperCase('fr');if(!chassis||chassis==='G6')return '';return chassis.startsWith('G6')?chassis:'G6'+chassis;};
   let rows=[];
   let ocrWorker=null,ocrCandidate=null;
   const ocrFields=['chassis','engine','engine_number','capacity','color','lifting_height','fork_dimension','mast_type','tire_type'];
@@ -102,18 +105,20 @@
     if(map.chassis===undefined||map.engine===undefined)throw new Error('Colonnes obligatoires introuvables. Le fichier doit contenir au minimum N° châssis et Type moteur.');
     return matrix.slice(1).filter(r=>r.some(v=>String(v??'').trim())).map((r,i)=>{
       const p={};fields.forEach(k=>{const v=map[k]===undefined?'':r[map[k]];p[k]=v==null?'':String(v).trim();if(k==='delivery_date'&&!p[k])p[k]=null});
-      p.chassis=p.chassis.toUpperCase();p.engine=p.engine.toUpperCase();p.client=p.client.toUpperCase();const oldForkParts=String(p.fork_dimension||'').match(/^(.*?)\s*\(longueur\)\s*·\s*(.*?)\s*\(écartement\)$/i);p.fork_dimension=oldForkParts?oldForkParts[1].trim():String(p.fork_dimension||'').replace(/\s*\((?:longueur|écartement)\)\s*$/i,'').trim();
+      p.chassis=chassisWithG6(p.chassis);p.engine=p.engine.toUpperCase();p.client=p.client.toUpperCase();const oldForkParts=String(p.fork_dimension||'').match(/^(.*?)\s*\(longueur\)\s*·\s*(.*?)\s*\(écartement\)$/i);p.fork_dimension=oldForkParts?oldForkParts[1].trim():String(p.fork_dimension||'').replace(/\s*\((?:longueur|écartement)\)\s*$/i,'').trim();
       p.status='En stock';p.stock=p.stock||'STOCK1';
       if(['GERBEUR ÉLECTRIQUE','GERBEUR MAIN CENTRE','TRANSPALETTE'].includes(p.engine)){p.engine_number='';p.fork_dimension='';p.mast_type='';p.tire_type='';if(p.engine==='TRANSPALETTE')p.lifting_height='';}
       return {sourceRow:i+2,p};
     });
   }
+  function selectOptions(row,key){
+    const restricted=key==='engine'&&!isHandlingEquipment(row.p.engine)?capacityEngineChoices[row.p.capacity]:null,options=restricted||choices[key],val=row.p[key]||'';
+    return '<option value="">— Choisir —</option>'+options.map(v=>'<option '+(v===val?'selected':'')+' value="'+v+'">'+v+'</option>').join('');
+  }
   function cellEditor(row,key){
     const val=row.p[key]||'';
-    if(choices[key]){
-      return '<select data-row="'+row.sourceRow+'" data-key="'+key+'"><option value="">— Choisir —</option>'+choices[key].map(v=>'<option '+(v===val?'selected':'')+' value="'+v+'">'+v+'</option>').join('')+'</select>';
-    }
-    return '<input data-row="'+row.sourceRow+'" data-key="'+key+'" value="'+String(val).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')+'" inputmode="'+(key==='chassis'?'text':'text')+'">';
+    if(choices[key])return '<select data-row="'+row.sourceRow+'" data-key="'+key+'">'+selectOptions(row,key)+'</select>';
+    return '<input data-row="'+row.sourceRow+'" data-key="'+key+'" value="'+String(val).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')+'" inputmode="text">';
   }
   function validate(){
     const seen=new Map(),existing=Array.isArray(CHARIOTS)?CHARIOTS:[];
@@ -127,7 +132,8 @@
       if(reference&&p.engine&&existingMatch)nextErrors.push('Ligne '+row.sourceRow+' : doublon existant ('+reference+' + '+p.engine+').');
       if(reference&&p.engine&&seen.has(key))nextErrors.push('Lignes '+seen.get(key)+' et '+row.sourceRow+' : doublon dans le fichier ('+reference+' + '+p.engine+').');
       if(reference&&p.engine)seen.set(key,row.sourceRow);
-      if(!special&&p.chassis&&!/^G/i.test(p.chassis))nextErrors.push('Ligne '+row.sourceRow+' : le N° châssis doit commencer par G.');
+      if(!special&&p.chassis&&!p.chassis.startsWith('G6'))nextErrors.push('Ligne '+row.sourceRow+' : le N° châssis doit commencer par G6.');
+      const allowedEngines=capacityEngineChoices[p.capacity];if(!special&&allowedEngines&&p.engine&&!allowedEngines.includes(p.engine))nextErrors.push('Ligne '+row.sourceRow+' : pour '+p.capacity+', le type moteur doit être '+allowedEngines.join(', ')+'.');
       if(special){if(mainCentre&&(p.capacity!=='1.5T'||p.lifting_height!=='3.5M'))nextErrors.push('Ligne '+row.sourceRow+' : Main Centre exige 1.5T et 3.5M.');if(!trans&&!mainCentre){const allowed=p.capacity==='2T'?['3.5M','4M']:p.capacity==='1.5T'?['3M','3.5M']:[];if(!allowed.includes(p.lifting_height))nextErrors.push('Ligne '+row.sourceRow+' : hauteur incompatible avec la capacité du gerbeur.');}if(trans&&p.lifting_height)nextErrors.push('Ligne '+row.sourceRow+' : un transpalette ne doit pas avoir de hauteur de levage.');}
       if(!special&&['1.5T','2T'].includes(p.capacity))nextErrors.push('Ligne '+row.sourceRow+' : 1.5T et 2T sont réservés aux gerbeurs et transpalettes.');
       Object.keys(choices).forEach(k=>{if(p[k]&&!choices[k].includes(p[k]))nextErrors.push('Ligne '+row.sourceRow+' : valeur non reconnue pour '+labels[k]+'.')});
@@ -137,7 +143,7 @@
   function render(){
     preview.hidden=false;
     preview.innerHTML='<div class="sbi-bulk-summary">'+rows.length+' ligne(s) détectée(s). Modifiez les champs directement dans le tableau.</div><div class="sbi-bulk-table-wrap"><table class="sbi-bulk-table"><thead><tr><th>Ligne</th>'+fields.filter(k=>!['observations','delivery_date','serial_number','engine_number','client','stock'].includes(k)).map(k=>'<th>'+labels[k]+'</th>').join('')+'<th>Validation</th></tr></thead><tbody>'+rows.map(row=>'<tr><td>'+row.sourceRow+'</td>'+fields.filter(k=>!['observations','delivery_date','serial_number','engine_number','client','stock'].includes(k)).map(k=>'<td>'+cellEditor(row,k)+'</td>').join('')+'<td data-validation="'+row.sourceRow+'"></td></tr>').join('')+'</tbody></table></div><details class="sbi-bulk-extra"><summary>Afficher les autres champs (client, série, moteur, stock, date, observations)</summary>'+rows.map(row=>'<div class="sbi-bulk-extra-row"><strong>'+row.p.chassis+'</strong>'+['client','serial_number','engine_number','stock','delivery_date','observations'].map(k=>'<label>'+labels[k]+cellEditor(row,k)+'</label>').join('')+'</div>').join('')+'</details>';
-    preview.querySelectorAll('[data-row][data-key]').forEach(el=>el.addEventListener('change',()=>{const row=rows.find(r=>r.sourceRow===Number(el.dataset.row));if(row)row.p[el.dataset.key]=el.value;updateValidation()}));
+    preview.querySelectorAll('[data-row][data-key]').forEach(el=>el.addEventListener('change',()=>{const row=rows.find(r=>r.sourceRow===Number(el.dataset.row));if(!row)return;const key=el.dataset.key;row.p[key]=el.value;if(key==='chassis'){row.p.chassis=chassisWithG6(row.p.chassis);el.value=row.p.chassis;}if(key==='capacity'&&!isHandlingEquipment(row.p.engine)){const allowed=capacityEngineChoices[row.p.capacity];if(allowed&&!allowed.includes(row.p.engine))row.p.engine='';const engineEditor=preview.querySelector('[data-row="'+row.sourceRow+'"][data-key="engine"]');if(engineEditor){engineEditor.innerHTML=selectOptions(row,'engine');engineEditor.value=row.p.engine;}}updateValidation()}));
     updateValidation();
   }
   function updateValidation(){
@@ -162,6 +168,7 @@
     const inserted=[],failed=[];
     for(const row of rows){
       const p={...row.p};
+      const special=isHandlingEquipment(p.engine);p.chassis=special?'':chassisWithG6(p.chassis);
       max+=1;p.qr_id='CH-'+String(max).padStart(4,'0');
       p.client=String(p.client||'').trim().toUpperCase();
       p.status='En stock';p.stock=p.stock||'STOCK1';
@@ -184,7 +191,7 @@
     ocrAdd?.addEventListener('click',()=>{
       if(!ocrCandidate)return;
       const p={};fields.forEach(k=>p[k]='');
-      Object.assign(p,ocrCandidate);p.stock='STOCK1';p.status='En stock';
+      Object.assign(p,ocrCandidate);p.chassis=chassisWithG6(p.chassis);p.stock='STOCK1';p.status='En stock';
       const sourceRow=rows.length?Math.max(...rows.map(r=>r.sourceRow))+1:2;
       rows.push({sourceRow,p});render();
       setOcrStatus('Ligne ajoutée à l’aperçu. Vérifiez les champs obligatoires et les doublons avant de confirmer.');

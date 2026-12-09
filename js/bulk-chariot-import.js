@@ -4,7 +4,7 @@
   const fields=['stock','client','chassis','serial_number','color','engine','engine_number','capacity','lifting_height','fork_dimension','mast_type','tire_type','delivery_date','observations'];
   const labels={stock:'Stock',client:'Client',chassis:'N° châssis',serial_number:'N° de série',color:'Couleur',engine:'Type moteur',engine_number:'N° moteur',capacity:'Capacité',lifting_height:'Hauteur',fork_dimension:'Fourche',mast_type:'Type de mât',tire_type:'Type de pneu',delivery_date:'Date livraison',observations:'Observations'};
   const required=['chassis','color','engine','capacity'];
-  const choices={stock:['STOCK1','STOCK2','SHOWROOM','FABRICATION'],color:['Jaune','Orange','Rouge','Vert','Gris'],engine:['ISUZU','MITSUBISHI','XINCHAI','YANMAR','CUMMINS','GPL','ÉLECTRIQUE','GERBEUR ÉLECTRIQUE','GERBEUR MAIN CENTRE','TRANSPALETTE'],capacity:['1.5T','2T','1.8T','2.5T','3T','3.8T','4T','3.5T (TT)','5T','7T','10T','12T'],lifting_height:['3M','3.5M','4M','4.3M','4.5M','6M','18M'],fork_dimension:['1,2 m','1,07 m (longueur) · 0,92 m (écartement)','1,5 m','2 m','2.5 m','Autre'],mast_type:['DUPLEX','TRIPLEX'],tire_type:['PNEUMATIQUE','PNEU PLEIN']};
+  const choices={stock:['STOCK1','STOCK2','SHOWROOM','FABRICATION'],color:['Jaune','Orange','Rouge','Vert','Gris'],engine:['ISUZU','MITSUBISHI','XINCHAI','YANMAR','CUMMINS','GPL','ÉLECTRIQUE','GERBEUR ÉLECTRIQUE','GERBEUR MAIN CENTRE','TRANSPALETTE'],capacity:['1.5T','2T','1.8T','2.5T','3T','3.8T','4T','3.5T (TT)','5T','7T','10T','12T'],lifting_height:['3M','3.5M','4M','4.3M','4.5M','6M','18M'],fork_dimension:['1,2 m','1,07 m','0,92 m','1,5 m','2 m','2.5 m','Autre'],mast_type:['DUPLEX','TRIPLEX'],tire_type:['PNEUMATIQUE','PNEU PLEIN']};
   let rows=[];
   let ocrWorker=null,ocrCandidate=null;
   const ocrFields=['chassis','engine','engine_number','capacity','color','lifting_height','fork_dimension','mast_type','tire_type'];
@@ -102,7 +102,7 @@
     if(map.chassis===undefined||map.engine===undefined)throw new Error('Colonnes obligatoires introuvables. Le fichier doit contenir au minimum N° châssis et Type moteur.');
     return matrix.slice(1).filter(r=>r.some(v=>String(v??'').trim())).map((r,i)=>{
       const p={};fields.forEach(k=>{const v=map[k]===undefined?'':r[map[k]];p[k]=v==null?'':String(v).trim();if(k==='delivery_date'&&!p[k])p[k]=null});
-      p.chassis=p.chassis.toUpperCase();p.engine=p.engine.toUpperCase();p.client=p.client.toUpperCase();
+      p.chassis=p.chassis.toUpperCase();p.engine=p.engine.toUpperCase();p.client=p.client.toUpperCase();const oldForkParts=String(p.fork_dimension||'').match(/^(.*?)\s*\(longueur\)\s*·\s*(.*?)\s*\(écartement\)$/i);p.fork_dimension=oldForkParts?oldForkParts[1].trim():String(p.fork_dimension||'').replace(/\s*\((?:longueur|écartement)\)\s*$/i,'').trim();
       p.status='En stock';p.stock=p.stock||'STOCK1';
       if(['GERBEUR ÉLECTRIQUE','GERBEUR MAIN CENTRE','TRANSPALETTE'].includes(p.engine)){p.engine_number='';p.fork_dimension='';p.mast_type='';p.tire_type='';if(p.engine==='TRANSPALETTE')p.lifting_height='';}
       return {sourceRow:i+2,p};

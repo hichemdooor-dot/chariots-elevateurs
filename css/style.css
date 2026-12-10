@@ -4527,3 +4527,76 @@ body.sbi-fleet-secondary-page .chariot-data-table.sbi-fleet-table thead th:first
 body.sbi-fleet-secondary-page .chariot-data-table.sbi-fleet-table tbody td:first-child{
   background:inherit!important;
 }
+
+
+/* V68.14 — Compact fleet table columns to fit their content.
+   Keep readable text sizing; reduce excess column width only. */
+.chariot-data-table.sbi-fleet-table th[data-fleet-column="reference"],
+.chariot-data-table.sbi-fleet-table td[data-fleet-column="reference"],
+body.sbi-fleet-secondary-page .chariot-data-table.sbi-fleet-table th[data-fleet-column="reference"],
+body.sbi-fleet-secondary-page .chariot-data-table.sbi-fleet-table td[data-fleet-column="reference"]{width:95px!important;min-width:95px!important;max-width:95px!important}
+
+.chariot-data-table.sbi-fleet-table th[data-fleet-column="qr"],
+.chariot-data-table.sbi-fleet-table td[data-fleet-column="qr"],
+body.sbi-fleet-secondary-page .chariot-data-table.sbi-fleet-table th[data-fleet-column="qr"],
+body.sbi-fleet-secondary-page .chariot-data-table.sbi-fleet-table td[data-fleet-column="qr"]{width:80px!important;min-width:80px!important;max-width:80px!important}
+
+.chariot-data-table.sbi-fleet-table th[data-fleet-column="serial"],
+.chariot-data-table.sbi-fleet-table td[data-fleet-column="serial"],
+body.sbi-fleet-secondary-page .chariot-data-table.sbi-fleet-table th[data-fleet-column="serial"],
+body.sbi-fleet-secondary-page .chariot-data-table.sbi-fleet-table td[data-fleet-column="serial"]{width:90px!important;min-width:90px!important;max-width:90px!important}
+
+.chariot-data-table.sbi-fleet-table th[data-fleet-column="engine_number"],
+.chariot-data-table.sbi-fleet-table td[data-fleet-column="engine_number"],
+body.sbi-fleet-secondary-page .chariot-data-table.sbi-fleet-table th[data-fleet-column="engine_number"],
+body.sbi-fleet-secondary-page .chariot-data-table.sbi-fleet-table td[data-fleet-column="engine_number"]{width:115px!important;min-width:115px!important;max-width:115px!important}
+
+.chariot-data-table.sbi-fleet-table th[data-fleet-column="engine"],
+.chariot-data-table.sbi-fleet-table td[data-fleet-column="engine"],
+body.sbi-fleet-secondary-page .chariot-data-table.sbi-fleet-table th[data-fleet-column="engine"],
+body.sbi-fleet-secondary-page .chariot-data-table.sbi-fleet-table td[data-fleet-column="engine"]{width:90px!important;min-width:90px!important;max-width:90px!important}
+
+.chariot-data-table.sbi-fleet-table th[data-fleet-column="client"],
+.chariot-data-table.sbi-fleet-table td[data-fleet-column="client"],
+body.sbi-fleet-secondary-page .chariot-data-table.sbi-fleet-table th[data-fleet-column="client"],
+body.sbi-fleet-secondary-page .chariot-data-table.sbi-fleet-table td[data-fleet-column="client"]{width:165px!important;min-width:165px!important;max-width:165px!important}
+
+.chariot-data-table.sbi-fleet-table th[data-fleet-column="capacity"],
+.chariot-data-table.sbi-fleet-table td[data-fleet-column="capacity"],
+body.sbi-fleet-secondary-page .chariot-data-table.sbi-fleet-table th[data-fleet-column="capacity"],
+body.sbi-fleet-secondary-page .chariot-data-table.sbi-fleet-table td[data-fleet-column="capacity"]{width:75px!important;min-width:75px!important;max-width:75px!important}
+
+.chariot-data-table.sbi-fleet-table th[data-fleet-column="height"],
+.chariot-data-table.sbi-fleet-table td[data-fleet-column="height"],
+body.sbi-fleet-secondary-page .chariot-data-table.sbi-fleet-table th[data-fleet-column="height"],
+body.sbi-fleet-secondary-page .chariot-data-table.sbi-fleet-table td[data-fleet-column="height"]{width:80px!important;min-width:80px!important;max-width:80px!important}
+
+.chariot-data-table.sbi-fleet-table th[data-fleet-column="mast"],
+.chariot-data-table.sbi-fleet-table td[data-fleet-column="mast"],
+body.sbi-fleet-secondary-page .chariot-data-table.sbi-fleet-table th[data-fleet-column="mast"],
+body.sbi-fleet-secondary-page .chariot-data-table.sbi-fleet-table td[data-fleet-column="mast"]{width:85px!important;min-width:85px!important;max-width:85px!important}
+
+.chariot-data-table.sbi-fleet-table th[data-fleet-column="fork"],
+.chariot-data-table.sbi-fleet-table td[data-fleet-column="fork"],
+body.sbi-fleet-secondary-page .chariot-data-table.sbi-fleet-table th[data-fleet-column="fork"],
+body.sbi-fleet-secondary-page .chariot-data-table.sbi-fleet-table td[data-fleet-column="fork"]{width:85px!important;min-width:85px!important;max-width:85px!important}
+
+.chariot-data-table.sbi-fleet-table th[data-fleet-column="tire"],
+.chariot-data-table.sbi-fleet-table td[data-fleet-column="tire"],
+body.sbi-fleet-secondary-page .chariot-data-table.sbi-fleet-table th[data-fleet-column="tire"],
+body.sbi-fleet-secondary-page .chariot-data-table.sbi-fleet-table td[data-fleet-column="tire"]{width:90px!important;min-width:90px!important;max-width:90px!important}
+
+.chariot-data-table.sbi-fleet-table th[data-fleet-column="color"],
+.chariot-data-table.sbi-fleet-table td[data-fleet-column="color"],
+body.sbi-fleet-secondary-page .chariot-data-table.sbi-fleet-table th[data-fleet-column="color"],
+body.sbi-fleet-secondary-page .chariot-data-table.sbi-fleet-table td[data-fleet-column="color"]{width:95px!important;min-width:95px!important;max-width:95px!important}
+
+.chariot-data-table.sbi-fleet-table th[data-fleet-column="stock"],
+.chariot-data-table.sbi-fleet-table td[data-fleet-column="stock"],
+body.sbi-fleet-secondary-page .chariot-data-table.sbi-fleet-table th[data-fleet-column="stock"],
+body.sbi-fleet-secondary-page .chariot-data-table.sbi-fleet-table td[data-fleet-column="stock"]{width:75px!important;min-width:75px!important;max-width:75px!important}
+
+.chariot-data-table.sbi-fleet-table th[data-fleet-column="status"],
+.chariot-data-table.sbi-fleet-table td[data-fleet-column="status"],
+body.sbi-fleet-secondary-page .chariot-data-table.sbi-fleet-table th[data-fleet-column="status"],
+body.sbi-fleet-secondary-page .chariot-data-table.sbi-fleet-table td[data-fleet-column="status"]{width:115px!important;min-width:115px!important;max-width:115px!important}

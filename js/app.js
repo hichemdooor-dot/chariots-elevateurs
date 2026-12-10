@@ -1504,7 +1504,7 @@ function renderChariotTable(rows,from='',padTo=0){
       '<div class="sbi-row-menu-panel">'+
       '<a href="'+href+'"><span aria-hidden="true">◉</span> Voir la fiche</a>'+
       '<a href="fiche-livraison.html?qr='+encodeURIComponent(id)+'" target="_blank" rel="noopener"><span aria-hidden="true">▣</span> Imprimer fiche</a>'+
-      (isAdmin()?'<a href="nouveau-chariot.html?id='+encodeURIComponent(id)+'"><span aria-hidden="true">✎</span> Modifier le chariot</a><a href="nouveau-chariot.html?id='+encodeURIComponent(id)+'"><span aria-hidden="true">♙</span> Affecter / modifier le client</a>':'')+
+      (isAdmin()?'<button type="button" data-card-action="edit-popup" data-qr="'+esc(id)+'" style="display:flex;width:100%;align-items:center;gap:10px;padding:10px 12px;border:0;background:#fff;color:#183b57;text-align:left;font:inherit;font-weight:700;cursor:pointer"><span aria-hidden="true">✎</span> Modifier en popup</button><a href="nouveau-chariot.html?id='+encodeURIComponent(id)+'"><span aria-hidden="true">↗</span> Modifier en pleine page</a><a href="nouveau-chariot.html?id='+encodeURIComponent(id)+'"><span aria-hidden="true">♙</span> Affecter / modifier le client</a>':'')+
       (!delivered&&isAdmin()?'<a href="chariots-prevus-livraison.html?qr='+encodeURIComponent(id)+'"><span aria-hidden="true">▣</span> Préparer la livraison</a>':'')+
       (isAdmin()?'<button type="button" class="sbi-row-menu-delete" style="display:flex;width:100%;align-items:center;gap:10px;padding:10px 12px;border:0;border-top:1px solid #f1d6d6;background:#fff;color:#b42318;text-align:left;font:inherit;font-weight:700;cursor:pointer" data-card-action="delete" data-qr="'+esc(id)+'"><span aria-hidden="true">⌫</span> Supprimer le chariot</button>':'')+
       (plan?'<div class="sbi-row-menu-extra">'+plan+'</div>':'')+
@@ -1591,6 +1591,44 @@ async function deleteChariotFromList(id){
   await chariotsPage();
   return true;
 }
+function openChariotEditPopup(qrId){
+  if(!requireValidLicense()||!requireAdmin())return;
+  const id=String(qrId||'').trim();
+  const machine=CHARIOTS.find(c=>String(c.qr_id)===id);
+  if(!machine){alert('Chariot introuvable. Actualisez la liste puis réessayez.');return}
+  document.getElementById('sbiChariotEditPopup')?.remove();
+  const overlay=document.createElement('div');
+  overlay.id='sbiChariotEditPopup';overlay.className='sbi-chariot-edit-backdrop';
+  overlay.innerHTML='<section class="sbi-chariot-edit-dialog" role="dialog" aria-modal="true" aria-labelledby="sbiChariotEditTitle">'+
+    '<header class="sbi-chariot-edit-head"><div><h2 id="sbiChariotEditTitle">Modifier le chariot</h2><p>'+esc(chariotReference(machine))+' · QR : '+esc(id)+'</p></div><button type="button" class="sbi-chariot-edit-close" aria-label="Fermer">×</button></header>'+
+    '<iframe class="sbi-chariot-edit-frame" title="Modifier la fiche du chariot" src="nouveau-chariot.html?id='+encodeURIComponent(id)+'&amp;popup=1"></iframe></section>';
+  if(!document.getElementById('sbi-chariot-edit-popup-styles')){
+    const style=document.createElement('style');style.id='sbi-chariot-edit-popup-styles';
+    style.textContent='.sbi-chariot-edit-backdrop{position:fixed;inset:0;z-index:10090;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(11,27,43,.62);backdrop-filter:blur(5px)}\n'+
+    '.sbi-chariot-edit-dialog{display:flex;flex-direction:column;width:min(1120px,97vw);height:min(930px,94vh);overflow:hidden;background:#f4f8fc;border:1px solid #d5e0ea;border-radius:18px;box-shadow:0 28px 90px rgba(0,0,0,.3)}\n'+
+    '.sbi-chariot-edit-head{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 20px;background:linear-gradient(120deg,#0e4477,#167cc2);color:#fff;flex:0 0 auto}\n'+
+    '.sbi-chariot-edit-head h2{margin:0;font-size:18px;font-weight:850}.sbi-chariot-edit-head p{margin:4px 0 0;font-size:12px;color:rgba(255,255,255,.82)}\n'+
+    '.sbi-chariot-edit-close{width:38px;height:38px;border:0;border-radius:10px;background:rgba(255,255,255,.14);color:#fff;font-size:28px;line-height:1;cursor:pointer}\n'+
+    '.sbi-chariot-edit-frame{display:block;flex:1 1 auto;width:100%;min-height:0;border:0;background:#f4f8fc}\n'+
+    '@media(max-width:640px){.sbi-chariot-edit-backdrop{padding:0}.sbi-chariot-edit-dialog{width:100vw;height:100dvh;max-height:100dvh;border-radius:0;border:0}.sbi-chariot-edit-head{padding:12px 14px}.sbi-chariot-edit-head h2{font-size:16px}}';
+    document.head.appendChild(style);
+  }
+  document.body.appendChild(overlay);
+  const frame=overlay.querySelector('iframe');let closed=false;
+  const close=()=>{if(closed)return;closed=true;window.removeEventListener('message',onMessage);overlay.remove()};
+  const onMessage=async event=>{
+    if(event.origin!==location.origin||event.source!==frame.contentWindow)return;
+    if(event.data?.type==='sbi-chariot-editor-cancelled'){close();return}
+    if(event.data?.type==='sbi-chariot-editor-saved'){
+      close();
+      try{if(typeof window.__SBI_CHARIOT_LIST_REFRESH==='function')await window.__SBI_CHARIOT_LIST_REFRESH();else location.reload()}
+      catch(error){console.warn('Actualisation de la liste après modification',error);location.reload()}
+    }
+  };
+  window.addEventListener('message',onMessage);
+  overlay.querySelector('.sbi-chariot-edit-close').addEventListener('click',close);
+  overlay.addEventListener('click',event=>{if(event.target===overlay)close()});
+}
 function initInteractiveCards(){
   if(window.__sbiInteractiveCardsBound)return;
   window.__sbiInteractiveCardsBound=true;
@@ -1602,6 +1640,7 @@ function initInteractiveCards(){
     const id=btn.dataset.qr,action=btn.dataset.cardAction;
     const c=CHARIOTS.find(x=>String(x.qr_id)===String(id));
     if(action==='delete'){await deleteChariotFromList(id);return}
+    if(action==='edit-popup'){openChariotEditPopup(id);return}
     if(!c)return;
     if(!isAdmin()&&['assign','plan','prepare','ready','start-modification','finish-modification'].includes(action)){requireAdmin();return}
     if(action==='assign'){location.href='nouveau-chariot.html?id='+encodeURIComponent(id);return}
@@ -2346,6 +2385,7 @@ async function chariotsPage(){
     render();
   };
   render();
+  window.__SBI_CHARIOT_LIST_REFRESH=async()=>{await loadChariots();try{await loadDeliveryPlans()}catch(e){DELIVERY_PLANS=readCachedDeliveryPlans()}render()};
   if(hadCachedFleet){
     // Do not hold the page open for the network: refresh and redraw when current data arrives.
     Promise.resolve().then(async()=>{
@@ -2928,6 +2968,22 @@ async function newPage(){
   if(!await session())return;
   if(!requireAdmin()){location.replace('dashboard.html');return}
   const params=new URLSearchParams(location.search);
+  const popupMode=params.has('popup')&&window.parent!==window;
+  if(popupMode){
+    document.body.classList.add('sbi-chariot-editor-popup');
+    const popupStyle=document.createElement('style');
+    popupStyle.textContent='body.sbi-chariot-editor-popup .top,body.sbi-chariot-editor-popup .side,body.sbi-chariot-editor-popup .overlay,body.sbi-chariot-editor-popup footer,body.sbi-chariot-editor-popup #licenseGate{display:none!important}\n'+
+      'body.sbi-chariot-editor-popup .layout{display:block;min-height:0}\n'+
+      'body.sbi-chariot-editor-popup .content{width:auto;max-width:none;margin:0;padding:14px}\n'+
+      'body.sbi-chariot-editor-popup .page-head{margin-bottom:10px}body.sbi-chariot-editor-popup .page-head .sub{display:none}\n'+
+      'body.sbi-chariot-editor-popup #sbiBulkImportCard{display:none!important}\n'+
+      'body.sbi-chariot-editor-popup .content>.card{margin-bottom:0;box-shadow:none}\n'+
+      'body.sbi-chariot-editor-popup .form-actions{position:sticky;bottom:0;z-index:5;padding:10px;background:rgba(255,255,255,.96);border-top:1px solid #dce5ed}\n'+
+      '@media(max-width:640px){body.sbi-chariot-editor-popup .content{padding:9px}body.sbi-chariot-editor-popup .form-actions{gap:7px}body.sbi-chariot-editor-popup .form-actions .btn{flex:1 1 100%;justify-content:center}}';
+    document.head.appendChild(popupStyle);
+    const cancelButton=document.getElementById('cancelChariotEdit');
+    if(cancelButton){cancelButton.href='#';cancelButton.addEventListener('click',event=>{event.preventDefault();window.parent.postMessage({type:'sbi-chariot-editor-cancelled'},location.origin)})}
+  }
   const id=params.get('id');
   const chassisPrefill=String(params.get('chassis')||'').trim().toUpperCase();
 
@@ -3433,7 +3489,13 @@ async function saveChariotRecord(){
     const cfg={};['engine','capacity','lifting_height','fork_dimension','mast_type','tire_type','color'].forEach(k=>{if(String(p[k]||'').trim())cfg[k]=p[k]});
     localStorage.setItem('sbi:lastChariotConfig',JSON.stringify(cfg));
   }catch(e){}
-  if(oldId){location.href='chariot.html?id='+encodeURIComponent(p.qr_id);return}
+  if(oldId){
+    if(new URLSearchParams(location.search).has('popup')&&window.parent!==window){
+      window.parent.postMessage({type:'sbi-chariot-editor-saved',qrId:p.qr_id},location.origin);
+      return;
+    }
+    location.href='chariot.html?id='+encodeURIComponent(p.qr_id);return;
+  }
   showChariotSavedChoice(p.qr_id)
 }
 async function markDelivered(qrId){
@@ -3527,6 +3589,7 @@ async function stockPage(){
   ids.forEach(id=>$('#'+id).addEventListener('change',()=>{currentPage=1;render()}));
   $('#clearFilters').onclick=()=>{ids.forEach(id=>$('#'+id).value='');$('#stockSearch').value='';currentPage=1;render()};
   render();
+  window.__SBI_CHARIOT_LIST_REFRESH=async()=>{await loadChariots();render()};
   startSbiRealtime(async evt=>{
     if(document.visibilityState==='hidden')return;
     try{await loadChariots();render();const qr=evt?.payload?.new?.qr_id||evt?.payload?.old?.qr_id||'';if(qr)highlightLiveListItem('stockList',qr,'Stock actualisé');}catch(e){console.warn('Actualisation temps réel stock',e)}
@@ -3556,6 +3619,7 @@ async function deliveredPage(){
   }
   $('#deliveredSearch').addEventListener('input',()=>{currentPage=1;render()});
   render();
+  window.__SBI_CHARIOT_LIST_REFRESH=async()=>{await loadChariots();render()};
   startSbiRealtime(async evt=>{
     if(document.visibilityState==='hidden')return;
     try{await loadChariots();render();const qr=evt?.payload?.new?.qr_id||evt?.payload?.old?.qr_id||'';if(qr)highlightLiveListItem('deliveredList',qr,'Liste des livrés actualisée');}catch(e){console.warn('Actualisation temps réel livrés',e)}

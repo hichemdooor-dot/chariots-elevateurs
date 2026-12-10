@@ -4367,7 +4367,7 @@ body.professional-dashboard .dash-logo img{
   vertical-align:middle!important;
 }
 .chariot-data-table.sbi-fleet-table th[data-fleet-column="reference"],
-.chariot-data-table.sbi-fleet-table td[data-fleet-column="reference"]{width:155px!important;min-width:155px!important}
+.chariot-data-table.sbi-fleet-table td[data-fleet-column="reference"]{width:120px!important;min-width:120px!important}
 .chariot-data-table.sbi-fleet-table th[data-fleet-column="qr"],
 .chariot-data-table.sbi-fleet-table td[data-fleet-column="qr"]{width:105px!important;min-width:105px!important}
 .chariot-data-table.sbi-fleet-table th[data-fleet-column="serial"],

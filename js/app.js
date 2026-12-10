@@ -2447,15 +2447,17 @@ function applySbiFleetColumnVisibility(root=document){
   });
 }
 function ensureSbiFleetColumnAndActionFixes(){
-  if(document.getElementById('sbi-fleet-column-action-fixes'))return;
+  document.getElementById('sbi-fleet-column-action-fixes')?.remove();
   const style=document.createElement('style');
-  style.id='sbi-fleet-column-action-fixes';
+  style.id='sbi-fleet-column-action-fixes-v2';
   style.textContent='.chariot-table-wrap.sbi-fleet-table-wrap{overflow-x:auto!important;overflow-y:visible!important;scrollbar-width:thin!important;} .chariot-data-table.sbi-fleet-table th[data-fleet-column="actions"],.chariot-data-table.sbi-fleet-table td[data-fleet-column="actions"]{position:sticky!important;right:0!important;z-index:4!important;background:#fff!important;box-shadow:-5px 0 8px rgba(24,55,84,.07)!important;} .chariot-data-table.sbi-fleet-table thead th[data-fleet-column="actions"]{z-index:6!important;background:#f1f5f9!important;} .chariot-data-table.sbi-fleet-table tbody tr:hover td[data-fleet-column="actions"]{background:#f8fafc!important;}';
   document.head.appendChild(style);
 }
 function ensureSbiFleetDirectoryStyles(){
-  if(document.getElementById('sbi-fleet-directory-styles'))return;
-  const style=document.createElement('style');style.id='sbi-fleet-directory-styles';
+  /* Always replace stale injected FleetPro CSS with the current stylesheet. */
+  document.getElementById('sbi-fleet-directory-styles')?.remove();
+  document.getElementById('sbi-fleet-directory-styles-v3')?.remove();
+  const style=document.createElement('style');style.id='sbi-fleet-directory-styles-v3';
   style.textContent=`
     body.sbi-fleet-modern-font,body.sbi-fleet-modern-font button,body.sbi-fleet-modern-font input,body.sbi-fleet-modern-font select,body.sbi-fleet-modern-font textarea{font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif!important}\n    body.sbi-fleet-modern-font{background:#f8fafc;color:#344150}\n    .content.sbi-fleet-page{max-width:1400px!important}\n    .sbi-fleet-page>.page-head,.sbi-fleet-page .sbi-page-back{display:none!important}\n    .sbi-fleet-toolbar-top-label{display:grid;gap:3px;min-width:180px}\n    .sbi-fleet-toolbar-top-label strong{font-size:17px;color:#243647;font-weight:800}\n    .sbi-fleet-toolbar-top-label span{font-size:12px;color:#7b8794}\n    .sbi-fleet-toolbar{display:grid;gap:14px;margin:4px 0 16px;padding:18px 0 16px;border-bottom:1px solid #e6ebf0}
     .sbi-fleet-toolbar-top,.sbi-fleet-toolbar-bottom{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}\n    .sbi-fleet-toolbar-top{min-height:52px}\n    .sbi-fleet-toolbar-bottom{display:grid;grid-template-columns:minmax(300px,1fr) auto;align-items:center;gap:16px}

@@ -3935,6 +3935,7 @@ async function modificationProductionPage(){
 
 function setupSbiFleetSecondaryListToolbar({listId,searchId,countId,title,subtitle,hasFilters=false}){
   ensureSbiFleetDirectoryStyles();
+  ensureSbiFleetColumnAndActionFixes();
   const list=document.getElementById(listId),card=list?.closest('.card'),main=document.querySelector('main.content');
   if(!list||!card||!main||document.getElementById('sbiFleetSecondaryToolbar'))return;
   main.classList.add('sbi-fleet-page');
@@ -4270,7 +4271,7 @@ function setupUppercaseTextInputs(){
   document.addEventListener('change',e=>apply(e.target),true);
   document.querySelectorAll('input,textarea').forEach(apply);
 }
-async function initPage(fn){if(!(await enforceMaintenance()))return;if(!(await getSession())){location.href=maintenanceEnabled()?'maintenance.html':'index.html';return}startSbiGlobalSync();applyLicenseCache();await fn();setupUppercaseTextInputs();if(currentUser&&typeof renderConnectedUser==='function')renderConnectedUser();try{await startSbiPresence()}catch(e){console.warn('Présence SBI indisponible',e)}verifyLicense()}
+async function initPage(pageTask){if(!(await enforceMaintenance()))return;if(!(await getSession())){location.href=maintenanceEnabled()?'maintenance.html':'index.html';return}startSbiGlobalSync();applyLicenseCache();await (typeof pageTask==='function'?pageTask():pageTask);setupUppercaseTextInputs();if(currentUser&&typeof renderConnectedUser==='function')renderConnectedUser();try{await startSbiPresence()}catch(e){console.warn('Présence SBI indisponible',e)}verifyLicense()}
 
 
 async function deliveryPlanningPage(){

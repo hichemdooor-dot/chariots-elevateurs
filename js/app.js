@@ -1526,7 +1526,7 @@ function renderChariotTable(rows,from='',padTo=0){
     return '<tr data-card-id="'+esc(id)+'">'+cells.join('')+'</tr>';
   }).join('');
   const fillerCount=Math.max(0,(Number(padTo)||0)-rows.length);
-  const fillerHtml=Array.from({length:fillerCount},()=>'<tr class="chariot-table-empty-row" aria-hidden="true">'+headers.map(()=>'<td>&nbsp;</td>').join('')+'</tr>').join('');
+  const fillerHtml=Array.from({length:fillerCount},()=>'<tr class="chariot-table-empty-row" aria-hidden="true">'+headers.map(([key])=>'<td data-fleet-column="'+key+'">&nbsp;</td>').join('')+'</tr>').join('');
   return '<div class="chariot-table-wrap sbi-fleet-table-wrap" role="region" aria-label="Liste des chariots" tabindex="0"><table class="chariot-data-table sbi-fleet-table"><thead><tr>'+headers.map(([key,label])=>'<th data-fleet-column="'+key+'">'+label+'</th>').join('')+'</tr></thead><tbody>'+rowsHtml+fillerHtml+'</tbody></table></div>';
 }
 

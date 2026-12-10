@@ -1707,7 +1707,7 @@ function renderChariotTable(rows,from='',padTo=0){
     return '<div class="sbi-fleet-row-actions"><a class="sbi-fleet-row-button sbi-fleet-view mobile-fiche-popup-link" data-popup-qr="'+esc(id)+'" href="'+href+'"><svg class="sbi-button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.5"/></svg> Voir</a>'+(isAdmin()?'<button type="button" class="sbi-fleet-row-button sbi-fleet-edit" data-card-action="edit-popup" data-qr="'+esc(id)+'"><svg class="sbi-button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 16.5-.8 4.3 4.3-.8L20 7.5 16.5 4 4 16.5z"/><path d="m14.8 5.7 3.5 3.5"/></svg> Modifier</button>':'')+menu+'</div>';
   };
   const headers=[
-    ['reference','Référence / Châssis'],['qr','QR ID'],['serial','N° de série'],['engine_number','N° moteur'],['engine','Moteur'],['client','Client'],['capacity','Capacité'],['height','Hauteur'],['mast','Mât'],['fork','Fourches'],['tire','Pneus'],['color','Couleur'],['stock','Stock'],['status','Statut'],['actions','Actions']
+    ['reference','Châssis'],['qr','QR ID'],['serial','N° de série'],['engine_number','N° moteur'],['engine','Moteur'],['client','Client'],['capacity','Capacité'],['height','Hauteur'],['mast','Mât'],['fork','Fourches'],['tire','Pneus'],['color','Couleur'],['stock','Stock'],['status','Statut'],['actions','Actions']
   ];
   const rowsHtml=rows.map(c=>{
     const id=String(c.qr_id||''),href='chariot.html?id='+encodeURIComponent(id)+(from?'&from='+encodeURIComponent(from):'');
@@ -2527,7 +2527,7 @@ function highlightLiveListItem(listId,qr,message=''){
 }
 
 const SBI_FLEET_COLUMNS=[
-  {key:'reference',label:'Référence / Châssis',fixed:true},
+  {key:'reference',label:'Châssis',fixed:true},
   {key:'qr',label:'QR ID'},
   {key:'serial',label:'N° de série'},
   {key:'engine_number',label:'N° moteur'},

@@ -1496,7 +1496,7 @@ function renderChariotTable(rows,from='',padTo=0){
       (isAdmin()?'<a href="nouveau-chariot.html?id='+encodeURIComponent(id)+'"><span aria-hidden="true">↗</span> Modifier en pleine page</a><a href="nouveau-chariot.html?id='+encodeURIComponent(id)+'"><span aria-hidden="true">♙</span> Affecter / modifier le client</a>':'')+
       (!delivered&&isAdmin()?'<div class="sbi-row-menu-extra">'+plan+'</div>':'')+
       (action?'<div class="sbi-row-menu-extra">'+action+'</div>':'')+
-      (isAdmin()?'<button type="button" class="sbi-row-menu-delete" data-card-action="delete" data-qr="'+esc(id)+'">Supprimer le chariot</button>':'')+
+      (isAdmin()?'<button type="button" class="sbi-row-menu-delete" data-card-action="delete" data-qr="'+esc(id)+'" aria-label="Supprimer le chariot '+esc(id)+'"><svg class="sbi-button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg> Supprimer le chariot</button>':'')+
       '</div></details>';
     return '<div class="sbi-fleet-row-actions"><a class="sbi-fleet-row-button sbi-fleet-view mobile-fiche-popup-link" data-popup-qr="'+esc(id)+'" href="'+href+'"><svg class="sbi-button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.5"/></svg> Voir</a>'+(isAdmin()?'<button type="button" class="sbi-fleet-row-button sbi-fleet-edit" data-card-action="edit-popup" data-qr="'+esc(id)+'"><svg class="sbi-button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 16.5-.8 4.3 4.3-.8L20 7.5 16.5 4 4 16.5z"/><path d="m14.8 5.7 3.5 3.5"/></svg> Modifier</button>':'')+menu+'</div>';
   };
@@ -1569,8 +1569,12 @@ async function deleteChariotFromList(id){
     const {error:logError}=await supabaseClient.from('maintenance').insert({qr_id:id,date:new Date().toISOString().slice(0,10),technicien:getUserDisplayName(),type:'Suppression chariot',travaux:'Chariot supprimé • Référence : '+chariotReference(c)+' • Moteur : '+(c.engine||'—')+' • Client : '+(c.client||'—'),created_by:currentUser?.id||null});
     if(logError)console.warn('Historique suppression non enregistré',logError);
   }catch(error){console.warn('Historique suppression non enregistré',error)}
-  const {error}=await supabaseClient.from('chariots').delete().eq('qr_id',id);
+  const {data:deletedRows,error}=await supabaseClient.from('chariots').delete().eq('qr_id',id).select('qr_id');
   if(error){alert('Le chariot n’a pas été supprimé : '+friendlySupabaseError(error));return false}
+  if(!Array.isArray(deletedRows)||!deletedRows.some(row=>String(row.qr_id)===String(id))){
+    alert('Aucun chariot n’a été supprimé. Vérifiez vos droits administrateur ou actualisez la liste.');
+    return false;
+  }
   // Close the currently open three-dot popup immediately after successful deletion.
   document.querySelectorAll('details.sbi-row-menu[open]').forEach(menu=>{menu.open=false});
   // Remove the deleted record from the in-memory fleet and its local cache.
@@ -1661,7 +1665,16 @@ function initInteractiveCards(){
     if(btn.dataset.busy==='1')return;
     const id=btn.dataset.qr,action=btn.dataset.cardAction;
     const c=CHARIOTS.find(x=>String(x.qr_id)===String(id));
-    if(action==='delete'){await deleteChariotFromList(id);return}
+    if(action==='delete'){
+      if(!id){alert('QR ID introuvable. Actualisez la liste puis réessayez.');return}
+      btn.disabled=true;btn.setAttribute('aria-busy','true');
+      const oldLabel=btn.innerHTML;
+      btn.innerHTML='<span>Suppression…</span>';
+      try{await deleteChariotFromList(id)}
+      catch(error){console.error('Suppression du chariot',error);alert('La suppression a échoué : '+friendlySupabaseError(error))}
+      finally{if(btn.isConnected){btn.disabled=false;btn.removeAttribute('aria-busy');btn.innerHTML=oldLabel}}
+      return
+    }
     if(action==='edit-popup'){openChariotEditPopup(id);return}
     if(!c)return;
     if(!isAdmin()&&['assign','plan','prepare','ready','start-modification','finish-modification'].includes(action)){requireAdmin();return}
@@ -2388,9 +2401,12 @@ function ensureSbiFleetDirectoryStyles(){
     .sbi-fleet-row-button .sbi-button-icon{width:16px;height:16px;flex:0 0 16px;display:block}
     .sbi-fleet-edit{color:#33485c}
     .sbi-fleet-table .sbi-row-menu>summary{width:34px;height:34px;border:1px solid #e0e5e9;border-radius:7px;background:#fff;color:#3f4d5c;font-size:16px;letter-spacing:1px}
-    .sbi-fleet-table .sbi-row-menu-panel{border-color:#e0e5e9;border-radius:10px;box-shadow:0 12px 32px rgba(15,35,55,.16)}
-    .sbi-fleet-table .sbi-row-menu-panel>a{font-size:12px}
-    .sbi-fleet-table .sbi-row-menu-delete{display:flex!important;width:100%;align-items:center;gap:10px;margin:0!important;padding:10px 12px!important;border:0!important;border-top:1px solid #f1d6d6!important;border-radius:0 0 7px 7px!important;outline:0!important;appearance:none!important;-webkit-appearance:none!important;background:#fff!important;color:#b42318!important;text-align:left;font:inherit!important;font-size:12px!important;font-weight:650!important;box-shadow:none!important;cursor:pointer}\n    .sbi-fleet-table .sbi-row-menu-delete:hover{background:#fff7f7!important}\n    .sbi-fleet-table .sbi-row-menu-delete .sbi-button-icon{width:16px;height:16px;flex:0 0 16px}
+    .sbi-row-menu-panel{border:1px solid #e0e5e9!important;border-radius:10px!important;background:#fff!important;box-shadow:0 12px 32px rgba(15,35,55,.16)!important;overflow:hidden}
+    .sbi-row-menu-panel>a{font-size:12px}
+    .sbi-row-menu-panel .sbi-row-menu-delete{display:flex!important;width:100%!important;min-height:42px;align-items:center;gap:10px;margin:0!important;padding:10px 12px!important;border:0!important;border-top:1px solid #f1d6d6!important;border-radius:0 0 9px 9px!important;outline:0!important;appearance:none!important;-webkit-appearance:none!important;background:#fff!important;color:#b42318!important;text-align:left!important;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif!important;font-size:13px!important;font-weight:650!important;line-height:1.4!important;box-shadow:none!important;cursor:pointer!important}
+    .sbi-row-menu-panel .sbi-row-menu-delete:hover,.sbi-row-menu-panel .sbi-row-menu-delete:focus-visible{background:#fff1f1!important;color:#991b1b!important}
+    .sbi-row-menu-panel .sbi-row-menu-delete:focus-visible{outline:2px solid #ef4444!important;outline-offset:-3px}
+    .sbi-row-menu-panel .sbi-row-menu-delete .sbi-button-icon{width:16px;height:16px;flex:0 0 16px}
     .sbi-fleet-table .badge{display:inline-flex;align-items:center;min-height:24px;padding:2px 10px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}
     .sbi-fleet-directory-card .chariot-pagination{padding:12px 16px;margin:0;border-top:1px solid #edf0f3}
     .sbi-fleet-table th:first-child,.sbi-fleet-table td:first-child{position:static!important;left:auto!important}\n    @media(max-width:760px){

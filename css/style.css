@@ -4241,3 +4241,97 @@ body.professional-dashboard .dash-logo img{
 .sbi-user-item .sbi-user-main select,
 .sbi-user-item .sbi-user-main button{pointer-events:auto!important}
 .sbi-user-item .sbi-user-actions{position:relative;z-index:4;pointer-events:auto}
+
+
+/* V68.10 — FleetPro-inspired consistent actions for every shared chariot table */
+.chariot-data-table .chariot-table-actions-cell{
+  width:190px!important;min-width:190px!important;max-width:190px!important;
+  padding:0 10px!important;text-align:left!important;white-space:nowrap!important;
+  overflow:visible!important;
+}
+.sbi-fleet-row-actions{
+  display:inline-flex!important;align-items:center!important;justify-content:flex-start!important;
+  gap:6px!important;min-width:0!important;white-space:nowrap!important;
+}
+.sbi-fleet-row-button{
+  appearance:none!important;-webkit-appearance:none!important;
+  box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;
+  justify-content:center!important;gap:7px!important;flex:0 0 auto!important;
+  min-width:0!important;min-height:36px!important;height:36px!important;
+  margin:0!important;padding:0 10px!important;
+  border:1px solid #d8e2ec!important;border-radius:8px!important;
+  background:#fff!important;color:#233f59!important;
+  font:600 12px/1.1 Arial,Helvetica,sans-serif!important;
+  text-decoration:none!important;white-space:nowrap!important;cursor:pointer!important;
+  box-shadow:0 1px 2px rgba(18,54,90,.05)!important;
+  vertical-align:middle!important;
+}
+.sbi-fleet-row-button:hover{
+  background:#f0f6fd!important;border-color:#a9c9eb!important;color:#155fae!important;
+  box-shadow:0 3px 9px rgba(18,54,90,.10)!important;
+}
+.sbi-fleet-row-button:focus-visible,
+.sbi-row-menu>summary:focus-visible{
+  outline:3px solid rgba(25,118,210,.24)!important;outline-offset:2px!important;
+}
+.sbi-fleet-row-button:active{transform:translateY(0)!important}
+.sbi-fleet-row-button .sbi-button-icon{
+  display:inline-block!important;flex:0 0 15px!important;width:15px!important;height:15px!important;
+  margin:0!important;vertical-align:middle!important;
+}
+.sbi-fleet-row-button .sbi-button-icon svg{display:block!important;width:100%!important;height:100%!important}
+.sbi-fleet-row-button.sbi-fleet-view{min-width:72px!important}
+.sbi-fleet-row-button.sbi-fleet-edit{
+  min-width:92px!important;background:#f8fbff!important;border-color:#cbdced!important;
+}
+.sbi-fleet-row-button.sbi-fleet-edit:hover{background:#eaf3ff!important;border-color:#91bce9!important}
+.sbi-row-menu{display:inline-flex!important;align-items:center!important;vertical-align:middle!important}
+.sbi-row-menu>summary{
+  box-sizing:border-box!important;display:grid!important;place-items:center!important;
+  width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;
+  margin:0!important;padding:0!important;border:1px solid #d8e2ec!important;border-radius:8px!important;
+  background:#fff!important;color:#294762!important;font-size:0!important;line-height:1!important;
+  cursor:pointer!important;box-shadow:0 1px 2px rgba(18,54,90,.05)!important;
+}
+.sbi-row-menu>summary .sbi-button-icon{display:block!important;width:17px!important;height:17px!important;margin:0!important}
+.sbi-row-menu>summary:hover,.sbi-row-menu[open]>summary{
+  background:#eaf3ff!important;border-color:#9fc3e9!important;color:#155fae!important;
+}
+.sbi-row-menu-panel{
+  min-width:230px!important;padding:7px!important;border:1px solid #d7e2ee!important;
+  border-radius:11px!important;box-shadow:0 12px 30px rgba(17,45,73,.18)!important;
+}
+.sbi-row-menu-panel>a{
+  min-height:38px!important;gap:10px!important;padding:9px 11px!important;
+  border-radius:7px!important;font-size:12px!important;font-weight:600!important;
+}
+.sbi-row-menu-panel>a .sbi-button-icon,
+.sbi-row-menu-panel>button .sbi-button-icon{
+  display:inline-block!important;flex:0 0 16px!important;width:16px!important;height:16px!important;
+  margin:0!important;
+}
+.sbi-row-menu-extra{padding:5px 4px!important}
+.sbi-row-menu-extra .btn{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  width:100%!important;min-height:38px!important;border-radius:8px!important;
+  font-size:12px!important;font-weight:700!important;
+}
+.sbi-row-menu-delete{
+  appearance:none!important;-webkit-appearance:none!important;
+  display:flex!important;align-items:center!important;gap:9px!important;
+  width:100%!important;min-height:39px!important;margin-top:5px!important;padding:9px 11px!important;
+  border:0!important;border-top:1px solid #f0d9d9!important;border-radius:0 0 7px 7px!important;
+  background:#fff!important;color:#b42318!important;
+  font:700 12px/1.2 Arial,Helvetica,sans-serif!important;text-align:left!important;cursor:pointer!important;
+}
+.sbi-row-menu-delete:hover{background:#fff5f4!important;color:#9f1d16!important}
+.sbi-row-menu-delete .sbi-button-icon{width:16px!important;height:16px!important;flex:0 0 16px!important;margin:0!important}
+@media(max-width:800px){
+  .chariot-data-table .chariot-table-actions-cell{width:190px!important;min-width:190px!important;max-width:190px!important;padding:0 8px!important}
+  .sbi-fleet-row-actions{gap:5px!important}
+  .sbi-fleet-row-button{height:38px!important;min-height:38px!important;padding:0 9px!important;font-size:12px!important}
+  .sbi-row-menu>summary{width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .sbi-fleet-row-button,.sbi-row-menu>summary{transition:none!important}
+}

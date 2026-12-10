@@ -3444,6 +3444,21 @@ async function newPage(){
   setupChariotDestinationField(old);
   // Apply the equipment-specific layout after restoring saved form values.
   setupEquipmentTypeFields();
+  if(!old&&params.get('reuse')==='1'){
+    try{
+      const reusable=JSON.parse(localStorage.getItem('sbi:lastChariotPrefill')||'{}');
+      localStorage.removeItem('sbi:lastChariotPrefill');
+      const form=document.getElementById('chariotForm');
+      Object.entries(reusable&&typeof reusable==='object'?reusable:{}).forEach(([name,value])=>{
+        const field=form?.querySelector(`[name="${CSS.escape(name)}"]`);
+        if(!field||field.disabled||field.type==='hidden')return;
+        field.value=String(value??'');
+      });
+      const engineField=form?.querySelector('[name="engine"]');
+      engineField?.dispatchEvent(new Event('change',{bubbles:true}));
+      ['capacity','lifting_height','fork_dimension','mast_type','tire_type','color'].forEach(name=>form?.querySelector(`[name="${name}"]`)?.dispatchEvent(new Event('change',{bubbles:true})));
+    }catch(error){console.warn('Préremplissage du prochain chariot impossible.',error)}
+  }
   setupAllowMissingIdentifiersOption(old);
   const deleteBtn=document.querySelector('#chariotForm .btn.danger');
   if(!isAdmin()){
@@ -3766,7 +3781,7 @@ function showChariotSavedChoice(qrId){
     });
   };
   bindExplicitChoice('[data-choice="done"]',()=> 'chariot.html?id='+encodeURIComponent(qrId));
-  bindExplicitChoice('[data-choice="another"]',()=> 'nouveau-chariot.html?fresh=1');
+  bindExplicitChoice('[data-choice="another"]',()=> 'nouveau-chariot.html?fresh=1&reuse=1');
   // Keep focus away from either action button; require a new tap/key press.
   dialog.focus({preventScroll:true});
   requestAnimationFrame(()=>{if(document.activeElement!==dialog)dialog.focus({preventScroll:true})});
@@ -3870,6 +3885,11 @@ async function saveChariotRecord(){
   try{
     const cfg={};['engine','capacity','lifting_height','fork_dimension','mast_type','tire_type','color'].forEach(k=>{if(String(p[k]||'').trim())cfg[k]=p[k]});
     localStorage.setItem('sbi:lastChariotConfig',JSON.stringify(cfg));
+    /* Reuse equipment details for the next new record, never its unique identifiers or client/workflow data. */
+    const reusable={};
+    const excluded=new Set(['qr_id','chassis','serial_number','engine_number','client','status','status_display','delivery_date','stock','commercial_responsable','commercial_responsable_custom']);
+    Object.entries(p).forEach(([key,value])=>{if(!excluded.has(key)&&value!==null&&value!==undefined&&String(value).trim()!=='')reusable[key]=value});
+    localStorage.setItem('sbi:lastChariotPrefill',JSON.stringify(reusable));
   }catch(e){}
   if(oldId){
     if(new URLSearchParams(location.search).has('popup')&&window.parent!==window){

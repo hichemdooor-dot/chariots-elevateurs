@@ -2604,6 +2604,21 @@ function ensureSbiFleetDirectoryStyles(){
     .sbi-fleet-row-actions button:focus-visible,
     .sbi-row-menu-panel a:focus-visible,
     .sbi-row-menu-panel button:focus-visible{outline:2px solid #93bdf5!important;outline-offset:2px}
+    /* On phones, sticky edge columns overlap the horizontally scrolling cells
+       and visually cover their text. Let every column scroll normally. */
+    @media(max-width:800px){
+      .chariot-data-table.sbi-fleet-table th:first-child,
+      .chariot-data-table.sbi-fleet-table td:first-child,
+      .chariot-data-table.sbi-fleet-table th[data-fleet-column="actions"],
+      .chariot-data-table.sbi-fleet-table td[data-fleet-column="actions"]{
+        position:static!important;left:auto!important;right:auto!important;
+        z-index:auto!important;box-shadow:none!important;
+      }
+      .chariot-data-table.sbi-fleet-table thead th:first-child,
+      .chariot-data-table.sbi-fleet-table thead th[data-fleet-column="actions"]{
+        z-index:auto!important;
+      }
+    }
   `;
   document.head.appendChild(style);
 }

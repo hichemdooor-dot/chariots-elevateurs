@@ -1,4 +1,23 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="css/style.css?v=20261210-mobile-table-v2"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><title>SBI — Tableau de bord</title><style>
+<!doctype html><html lang="fr"><head>
+<script id="sbi-emergency-maintenance-guard">
+(function(){
+  var page=(location.pathname.split('/').pop()||'index.html');
+  if(page==='maintenance.html')return;
+  document.documentElement.style.visibility='hidden';
+  var revealed=false;
+  function reveal(){if(revealed)return;revealed=true;document.documentElement.style.visibility='visible';}
+  var timer=setTimeout(reveal,5000);
+  fetch(new URL('maintenance-config.js?emergency='+Date.now(),location.href),{cache:'no-store',credentials:'same-origin'})
+    .then(function(r){if(!r.ok)throw new Error('maintenance config unavailable');return r.text();})
+    .then(function(source){
+      var match=source.match(/\benabled\s*:\s*(true|false)\b/);
+      if(match&&match[1]==='true'){location.replace(new URL('maintenance.html',location.href).toString());return;}
+      clearTimeout(timer);reveal();
+    })
+    .catch(function(){clearTimeout(timer);reveal();});
+})();
+</script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="css/style.css?v=20261210-mobile-table-v2"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><title>SBI — Tableau de bord</title><style>
 /* Dashboard global search — match the shared search bar used on other pages */
 .dashboard-search-shell{position:relative;z-index:1200;display:flex!important;align-items:stretch!important;flex:1 1 300px!important;width:auto!important;min-width:0!important;max-width:560px!important;height:39px!important;margin:0 14px 0 22px!important;padding:0!important;border:1px solid rgba(255,255,255,.26)!important;border-radius:10px!important;background:rgba(255,255,255,.12)!important;overflow:visible!important;box-sizing:border-box!important}
 .dashboard-search-shell #dashboardSearch{order:1;flex:1 1 auto!important;min-width:0!important;width:100%!important;height:100%!important;margin:0!important;padding:0 12px!important;border:0!important;outline:0!important;border-radius:0!important;background:transparent!important;color:#fff!important;font:inherit!important;font-size:12px!important;box-shadow:none!important}

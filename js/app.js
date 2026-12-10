@@ -1473,7 +1473,7 @@ function ensureSbiFleetTableActionStyles(){
   const style=document.createElement('style');
   style.id='sbi-fleet-table-action-styles-v2';
   style.textContent=`
-    .chariot-data-table.sbi-fleet-table{width:100%!important;min-width:0!important;max-width:100%!important;table-layout:fixed!important}.chariot-data-table.sbi-fleet-table-wrap{width:100%!important;max-width:100%!important;min-width:0!important;overflow-x:hidden!important}.chariot-data-table.sbi-fleet-table .chariot-table-actions-cell{width:16%!important;min-width:0!important;max-width:16%!important;padding:8px!important;white-space:nowrap!important;overflow:visible!important}
+    .chariot-data-table.sbi-fleet-table{width:100%!important;min-width:0!important;max-width:100%!important;table-layout:fixed!important}.chariot-table-wrap.sbi-fleet-table-wrap{width:100%!important;max-width:100%!important;min-width:0!important;overflow-x:hidden!important}.chariot-data-table.sbi-fleet-table .chariot-table-actions-cell{width:16%!important;min-width:0!important;max-width:16%!important;padding:8px!important;white-space:nowrap!important;overflow:visible!important}
     .chariot-data-table.sbi-fleet-table .sbi-fleet-row-actions{display:inline-flex!important;align-items:center!important;justify-content:flex-start!important;gap:7px!important;flex-wrap:nowrap!important;white-space:nowrap!important}
     .chariot-data-table.sbi-fleet-table .sbi-fleet-row-actions>a.sbi-fleet-row-button,
     .chariot-data-table.sbi-fleet-table .sbi-fleet-row-actions>button.sbi-fleet-row-button{

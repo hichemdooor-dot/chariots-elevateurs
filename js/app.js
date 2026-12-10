@@ -2421,6 +2421,77 @@ function ensureSbiFleetDirectoryStyles(){
       .sbi-fleet-tool-button{width:100%;box-sizing:border-box}
       .sbi-fleet-summary{align-items:flex-start!important}
     }
+    /* Unified control system: consistent sizing, typography, radius and spacing */
+    #sbiFleetToolbar .sbi-fleet-add,
+    #sbiFleetToolbar .sbi-fleet-tool-button,
+    .sbi-fleet-row-actions .sbi-fleet-row-button,
+    .sbi-fleet-row-actions .sbi-row-menu>summary,
+    .sbi-row-menu-panel>a,
+    .sbi-row-menu-panel .btn,
+    .sbi-row-menu-panel .sbi-row-menu-delete{
+      box-sizing:border-box!important;
+      min-height:44px!important;
+      border-radius:10px!important;
+      font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif!important;
+      font-size:14px!important;
+      font-weight:600!important;
+      line-height:1.25!important;
+      letter-spacing:0!important;
+    }
+    #sbiFleetToolbar .sbi-fleet-add,
+    #sbiFleetToolbar .sbi-fleet-tool-button{
+      min-height:46px!important;
+      padding:0 16px!important;
+    }
+    .sbi-fleet-row-actions{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+    .sbi-fleet-row-actions .sbi-fleet-row-button{
+      display:inline-flex!important;align-items:center!important;justify-content:center!important;
+      gap:8px!important;padding:0 12px!important;white-space:nowrap;
+      border:1px solid #d8e0e7!important;background:#fff!important;color:#34495b!important;
+      box-shadow:0 1px 2px rgba(15,35,55,.04)!important;text-decoration:none!important;
+      cursor:pointer!important;
+    }
+    .sbi-fleet-row-actions .sbi-fleet-row-button:hover,
+    .sbi-fleet-row-actions .sbi-row-menu>summary:hover,
+    .sbi-row-menu-panel>a:hover,
+    .sbi-row-menu-panel .btn:hover{background:#f6f8fa!important;border-color:#bdc9d4!important}
+    .sbi-fleet-row-actions .sbi-row-menu>summary{
+      display:inline-flex!important;align-items:center!important;justify-content:center!important;
+      width:44px!important;height:44px!important;padding:0!important;
+      border:1px solid #d8e0e7!important;background:#fff!important;color:#34495b!important;
+      box-shadow:0 1px 2px rgba(15,35,55,.04)!important;cursor:pointer!important;
+    }
+    .sbi-row-menu-panel{padding:6px!important;display:flex;flex-direction:column;gap:4px}
+    .sbi-row-menu-panel>a{
+      display:flex!important;align-items:center!important;gap:10px!important;
+      min-height:44px!important;padding:0 12px!important;border:1px solid transparent!important;
+      background:#fff!important;color:#34495b!important;text-decoration:none!important;
+      font-weight:550!important;
+    }
+    .sbi-row-menu-panel .sbi-row-menu-extra{padding:2px 0!important}
+    .sbi-row-menu-panel .btn{
+      display:flex!important;align-items:center!important;justify-content:center!important;
+      width:100%!important;min-height:44px!important;padding:0 14px!important;
+      border:1px solid #d8e0e7!important;background:#fff!important;color:#34495b!important;
+      text-decoration:none!important;box-shadow:0 1px 2px rgba(15,35,55,.04)!important;
+    }
+    .sbi-row-menu-panel .plan-delivery-action{
+      min-height:48px!important;border-color:#176fe5!important;background:#176fe5!important;
+      color:#fff!important;font-weight:650!important;
+    }
+    .sbi-row-menu-panel .plan-delivery-action:hover{background:#125fc8!important;border-color:#125fc8!important}
+    .sbi-row-menu-panel .planned-delivery-action{background:#f8fafc!important;color:#7b8794!important}
+    .sbi-row-menu-panel .sbi-row-menu-delete{
+      display:flex!important;align-items:center!important;gap:10px!important;
+      min-height:44px!important;padding:0 12px!important;margin-top:3px!important;
+      border:1px solid #f0d5d5!important;background:#fff!important;color:#b42318!important;
+      text-align:left!important;box-shadow:none!important;cursor:pointer!important;
+    }
+    .sbi-row-menu-panel .sbi-row-menu-delete:hover{background:#fff4f4!important;border-color:#e8baba!important}
+    #sbiFleetToolbar button:focus-visible,
+    .sbi-fleet-row-actions button:focus-visible,
+    .sbi-row-menu-panel a:focus-visible,
+    .sbi-row-menu-panel button:focus-visible{outline:2px solid #93bdf5!important;outline-offset:2px}
   `;
   document.head.appendChild(style);
 }

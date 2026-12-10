@@ -1606,7 +1606,7 @@ function openChariotEditPopup(qrId){
     '<iframe class="sbi-chariot-edit-frame" title="Modifier la fiche du chariot" src="nouveau-chariot.html?id='+encodeURIComponent(id)+'&amp;popup=1"></iframe></section>';
   if(!document.getElementById('sbi-chariot-edit-popup-styles')){
     const style=document.createElement('style');style.id='sbi-chariot-edit-popup-styles';
-    style.textContent='.sbi-chariot-edit-backdrop{position:fixed;inset:0;z-index:2147483100;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(11,27,43,.62);backdrop-filter:blur(5px)}\n'+
+    style.textContent='.sbi-chariot-edit-backdrop{position:fixed;inset:0;z-index:2147483100;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(11,27,43,.62);backdrop-filter:blur(5px);overscroll-behavior:contain;touch-action:pan-y}\n'+
     '.sbi-chariot-edit-dialog{display:flex;flex-direction:column;width:min(1120px,97vw);height:min(930px,94vh);overflow:hidden;background:#f4f8fc;border:1px solid #d5e0ea;border-radius:18px;box-shadow:0 28px 90px rgba(0,0,0,.3)}\n'+
     '.sbi-chariot-edit-head{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 20px;background:linear-gradient(120deg,#0e4477,#167cc2);color:#fff;flex:0 0 auto}\n'+
     '.sbi-chariot-edit-head h2{margin:0;font-size:18px;font-weight:850}.sbi-chariot-edit-head p{margin:4px 0 0;font-size:12px;color:rgba(255,255,255,.82)}\n'+
@@ -1615,9 +1615,38 @@ function openChariotEditPopup(qrId){
     '@media(max-width:640px){.sbi-chariot-edit-backdrop{padding:0}.sbi-chariot-edit-dialog{width:100vw;height:100dvh;max-height:100dvh;border-radius:0;border:0}.sbi-chariot-edit-head{padding:12px 14px}.sbi-chariot-edit-head h2{font-size:16px}}';
     document.head.appendChild(style);
   }
+  // Freeze the page underneath the modal. The iframe remains independently scrollable.
+  const pageScrollY=window.scrollY||window.pageYOffset||0;
+  const originalBodyStyle=document.body.getAttribute('style');
+  const originalHtmlStyle=document.documentElement.getAttribute('style');
+  const scrollbarGap=Math.max(0,window.innerWidth-document.documentElement.clientWidth);
+  document.documentElement.style.overflow='hidden';
+  document.documentElement.style.overscrollBehavior='none';
+  document.body.style.position='fixed';
+  document.body.style.top=(-pageScrollY)+'px';
+  document.body.style.left='0';
+  document.body.style.right='0';
+  document.body.style.width='100%';
+  document.body.style.boxSizing='border-box';
+  document.body.style.overflow='hidden';
+  document.body.style.overscrollBehavior='none';
+  if(scrollbarGap)document.body.style.paddingRight=scrollbarGap+'px';
   document.body.appendChild(overlay);
   const frame=overlay.querySelector('iframe');let closed=false;
-  const close=()=>{if(closed)return;closed=true;window.removeEventListener('message',onMessage);overlay.remove()};
+  const restorePageScroll=()=>{
+    if(originalHtmlStyle===null)document.documentElement.removeAttribute('style');
+    else document.documentElement.setAttribute('style',originalHtmlStyle);
+    if(originalBodyStyle===null)document.body.removeAttribute('style');
+    else document.body.setAttribute('style',originalBodyStyle);
+    window.scrollTo(0,pageScrollY);
+  };
+  const close=()=>{
+    if(closed)return;
+    closed=true;
+    window.removeEventListener('message',onMessage);
+    overlay.remove();
+    restorePageScroll();
+  };
   const onMessage=async event=>{
     if(event.origin!==location.origin||event.source!==frame.contentWindow)return;
     if(event.data?.type==='sbi-chariot-editor-cancelled'){close();return}

@@ -4600,3 +4600,26 @@ body.sbi-fleet-secondary-page .chariot-data-table.sbi-fleet-table td[data-fleet-
 .chariot-data-table.sbi-fleet-table td[data-fleet-column="status"],
 body.sbi-fleet-secondary-page .chariot-data-table.sbi-fleet-table th[data-fleet-column="status"],
 body.sbi-fleet-secondary-page .chariot-data-table.sbi-fleet-table td[data-fleet-column="status"]{width:115px!important;min-width:115px!important;max-width:115px!important}
+
+
+/* V68.15 — Restore the dedicated search fields on all three fleet lists. */
+#sbiFleetToolbar #sbiFleetSearchSlot,
+#sbiFleetSecondaryToolbar #sbiFleetSearchSlot{
+  display:flex!important;flex:1 1 auto!important;width:100%!important;min-width:0!important;
+}
+#sbiFleetToolbar #sbiFleetSearchSlot #search,
+#sbiFleetSecondaryToolbar #sbiFleetSearchSlot #stockSearch,
+#sbiFleetSecondaryToolbar #sbiFleetSearchSlot #deliveredSearch{
+  display:block!important;visibility:visible!important;opacity:1!important;
+  position:relative!important;flex:1 1 auto!important;width:100%!important;
+  min-width:0!important;max-width:none!important;height:44px!important;
+  box-sizing:border-box!important;padding:0 14px 0 42px!important;
+  border:1px solid #dce3e9!important;border-radius:10px!important;
+  background:#fff!important;color:#334155!important;
+  font:400 14px Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif!important;
+}
+#sbiFleetToolbar .sbi-fleet-search,
+#sbiFleetSecondaryToolbar .sbi-fleet-search{
+  display:flex!important;visibility:visible!important;opacity:1!important;
+  width:100%!important;min-width:0!important;max-width:none!important;
+}

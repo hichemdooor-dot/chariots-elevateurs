@@ -3296,20 +3296,35 @@ function showChariotSavedChoice(qrId){
   document.body.appendChild(overlay);
   const dialog=overlay.querySelector('[role="dialog"]');
   dialog.setAttribute('tabindex','-1');
-  // Never let a delayed Enter/click event from the form submission activate
-  // one of the choices. A choice is accepted only after a fresh user gesture.
+  // A delayed click from the form's Save button must never activate a
+  // choice that only appeared after the save completed. Require the pointer
+  // gesture to start on this exact button after the dialog is already visible.
+  const dialogShownAt=Date.now();
   const bindExplicitChoice=(selector,destination)=>{
     const button=overlay.querySelector(selector);
-    let armed=false;
-    button.setAttribute('tabindex','-1');
-    button.addEventListener('pointerdown',()=>{armed=true},{passive:true});
-    button.addEventListener('keydown',event=>{
-      if(event.key==='Enter'||event.key===' '){armed=true}
+    let pointerStartedOnButton=false;
+    let keyboardActivation=false;
+    button.addEventListener('pointerdown',event=>{
+      pointerStartedOnButton=event.isTrusted && Date.now()>=dialogShownAt;
     });
+    button.addEventListener('pointercancel',()=>{pointerStartedOnButton=false});
+    button.addEventListener('keydown',event=>{
+      if(event.isTrusted&&(event.key==='Enter'||event.key===' ')){
+        keyboardActivation=true;
+      }
+    });
+    button.addEventListener('keyup',()=>{keyboardActivation=false});
     button.addEventListener('click',event=>{
-      if(!armed){event.preventDefault();event.stopImmediatePropagation();return}
-      armed=false;
-      location.href=destination();
+      const explicitPointer=event.isTrusted&&event.detail>0&&pointerStartedOnButton;
+      const explicitKeyboard=event.isTrusted&&event.detail===0&&keyboardActivation;
+      pointerStartedOnButton=false;
+      keyboardActivation=false;
+      if(!explicitPointer&&!explicitKeyboard){
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        return;
+      }
+      location.assign(destination());
     });
   };
   bindExplicitChoice('[data-choice="done"]',()=> 'chariot.html?id='+encodeURIComponent(qrId));

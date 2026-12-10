@@ -1535,6 +1535,29 @@ function ensureSbiFleetTableActionStyles(){
       .sbi-fleet-directory-card .chariot-table-wrap.sbi-fleet-table-wrap{width:calc(100% + 0px)!important;overflow-x:scroll!important}
       .sbi-fleet-directory-card .chariot-data-table.sbi-fleet-table{width:max-content!important;min-width:1120px!important}
     }
+
+    /* Mobile: constrain the actual scroll viewport; keep table wider than it. */
+    .sbi-fleet-directory-card{width:100%!important;max-width:100%!important;min-width:0!important;overflow:hidden!important}
+    .sbi-fleet-directory-card #stockList,.sbi-fleet-directory-card #deliveredList{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;overflow:visible!important}
+    .sbi-fleet-directory-card .chariot-table-wrap.sbi-fleet-table-wrap{
+      display:block!important;position:relative!important;box-sizing:border-box!important;
+      width:100%!important;max-width:100%!important;min-width:0!important;
+      overflow-x:auto!important;overflow-y:hidden!important;
+      -webkit-overflow-scrolling:touch!important;overscroll-behavior-x:contain!important;
+      touch-action:pan-y!important;scrollbar-width:thin!important;
+      scrollbar-color:#7899ba #e8f0f8!important;
+      border:1px solid #d8e5f3!important;border-radius:10px!important;
+      padding-bottom:5px!important;margin:0!important;
+    }
+    .sbi-fleet-directory-card .chariot-data-table.sbi-fleet-table{
+      display:table!important;width:max-content!important;min-width:1120px!important;
+      max-width:none!important;table-layout:auto!important;margin:0!important;
+    }
+    @media(max-width:800px){
+      .sbi-fleet-directory-card .chariot-table-wrap.sbi-fleet-table-wrap{overflow-x:auto!important;touch-action:pan-y!important}
+      .sbi-fleet-directory-card .chariot-data-table.sbi-fleet-table{width:max-content!important;min-width:1120px!important}
+    }
+
     /* Do not override the scrollable, intrinsic-width table rules above. */
     .chariot-data-table.sbi-fleet-table .sbi-fleet-row-actions{display:inline-flex!important;align-items:center!important;justify-content:flex-start!important;gap:7px!important;flex-wrap:nowrap!important;white-space:nowrap!important}
     .chariot-data-table.sbi-fleet-table .sbi-fleet-row-actions>a.sbi-fleet-row-button,
@@ -1589,6 +1612,42 @@ function ensureSbiFleetTableActionStyles(){
   document.head.appendChild(style);
 }
 
+function enableSbiFleetTableTouchScroll(root){
+  if(!root)return;
+  root.querySelectorAll('.chariot-table-wrap.sbi-fleet-table-wrap').forEach(wrap=>{
+    if(wrap.dataset.sbiTouchScroll==='1')return;
+    wrap.dataset.sbiTouchScroll='1';
+    wrap.setAttribute('tabindex','0');
+    wrap.setAttribute('role','region');
+    wrap.setAttribute('aria-label','Tableau défilant horizontalement');
+    let startX=0,startY=0,startLeft=0,axis=null;
+    wrap.addEventListener('touchstart',event=>{
+      if(event.touches.length!==1)return;
+      startX=event.touches[0].clientX;startY=event.touches[0].clientY;
+      startLeft=wrap.scrollLeft;axis=null;
+    },{passive:true});
+    wrap.addEventListener('touchmove',event=>{
+      if(event.touches.length!==1)return;
+      const dx=event.touches[0].clientX-startX,dy=event.touches[0].clientY-startY;
+      if(axis===null&&Math.max(Math.abs(dx),Math.abs(dy))>7)axis=Math.abs(dx)>Math.abs(dy)*1.15?'x':'y';
+      if(axis==='x'){
+        if(event.cancelable)event.preventDefault();
+        wrap.scrollLeft=startLeft-dx;
+      }
+    },{passive:false});
+    let mouseDown=false,mouseX=0,mouseLeft=0;
+    wrap.addEventListener('mousedown',event=>{
+      if(event.button!==0||event.target.closest('button,a,input,select,summary'))return;
+      mouseDown=true;mouseX=event.clientX;mouseLeft=wrap.scrollLeft;
+    });
+    window.addEventListener('mouseup',()=>{mouseDown=false});
+    wrap.addEventListener('mousemove',event=>{
+      if(!mouseDown)return;
+      wrap.scrollLeft=mouseLeft-(event.clientX-mouseX);
+    });
+    wrap.addEventListener('mouseleave',()=>{mouseDown=false});
+  });
+}
 function renderChariotTable(rows,from='',padTo=0){
   ensureSbiFleetTableActionStyles();
   const value=v=>{const text=String(v??'').trim();return esc(text||'—')};
@@ -4105,6 +4164,7 @@ async function stockPage(){
     const pageRows=rows.slice(start,start+pageSize);
     const pagination=rows.length>pageSize?'<nav class="chariot-pagination" aria-label="Pagination du stock"><span class="chariot-pagination-range">Affichage '+(start+1)+'–'+Math.min(start+pageSize,rows.length)+' sur '+rows.length+' chariots</span><div class="chariot-pagination-controls"><button type="button" class="btn light chariot-page-btn" data-stock-page="'+(currentPage-1)+'" '+(currentPage===1?'disabled':'')+'>‹ Précédent</button><span class="chariot-page-number">Page '+currentPage+' / '+totalPages+'</span><button type="button" class="btn light chariot-page-btn" data-stock-page="'+(currentPage+1)+'" '+(currentPage===totalPages?'disabled':'')+'>Suivant ›</button></div></nav>':'';
     $('#stockList').innerHTML=rows.length?renderChariotTable(pageRows,'stock',pageSize)+pagination:'<div class="empty">Aucun chariot en stock.</div>';
+    enableSbiFleetTableTouchScroll($('#stockList'));
     applySbiFleetColumnVisibility($('#stockList'));
     $('#stockList').querySelectorAll('[data-stock-page]').forEach(button=>{button.onclick=()=>{const next=Number(button.dataset.stockPage);if(Number.isFinite(next)&&next>=1&&next<=totalPages&&next!==currentPage){currentPage=next;render();}}});
   }
@@ -4139,6 +4199,7 @@ async function deliveredPage(){
     const pageRows=rows.slice(start,start+pageSize);
     const pagination=rows.length>pageSize?'<nav class="chariot-pagination" aria-label="Pagination des chariots livrés"><span class="chariot-pagination-range">Affichage '+(start+1)+'–'+Math.min(start+pageSize,rows.length)+' sur '+rows.length+' chariots</span><div class="chariot-pagination-controls"><button type="button" class="btn light chariot-page-btn" data-delivered-page="'+(currentPage-1)+'" '+(currentPage===1?'disabled':'')+'>‹ Précédent</button><span class="chariot-page-number">Page '+currentPage+' / '+totalPages+'</span><button type="button" class="btn light chariot-page-btn" data-delivered-page="'+(currentPage+1)+'" '+(currentPage===totalPages?'disabled':'')+'>Suivant ›</button></div></nav>':'';
     $('#deliveredList').innerHTML=rows.length?renderChariotTable(pageRows,'livres',pageSize)+pagination:'<div class="empty">Aucun chariot livré.</div>';
+    enableSbiFleetTableTouchScroll($('#deliveredList'));
     applySbiFleetColumnVisibility($('#deliveredList'));
     $('#deliveredList').querySelectorAll('[data-delivered-page]').forEach(button=>{button.onclick=()=>{const next=Number(button.dataset.deliveredPage);if(Number.isFinite(next)&&next>=1&&next<=totalPages&&next!==currentPage){currentPage=next;render();}}});
   }

@@ -1,4 +1,4 @@
-/* SBI v67.17 — consistent inline SVG icons for action buttons. No external icon dependency. */
+/* SBI v68 — site-wide consistent SVG icons for every action button. */
 (function () {
   'use strict';
 
@@ -43,7 +43,17 @@
     bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/>',
     arrowLeft: '<path d="M19 12H5M12 19l-7-7 7-7"/>',
     arrowRight: '<path d="M5 12h14M12 5l7 7-7 7"/>',
-    more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'
+    more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+    columns: '<rect x="3" y="4" width="7" height="16" rx="1"/><rect x="14" y="4" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="6" rx="1"/>',
+    copy: '<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2"/>',
+    share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.7 6.6-4.4m-6.6 7 6.6 4.1"/>',
+    settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M4.9 4.9 7 7m10 10 2.1 2.1m0-14.2L17 7M7 17l-2.1 2.1"/>',
+    list: '<path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
+    grid: '<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/>',
+    upload: '<path d="M12 16V4m-5 5 5-5 5 5"/><path d="M4 16v4h16v-4"/>',
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>',
+    mapPin: '<path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.5"/>',
+    image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>'
   };
 
   const iconSvg = (name) => `<svg viewBox="0 0 24 24" focusable="false" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${svgPaths[name] || svgPaths.check}</svg>`;
@@ -56,6 +66,15 @@
     const label = norm([el.getAttribute('aria-label'), el.getAttribute('title'), el.textContent].filter(Boolean).join(' '));
 
     if (/^(prevweek|previousweek)$/.test(id)) return 'previous';
+    if (/column|colonnes/.test(id) || /\b(colonnes|columns)\b/.test(label)) return 'columns';
+    if (/copy|copier/.test(id) || /\b(copier|copie|copy)\b/.test(label)) return 'copy';
+    if (/share|partager/.test(id) || /\b(partager|partage|share)\b/.test(label)) return 'share';
+    if (/settings|parametres|gerer/.test(id) || /\b(gerer|parametres|configuration)\b/.test(label)) return 'settings';
+    if (/import/.test(id) || /\b(importer|importation)\b/.test(label)) return 'upload';
+    if (/grid|grille/.test(id) || /\b(grille|cartes)\b/.test(label)) return 'grid';
+    if (/list|liste/.test(id) || /\b(liste|affichage liste)\b/.test(label)) return 'list';
+    if (/location|destination/.test(id) || /\b(destination|localisation|adresse)\b/.test(label)) return 'mapPin';
+    if (/photo|image/.test(id) || /\b(photo|image)\b/.test(label)) return 'image';
     if (/^(nextweek)$/.test(id)) return 'next';
     if (el.matches('.menu-btn')) return 'menu';
     if (el.matches('.user-menu-button')) return null;
@@ -66,6 +85,11 @@
     if (workflow === 'assign' || workflow === 'affecter') return 'userPlus';
     if (workflow === 'passer en stock') return 'package';
     if (/close|fermer/.test(cls) || /fermer|close/.test(label)) return 'close';
+    if (/column|colonnes/.test(cls) || /\b(colonnes|columns)\b/.test(label)) return 'columns';
+    if (/copy|copier/.test(cls) || /\b(copier|copie|copy)\b/.test(label)) return 'copy';
+    if (/share|partager/.test(cls) || /\b(partager|partage|share)\b/.test(label)) return 'share';
+    if (/import/.test(cls) || /\b(importer|importation)\b/.test(label)) return 'upload';
+    if (/\b(gerer|parametres|configuration)\b/.test(label)) return 'settings';
     if (el.matches('.input-clear,.delivery-search-clear') || /^(effacer|clear)$/.test(label)) return 'close';
 
     if (/\b(pret a livrer|modification terminee|enregistrer et passer|marquer tout comme lu|planifie)\b/.test(label) || el.matches('.save-ready,.sbi-readiness-pass') || workflow === 'ready' || workflow === 'finish-modification') return 'checkCircle';
@@ -164,7 +188,16 @@
     if (root.querySelectorAll) root.querySelectorAll('button,a.btn,.mark-all-read,.view-chariot,.back-link').forEach(addIcon);
   }
 
+  function injectStyles() {
+    if (document.getElementById('sbi-button-icons-v68-style')) return;
+    const style = document.createElement('style');
+    style.id = 'sbi-button-icons-v68-style';
+    style.textContent = '.sbi-button-icon{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 17px!important;width:17px!important;height:17px!important;margin-right:7px!important;vertical-align:middle!important;line-height:0!important}.sbi-button-icon svg{display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important}.sbi-button-icon-only{margin-right:0!important}.sbi-icon-only{display:inline-flex!important;align-items:center!important;justify-content:center!important}.sbi-icon-only .sbi-button-icon{margin:0!important}';
+    document.head.appendChild(style);
+  }
+
   function init() {
+    injectStyles();
     scan(document);
     if (!('MutationObserver' in window)) return;
     const observer = new MutationObserver((records) => {

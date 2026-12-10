@@ -1510,7 +1510,7 @@ function ensureSbiFleetTableActionStyles(){
       .chariot-data-table.sbi-fleet-table .chariot-table-actions-cell{width:205px!important;min-width:205px!important;max-width:205px!important;padding:0 8px!important}
     }
 
-    .chariot-data-table.sbi-fleet-table{width:100%!important;min-width:0!important;max-width:100%!important;table-layout:fixed!important}.chariot-table-wrap.sbi-fleet-table-wrap{width:100%!important;max-width:100%!important;min-width:0!important;overflow-x:hidden!important}.chariot-data-table.sbi-fleet-table .chariot-table-actions-cell{width:16%!important;min-width:0!important;max-width:16%!important;padding:8px!important;white-space:nowrap!important;overflow:visible!important}
+    /* Do not override the scrollable, intrinsic-width table rules above. */
     .chariot-data-table.sbi-fleet-table .sbi-fleet-row-actions{display:inline-flex!important;align-items:center!important;justify-content:flex-start!important;gap:7px!important;flex-wrap:nowrap!important;white-space:nowrap!important}
     .chariot-data-table.sbi-fleet-table .sbi-fleet-row-actions>a.sbi-fleet-row-button,
     .chariot-data-table.sbi-fleet-table .sbi-fleet-row-actions>button.sbi-fleet-row-button{
@@ -2622,6 +2622,7 @@ function setupSbiFleetDirectoryToolbar(searchInput){
   const searchSlot=toolbar.querySelector('#sbiFleetSearchSlot');
   if(searchInput)searchSlot.appendChild(searchInput);
   main.insertBefore(toolbar,card);
+  main.classList.add('sbi-fleet-secondary-ready');
   const filterButton=toolbar.querySelector('#sbiFleetFilterBtn');
   filterButton.addEventListener('click',()=>{if(!details)return;details.open=!details.open;filterButton.setAttribute('aria-expanded',String(details.open));});
   const exportButton=toolbar.querySelector('#sbiFleetExportBtn'),exportMenu=toolbar.querySelector('#sbiFleetExportMenu');

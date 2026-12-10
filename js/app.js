@@ -2768,6 +2768,8 @@ function ensureSbiFleetDirectoryStyles(){
     .sbi-fleet-row-actions button:focus-visible,
     .sbi-row-menu-panel a:focus-visible,
     .sbi-row-menu-panel button:focus-visible{outline:2px solid #93bdf5!important;outline-offset:2px}
+    /* The toolbar now owns the dashboard-style global search; avoid a duplicate in the header. */
+    body.sbi-fleet-page-active header.top .sbi-global-search-wrap{display:none!important}
     /* On phones, sticky edge columns overlap the horizontally scrolling cells
        and visually cover their text. Let every column scroll normally. */
     @media(max-width:800px){
@@ -4175,7 +4177,7 @@ function setupSbiFleetSecondaryListToolbar({listId,searchId,countId,title,subtit
   ensureSbiFleetDirectoryStyles();ensureSbiFleetColumnAndActionFixes();
   const list=document.getElementById(listId),card=list?.closest('.card'),main=document.querySelector('main.content');
   if(!list||!card||!main||document.getElementById('sbiFleetSecondaryToolbar'))return;
-  main.classList.add('sbi-fleet-page');document.body.classList.add('sbi-fleet-modern-font');card.classList.add('sbi-fleet-directory-card');
+  main.classList.add('sbi-fleet-page');document.body.classList.add('sbi-fleet-page-active');document.body.classList.add('sbi-fleet-modern-font');card.classList.add('sbi-fleet-directory-card');
   const count=document.getElementById(countId);count?.parentElement?.classList.add('sbi-fleet-summary');
   const toolbar=document.createElement('section');toolbar.id='sbiFleetSecondaryToolbar';toolbar.className='sbi-fleet-toolbar';
   toolbar.innerHTML='<div class="sbi-fleet-toolbar-bottom"><div class="search-shell sbi-global-searchbar dashboard-search-shell" role="search"><button type="button" class="search-action" aria-label="Rechercher"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M16.5 16.5L21 21"></path></svg></button><div id="sbiFleetSearchSlot"></div></div><div class="sbi-fleet-toolbar-tools"><button type="button" id="sbiFleetFilterBtn" class="sbi-fleet-tool-button" aria-expanded="false"><svg class="sbi-button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4"/></svg> Filtres <span id="sbiFleetFilterCount" class="sbi-fleet-count-pill">0</span></button><div class="sbi-fleet-tool-wrap"><button type="button" id="sbiFleetColumnsBtn" class="sbi-fleet-tool-button" aria-expanded="false"><svg class="sbi-button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="7" rx="1"/><rect x="14" y="4" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 15h7M14 19h7"/></svg> Colonnes</button><div id="sbiFleetColumnsMenu" class="sbi-fleet-menu sbi-fleet-column-menu" hidden></div></div></div></div><div id="sbiFleetFilterPanel" class="sbi-fleet-secondary-filter-panel" hidden></div>';

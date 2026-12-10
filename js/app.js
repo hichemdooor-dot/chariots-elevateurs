@@ -440,18 +440,27 @@ function setSbiRememberMode(remember){
 function initLoginControls(){const remember=$('#rememberMe');if(remember)remember.checked=SBI_REMEMBER_LOGIN;}
 async function login(){
   const email=$('#email')?.value.trim(),password=$('#password')?.value,msg=$('#msg');
-  if(!email||!password){if(msg)msg.textContent='Email et mot de passe requis.';return}
+  const btn=document.querySelector('.login-submit-modern');
+  const show=(value)=>{if(msg)msg.textContent=value};
+  if(!email||!password){show('Email et mot de passe requis.');return}
+  if(!window.supabase||!supabaseClient?.auth){show('Le service de connexion ne s’est pas chargé. Actualisez la page.');return}
   setSbiRememberMode($('#rememberMe')?.checked);
-  if(msg)msg.textContent='Connexion...';
-  const btn=document.querySelector('#loginPanel .btn');if(btn)btn.disabled=true;
+  show('Connexion à Supabase…');
+  if(btn){btn.disabled=true;btn.textContent='CONNEXION…'}
+  const withTimeout=(promise,label,ms)=>Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+' : délai dépassé. Vérifiez Internet et réessayez.')),ms))]);
   try{
-    const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});if(error)throw error;
-    const {data:s,error:se}=await supabaseClient.rpc('get_my_sbi_status');if(se)throw se;
+    const {data,error}=await withTimeout(supabaseClient.auth.signInWithPassword({email,password}),'Authentification',15000);
+    if(error)throw error;
+    show('Vérification des autorisations…');
+    const {data:s,error:se}=await withTimeout(supabaseClient.rpc('get_my_sbi_status'),'Vérification du compte',12000);
+    if(se)throw se;
     if(s?.disabled){await supabaseClient.auth.signOut();throw new Error('Accès bloqué : votre compte est désactivé.')}
     currentUser=data.user;currentUser.user_metadata=currentUser.user_metadata||{};currentUser.user_metadata.sbi_role=s?.role||'user';
-    await logUserConnection('Connexion');location.href='dashboard.html';
-  }catch(e){if(msg)msg.textContent=friendlySupabaseError(e)}
-  finally{if(btn)btn.disabled=false}
+    show('Connexion réussie. Ouverture du tableau de bord…');
+    try{await Promise.race([logUserConnection('Connexion'),new Promise(resolve=>setTimeout(resolve,1500))])}catch(e){console.warn('Journal connexion non bloquant',e)}
+    location.href='dashboard.html';
+  }catch(e){show(friendlySupabaseError(e))}
+  finally{if(btn){btn.disabled=false;btn.textContent='SE CONNECTER'}}
 }
 async function forgotPassword(){
   const email=$('#email')?.value.trim(),msg=$('#msg'),btn=$('#forgotPasswordBtn');

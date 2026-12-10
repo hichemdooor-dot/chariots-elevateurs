@@ -1482,7 +1482,7 @@ function ensureSbiFleetTableActionStyles(){
     .chariot-table-wrap.sbi-fleet-table-wrap{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;overflow-x:auto!important;overflow-y:hidden!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior-x:contain!important;touch-action:pan-x pan-y!important}
     .chariot-data-table.sbi-fleet-table{display:table!important;width:max-content!important;min-width:100%!important;max-width:none!important;table-layout:auto!important;border-collapse:separate!important;border-spacing:0!important}
     .chariot-data-table.sbi-fleet-table th,.chariot-data-table.sbi-fleet-table td{box-sizing:border-box!important;display:table-cell!important;overflow:hidden!important;text-overflow:ellipsis!important;vertical-align:middle!important;white-space:nowrap!important}
-    .chariot-data-table.sbi-fleet-table th[data-fleet-column="reference"],.chariot-data-table.sbi-fleet-table td[data-fleet-column="reference"]{width:155px!important;min-width:155px!important}
+    .chariot-data-table.sbi-fleet-table th[data-fleet-column="reference"],.chariot-data-table.sbi-fleet-table td[data-fleet-column="reference"]{width:155px!important;min-width:155px!important}.chariot-data-table.sbi-fleet-table th[data-fleet-column="reference"],.chariot-data-table.sbi-fleet-table td[data-fleet-column="reference"]{width:118px!important;min-width:118px!important;max-width:118px!important}
     .chariot-data-table.sbi-fleet-table th[data-fleet-column="qr"],.chariot-data-table.sbi-fleet-table td[data-fleet-column="qr"]{width:105px!important;min-width:105px!important}
     .chariot-data-table.sbi-fleet-table th[data-fleet-column="serial"],.chariot-data-table.sbi-fleet-table td[data-fleet-column="serial"]{width:105px!important;min-width:105px!important}
     .chariot-data-table.sbi-fleet-table th[data-fleet-column="engine_number"],.chariot-data-table.sbi-fleet-table td[data-fleet-column="engine_number"]{width:130px!important;min-width:130px!important}
@@ -1503,6 +1503,7 @@ function ensureSbiFleetTableActionStyles(){
     .chariot-data-table.sbi-fleet-table tbody td:not(.chariot-table-actions-cell){white-space:nowrap!important}
     .chariot-data-table.sbi-fleet-table .chariot-table-chassis a{white-space:nowrap!important}
     @media(max-width:800px){
+      .chariot-data-table.sbi-fleet-table th[data-fleet-column="reference"],.chariot-data-table.sbi-fleet-table td[data-fleet-column="reference"]{width:112px!important;min-width:112px!important;max-width:112px!important}
       .chariot-table-wrap.sbi-fleet-table-wrap{margin-left:0!important;margin-right:0!important;width:100%!important;max-width:100%!important}
       .chariot-data-table.sbi-fleet-table{width:max-content!important;min-width:100%!important;max-width:none!important;table-layout:auto!important;font-size:12px!important}
       .chariot-data-table.sbi-fleet-table thead th{padding:12px 10px!important;font-size:11px!important;white-space:nowrap!important}

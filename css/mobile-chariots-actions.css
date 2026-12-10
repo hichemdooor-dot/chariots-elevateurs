@@ -1,0 +1,33 @@
+/* Mobile fix: keep every row action inside its own table cell.
+   The full table remains horizontally scrollable on narrow screens. */
+.chariot-data-table.sbi-fleet-table th[data-fleet-column="actions"],
+.chariot-data-table.sbi-fleet-table td[data-fleet-column="actions"],
+.chariot-data-table.sbi-fleet-table .chariot-table-actions-cell {
+  width: 420px !important;
+  min-width: 420px !important;
+  max-width: 420px !important;
+  overflow: visible !important;
+  white-space: nowrap !important;
+}
+.chariot-data-table.sbi-fleet-table .chariot-table-actions-cell > *,
+.chariot-data-table.sbi-fleet-table td[data-fleet-column="actions"] > * {
+  max-width: 100%;
+}
+@media (max-width: 800px) {
+  .chariot-table-wrap.sbi-fleet-table-wrap {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+    touch-action: pan-x pan-y !important;
+  }
+  .chariot-data-table.sbi-fleet-table th[data-fleet-column="actions"],
+  .chariot-data-table.sbi-fleet-table td[data-fleet-column="actions"],
+  .chariot-data-table.sbi-fleet-table .chariot-table-actions-cell {
+    width: 420px !important;
+    min-width: 420px !important;
+    max-width: 420px !important;
+  }
+}

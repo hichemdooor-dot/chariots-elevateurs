@@ -2838,6 +2838,8 @@ async function chariotsPage(){
     render();
   };
   render();
+  // Reveal the page only after the FleetPro toolbar and first table render exist.
+  document.documentElement.classList.remove('sbi-fleet-preload');
   window.__SBI_CHARIOT_LIST_REFRESH=async()=>{await loadChariots();try{await loadDeliveryPlans()}catch(e){DELIVERY_PLANS=readCachedDeliveryPlans()}render()};
   if(hadCachedFleet){
     // Do not hold the page open for the network: refresh and redraw when current data arrives.

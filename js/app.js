@@ -2644,7 +2644,30 @@ function setupSbiFleetDirectoryToolbar(searchInput){
   const columnsButton=toolbar.querySelector('#sbiFleetColumnsBtn'),columnsMenu=toolbar.querySelector('#sbiFleetColumnsMenu');
   const visible=getSbiFleetVisibleColumns();
   columnsMenu.innerHTML='<div class="sbi-fleet-column-title">Afficher les colonnes</div>'+SBI_FLEET_COLUMNS.map(col=>'<label><input type="checkbox" data-sbi-fleet-column="'+col.key+'" '+(visible.has(col.key)?'checked':'')+' '+(col.fixed?'disabled':'')+'><span>'+col.label+'</span></label>').join('');
-  columnsButton.addEventListener('click',()=>{const open=columnsMenu.hidden;columnsMenu.hidden=!open;columnsButton.setAttribute('aria-expanded',String(open));});
+  columnsButton.addEventListener('click',()=>{
+    const open=columnsMenu.hidden;
+    columnsMenu.hidden=!open;
+    columnsButton.setAttribute('aria-expanded',String(open));
+    if(!open){columnsMenu.style.position='';columnsMenu.style.left='';columnsMenu.style.right='';columnsMenu.style.top='';columnsMenu.style.bottom='';columnsMenu.style.width='';columnsMenu.style.maxHeight='';return;}
+    columnsMenu.scrollTop=0;
+    if(window.matchMedia('(max-width: 800px)').matches){
+      columnsMenu.style.position='fixed';
+      columnsMenu.style.right='auto';
+      columnsMenu.style.bottom='auto';
+      columnsMenu.style.width='min(290px, calc(100vw - 24px))';
+      columnsMenu.style.maxHeight='calc(100dvh - 24px)';
+      const anchor=columnsButton.getBoundingClientRect();
+      const menuWidth=Math.min(290,window.innerWidth-24);
+      const left=Math.max(12,Math.min(anchor.right-menuWidth,window.innerWidth-menuWidth-12));
+      columnsMenu.style.left=left+'px';
+      columnsMenu.style.top='12px';
+      const menuHeight=Math.min(columnsMenu.scrollHeight,window.innerHeight-24);
+      const below=window.innerHeight-anchor.bottom-8;
+      const above=anchor.top-8;
+      const top=below>=menuHeight?anchor.bottom+8:(above>=menuHeight?anchor.top-menuHeight-8:Math.max(12,Math.min(anchor.bottom+8,window.innerHeight-menuHeight-12)));
+      columnsMenu.style.top=top+'px';
+    }
+  });
   columnsMenu.addEventListener('change',event=>{const input=event.target.closest('[data-sbi-fleet-column]');if(!input)return;const next=getSbiFleetVisibleColumns();if(input.checked)next.add(input.dataset.sbiFleetColumn);else next.delete(input.dataset.sbiFleetColumn);next.add('reference');next.add('actions');try{localStorage.setItem(SBI_FLEET_COLUMNS_KEY,JSON.stringify([...next]))}catch(_){}applySbiFleetColumnVisibility(document);});
   document.addEventListener('click',event=>{
     if(!event.target.closest('#sbiFleetExportBtn,#sbiFleetExportMenu')){exportMenu.hidden=true;exportButton.setAttribute('aria-expanded','false')}

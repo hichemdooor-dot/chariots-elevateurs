@@ -2338,7 +2338,7 @@ function ensureSbiFleetDirectoryStyles(){
   if(document.getElementById('sbi-fleet-directory-styles'))return;
   const style=document.createElement('style');style.id='sbi-fleet-directory-styles';
   style.textContent=`
-    .sbi-fleet-toolbar{display:grid;gap:12px;margin:0 0 14px;padding:0}
+    .content.sbi-fleet-page{max-width:1400px!important}\n    .sbi-fleet-toolbar-top-label{display:grid;gap:3px;min-width:180px}\n    .sbi-fleet-toolbar-top-label strong{font-size:17px;color:#243647;font-weight:800}\n    .sbi-fleet-toolbar-top-label span{font-size:12px;color:#7b8794}\n    .sbi-fleet-toolbar{display:grid;gap:12px;margin:0 0 14px;padding:0}
     .sbi-fleet-toolbar-top,.sbi-fleet-toolbar-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
     .sbi-fleet-toolbar-right,.sbi-fleet-toolbar-tools{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
     .sbi-fleet-search{position:relative;display:flex;align-items:center;width:min(380px,100%);min-width:min(250px,100%)}
@@ -2414,6 +2414,7 @@ function setupSbiFleetDirectoryToolbar(searchInput){
   const card=list?.closest('.card');
   const main=document.querySelector('main.content');
   if(!card||!main)return;
+  main.classList.add('sbi-fleet-page');
   card.classList.add('sbi-fleet-directory-card');
   const details=card.querySelector('.sbi-filter-collapse');
   if(details){details.classList.add('sbi-fleet-filter-details');details.open=false}

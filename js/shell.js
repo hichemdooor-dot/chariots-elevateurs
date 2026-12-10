@@ -5,6 +5,19 @@
   if (touchDevice && (smallScreen || narrowViewport)) document.documentElement.classList.add('mobile-device');
 })();
 
+(function ensureSbiButtonIcons(){
+  function loadIcons(){
+    if(document.querySelector('script[data-sbi-button-icons-v68]'))return;
+    const script=document.createElement('script');
+    script.src='js/button-icons.js?v=68.0';
+    script.defer=true;
+    script.dataset.sbiButtonIconsV68='1';
+    document.head.appendChild(script);
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',loadIcons,{once:true});
+  else loadIcons();
+})();
+
 function menuHTML(){
   const icon=(d)=>`<svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const link=(href,label,d,extra='')=>`<a href="${href}"${extra?` class="${extra}"`:''}>${icon(d)}<span>${label}</span></a>`;

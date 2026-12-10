@@ -1596,6 +1596,8 @@ function openChariotEditPopup(qrId){
   const id=String(qrId||'').trim();
   const machine=CHARIOTS.find(c=>String(c.qr_id)===id);
   if(!machine){alert('Chariot introuvable. Actualisez la liste puis réessayez.');return}
+  // The row menu is portaled to <body> with a very high z-index; close it before showing the editor.
+  document.querySelectorAll('details.sbi-row-menu[open]').forEach(closeSbiRowMenu);
   document.getElementById('sbiChariotEditPopup')?.remove();
   const overlay=document.createElement('div');
   overlay.id='sbiChariotEditPopup';overlay.className='sbi-chariot-edit-backdrop';
@@ -1604,7 +1606,7 @@ function openChariotEditPopup(qrId){
     '<iframe class="sbi-chariot-edit-frame" title="Modifier la fiche du chariot" src="nouveau-chariot.html?id='+encodeURIComponent(id)+'&amp;popup=1"></iframe></section>';
   if(!document.getElementById('sbi-chariot-edit-popup-styles')){
     const style=document.createElement('style');style.id='sbi-chariot-edit-popup-styles';
-    style.textContent='.sbi-chariot-edit-backdrop{position:fixed;inset:0;z-index:10090;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(11,27,43,.62);backdrop-filter:blur(5px)}\n'+
+    style.textContent='.sbi-chariot-edit-backdrop{position:fixed;inset:0;z-index:2147483100;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(11,27,43,.62);backdrop-filter:blur(5px)}\n'+
     '.sbi-chariot-edit-dialog{display:flex;flex-direction:column;width:min(1120px,97vw);height:min(930px,94vh);overflow:hidden;background:#f4f8fc;border:1px solid #d5e0ea;border-radius:18px;box-shadow:0 28px 90px rgba(0,0,0,.3)}\n'+
     '.sbi-chariot-edit-head{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 20px;background:linear-gradient(120deg,#0e4477,#167cc2);color:#fff;flex:0 0 auto}\n'+
     '.sbi-chariot-edit-head h2{margin:0;font-size:18px;font-weight:850}.sbi-chariot-edit-head p{margin:4px 0 0;font-size:12px;color:rgba(255,255,255,.82)}\n'+
@@ -2975,7 +2977,7 @@ async function newPage(){
     popupStyle.textContent='body.sbi-chariot-editor-popup .top,body.sbi-chariot-editor-popup .side,body.sbi-chariot-editor-popup .overlay,body.sbi-chariot-editor-popup footer,body.sbi-chariot-editor-popup #licenseGate{display:none!important}\n'+
       'body.sbi-chariot-editor-popup .layout{display:block;min-height:0}\n'+
       'body.sbi-chariot-editor-popup .content{width:auto;max-width:none;margin:0;padding:14px}\n'+
-      'body.sbi-chariot-editor-popup .page-head{margin-bottom:10px}body.sbi-chariot-editor-popup .page-head .sub{display:none}\n'+
+      'body.sbi-chariot-editor-popup .page-head{display:none!important}\n'+
       'body.sbi-chariot-editor-popup #sbiBulkImportCard{display:none!important}\n'+
       'body.sbi-chariot-editor-popup .content>.card{margin-bottom:0;box-shadow:none}\n'+
       'body.sbi-chariot-editor-popup .form-actions{position:sticky;bottom:0;z-index:5;padding:10px;background:rgba(255,255,255,.96);border-top:1px solid #dce5ed}\n'+

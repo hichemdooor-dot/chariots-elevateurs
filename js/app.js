@@ -2631,6 +2631,14 @@ function ensureSbiFleetDirectoryStyles(){
     /* On phones, sticky edge columns overlap the horizontally scrolling cells
        and visually cover their text. Let every column scroll normally. */
     @media(max-width:800px){
+      /* The page has its own fleet search. Hide the duplicate shared global
+         search in the header on phones, keeping the menu and user controls. */
+      body.sbi-fleet-page-active header.top .sbi-global-search-wrap{
+        display:none!important;
+      }
+      body.sbi-fleet-page-active header.top{
+        min-height:64px!important;height:auto!important;
+      }
       .chariot-data-table.sbi-fleet-table th:first-child,
       .chariot-data-table.sbi-fleet-table td:first-child,
       .chariot-data-table.sbi-fleet-table th[data-fleet-column="actions"],
@@ -2655,6 +2663,7 @@ function setupSbiFleetDirectoryToolbar(searchInput){
   const main=document.querySelector('main.content');
   if(!card||!main)return;
   main.classList.add('sbi-fleet-page');
+  document.body.classList.add('sbi-fleet-page-active');
   document.body.classList.add('sbi-fleet-modern-font');
   card.classList.add('sbi-fleet-directory-card');
   const details=card.querySelector('.sbi-filter-collapse');

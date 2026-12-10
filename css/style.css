@@ -4506,3 +4506,24 @@ body.sbi-fleet-secondary-page .chariot-data-table.sbi-fleet-table tbody tr:nth-c
  body.sbi-fleet-secondary-page .chariot-table-wrap.sbi-fleet-table-wrap{width:100%!important;max-width:100%!important;overflow-x:auto!important;overflow-y:hidden!important}
  body.sbi-fleet-secondary-page .chariot-data-table.sbi-fleet-table{width:max-content!important;min-width:1500px!important;max-width:none!important;table-layout:auto!important}
 }
+
+
+/* V68.13 — All fleet table columns scroll together horizontally.
+   The reference/chassis column is no longer pinned on the left. */
+.chariot-data-table.sbi-fleet-table th:first-child,
+.chariot-data-table.sbi-fleet-table td:first-child,
+body.sbi-fleet-secondary-page .chariot-data-table.sbi-fleet-table th:first-child,
+body.sbi-fleet-secondary-page .chariot-data-table.sbi-fleet-table td:first-child{
+  position:static!important;
+  left:auto!important;
+  z-index:auto!important;
+  box-shadow:none!important;
+}
+.chariot-data-table.sbi-fleet-table thead th:first-child,
+body.sbi-fleet-secondary-page .chariot-data-table.sbi-fleet-table thead th:first-child{
+  background:#eaf2fc!important;
+}
+.chariot-data-table.sbi-fleet-table tbody td:first-child,
+body.sbi-fleet-secondary-page .chariot-data-table.sbi-fleet-table tbody td:first-child{
+  background:inherit!important;
+}

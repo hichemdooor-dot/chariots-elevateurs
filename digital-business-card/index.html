@@ -75,4 +75,4 @@ const qr=document.getElementById('qr');
 function updateQR(){const url=location.href;qr.src='https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=8&data='+encodeURIComponent(url);}
 updateQR();
 document.getElementById('shareBtn').addEventListener('click',async()=>{const data={title:'BENOUATAS INDUSTRIE · ALGÉRIE',text:'Explore our interactive forklift in 3D.',url:location.href};try{if(navigator.share)await navigator.share(data);else if(navigator.clipboard){await navigator.clipboard.writeText(location.href);alert('Link copied.');}else{prompt('Copy this link:',location.href)}}catch(e){}});
-</script></body></html>
+</script><script src="../js/button-icons.js?v=68.0" defer></script></body></html>

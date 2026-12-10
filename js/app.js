@@ -1469,9 +1469,10 @@ if(!window.__SBI_ROW_MENU_OUTSIDE_CLICK_BOUND){
 }
 
 function ensureSbiFleetTableActionStyles(){
-  if(document.getElementById('sbi-fleet-table-action-styles-v2'))return;
+  document.getElementById('sbi-fleet-table-action-styles-v2')?.remove();
+  document.getElementById('sbi-fleet-table-action-styles-v3')?.remove();
   const style=document.createElement('style');
-  style.id='sbi-fleet-table-action-styles-v2';
+  style.id='sbi-fleet-table-action-styles-v3';
   style.textContent=`
     .sbi-fleet-secondary-search{display:block!important;width:100%!important;max-width:none!important;min-width:0!important;height:44px!important;box-sizing:border-box!important;padding:0 14px 0 42px!important;border:1px solid #dce3e9!important;border-radius:10px!important;background:#fff!important;color:#334155!important;font:400 14px Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif!important}
     .sbi-fleet-summary #stockCount,.sbi-fleet-summary #deliveredCount{margin:0!important;font-size:13px!important;font-weight:700!important;color:#455564!important}

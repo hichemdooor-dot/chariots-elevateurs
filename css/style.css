@@ -4347,3 +4347,72 @@ body.professional-dashboard .dash-logo img{
 }
 .sbi-list-toolbar .sbi-list-toolbar-actions{display:flex;align-items:center;gap:8px}
 @media(max-width:600px){.sbi-list-toolbar{gap:7px!important;margin:10px 0 8px!important}}
+
+
+/* V68.11 — Correct mobile table column sizing and horizontal scroll */
+.chariot-table-wrap.sbi-fleet-table-wrap{
+  display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;
+  overflow-x:auto!important;overflow-y:hidden!important;
+  -webkit-overflow-scrolling:touch!important;overscroll-behavior-x:contain!important;
+  touch-action:pan-x pan-y!important;
+}
+.chariot-data-table.sbi-fleet-table{
+  display:table!important;width:100%!important;min-width:1450px!important;
+  table-layout:fixed!important;border-collapse:separate!important;border-spacing:0!important;
+}
+.chariot-data-table.sbi-fleet-table th,
+.chariot-data-table.sbi-fleet-table td{
+  box-sizing:border-box!important;display:table-cell!important;
+  overflow:hidden!important;text-overflow:ellipsis!important;
+  vertical-align:middle!important;
+}
+.chariot-data-table.sbi-fleet-table th[data-fleet-column="reference"],
+.chariot-data-table.sbi-fleet-table td[data-fleet-column="reference"]{width:155px!important;min-width:155px!important}
+.chariot-data-table.sbi-fleet-table th[data-fleet-column="qr"],
+.chariot-data-table.sbi-fleet-table td[data-fleet-column="qr"]{width:105px!important;min-width:105px!important}
+.chariot-data-table.sbi-fleet-table th[data-fleet-column="serial"],
+.chariot-data-table.sbi-fleet-table td[data-fleet-column="serial"]{width:105px!important;min-width:105px!important}
+.chariot-data-table.sbi-fleet-table th[data-fleet-column="engine_number"],
+.chariot-data-table.sbi-fleet-table td[data-fleet-column="engine_number"]{width:130px!important;min-width:130px!important}
+.chariot-data-table.sbi-fleet-table th[data-fleet-column="engine"],
+.chariot-data-table.sbi-fleet-table td[data-fleet-column="engine"]{width:110px!important;min-width:110px!important}
+.chariot-data-table.sbi-fleet-table th[data-fleet-column="client"],
+.chariot-data-table.sbi-fleet-table td[data-fleet-column="client"]{width:205px!important;min-width:205px!important}
+.chariot-data-table.sbi-fleet-table th[data-fleet-column="capacity"],
+.chariot-data-table.sbi-fleet-table td[data-fleet-column="capacity"]{width:100px!important;min-width:100px!important}
+.chariot-data-table.sbi-fleet-table th[data-fleet-column="height"],
+.chariot-data-table.sbi-fleet-table td[data-fleet-column="height"]{width:100px!important;min-width:100px!important}
+.chariot-data-table.sbi-fleet-table th[data-fleet-column="mast"],
+.chariot-data-table.sbi-fleet-table td[data-fleet-column="mast"]{width:105px!important;min-width:105px!important}
+.chariot-data-table.sbi-fleet-table th[data-fleet-column="fork"],
+.chariot-data-table.sbi-fleet-table td[data-fleet-column="fork"]{width:105px!important;min-width:105px!important}
+.chariot-data-table.sbi-fleet-table th[data-fleet-column="tire"],
+.chariot-data-table.sbi-fleet-table td[data-fleet-column="tire"]{width:115px!important;min-width:115px!important}
+.chariot-data-table.sbi-fleet-table th[data-fleet-column="color"],
+.chariot-data-table.sbi-fleet-table td[data-fleet-column="color"]{width:125px!important;min-width:125px!important}
+.chariot-data-table.sbi-fleet-table th[data-fleet-column="stock"],
+.chariot-data-table.sbi-fleet-table td[data-fleet-column="stock"]{width:105px!important;min-width:105px!important}
+.chariot-data-table.sbi-fleet-table th[data-fleet-column="status"],
+.chariot-data-table.sbi-fleet-table td[data-fleet-column="status"]{width:140px!important;min-width:140px!important}
+.chariot-data-table.sbi-fleet-table th[data-fleet-column="actions"],
+.chariot-data-table.sbi-fleet-table td[data-fleet-column="actions"]{
+  width:205px!important;min-width:205px!important;max-width:205px!important;
+  overflow:visible!important;white-space:nowrap!important;
+}
+.chariot-data-table.sbi-fleet-table th:first-child,
+.chariot-data-table.sbi-fleet-table td:first-child{
+  position:sticky!important;left:0!important;z-index:3!important;
+  background:#fff!important;box-shadow:2px 0 5px rgba(24,55,84,.07)!important;
+}
+.chariot-data-table.sbi-fleet-table thead th:first-child{z-index:5!important;background:#eaf2fc!important}
+.chariot-data-table.sbi-fleet-table tbody tr:nth-child(even) td:first-child{background:#f8fbff!important}
+.chariot-data-table.sbi-fleet-table tbody td:not(.chariot-table-actions-cell){white-space:nowrap!important}
+.chariot-data-table.sbi-fleet-table .chariot-table-chassis a{white-space:nowrap!important}
+@media(max-width:800px){
+  .chariot-table-wrap.sbi-fleet-table-wrap{margin-left:0!important;margin-right:0!important;width:100%!important;max-width:100%!important}
+  .chariot-data-table.sbi-fleet-table{width:1500px!important;min-width:1500px!important;table-layout:fixed!important;font-size:12px!important}
+  .chariot-data-table.sbi-fleet-table thead th{padding:12px 10px!important;font-size:11px!important;white-space:nowrap!important}
+  .chariot-data-table.sbi-fleet-table tbody td{padding:0 10px!important;font-size:12px!important}
+  .chariot-data-table.sbi-fleet-table .chariot-table-chassis a{font-size:13px!important}
+  .chariot-data-table.sbi-fleet-table .chariot-table-actions-cell{width:205px!important;min-width:205px!important;max-width:205px!important;padding:0 8px!important}
+}

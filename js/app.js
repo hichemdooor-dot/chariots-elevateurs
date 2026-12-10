@@ -2768,6 +2768,79 @@ function ensureSbiFleetDirectoryStyles(){
     .sbi-fleet-row-actions button:focus-visible,
     .sbi-row-menu-panel a:focus-visible,
     .sbi-row-menu-panel button:focus-visible{outline:2px solid #93bdf5!important;outline-offset:2px}
+    /* Fleet search layout fix: keep the input inside its dark search shell. */
+    #sbiFleetToolbar .dashboard-search-shell,
+    #sbiFleetSecondaryToolbar .dashboard-search-shell{
+      display:flex!important;align-items:stretch!important;gap:0!important;
+      width:100%!important;max-width:560px!important;min-width:0!important;
+      height:42px!important;min-height:42px!important;box-sizing:border-box!important;
+      overflow:hidden!important;
+    }
+    #sbiFleetToolbar .dashboard-search-shell #sbiFleetSearchSlot,
+    #sbiFleetSecondaryToolbar .dashboard-search-shell #sbiFleetSearchSlot{
+      display:flex!important;flex:1 1 0!important;width:0!important;min-width:0!important;
+      height:100%!important;overflow:hidden!important;
+    }
+    #sbiFleetToolbar .dashboard-search-shell #sbiFleetSearchSlot input,
+    #sbiFleetSecondaryToolbar .dashboard-search-shell #sbiFleetSearchSlot input,
+    #sbiFleetToolbar .dashboard-search-shell input#search,
+    #sbiFleetSecondaryToolbar .dashboard-search-shell input#search{
+      display:block!important;position:static!important;float:none!important;
+      flex:1 1 0!important;width:100%!important;min-width:0!important;max-width:100%!important;
+      height:100%!important;min-height:0!important;box-sizing:border-box!important;
+      margin:0!important;padding:0 12px!important;border:0!important;border-radius:0!important;
+      background:transparent!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
+      font-family:inherit!important;font-size:14px!important;line-height:normal!important;
+      box-shadow:none!important;transform:none!important;
+    }
+    #sbiFleetToolbar .dashboard-search-shell input::placeholder,
+    #sbiFleetSecondaryToolbar .dashboard-search-shell input::placeholder{
+      color:rgba(255,255,255,.78)!important;-webkit-text-fill-color:rgba(255,255,255,.78)!important;
+      opacity:1!important;font-size:13px!important;
+    }
+    #sbiFleetToolbar .dashboard-search-shell .search-action,
+    #sbiFleetSecondaryToolbar .dashboard-search-shell .search-action{
+      position:static!important;flex:0 0 42px!important;width:42px!important;min-width:42px!important;
+      height:100%!important;min-height:0!important;align-self:stretch!important;
+    }
+    @media(max-width:800px){
+      #sbiFleetToolbar .sbi-fleet-toolbar-bottom,
+      #sbiFleetSecondaryToolbar .sbi-fleet-toolbar-bottom{
+        display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+        grid-auto-flow:row!important;align-items:stretch!important;gap:12px!important;
+        width:100%!important;min-width:0!important;
+      }
+      #sbiFleetToolbar .dashboard-search-shell,
+      #sbiFleetSecondaryToolbar .dashboard-search-shell{
+        grid-column:1!important;grid-row:1!important;flex:none!important;
+        width:100%!important;max-width:none!important;height:44px!important;min-height:44px!important;
+        margin:0!important;
+      }
+      #sbiFleetToolbar .sbi-fleet-toolbar-tools,
+      #sbiFleetSecondaryToolbar .sbi-fleet-toolbar-tools{
+        grid-column:1!important;grid-row:2!important;display:grid!important;
+        grid-template-columns:repeat(2,minmax(0,1fr))!important;
+        width:100%!important;min-width:0!important;justify-content:stretch!important;
+      }
+      #sbiFleetToolbar .sbi-fleet-toolbar-tools>*,
+      #sbiFleetSecondaryToolbar .sbi-fleet-toolbar-tools>*{
+        width:100%!important;min-width:0!important;box-sizing:border-box!important;
+      }
+      #sbiFleetToolbar .dashboard-search-shell input,
+      #sbiFleetSecondaryToolbar .dashboard-search-shell input{
+        font-size:13px!important;padding:0 10px!important;
+      }
+      #sbiFleetToolbar .dashboard-search-shell .search-action,
+      #sbiFleetSecondaryToolbar .dashboard-search-shell .search-action{
+        flex-basis:42px!important;width:42px!important;min-width:42px!important;
+      }
+    }
+    @media(max-width:380px){
+      #sbiFleetToolbar .dashboard-search-shell input::placeholder,
+      #sbiFleetSecondaryToolbar .dashboard-search-shell input::placeholder{
+        font-size:11px!important;color:rgba(255,255,255,.78)!important;
+      }
+    }
     /* The toolbar now owns the dashboard-style global search; avoid a duplicate in the header. */
     body.sbi-fleet-page-active header.top .sbi-global-search-wrap{display:none!important}
     /* On phones, sticky edge columns overlap the horizontally scrolling cells

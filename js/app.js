@@ -2544,7 +2544,17 @@ function ensureSbiFleetDirectoryStyles(){
   const style=document.createElement('style');style.id='sbi-fleet-directory-styles-v3';
   style.textContent=`
     body.sbi-fleet-modern-font,body.sbi-fleet-modern-font button,body.sbi-fleet-modern-font input,body.sbi-fleet-modern-font select,body.sbi-fleet-modern-font textarea{font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif!important}\n    body.sbi-fleet-modern-font{background:#f8fafc;color:#344150}\n    .content.sbi-fleet-page{max-width:1400px!important}\n    .sbi-fleet-page>.page-head,.sbi-fleet-page .sbi-page-back{display:none!important}\n    .sbi-fleet-toolbar-top-label{display:grid;gap:3px;min-width:180px}\n    .sbi-fleet-toolbar-top-label strong{font-size:18px;color:#123554;font-weight:800;letter-spacing:-.02em}\n    .sbi-fleet-toolbar-top-label span{font-size:12px;color:#7b8794}\n    .sbi-fleet-toolbar{display:grid;gap:14px;margin:4px 0 16px;padding:18px 20px 16px;border:1px solid #d8e4f0;border-radius:14px;background:linear-gradient(135deg,#ffffff 0%,#f5f9ff 100%);box-shadow:0 5px 18px rgba(17,55,88,.06)}
-    .sbi-fleet-toolbar-top,.sbi-fleet-toolbar-bottom{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}\n    .sbi-fleet-toolbar-top{min-height:52px}\n    .sbi-fleet-toolbar-bottom{display:grid;grid-template-columns:minmax(300px,1fr) auto;align-items:center;gap:16px}
+    .sbi-fleet-toolbar-top,.sbi-fleet-toolbar-bottom{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}\n    .sbi-fleet-toolbar-top{min-height:52px}\n
+    .sbi-fleet-toolbar{display:block!important;padding:18px 20px!important}
+    .sbi-fleet-toolbar-bottom{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;gap:16px!important}
+    .sbi-fleet-toolbar-tools{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:9px!important;flex-wrap:nowrap!important}
+    .sbi-fleet-secondary-filter-panel{margin-top:14px;padding:16px;border:1px solid #dce7f3;border-radius:11px;background:#fff}
+    .sbi-fleet-secondary-filter-panel[hidden]{display:none!important}
+    .sbi-fleet-secondary-filter-grid{display:grid!important;grid-template-columns:repeat(4,minmax(130px,1fr))!important;gap:10px!important;margin:0!important}
+    .sbi-fleet-secondary-filter-grid select{width:100%!important;min-width:0!important;box-sizing:border-box!important}
+    .sbi-fleet-no-filters{font-size:13px;color:#718096}
+    @media(max-width:700px){.sbi-fleet-toolbar-bottom{grid-template-columns:minmax(0,1fr)!important}.sbi-fleet-toolbar-tools{justify-content:flex-end!important}.sbi-fleet-secondary-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+    .sbi-fleet-toolbar-bottom{display:grid;grid-template-columns:minmax(300px,1fr) auto;align-items:center;gap:16px}
     .sbi-fleet-toolbar-right,.sbi-fleet-toolbar-tools{display:flex;align-items:center;gap:9px;flex-wrap:wrap}\n    .sbi-fleet-toolbar-tools{justify-content:flex-end;flex:0 0 auto}
     .sbi-fleet-search{position:relative;display:flex;align-items:center;width:100%;min-width:0;max-width:none;flex:1 1 auto}\n    .sbi-fleet-search #sbiFleetSearchSlot{display:flex;flex:1 1 auto;width:100%;min-width:0}\n    .sbi-fleet-search #search{display:block;width:100%!important;min-width:0;max-width:none;height:44px;box-sizing:border-box;padding-left:42px!important}
     .sbi-fleet-search-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:#7b8794;pointer-events:none;z-index:1}
@@ -4113,26 +4123,27 @@ async function modificationProductionPage(){
 }
 
 function setupSbiFleetSecondaryListToolbar({listId,searchId,countId,title,subtitle,hasFilters=false}){
-  ensureSbiFleetDirectoryStyles();
-  ensureSbiFleetColumnAndActionFixes();
+  ensureSbiFleetDirectoryStyles();ensureSbiFleetColumnAndActionFixes();
   const list=document.getElementById(listId),card=list?.closest('.card'),main=document.querySelector('main.content');
   if(!list||!card||!main||document.getElementById('sbiFleetSecondaryToolbar'))return;
-  main.classList.add('sbi-fleet-page');
-  document.body.classList.add('sbi-fleet-modern-font');
-  card.classList.add('sbi-fleet-directory-card');
-  const details=card.querySelector('.sbi-filter-collapse');
-  if(details){details.open=false;details.classList.add('sbi-fleet-filter-details')}
-  const count=document.getElementById(countId);
-  count?.parentElement?.classList.add('sbi-fleet-summary');
-  const toolbar=document.createElement('section');
-  toolbar.id='sbiFleetSecondaryToolbar';
-  toolbar.className='sbi-fleet-toolbar';
-  toolbar.innerHTML='<div class="sbi-fleet-toolbar-top"><div class="sbi-fleet-toolbar-top-label"><strong>'+esc(title)+'</strong><span>'+esc(subtitle)+'</span></div></div><div class="sbi-fleet-toolbar-bottom"><div class="sbi-fleet-search"><svg class="sbi-fleet-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><div id="sbiFleetSearchSlot"></div></div><div class="sbi-fleet-toolbar-tools">'+(hasFilters?'<button type="button" id="sbiFleetFilterBtn" class="sbi-fleet-tool-button" aria-expanded="false"><svg class="sbi-button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4"/></svg> Filtres</button>':'')+'</div></div>';
-  const search=document.getElementById(searchId);
-  if(search){search.classList.add('sbi-fleet-secondary-search');toolbar.querySelector('#sbiFleetSearchSlot').appendChild(search)}
+  main.classList.add('sbi-fleet-page');document.body.classList.add('sbi-fleet-modern-font');card.classList.add('sbi-fleet-directory-card');
+  const count=document.getElementById(countId);count?.parentElement?.classList.add('sbi-fleet-summary');
+  const toolbar=document.createElement('section');toolbar.id='sbiFleetSecondaryToolbar';toolbar.className='sbi-fleet-toolbar';
+  toolbar.innerHTML='<div class="sbi-fleet-toolbar-bottom"><div class="sbi-fleet-search"><svg class="sbi-fleet-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><div id="sbiFleetSearchSlot"></div></div><div class="sbi-fleet-toolbar-tools"><button type="button" id="sbiFleetFilterBtn" class="sbi-fleet-tool-button" aria-expanded="false"><svg class="sbi-button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4"/></svg> Filtres <span id="sbiFleetFilterCount" class="sbi-fleet-count-pill">0</span></button><div class="sbi-fleet-tool-wrap"><button type="button" id="sbiFleetColumnsBtn" class="sbi-fleet-tool-button" aria-expanded="false"><svg class="sbi-button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="7" rx="1"/><rect x="14" y="4" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 15h7M14 19h7"/></svg> Colonnes</button><div id="sbiFleetColumnsMenu" class="sbi-fleet-menu sbi-fleet-column-menu" hidden></div></div></div></div><div id="sbiFleetFilterPanel" class="sbi-fleet-secondary-filter-panel" hidden></div>';
+  const search=document.getElementById(searchId);if(search){search.classList.add('sbi-fleet-secondary-search');toolbar.querySelector('#sbiFleetSearchSlot').appendChild(search);}
+  const filterGrid=card.querySelector('.filter-grid'),filterPanel=toolbar.querySelector('#sbiFleetFilterPanel');
+  if(filterGrid){filterGrid.classList.add('sbi-fleet-secondary-filter-grid');filterPanel.appendChild(filterGrid);}
+  else if(!hasFilters){filterPanel.innerHTML='<span class="sbi-fleet-no-filters">Aucun filtre supplémentaire disponible.</span>';}
   main.insertBefore(toolbar,card);
-  const filterButton=toolbar.querySelector('#sbiFleetFilterBtn');
-  filterButton?.addEventListener('click',()=>{if(!details)return;details.open=!details.open;filterButton.setAttribute('aria-expanded',String(details.open))});
+  const filterButton=toolbar.querySelector('#sbiFleetFilterBtn'),columnsButton=toolbar.querySelector('#sbiFleetColumnsBtn'),columnsMenu=toolbar.querySelector('#sbiFleetColumnsMenu');
+  const updateFilterCount=()=>{const active=[...filterPanel.querySelectorAll('select,input')].filter(el=>el.value!=='').length;toolbar.querySelector('#sbiFleetFilterCount').textContent=String(active);};
+  filterButton.addEventListener('click',()=>{const open=filterPanel.hidden;filterPanel.hidden=!open;filterButton.setAttribute('aria-expanded',String(open));if(open){columnsMenu.hidden=true;columnsButton.setAttribute('aria-expanded','false');}});
+  filterPanel.addEventListener('change',updateFilterCount);filterPanel.addEventListener('input',updateFilterCount);updateFilterCount();
+  const visible=getSbiFleetVisibleColumns();
+  columnsMenu.innerHTML='<div class="sbi-fleet-column-title">Afficher les colonnes</div>'+SBI_FLEET_COLUMNS.map(col=>'<label><input type="checkbox" data-sbi-fleet-column="'+col.key+'" '+(visible.has(col.key)?'checked':'')+' '+(col.fixed?'disabled':'')+'><span>'+col.label+'</span></label>').join('');
+  columnsButton.addEventListener('click',()=>{const open=columnsMenu.hidden;columnsMenu.hidden=!open;columnsButton.setAttribute('aria-expanded',String(open));if(open){filterPanel.hidden=true;filterButton.setAttribute('aria-expanded','false');}});
+  columnsMenu.addEventListener('change',event=>{const input=event.target.closest('[data-sbi-fleet-column]');if(!input)return;const next=getSbiFleetVisibleColumns();if(input.checked)next.add(input.dataset.sbiFleetColumn);else next.delete(input.dataset.sbiFleetColumn);next.add('reference');next.add('actions');try{localStorage.setItem(SBI_FLEET_COLUMNS_KEY,JSON.stringify([...next]));}catch(_){}applySbiFleetColumnVisibility(document);});
+  document.addEventListener('click',event=>{if(!event.target.closest('#sbiFleetColumnsBtn,#sbiFleetColumnsMenu')){columnsMenu.hidden=true;columnsButton.setAttribute('aria-expanded','false');}if(!event.target.closest('#sbiFleetFilterBtn,#sbiFleetFilterPanel')){filterPanel.hidden=true;filterButton.setAttribute('aria-expanded','false');}});
 }
 async function stockPage(){
   if(!await session())return;
@@ -4183,11 +4194,14 @@ async function deliveredPage(){
   if(!await session())return;
   await loadChariots();
   setupSbiFleetSecondaryListToolbar({listId:'deliveredList',searchId:'deliveredSearch',countId:'deliveredCount',title:'Chariots livrés',subtitle:'Suivi des chariots livrés aux clients'});
+  const engineFilter=document.getElementById('deliveredEngineFilter'),capacityFilter=document.getElementById('deliveredCapacityFilter');
+  const fillDeliveredFilters=()=>{const source=CHARIOTS.filter(isDelivered);[[engineFilter,'engine','Moteur : Tous'],[capacityFilter,'capacity','Capacité : Toutes']].forEach(([el,key,label])=>{if(!el)return;const oldValue=el.value;const values=[...new Set(source.map(x=>String(x[key]||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));el.innerHTML='<option value="">'+label+'</option>'+values.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('');if(values.includes(oldValue))el.value=oldValue;});};
   const pageSize=10;
   let currentPage=1;
   function render(){
+    fillDeliveredFilters();
     const q=$('#deliveredSearch').value.trim().toLowerCase();
-    const rows=CHARIOTS.filter(isDelivered).filter(c=>!q||[c.qr_id,c.chassis,c.serial_number,c.engine,c.client,c.color].some(v=>String(v||'').toLowerCase().includes(q))).sort((a,b)=>{
+    const rows=CHARIOTS.filter(isDelivered).filter(c=>!q||[c.qr_id,c.chassis,c.serial_number,c.engine,c.client,c.color].some(v=>String(v||'').toLowerCase().includes(q))).filter(c=>(!engineFilter?.value||norm(c.engine)===norm(engineFilter.value))&&(!capacityFilter?.value||norm(c.capacity)===norm(capacityFilter.value))).sort((a,b)=>{
       const da=new Date(a.delivery_date||0).getTime(),db=new Date(b.delivery_date||0).getTime();
       if(db!==da)return db-da;
       return new Date(b.updated_at||0).getTime()-new Date(a.updated_at||0).getTime();
@@ -4204,6 +4218,7 @@ async function deliveredPage(){
     $('#deliveredList').querySelectorAll('[data-delivered-page]').forEach(button=>{button.onclick=()=>{const next=Number(button.dataset.deliveredPage);if(Number.isFinite(next)&&next>=1&&next<=totalPages&&next!==currentPage){currentPage=next;render();}}});
   }
   $('#deliveredSearch').addEventListener('input',()=>{currentPage=1;render()});
+  [engineFilter,capacityFilter].forEach(el=>el?.addEventListener('change',()=>{currentPage=1;render()}));
   render();
   window.__SBI_CHARIOT_LIST_REFRESH=async()=>{await loadChariots();render()};
   startSbiRealtime(async evt=>{

@@ -1511,6 +1511,30 @@ function ensureSbiFleetTableActionStyles(){
       .chariot-data-table.sbi-fleet-table .chariot-table-actions-cell{width:205px!important;min-width:205px!important;max-width:205px!important;padding:0 8px!important}
     }
 
+    /* Reliable mobile horizontal scrolling: keep the scroll container as the gesture target. */
+    .sbi-fleet-directory-card,.sbi-fleet-directory-card .card-body{min-width:0!important;max-width:100%!important}
+    .sbi-fleet-directory-card .chariot-table-wrap.sbi-fleet-table-wrap{
+      position:relative!important;display:block!important;box-sizing:border-box!important;
+      width:100%!important;max-width:100%!important;min-width:0!important;
+      overflow-x:scroll!important;overflow-y:hidden!important;
+      -webkit-overflow-scrolling:touch!important;overscroll-behavior-x:contain!important;
+      touch-action:pan-x!important;scrollbar-width:thin!important;
+      scrollbar-color:#8aa9c8 #eaf1f8!important;
+      padding-bottom:8px!important;isolation:isolate!important
+    }
+    .sbi-fleet-directory-card .chariot-table-wrap.sbi-fleet-table-wrap::-webkit-scrollbar{height:9px!important}
+    .sbi-fleet-directory-card .chariot-table-wrap.sbi-fleet-table-wrap::-webkit-scrollbar-track{background:#eaf1f8!important;border-radius:8px!important}
+    .sbi-fleet-directory-card .chariot-table-wrap.sbi-fleet-table-wrap::-webkit-scrollbar-thumb{background:#8aa9c8!important;border-radius:8px!important}
+    .sbi-fleet-directory-card .chariot-data-table.sbi-fleet-table{
+      display:table!important;width:max-content!important;min-width:1120px!important;
+      max-width:none!important;table-layout:auto!important;margin:0!important
+    }
+    .sbi-fleet-directory-card .chariot-data-table.sbi-fleet-table th,
+    .sbi-fleet-directory-card .chariot-data-table.sbi-fleet-table td{touch-action:pan-x pan-y!important}
+    @media(max-width:800px){
+      .sbi-fleet-directory-card .chariot-table-wrap.sbi-fleet-table-wrap{width:calc(100% + 0px)!important;overflow-x:scroll!important}
+      .sbi-fleet-directory-card .chariot-data-table.sbi-fleet-table{width:max-content!important;min-width:1120px!important}
+    }
     /* Do not override the scrollable, intrinsic-width table rules above. */
     .chariot-data-table.sbi-fleet-table .sbi-fleet-row-actions{display:inline-flex!important;align-items:center!important;justify-content:flex-start!important;gap:7px!important;flex-wrap:nowrap!important;white-space:nowrap!important}
     .chariot-data-table.sbi-fleet-table .sbi-fleet-row-actions>a.sbi-fleet-row-button,

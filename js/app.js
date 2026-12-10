@@ -1558,6 +1558,30 @@ function ensureSbiFleetTableActionStyles(){
       .sbi-fleet-directory-card .chariot-data-table.sbi-fleet-table{width:max-content!important;min-width:1120px!important}
     }
 
+    /* Final mobile override: show every field and provide a true horizontal viewport. */
+    @media(max-width:800px){
+      .sbi-fleet-directory-card{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;overflow:hidden!important}
+      .sbi-fleet-directory-card .card-body,
+      .sbi-fleet-directory-card #stockList,
+      .sbi-fleet-directory-card #deliveredList{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;overflow:visible!important}
+      .sbi-fleet-directory-card .chariot-table-wrap.sbi-fleet-table-wrap{
+        display:block!important;position:relative!important;box-sizing:border-box!important;
+        width:100%!important;max-width:100%!important;min-width:0!important;
+        overflow-x:scroll!important;overflow-y:hidden!important;
+        -webkit-overflow-scrolling:touch!important;overscroll-behavior-x:contain!important;
+        touch-action:pan-x pan-y!important;isolation:isolate!important;
+      }
+      .sbi-fleet-directory-card .chariot-data-table.sbi-fleet-table{
+        display:table!important;width:max-content!important;min-width:1400px!important;
+        max-width:none!important;table-layout:auto!important;
+      }
+      .sbi-fleet-directory-card .chariot-data-table.sbi-fleet-table th,
+      .sbi-fleet-directory-card .chariot-data-table.sbi-fleet-table td{white-space:nowrap!important}
+      .sbi-fleet-directory-card .chariot-data-table.sbi-fleet-table th[data-fleet-column="actions"],
+      .sbi-fleet-directory-card .chariot-data-table.sbi-fleet-table td[data-fleet-column="actions"]{
+        position:static!important;right:auto!important;left:auto!important;z-index:auto!important;
+      }
+    }
     /* Do not override the scrollable, intrinsic-width table rules above. */
     .chariot-data-table.sbi-fleet-table .sbi-fleet-row-actions{display:inline-flex!important;align-items:center!important;justify-content:flex-start!important;gap:7px!important;flex-wrap:nowrap!important;white-space:nowrap!important}
     .chariot-data-table.sbi-fleet-table .sbi-fleet-row-actions>a.sbi-fleet-row-button,
@@ -2526,8 +2550,12 @@ function getSbiFleetVisibleColumns(){
 }
 function applySbiFleetColumnVisibility(root=document){
   const visible=getSbiFleetVisibleColumns();
+  // On phones, always expose every data column; horizontal scrolling is the
+  // navigation mechanism. Desktop column preferences remain unchanged.
+  const mobile=window.matchMedia('(max-width: 800px)').matches;
   root.querySelectorAll('[data-fleet-column]').forEach(cell=>{
-    cell.style.setProperty('display',visible.has(cell.dataset.fleetColumn)?'table-cell':'none','important');
+    const show=mobile||visible.has(cell.dataset.fleetColumn);
+    cell.style.setProperty('display',show?'table-cell':'none','important');
   });
 }
 function ensureSbiFleetColumnAndActionFixes(){

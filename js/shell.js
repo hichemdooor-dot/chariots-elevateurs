@@ -512,9 +512,13 @@ document.addEventListener('DOMContentLoaded',()=>{
     if(typeof isAdmin==='function') x.querySelectorAll('.admin-only-nav').forEach(el=>el.classList.toggle('hidden',!isAdmin()));
   });
   wireNavGroups();
-  initSiteGlobalSearch();
-  // Attach the same live chariot-result dropdown to dashboard and shared headers.
-  if(typeof initDashboardGlobalSearch==='function')initDashboardGlobalSearch();
+  // Fleet directory pages render the dashboard-style search inside their list toolbar.
+  // Do not create a second header search or bind a competing results dropdown there.
+  const hasFleetDirectorySearch=!!document.querySelector('#list,#stockList,#deliveredList');
+  if(!hasFleetDirectorySearch){
+    initSiteGlobalSearch();
+    if(typeof initDashboardGlobalSearch==='function')initDashboardGlobalSearch();
+  }
   document.querySelectorAll('.menu-btn').forEach(btn=>{btn.setAttribute('aria-expanded','false');btn.setAttribute('aria-controls','mobileMenu');});
   document.querySelectorAll('.overlay').forEach((ov,i)=>{
     const side=ov.querySelector('.side');

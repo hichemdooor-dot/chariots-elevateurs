@@ -93,8 +93,10 @@
   </section>
 </main>
 
-<script src="js/app.js?v=20261210-maintenance-auth-v5"></script>
 <script>
+const MAINTENANCE_SUPABASE_URL="https://hkakedonludcqjgjzkei.supabase.co";
+const MAINTENANCE_SUPABASE_KEY="sb_publishable_AQWeYHI3Xli_1iBKVr9EPg_8L8PR-Hc";
+const maintenanceSupabase=window.supabase?.createClient(MAINTENANCE_SUPABASE_URL,MAINTENANCE_SUPABASE_KEY);
 (function(){
   const cfg=window.SBI_MAINTENANCE||{};
   if(cfg.title) document.getElementById('maintenanceTitle').textContent=cfg.title;
@@ -113,31 +115,29 @@ async function maintenanceLogin(){
   const password=document.getElementById('maintenancePassword')?.value||'';
   const msg=document.getElementById('maintenanceError');
   const button=document.querySelector('.maintenance-admin-actions button');
-  if(!email||!password){if(msg)msg.textContent='Email et mot de passe requis.';return}
-  if(typeof supabaseClient==='undefined'||!supabaseClient?.auth){
-    if(msg)msg.textContent='Le service de connexion ne s’est pas chargé. Actualisez la page.';
-    return;
-  }
+  const show=(text)=>{if(msg)msg.textContent=text};
+  if(!email||!password){show('Email et mot de passe requis.');return}
+  if(!maintenanceSupabase?.auth){show('Impossible de charger le client Supabase. Vérifiez votre connexion et actualisez la page.');return}
   if(button){button.disabled=true;button.textContent='Connexion en cours…'}
-  if(msg)msg.textContent='Connexion à Supabase…';
+  show('Connexion à Supabase…');
   const withTimeout=(promise,label,ms=15000)=>Promise.race([
     promise,
     new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+' : délai dépassé. Vérifiez la connexion Internet et réessayez.')),ms))
   ]);
   try{
-    const {data,error}=await withTimeout(supabaseClient.auth.signInWithPassword({email,password}),'Authentification');
+    const {data,error}=await withTimeout(maintenanceSupabase.auth.signInWithPassword({email,password}),'Authentification');
     if(error)throw error;
-    if(msg)msg.textContent='Vérification des droits administrateur…';
-    const {data:s,error:se}=await withTimeout(supabaseClient.rpc('get_my_sbi_status'),'Vérification du compte',12000);
+    show('Vérification des droits administrateur…');
+    const {data:s,error:se}=await withTimeout(maintenanceSupabase.rpc('get_my_sbi_status'),'Vérification du compte',12000);
     if(se)throw se;
-    if(s?.disabled){await supabaseClient.auth.signOut();throw new Error('Accès bloqué : votre compte est désactivé.')}
+    if(s?.disabled){await maintenanceSupabase.auth.signOut();throw new Error('Accès bloqué : votre compte est désactivé.')}
     const role=String(s?.role||data?.user?.user_metadata?.sbi_role||'').toLowerCase();
-    const isAdminUser=role==='admin'||String(email).toLowerCase()===ADMIN_EMAIL.toLowerCase();
-    if(!isAdminUser){await supabaseClient.auth.signOut();throw new Error('Accès administrateur requis.')}
-    if(msg)msg.textContent='Connexion réussie. Ouverture du tableau de bord…';
+    const isAdminUser=role==='admin'||String(email).toLowerCase()==='hichemdooor@gmail.com';
+    if(!isAdminUser){await maintenanceSupabase.auth.signOut();throw new Error('Accès administrateur requis.')}
+    show('Connexion réussie. Ouverture du tableau de bord…');
     location.href='dashboard.html';
   }catch(e){
-    if(msg)msg.textContent=friendlySupabaseError(e);
+    show(String(e?.message||e||'Erreur de connexion'));
     if(button){button.disabled=false;button.textContent='Connexion administrateur'}
   }
 }

@@ -1491,14 +1491,14 @@ function renderChariotTable(rows,from='',padTo=0){
         else plan='<a class="btn plan-delivery-action" href="chariots-prevus-livraison.html?qr='+encodeURIComponent(id)+'">Préparer livraison</a>';
       }
     }
-    const menu='<details class="sbi-row-menu"><summary aria-label="Autres actions pour '+esc(id)+'" title="Autres actions">•••</summary><div class="sbi-row-menu-panel">'+
+    const menu='<details class="sbi-row-menu"><summary aria-label="Autres actions pour '+esc(id)+'" title="Autres actions"><svg class="sbi-button-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></summary><div class="sbi-row-menu-panel">'+
       '<a href="fiche-livraison.html?qr='+encodeURIComponent(id)+'" target="_blank" rel="noopener"><span aria-hidden="true">▣</span> Imprimer fiche</a>'+
       (isAdmin()?'<a href="nouveau-chariot.html?id='+encodeURIComponent(id)+'"><span aria-hidden="true">↗</span> Modifier en pleine page</a><a href="nouveau-chariot.html?id='+encodeURIComponent(id)+'"><span aria-hidden="true">♙</span> Affecter / modifier le client</a>':'')+
       (!delivered&&isAdmin()?'<div class="sbi-row-menu-extra">'+plan+'</div>':'')+
       (action?'<div class="sbi-row-menu-extra">'+action+'</div>':'')+
-      (isAdmin()?'<button type="button" class="sbi-row-menu-delete" data-card-action="delete" data-qr="'+esc(id)+'"><span aria-hidden="true">⌫</span> Supprimer le chariot</button>':'')+
+      (isAdmin()?'<button type="button" class="sbi-row-menu-delete" data-card-action="delete" data-qr="'+esc(id)+'">Supprimer le chariot</button>':'')+
       '</div></details>';
-    return '<div class="sbi-fleet-row-actions"><a class="sbi-fleet-row-button sbi-fleet-view mobile-fiche-popup-link" data-popup-qr="'+esc(id)+'" href="'+href+'"><span aria-hidden="true">◉</span> Voir</a>'+(isAdmin()?'<button type="button" class="sbi-fleet-row-button sbi-fleet-edit" data-card-action="edit-popup" data-qr="'+esc(id)+'"><span aria-hidden="true">✎</span> Modifier</button>':'')+menu+'</div>';
+    return '<div class="sbi-fleet-row-actions"><a class="sbi-fleet-row-button sbi-fleet-view mobile-fiche-popup-link" data-popup-qr="'+esc(id)+'" href="'+href+'"><svg class="sbi-button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.5"/></svg> Voir</a>'+(isAdmin()?'<button type="button" class="sbi-fleet-row-button sbi-fleet-edit" data-card-action="edit-popup" data-qr="'+esc(id)+'"><svg class="sbi-button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 16.5-.8 4.3 4.3-.8L20 7.5 16.5 4 4 16.5z"/><path d="m14.8 5.7 3.5 3.5"/></svg> Modifier</button>':'')+menu+'</div>';
   };
   const headers=[
     ['reference','Référence / Châssis'],['qr','QR ID'],['serial','N° de série'],['engine_number','N° moteur'],['engine','Moteur'],['client','Client'],['capacity','Capacité'],['height','Hauteur'],['mast','Mât'],['fork','Fourches'],['tire','Pneus'],['color','Couleur'],['stock','Stock'],['status','Statut'],['actions','Actions']
@@ -2338,17 +2338,17 @@ function ensureSbiFleetDirectoryStyles(){
   if(document.getElementById('sbi-fleet-directory-styles'))return;
   const style=document.createElement('style');style.id='sbi-fleet-directory-styles';
   style.textContent=`
-    .content.sbi-fleet-page{max-width:1400px!important}\n    .sbi-fleet-toolbar-top-label{display:grid;gap:3px;min-width:180px}\n    .sbi-fleet-toolbar-top-label strong{font-size:17px;color:#243647;font-weight:800}\n    .sbi-fleet-toolbar-top-label span{font-size:12px;color:#7b8794}\n    .sbi-fleet-toolbar{display:grid;gap:12px;margin:0 0 14px;padding:0}
-    .sbi-fleet-toolbar-top,.sbi-fleet-toolbar-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-    .sbi-fleet-toolbar-right,.sbi-fleet-toolbar-tools{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
-    .sbi-fleet-search{position:relative;display:flex;align-items:center;width:min(380px,100%);min-width:min(250px,100%)}
+    body.sbi-fleet-modern-font,body.sbi-fleet-modern-font button,body.sbi-fleet-modern-font input,body.sbi-fleet-modern-font select,body.sbi-fleet-modern-font textarea{font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif!important}\n    body.sbi-fleet-modern-font{background:#f8fafc;color:#344150}\n    .content.sbi-fleet-page{max-width:1400px!important}\n    .sbi-fleet-page>.page-head,.sbi-fleet-page .sbi-page-back{display:none!important}\n    .sbi-fleet-toolbar-top-label{display:grid;gap:3px;min-width:180px}\n    .sbi-fleet-toolbar-top-label strong{font-size:17px;color:#243647;font-weight:800}\n    .sbi-fleet-toolbar-top-label span{font-size:12px;color:#7b8794}\n    .sbi-fleet-toolbar{display:grid;gap:14px;margin:4px 0 16px;padding:18px 0 16px;border-bottom:1px solid #e6ebf0}
+    .sbi-fleet-toolbar-top,.sbi-fleet-toolbar-bottom{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}\n    .sbi-fleet-toolbar-top{min-height:52px}\n    .sbi-fleet-toolbar-bottom{display:grid;grid-template-columns:minmax(300px,1fr) auto;align-items:center;gap:16px}
+    .sbi-fleet-toolbar-right,.sbi-fleet-toolbar-tools{display:flex;align-items:center;gap:9px;flex-wrap:wrap}\n    .sbi-fleet-toolbar-tools{justify-content:flex-end;flex:0 0 auto}
+    .sbi-fleet-search{position:relative;display:flex;align-items:center;width:100%;min-width:0;max-width:none;flex:1 1 auto}\n    .sbi-fleet-search #sbiFleetSearchSlot{display:flex;flex:1 1 auto;width:100%;min-width:0}\n    .sbi-fleet-search #search{display:block;width:100%!important;min-width:0;max-width:none;height:44px;box-sizing:border-box}
     .sbi-fleet-search-icon{position:absolute;left:13px;color:#64748b;font-size:19px;pointer-events:none}
-    .sbi-fleet-search .search{width:100%;height:44px;padding:0 14px 0 40px;border:1px solid #dce3e9;border-radius:10px;background:#fff;color:#1f2937;font-size:14px;box-shadow:0 1px 2px rgba(15,23,42,.03)}
+    .sbi-fleet-search .search{width:100%!important;height:44px;padding:0 14px;border:1px solid #dce3e9;border-radius:10px;background:#fff;color:#334155;font-size:14px;font-weight:400;box-shadow:0 1px 2px rgba(15,23,42,.03)}\n    .sbi-fleet-search .search::placeholder{color:#929eaa;opacity:1}
     .sbi-fleet-search .search:focus{border-color:#9aaec0;box-shadow:0 0 0 3px rgba(35,83,119,.08)}
-    .sbi-fleet-add{display:inline-flex!important;align-items:center;justify-content:center;gap:9px;min-height:44px;padding:0 18px!important;border:1px solid #ed6900!important;border-radius:10px!important;background:#f36d08!important;color:#fff!important;font-size:14px!important;font-weight:750!important;box-shadow:0 2px 5px rgba(243,109,8,.14);text-decoration:none!important}
-    .sbi-fleet-add:hover{background:#df5f00!important}
+    #sbiFleetToolbar .sbi-fleet-add,#sbiFleetToolbar a.sbi-fleet-add{display:inline-flex!important;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:0 20px!important;border:1px solid #ed6900!important;border-radius:10px!important;background:#f36d08!important;color:#fff!important;font-size:14px!important;font-weight:650!important;box-shadow:0 2px 5px rgba(243,109,8,.14);text-decoration:none!important;white-space:nowrap}
+    #sbiFleetToolbar .sbi-fleet-add:hover{background:#df5f00!important;border-color:#df5f00!important}
     .sbi-fleet-tool-wrap{position:relative}
-    .sbi-fleet-tool-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 14px;border:1px solid #dfe4e9;border-radius:10px;background:#fff;color:#293746;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 1px 2px rgba(15,23,42,.03)}
+    .sbi-fleet-tool-button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;padding:0 16px;border:1px solid #dfe4e9;border-radius:10px;background:#fff;color:#293746;font-size:14px;font-weight:550;cursor:pointer;box-shadow:0 1px 2px rgba(15,23,42,.03)}\n    .sbi-fleet-tool-button .sbi-button-icon{width:17px;height:17px;flex:0 0 17px;display:block}
     .sbi-fleet-tool-button:hover,.sbi-fleet-tool-button[aria-expanded=true]{background:#f8fafc;border-color:#bfcbd6}
     .sbi-fleet-tool-icon{font-size:17px;line-height:1;color:#475569}
     .sbi-fleet-count-pill{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:#eef2f6;color:#516171;font-size:11px}
@@ -2356,7 +2356,7 @@ function ensureSbiFleetDirectoryStyles(){
     .sbi-fleet-menu[hidden]{display:none!important}
     .sbi-fleet-menu button{display:flex;width:100%;align-items:center;gap:10px;padding:10px 11px;border:0;border-radius:7px;background:#fff;color:#263444;text-align:left;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
     .sbi-fleet-menu button:hover{background:#f4f7fa}
-    .sbi-fleet-menu button span{width:18px;text-align:center;color:#64748b;font-size:16px}
+    .sbi-fleet-menu button .sbi-button-icon{width:18px;height:18px;flex:0 0 18px;color:#64748b}
     .sbi-fleet-column-menu{width:min(290px,calc(100vw - 28px));max-height:min(65vh,460px);overflow:auto}
     .sbi-fleet-column-menu .sbi-fleet-column-title{padding:8px 10px 10px;color:#64748b;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
     .sbi-fleet-column-menu label{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:7px;color:#2c3b49;font-size:13px;cursor:pointer}
@@ -2375,31 +2375,32 @@ function ensureSbiFleetDirectoryStyles(){
     .sbi-fleet-summary label{font-size:12px!important;color:#64748b}
     .sbi-fleet-summary select{min-height:36px;border:1px solid #dfe5eb;border-radius:8px;padding:6px 10px!important;background:#fff;font-size:12px!important}
     .sbi-fleet-table-wrap{border:0!important;border-radius:0!important;overflow:auto!important;max-width:100%;background:#fff}
-    .sbi-fleet-table{width:100%!important;min-width:980px;border-collapse:separate!important;border-spacing:0!important;font-size:13px!important;color:#344150}
-    .sbi-fleet-table thead th{position:sticky;top:0;z-index:2;padding:12px 14px!important;border-top:1px solid #edf0f3!important;border-bottom:1px solid #e6eaee!important;background:#f7f9fb!important;color:#344150!important;font-size:12px!important;font-weight:750!important;white-space:nowrap;text-align:left}
-    .sbi-fleet-table tbody td{height:54px;padding:9px 14px!important;border-bottom:1px solid #e9edf1!important;background:#fff!important;color:#3c4856!important;vertical-align:middle!important;white-space:nowrap}
-    .sbi-fleet-table tbody tr:hover td{background:#fafbfd!important}
+    .sbi-fleet-table{width:100%!important;min-width:980px;border-collapse:separate!important;border-spacing:0!important;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif!important;font-size:13px!important;color:#344150}
+    .sbi-fleet-table thead th{position:sticky;top:0;z-index:2;padding:13px 16px!important;border-top:1px solid #edf0f3!important;border-bottom:1px solid #e6eaee!important;border-left:0!important;border-right:0!important;background:#f7f9fb!important;color:#465363!important;font-size:12px!important;font-weight:650!important;letter-spacing:.01em;white-space:nowrap;text-align:left;text-transform:none}
+    .sbi-fleet-table tbody td{height:58px;padding:10px 16px!important;border-bottom:1px solid #e9edf1!important;border-left:0!important;border-right:0!important;background:#fff!important;color:#465363!important;font-size:13px!important;font-weight:400!important;vertical-align:middle!important;white-space:nowrap}
+    .sbi-fleet-table tbody tr:nth-child(even) td,.sbi-fleet-table tbody tr:nth-child(even) td:first-child{background:#fff!important}\n    .sbi-fleet-table tbody tr:hover td,.sbi-fleet-table tbody tr:hover td:first-child{background:#f8fafc!important}
     .sbi-fleet-table tbody tr:last-child td{border-bottom:0!important}
-    .sbi-fleet-table .chariot-table-chassis a{color:#25384a!important;font-weight:700;text-decoration:none}
+    .sbi-fleet-table .chariot-table-chassis a{color:#273747!important;font-weight:700;text-decoration:none}
     .sbi-fleet-table .chariot-table-chassis a:hover{color:#176fa8!important;text-decoration:underline}
     .sbi-fleet-row-actions{display:flex;align-items:center;gap:6px;white-space:nowrap}
     .sbi-fleet-row-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:0 9px;border:1px solid #e0e5e9;border-radius:7px;background:#fff;color:#344150;font-size:12px;font-weight:700;text-decoration:none;cursor:pointer}
     .sbi-fleet-row-button:hover{background:#f7f9fb;border-color:#c7d1da}
-    .sbi-fleet-row-button span{font-size:14px;line-height:1}
+    .sbi-fleet-row-button .sbi-button-icon{width:16px;height:16px;flex:0 0 16px;display:block}
     .sbi-fleet-edit{color:#33485c}
     .sbi-fleet-table .sbi-row-menu>summary{width:34px;height:34px;border:1px solid #e0e5e9;border-radius:7px;background:#fff;color:#3f4d5c;font-size:16px;letter-spacing:1px}
     .sbi-fleet-table .sbi-row-menu-panel{border-color:#e0e5e9;border-radius:10px;box-shadow:0 12px 32px rgba(15,35,55,.16)}
     .sbi-fleet-table .sbi-row-menu-panel>a{font-size:12px}
-    .sbi-fleet-table .sbi-row-menu-delete{display:flex;width:100%;align-items:center;gap:10px;padding:10px 12px;border:0;border-top:1px solid #f1d6d6;border-radius:0;background:#fff;color:#b42318;text-align:left;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+    .sbi-fleet-table .sbi-row-menu-delete{display:flex!important;width:100%;align-items:center;gap:10px;margin:0!important;padding:10px 12px!important;border:0!important;border-top:1px solid #f1d6d6!important;border-radius:0 0 7px 7px!important;outline:0!important;appearance:none!important;-webkit-appearance:none!important;background:#fff!important;color:#b42318!important;text-align:left;font:inherit!important;font-size:12px!important;font-weight:650!important;box-shadow:none!important;cursor:pointer}\n    .sbi-fleet-table .sbi-row-menu-delete:hover{background:#fff7f7!important}\n    .sbi-fleet-table .sbi-row-menu-delete .sbi-button-icon{width:16px;height:16px;flex:0 0 16px}
     .sbi-fleet-table .badge{display:inline-flex;align-items:center;min-height:24px;padding:2px 10px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}
     .sbi-fleet-directory-card .chariot-pagination{padding:12px 16px;margin:0;border-top:1px solid #edf0f3}
-    @media(max-width:760px){
+    .sbi-fleet-table th:first-child,.sbi-fleet-table td:first-child{position:static!important;left:auto!important}\n    @media(max-width:760px){
       .sbi-fleet-toolbar{gap:10px}
       .sbi-fleet-toolbar-top{align-items:stretch}
       .sbi-fleet-toolbar-right{width:100%;display:grid;grid-template-columns:1fr 1fr}
       .sbi-fleet-add{grid-column:1/-1;width:100%;box-sizing:border-box}
-      .sbi-fleet-toolbar-bottom{align-items:stretch}
-      .sbi-fleet-search{width:100%;min-width:100%}
+      .sbi-fleet-toolbar-bottom{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch}
+      .sbi-fleet-search{width:100%;min-width:0}
+      .sbi-fleet-search #sbiFleetSearchSlot,.sbi-fleet-search #search{width:100%!important;min-width:0}
       .sbi-fleet-toolbar-tools{display:grid;grid-template-columns:1fr 1fr;width:100%}
       .sbi-fleet-tool-button{width:100%;box-sizing:border-box}
       .sbi-fleet-summary{align-items:flex-start!important}
@@ -2415,19 +2416,20 @@ function setupSbiFleetDirectoryToolbar(searchInput){
   const main=document.querySelector('main.content');
   if(!card||!main)return;
   main.classList.add('sbi-fleet-page');
+  document.body.classList.add('sbi-fleet-modern-font');
   card.classList.add('sbi-fleet-directory-card');
   const details=card.querySelector('.sbi-filter-collapse');
   if(details){details.classList.add('sbi-fleet-filter-details');details.open=false}
   const summary=document.getElementById('count')?.parentElement;
   if(summary)summary.classList.add('sbi-fleet-summary');
   const toolbar=document.createElement('section');toolbar.id='sbiFleetToolbar';toolbar.className='sbi-fleet-toolbar';
-  toolbar.innerHTML='<div class="sbi-fleet-toolbar-top"><div class="sbi-fleet-toolbar-top-label"><strong>Parc de chariots</strong><span>Gestion du stock et des équipements</span></div><div class="sbi-fleet-toolbar-right"><div id="sbiFleetAddSlot"></div><div class="sbi-fleet-tool-wrap"><button type="button" id="sbiFleetExportBtn" class="sbi-fleet-tool-button" aria-expanded="false"><span class="sbi-fleet-tool-icon">⇩</span> Exporter</button><div id="sbiFleetExportMenu" class="sbi-fleet-menu" hidden><button type="button" data-sbi-fleet-export="pdf"><span>▧</span> Exporter PDF</button><button type="button" data-sbi-fleet-export="csv"><span>▤</span> Exporter CSV</button><button type="button" data-sbi-fleet-export="excel"><span>▦</span> Exporter Excel</button></div></div></div></div><div class="sbi-fleet-toolbar-bottom"><div class="sbi-fleet-search"><span class="sbi-fleet-search-icon" aria-hidden="true">⌕</span><div id="sbiFleetSearchSlot"></div></div><div class="sbi-fleet-toolbar-tools"><button type="button" id="sbiFleetFilterBtn" class="sbi-fleet-tool-button" aria-expanded="false"><span class="sbi-fleet-tool-icon">☷</span> Filtres <span id="sbiFleetFilterCount" class="sbi-fleet-count-pill">0</span></button><div class="sbi-fleet-tool-wrap"><button type="button" id="sbiFleetColumnsBtn" class="sbi-fleet-tool-button" aria-expanded="false"><span class="sbi-fleet-tool-icon">☷</span> Colonnes</button><div id="sbiFleetColumnsMenu" class="sbi-fleet-menu sbi-fleet-column-menu" hidden></div></div></div></div>';
+  toolbar.innerHTML='<div class="sbi-fleet-toolbar-top"><div class="sbi-fleet-toolbar-top-label"><strong>Parc de chariots</strong><span>Gestion du stock et des équipements</span></div><div class="sbi-fleet-toolbar-right"><div id="sbiFleetAddSlot"></div><div class="sbi-fleet-tool-wrap"><button type="button" id="sbiFleetExportBtn" class="sbi-fleet-tool-button" aria-expanded="false">Exporter</button><div id="sbiFleetExportMenu" class="sbi-fleet-menu" hidden><button type="button" data-sbi-fleet-export="pdf">Exporter PDF</button><button type="button" data-sbi-fleet-export="csv">Exporter CSV</button><button type="button" data-sbi-fleet-export="excel">Exporter Excel</button></div></div></div></div><div class="sbi-fleet-toolbar-bottom"><div class="sbi-fleet-search"><div id="sbiFleetSearchSlot"></div></div><div class="sbi-fleet-toolbar-tools"><button type="button" id="sbiFleetFilterBtn" class="sbi-fleet-tool-button" aria-expanded="false">Filtres <span id="sbiFleetFilterCount" class="sbi-fleet-count-pill">0</span></button><div class="sbi-fleet-tool-wrap"><button type="button" id="sbiFleetColumnsBtn" class="sbi-fleet-tool-button" aria-expanded="false"><svg class="sbi-button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="7" rx="1"/><rect x="14" y="4" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 15h7M14 19h7"/></svg> Colonnes</button><div id="sbiFleetColumnsMenu" class="sbi-fleet-menu sbi-fleet-column-menu" hidden></div></div></div></div>';
   const pageHead=main.querySelector('.page-head');
   const oldActions=pageHead?.querySelector('.actions');
   const addLink=oldActions?.querySelector('a.admin-only-action');
   const addSlot=toolbar.querySelector('#sbiFleetAddSlot');
-  if(addLink){addLink.classList.add('sbi-fleet-add');addLink.innerHTML='<span aria-hidden="true">＋</span> Nouveau chariot';addSlot.appendChild(addLink)}
-  else if(isAdmin()){const link=document.createElement('a');link.href='nouveau-chariot.html';link.className='sbi-fleet-add';link.innerHTML='<span aria-hidden="true">＋</span> Nouveau chariot';addSlot.appendChild(link)}
+  if(addLink){addLink.classList.add('sbi-fleet-add');addLink.textContent='Nouveau chariot';addSlot.appendChild(addLink)}
+  else if(isAdmin()){const link=document.createElement('a');link.href='nouveau-chariot.html';link.className='sbi-fleet-add';link.textContent='Nouveau chariot';addSlot.appendChild(link)}
   oldActions?.querySelectorAll('button').forEach(button=>button.remove());
   if(oldActions&&!oldActions.children.length)oldActions.remove();
   const searchSlot=toolbar.querySelector('#sbiFleetSearchSlot');

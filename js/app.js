@@ -1473,10 +1473,14 @@ function ensureSbiFleetTableActionStyles(){
   const style=document.createElement('style');
   style.id='sbi-fleet-table-action-styles-v2';
   style.textContent=`
+    .sbi-fleet-secondary-search{display:block!important;width:100%!important;max-width:none!important;min-width:0!important;height:44px!important;box-sizing:border-box!important;padding:0 14px 0 42px!important;border:1px solid #dce3e9!important;border-radius:10px!important;background:#fff!important;color:#334155!important;font:400 14px Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif!important}
+    .sbi-fleet-summary #stockCount,.sbi-fleet-summary #deliveredCount{margin:0!important;font-size:13px!important;font-weight:700!important;color:#455564!important}
+    .sbi-fleet-directory-card .sbi-filter-content{padding:14px 16px!important}
+
     /* Mobile table columns must scroll, never squeeze into overlapping text. */
     .chariot-table-wrap.sbi-fleet-table-wrap{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;overflow-x:auto!important;overflow-y:hidden!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior-x:contain!important;touch-action:pan-x pan-y!important}
-    .chariot-data-table.sbi-fleet-table{display:table!important;width:100%!important;min-width:1450px!important;table-layout:fixed!important;border-collapse:separate!important;border-spacing:0!important}
-    .chariot-data-table.sbi-fleet-table th,.chariot-data-table.sbi-fleet-table td{box-sizing:border-box!important;display:table-cell!important;overflow:hidden!important;text-overflow:ellipsis!important;vertical-align:middle!important}
+    .chariot-data-table.sbi-fleet-table{display:table!important;width:max-content!important;min-width:100%!important;max-width:none!important;table-layout:auto!important;border-collapse:separate!important;border-spacing:0!important}
+    .chariot-data-table.sbi-fleet-table th,.chariot-data-table.sbi-fleet-table td{box-sizing:border-box!important;display:table-cell!important;overflow:hidden!important;text-overflow:ellipsis!important;vertical-align:middle!important;white-space:nowrap!important}
     .chariot-data-table.sbi-fleet-table th[data-fleet-column="reference"],.chariot-data-table.sbi-fleet-table td[data-fleet-column="reference"]{width:155px!important;min-width:155px!important}
     .chariot-data-table.sbi-fleet-table th[data-fleet-column="qr"],.chariot-data-table.sbi-fleet-table td[data-fleet-column="qr"]{width:105px!important;min-width:105px!important}
     .chariot-data-table.sbi-fleet-table th[data-fleet-column="serial"],.chariot-data-table.sbi-fleet-table td[data-fleet-column="serial"]{width:105px!important;min-width:105px!important}
@@ -1499,7 +1503,7 @@ function ensureSbiFleetTableActionStyles(){
     .chariot-data-table.sbi-fleet-table .chariot-table-chassis a{white-space:nowrap!important}
     @media(max-width:800px){
       .chariot-table-wrap.sbi-fleet-table-wrap{margin-left:0!important;margin-right:0!important;width:100%!important;max-width:100%!important}
-      .chariot-data-table.sbi-fleet-table{width:1500px!important;min-width:1500px!important;table-layout:fixed!important;font-size:12px!important}
+      .chariot-data-table.sbi-fleet-table{width:max-content!important;min-width:100%!important;max-width:none!important;table-layout:auto!important;font-size:12px!important}
       .chariot-data-table.sbi-fleet-table thead th{padding:12px 10px!important;font-size:11px!important;white-space:nowrap!important}
       .chariot-data-table.sbi-fleet-table tbody td{padding:0 10px!important;font-size:12px!important}
       .chariot-data-table.sbi-fleet-table .chariot-table-chassis a{font-size:13px!important}
@@ -3918,9 +3922,31 @@ async function modificationProductionPage(){
   startSbiRealtime(async()=>{if(document.visibilityState==='hidden')return;try{await loadChariots();buildFilters();render()}catch(e){console.warn('Actualisation production',e)}},['chariots','maintenance']);
 }
 
+function setupSbiFleetSecondaryListToolbar({listId,searchId,countId,title,subtitle,hasFilters=false}){
+  ensureSbiFleetDirectoryStyles();
+  const list=document.getElementById(listId),card=list?.closest('.card'),main=document.querySelector('main.content');
+  if(!list||!card||!main||document.getElementById('sbiFleetSecondaryToolbar'))return;
+  main.classList.add('sbi-fleet-page');
+  document.body.classList.add('sbi-fleet-modern-font');
+  card.classList.add('sbi-fleet-directory-card');
+  const details=card.querySelector('.sbi-filter-collapse');
+  if(details){details.open=false;details.classList.add('sbi-fleet-filter-details')}
+  const count=document.getElementById(countId);
+  count?.parentElement?.classList.add('sbi-fleet-summary');
+  const toolbar=document.createElement('section');
+  toolbar.id='sbiFleetSecondaryToolbar';
+  toolbar.className='sbi-fleet-toolbar';
+  toolbar.innerHTML='<div class="sbi-fleet-toolbar-top"><div class="sbi-fleet-toolbar-top-label"><strong>'+esc(title)+'</strong><span>'+esc(subtitle)+'</span></div></div><div class="sbi-fleet-toolbar-bottom"><div class="sbi-fleet-search"><svg class="sbi-fleet-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><div id="sbiFleetSearchSlot"></div></div><div class="sbi-fleet-toolbar-tools">'+(hasFilters?'<button type="button" id="sbiFleetFilterBtn" class="sbi-fleet-tool-button" aria-expanded="false"><svg class="sbi-button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4"/></svg> Filtres</button>':'')+'</div></div>';
+  const search=document.getElementById(searchId);
+  if(search){search.classList.add('sbi-fleet-secondary-search');toolbar.querySelector('#sbiFleetSearchSlot').appendChild(search)}
+  main.insertBefore(toolbar,card);
+  const filterButton=toolbar.querySelector('#sbiFleetFilterBtn');
+  filterButton?.addEventListener('click',()=>{if(!details)return;details.open=!details.open;filterButton.setAttribute('aria-expanded',String(details.open))});
+}
 async function stockPage(){
   if(!await session())return;
   await loadChariots();
+  setupSbiFleetSecondaryListToolbar({listId:'stockList',searchId:'stockSearch',countId:'stockCount',title:'Chariots en stock',subtitle:'Gestion du stock et des équipements disponibles',hasFilters:true});
   const ids=['engineFilter','capacityFilter','mastFilter','heightFilter'];
   const pageSize=10;
   let currentPage=1;
@@ -3964,6 +3990,7 @@ async function stockPage(){
 async function deliveredPage(){
   if(!await session())return;
   await loadChariots();
+  setupSbiFleetSecondaryListToolbar({listId:'deliveredList',searchId:'deliveredSearch',countId:'deliveredCount',title:'Chariots livrés',subtitle:'Suivi des chariots livrés aux clients'});
   const pageSize=10;
   let currentPage=1;
   function render(){

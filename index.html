@@ -1,4 +1,22 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b2940"><link rel="manifest" href="manifest.webmanifest"><script>(function(){const p=window.location.pathname;if(p.endsWith('/')&&!window.location.search){window.location.replace('./index.html?root=1');}})();</script><link rel="stylesheet" href="css/style.css?v=20261210-fleetpro-list-v1"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><title>SBI — Connexion</title></head><body><div id="licenseGate" class="license-gate" data-first-login="true"><div class="license-inner"><img src="assets/sbi-benouatas-logo.webp?v=20261015f"><div class="license-loader"></div><h2>Vérification de la licence...</h2><div id="licenseInfo" class="license-info">Vérification en cours...</div></div></div><div class="login-page">
+<!doctype html><html lang="fr"><head>
+<script id="sbi-emergency-maintenance-guard">
+(function(){
+  if((location.pathname.split('/').pop()||'index.html')==='maintenance.html')return;
+  document.documentElement.style.visibility='hidden';
+  var done=false;
+  function show(){if(done)return;done=true;document.documentElement.style.visibility='visible';}
+  var timer=setTimeout(show,5000);
+  fetch(new URL('maintenance-config.js?emergency='+Date.now(),location.href),{cache:'no-store',credentials:'same-origin'})
+    .then(function(r){if(!r.ok)throw new Error('config unavailable');return r.text();})
+    .then(function(source){
+      var m=source.match(/\benabled\s*:\s*(true|false)\b/);
+      if(m&&m[1]==='true'){location.replace(new URL('maintenance.html',location.href).toString());return;}
+      clearTimeout(timer);show();
+    })
+    .catch(function(){clearTimeout(timer);show();});
+})();
+</script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b2940"><link rel="manifest" href="manifest.webmanifest"><script>(function(){const p=window.location.pathname;if(p.endsWith('/')&&!window.location.search){window.location.replace('./index.html?root=1');}})();</script><link rel="stylesheet" href="css/style.css?v=20261210-fleetpro-list-v1"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><title>SBI — Connexion</title></head><body><div id="licenseGate" class="license-gate" data-first-login="true"><div class="license-inner"><img src="assets/sbi-benouatas-logo.webp?v=20261015f"><div class="license-loader"></div><h2>Vérification de la licence...</h2><div id="licenseInfo" class="license-info">Vérification en cours...</div></div></div><div class="login-page">
   <div class="login-shell">
     <section class="login-form-side">
       <div class="login-form-inner">

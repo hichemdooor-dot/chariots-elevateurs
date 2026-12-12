@@ -3614,7 +3614,9 @@ async function detailPage(){
   renderWorkflowAction(current,!!planned);
 }
 async function renderMaintenanceHistory(){const box=$('#history');if(!box||!current)return;const toggle=document.getElementById('historyToggle');if(toggle&&toggle.getAttribute('aria-expanded')!=='true'){box.innerHTML='';box.hidden=true;return}const {data,error}=await supabaseClient.from('maintenance').select('id,date,technicien,type,travaux,created_at').eq('qr_id',current.qr_id).order('date',{ascending:false}).order('created_at',{ascending:false});if(error){box.innerHTML='<div class="notice red">Erreur historique : '+esc(error.message)+'</div>';return}box.innerHTML=(data||[]).filter(x=>!DELIVERY_PLAN_TYPES.includes(String(x.type||''))).map(x=>`<div class="log"><b>${esc(x.date)} — ${esc(x.type||'Intervention')}</b><small>${esc(x.technicien||'—')}</small><div style="margin-top:7px">${esc(x.travaux||'—')}</div>${isAdmin()&&x.id?`<div class="actions"><button class="btn light" onclick="deleteMaintenance('${esc(x.id)}')">Supprimer</button></div>`:''}</div>`).join('')||'<div class="muted">Aucune intervention enregistrée.</div>'}
-async function addMaintenance(){if(!requireValidLicense()||!requireAdmin())return;if(!current){alert('Sélectionnez un chariot.');return}if(!currentUser){alert('Connectez-vous.');return}const types=[...document.querySelectorAll('#typeMultiOptions input:checked')].map(x=>x.value).join(', '),travaux=$('#travaux')?.value.trim()||'';if(!types&&!travaux){alert('Sélectionnez un type de modification ou indiquez les détails.');return}const {error}=await supabaseClient.from('maintenance').insert({qr_id:current.qr_id,date:$('#date')?.value||new Date().toISOString().slice(0,10),technicien:$('#technicien')?.value.trim()||currentUser.email,type:types,travaux,created_by:currentUser.id});if(error){alert('Erreur : '+error.message);return}document.querySelectorAll('#typeMultiOptions input').forEach(x=>x.checked=false);if($('#travaux'))$('#travaux').value='';await renderMaintenanceHistory()}
+async function addMaintenance(){if(!requireValidLicense()||!requireAdmin())return;if(!current){alert('Sélectionnez un chariot.');return}if(!currentUser){alert('Connectez-vous.');return}const types=[...document.querySelectorAll('#typeMultiOptions input:checked')].map(x=>x.value).join(', '),travaux=$('#travaux')?.value.trim()||'';if(!types&&!travaux){alert('Sélectionnez un type de modification ou indiquez les détails.');return}const {error}=await supabaseClient.from('maintenance').insert({qr_id:current.qr_id,date:$('#date')?.value||new Date().toISOString().slice(0,10),technicien:$('#technicien')?.value.trim()||currentUser.email,type:types,travaux,created_by:currentUser.id});if(error){alert('Erreur : '+error.message);return}
+  // Keep the forecast separate from the effective delivery date, using the existing maintenance history table (no schema change).
+  try{const {error:plannedDateError}=await supabaseClient.from('maintenance').insert({qr_id:p.qr_id,date:plannedDeliveryDate||new Date().toISOString().slice(0,10),technicien:getUserDisplayName(),type:'Date prévue livraison',travaux:JSON.stringify({planned_delivery_date:plannedDeliveryDate}),created_by:currentUser?.id||null});if(plannedDateError)throw plannedDateError;}catch(e){console.warn('Date prévue de livraison non enregistrée',e);alert('Chariot enregistré, mais la date prévue de livraison n’a pas pu être enregistrée.');}document.querySelectorAll('#typeMultiOptions input').forEach(x=>x.checked=false);if($('#travaux'))$('#travaux').value='';await renderMaintenanceHistory()}
 async function deleteMaintenance(id){if(!requireAdmin())return;if(!confirm('Supprimer définitivement cette intervention ?'))return;const {error}=await supabaseClient.from('maintenance').delete().eq('id',id);if(error)alert('Erreur : '+error.message);else await renderMaintenanceHistory()}
 function nextQr(){let n=Math.max(0,...CHARIOTS.map(c=>Number(String(c.qr_id||'').match(/^CH-(\d+)$/i)?.[1]||0)))+1;return'CH-'+String(n).padStart(4,'0')}
 const CHARIOT_DESTINATION_WILAYAS=[["01","Adrar"],["02","Chlef"],["03","Laghouat"],["04","Oum El Bouaghi"],["05","Batna"],["06","Béjaïa"],["07","Biskra"],["08","Béchar"],["09","Blida"],["10","Bouira"],["11","Tamanrasset"],["12","Tébessa"],["13","Tlemcen"],["14","Tiaret"],["15","Tizi Ouzou"],["16","Alger"],["17","Djelfa"],["18","Jijel"],["19","Sétif"],["20","Saïda"],["21","Skikda"],["22","Sidi Bel Abbès"],["23","Annaba"],["24","Guelma"],["25","Constantine"],["26","Médéa"],["27","Mostaganem"],["28","M'Sila"],["29","Mascara"],["30","Ouargla"],["31","Oran"],["32","El Bayadh"],["33","Illizi"],["34","Bordj Bou Arréridj"],["35","Boumerdès"],["36","El Tarf"],["37","Tindouf"],["38","Tissemsilt"],["39","El Oued"],["40","Khenchela"],["41","Souk Ahras"],["42","Tipaza"],["43","Mila"],["44","Aïn Defla"],["45","Naâma"],["46","Aïn Témouchent"],["47","Ghardaïa"],["48","Relizane"],["49","Timimoun"],["50","Bordj Badji Mokhtar"],["51","Ouled Djellal"],["52","Béni Abbès"],["53","In Salah"],["54","In Guezzam"],["55","Touggourt"],["56","Djanet"],["57","El M'Ghair"],["58","El Meniaa"],["59","Aflou"],["60","Barika"],["61","El Kantara"],["62","Bir El Ater"],["63","El Aricha"],["64","Ksar Chellala"],["65","Aïn Oussara"],["66","Messaad"],["67","Ksar El Boukhari"],["68","Bou Saâda"],["69","El Abiodh Sidi Cheikh"]];
@@ -3689,7 +3691,18 @@ async function newPage(){
   }else{
     await loadChariots();
   }
+  let savedPlannedDeliveryDate='';
+  if(id){
+    try{
+      const {data,error}=await supabaseClient.from('maintenance').select('travaux,created_at').eq('qr_id',id).eq('type','Date prévue livraison').order('created_at',{ascending:false}).limit(1);
+      if(error)throw error;
+      const raw=data?.[0]?.travaux||'';
+      try{savedPlannedDeliveryDate=String(JSON.parse(raw)?.planned_delivery_date||'')}catch(_){savedPlannedDeliveryDate=''}
+    }catch(error){console.warn('Lecture de la date prévue de livraison impossible',error)}
+  }
   const old=CHARIOTS.find(c=>String(c.qr_id)===String(id));
+  const plannedDateField=document.querySelector('[name="planned_delivery_date"]');
+  if(plannedDateField)plannedDateField.value=savedPlannedDeliveryDate;
   if(old&&!isAdmin()){location.href='chariot.html?id='+encodeURIComponent(old.qr_id);return}
   if(old){editingQrId=old.qr_id;$('#formTitle').textContent='Modifier '+old.qr_id;for(const [k,v] of Object.entries(old)){const el=document.querySelector(`[name="${k}"]`);if(el)el.value=v??''}const forkValue=String(old.fork_dimension||'').trim();const forkParts=forkValue.match(/^(.*?)\s*\(longueur\)\s*·\s*(.*?)\s*\(écartement\)$/i);const forkOption=forkParts?forkParts[1].trim():forkValue.replace(/\s*\((?:longueur|écartement)\)\s*$/i,'').trim();const forkField=document.querySelector('[name="fork_dimension"]');if(forkField)forkField.value=forkOption}
   else{$('[name="qr_id"]').value=nextQr();editingQrId=null;}
@@ -4099,6 +4112,8 @@ async function saveChariot(){
 async function saveChariotRecord(){
   if(!requireValidLicense()||!requireAdmin())return;
   const f=$('#chariotForm'),p=Object.fromEntries(new FormData(f).entries());
+  const plannedDeliveryDate=String(p.planned_delivery_date||'').trim();
+  delete p.planned_delivery_date;
   const selectedCommercial=String(p.commercial_responsable||'').trim();
   const manualCommercial=String(p.commercial_responsable_custom||'').trim();
   const commercialResponsable=selectedCommercial==='__custom__'?manualCommercial:selectedCommercial==='__none__'?'':selectedCommercial;
@@ -4161,7 +4176,7 @@ async function saveChariotRecord(){
   const {error}=oldId?await supabaseClient.from('chariots').update(p).eq('qr_id',oldId):await supabaseClient.from('chariots').insert(p);
   if(error){alert('Erreur : '+error.message);return}
   if(oldId&&old){
-    const labels={chassis:'N° châssis',serial_number:'N° de série',engine_number:'N° moteur',engine:'Moteur',capacity:'Capacité',lifting_height:'Hauteur de levage',fork_dimension:'Fourche',mast_type:'Type de mât',tire_type:'Type de pneu',color:'Couleur',stock:'Stock',status:'Statut',client:'Client',delivery_date:'Date de livraison',destination:'Destination',observations:'Observations'};
+    const labels={chassis:'N° châssis',serial_number:'N° de série',engine_number:'N° moteur',engine:'Moteur',capacity:'Capacité',lifting_height:'Hauteur de levage',fork_dimension:'Fourche',mast_type:'Type de mât',tire_type:'Type de pneu',color:'Couleur',stock:'Stock',status:'Statut',client:'Client',delivery_date:'Date de livraison',planned_delivery_date:'Date prévue pour livraison',destination:'Destination',observations:'Observations'};
     const changes=Object.keys(labels).filter(k=>String(old[k]??'')!==String(p[k]??'')).map(k=>`${labels[k]} : ${old[k]||'—'} → ${p[k]||'—'}`);
     if(changes.length){try{await supabaseClient.from('maintenance').insert({qr_id:p.qr_id,date:new Date().toISOString().slice(0,10),technicien:getUserDisplayName(),type:'Modification chariot',travaux:changes.join(' • '),created_by:currentUser.id})}catch(e){console.warn('Notification modification non enregistrée',e)}}
   }else{
@@ -4177,7 +4192,7 @@ async function saveChariotRecord(){
     localStorage.setItem('sbi:lastChariotConfig',JSON.stringify(cfg));
     /* Reuse equipment details for the next new record, never its unique identifiers or client/workflow data. */
     const reusable={};
-    const excluded=new Set(['qr_id','chassis','serial_number','engine_number','client','status','status_display','delivery_date','stock','commercial_responsable','commercial_responsable_custom']);
+    const excluded=new Set(['qr_id','chassis','serial_number','engine_number','client','status','status_display','delivery_date','planned_delivery_date','stock','commercial_responsable','commercial_responsable_custom']);
     Object.entries(p).forEach(([key,value])=>{if(!excluded.has(key)&&value!==null&&value!==undefined&&String(value).trim()!=='')reusable[key]=value});
     localStorage.setItem('sbi:lastChariotPrefill',JSON.stringify(reusable));
   }catch(e){}

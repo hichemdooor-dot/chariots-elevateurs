@@ -3512,6 +3512,16 @@ async function detailPage(){
   }
   let commercialInfo={name:''};try{commercialInfo=await getChariotCommercial(current.qr_id)}catch(e){console.warn('Lecture du commercial responsable impossible',e)}
   const planned=getDeliveryPlan(current.qr_id),plannedDate=planned?.date?formatPlannedDate(planned.date):'—',plannedTime=planned?.time||'—',plannedDriver=planned?.driver||'—',plannedDestination=planned?.destination||'—';
+  let initialPlannedDeliveryDate='—';
+  try{
+    const {data,error}=await supabaseClient.from('maintenance').select('travaux,created_at').eq('qr_id',current.qr_id).eq('type','Date prévue livraison').order('created_at',{ascending:false}).limit(1);
+    if(error)throw error;
+    const raw=data?.[0]?.travaux||'';
+    try{
+      const saved=JSON.parse(raw);
+      if(saved?.planned_delivery_date)initialPlannedDeliveryDate=formatPlannedDate(saved.planned_delivery_date);
+    }catch(_){}
+  }catch(error){console.warn('Lecture de la date prévue initiale impossible',error)}
   const planDeliveryButton=$('#planDeliveryAction');
   if(planDeliveryButton){
     if(isAdmin()&&!isDelivered(current)){
@@ -3556,7 +3566,7 @@ async function detailPage(){
       ['Emplacement',current.stock],['Statut',current.status,normalizeStatus(current.status).replace(/\s+/g,'-')],['Date d’ajout',current.created_at?String(current.created_at).slice(0,10):'—']
     ]),
     group('delivery','Planning de livraison',[
-      ['Date prévue',plannedDate],['Heure prévue',plannedTime],['Chauffeur',plannedDriver],['Destination',plannedDestination],['Date de livraison effective',current.delivery_date]
+      ['Date prévue',initialPlannedDeliveryDate],['Date planifiée',plannedDate],['Heure prévue',plannedTime],['Chauffeur',plannedDriver],['Destination',plannedDestination],['Date de livraison effective',current.delivery_date]
     ])
   ];
 

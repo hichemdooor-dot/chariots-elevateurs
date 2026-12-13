@@ -368,12 +368,15 @@ function initSiteGlobalSearch(){
     }
     header.top .sbi-global-searchbar input,
     .pro-header .dashboard-search-shell #dashboardSearch{
-      color:#173b58!important;font-size:14px!important;font-weight:400!important;
+      color:#173b58!important;-webkit-text-fill-color:#173b58!important;
+      caret-color:#173b58!important;opacity:1!important;text-shadow:none!important;
+      font-size:14px!important;font-weight:400!important;
       background:transparent!important;min-width:0!important;padding:0 12px!important;
     }
     header.top .sbi-global-searchbar input::placeholder,
     .pro-header .dashboard-search-shell #dashboardSearch::placeholder{
-      color:#687f93!important;opacity:1!important;font-size:13px!important;font-weight:400!important;
+      color:#687f93!important;-webkit-text-fill-color:#687f93!important;
+      opacity:1!important;font-size:13px!important;font-weight:400!important;
     }
     header.top .sbi-global-searchbar .sbi-global-submit,
     header.top .sbi-global-searchbar .sbi-global-date-btn,

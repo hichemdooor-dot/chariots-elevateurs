@@ -4623,3 +4623,18 @@ body.sbi-fleet-secondary-page .chariot-data-table.sbi-fleet-table td[data-fleet-
   display:flex!important;visibility:visible!important;opacity:1!important;
   width:100%!important;min-width:0!important;max-width:none!important;
 }
+
+
+/* V68.16 — Ensure typed text is visible in the Tous les chariots search field. */
+#sbiFleetToolbar #sbiFleetSearchSlot #search{
+  color:#173b58!important;
+  -webkit-text-fill-color:#173b58!important;
+  caret-color:#173b58!important;
+  opacity:1!important;
+  text-shadow:none!important;
+}
+#sbiFleetToolbar #sbiFleetSearchSlot #search::placeholder{
+  color:#8797a7!important;
+  -webkit-text-fill-color:#8797a7!important;
+  opacity:1!important;
+}

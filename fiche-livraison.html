@@ -165,7 +165,49 @@ body{display:block!important;padding:0 18px 24px!important;background:#f3f6fa!im
 @media(max-width:900px){body{padding:0 10px 18px!important}.manual-redesign{padding:12px!important}.manual-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:13px!important}.client-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.client-grid>div:last-child{grid-column:1/-1}.sheet-column{margin-top:14px!important}}
 @media(max-width:600px){body{padding:0 7px 14px!important}.manual-layout{margin:9px auto 14px!important}.manual-redesign{padding:9px!important;border-radius:13px!important}.manual-page-title{gap:10px;margin-bottom:13px;padding-bottom:12px}.manual-title-icon{width:42px;height:42px;flex-basis:42px}.manual-title-icon svg{width:24px;height:24px}.manual-page-title h2{font-size:21px!important}.manual-section{margin-bottom:13px;padding-bottom:13px;border-radius:12px}.manual-section h3{margin:3px 3px 12px;padding:11px 12px;font-size:18px}.manual-section h3 svg{width:23px;height:23px}.manual-grid,.manual-grid.vehicle-grid,.client-grid{grid-template-columns:minmax(0,1fr)!important;gap:11px!important;padding:0 12px!important}.client-grid>div:last-child,.full-width-field{grid-column:auto}.manual-grid label{font-size:14px!important}.manual-grid input:not([type=file]),.manual-grid select{min-height:43px!important}.size-controls.redesign-size-controls{grid-template-columns:minmax(0,1fr)!important;gap:10px!important;margin:0 12px 12px!important}.range-card{padding:12px}.range-card label{font-size:14px!important}.range-card .size-value{font-size:14px}.sold-toggle{margin:0 12px;font-size:14px;min-height:52px}.redesign-actions{padding:0 12px}.action-buttons{grid-template-columns:1fr;gap:9px}.redesign-actions a,.redesign-actions button{min-height:46px}.sheet-column{padding:7px!important}.sheet-heading{font-size:11px}}
 </style>
-</head>
+<style id="manual-left-preview-layout">
+/* Keep the editor on the left and the A4 preview on the right, as before. */
+@media screen and (min-width:901px){
+ body{
+  display:grid!important;
+  grid-template-columns:minmax(360px,32%) minmax(0,1fr)!important;
+  column-gap:14px!important;
+  align-items:start!important;
+  padding:0 12px 24px!important;
+ }
+ .toolbar{grid-column:1/-1!important;grid-row:1!important}
+ .manual-layout{
+  display:block!important;grid-column:1!important;grid-row:2!important;
+  width:100%!important;max-width:none!important;min-width:0!important;
+  margin:0!important;padding:0!important;
+ }
+ .manual-redesign{width:100%!important;max-width:none!important}
+ .sheet-column{
+  display:block!important;grid-column:2!important;grid-row:2!important;
+  width:100%!important;max-width:none!important;min-width:0!important;
+  margin:0!important;position:sticky;top:10px;
+ }
+ .manual-grid,.manual-grid.vehicle-grid,.client-grid{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:12px!important;padding:0 12px!important;
+ }
+ .client-grid>div:last-child{grid-column:auto!important}
+ .size-controls.redesign-size-controls{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:10px!important;margin:0 12px 12px!important;
+ }
+ .range-card{padding:10px!important}
+ .range-card label{font-size:13px!important;gap:6px!important;flex-wrap:wrap}
+ .range-card .size-value{font-size:13px!important}
+ .redesign-actions{padding:0 12px!important}
+ .action-buttons{grid-template-columns:1fr!important;gap:8px!important}
+}
+@media screen and (max-width:900px){
+ body{display:block!important}
+ .manual-layout{display:block!important;width:100%!important}
+ .sheet-column{display:block!important;width:100%!important;position:static!important}
+}
+</style></head>
 <body>
 <div class="manual-layout">
 <section id="manualPanel" class="manual-panel manual-redesign">

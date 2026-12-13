@@ -1190,7 +1190,7 @@ async function transitionChariotStatus(qrId,nextStatus,reason='',options={}){
 }
 
 function isSbiHandlingEquipment(value){return ['GERBEUR ÉLECTRIQUE','GERBEUR MAIN CENTRE','TRANSPALETTE'].includes(String(value||'').trim().toLocaleUpperCase('fr'));}
-const SBI_STANDARD_ENGINE_CAPACITY_CHOICES=Object.freeze({'3T':['ISUZU','XINCHAI','GPL'],'3.8T':['MITSUBISHI','XINCHAI'],'5T':['MITSUBISHI'],'3.5T (TT)':['YANMAR'],'7T':['ISUZU']});
+const SBI_STANDARD_ENGINE_CAPACITY_CHOICES=Object.freeze({'3T':['ISUZU','XINCHAI','GPL'],'3.8T':['MITSUBISHI','XINCHAI','ÉLECTRIQUE'],'5T':['MITSUBISHI'],'3.5T (TT)':['YANMAR'],'7T':['ISUZU']});
 function normalizeSbiChassis(value){const chassis=String(value||'').trim().toLocaleUpperCase('fr');if(!chassis||chassis==='G6')return '';return chassis.startsWith('G6')?chassis:'G6'+chassis;}
 function chariotReference(c){return isSbiHandlingEquipment(c?.engine)?(String(c?.serial_number||'').trim()||String(c?.qr_id||'—')):(String(c?.chassis||'').trim()||String(c?.qr_id||'—'))}
 function setupEquipmentTypeFields(){
@@ -1201,7 +1201,7 @@ function setupEquipmentTypeFields(){
   if(!model||!capacity||!height)return;
   if(chassis&&!chassis.dataset.g6PrefixReady){chassis.dataset.g6PrefixReady='1';const applyPrefix=()=>{const next=normalizeSbiChassis(chassis.value);if(chassis.value!==next)chassis.value=next;updateSaveButtonState()};chassis.addEventListener('blur',applyPrefix);chassis.addEventListener('change',applyPrefix);}
   const standardThermalEngines=['ISUZU','MITSUBISHI','XINCHAI','YANMAR','CUMMINS','GPL'],standardElectricEngines=['ÉLECTRIQUE','GERBEUR ÉLECTRIQUE','GERBEUR MAIN CENTRE','TRANSPALETTE'];
-  const setModelOptions=(current,capacityValue=capacity.value)=>{const constrained=SBI_STANDARD_ENGINE_CAPACITY_CHOICES[String(capacityValue||'').trim()],thermal=constrained||standardThermalEngines,electric=constrained?[]:standardElectricEngines,wanted=String(current||model.value||''),selected=thermal.includes(wanted)||electric.includes(wanted)?wanted:'';model.innerHTML='<option value="">Choisir...</option><optgroup label="Thermique">'+thermal.map(v=>'<option value="'+v+'">'+v+'</option>').join('')+'</optgroup>'+(electric.length?'<optgroup label="Électrique">'+electric.map(v=>'<option value="'+v+'">'+v+'</option>').join('')+'</optgroup>':'');model.value=selected;};
+  const setModelOptions=(current,capacityValue=capacity.value)=>{const constrained=SBI_STANDARD_ENGINE_CAPACITY_CHOICES[String(capacityValue||'').trim()],thermal=constrained?constrained.filter(v=>standardThermalEngines.includes(v)):standardThermalEngines,electric=constrained?constrained.filter(v=>standardElectricEngines.includes(v)):standardElectricEngines,wanted=String(current||model.value||''),selected=thermal.includes(wanted)||electric.includes(wanted)?wanted:'';model.innerHTML='<option value="">Choisir...</option>'+(thermal.length?'<optgroup label="Thermique">'+thermal.map(v=>'<option value="'+v+'">'+v+'</option>').join('')+'</optgroup>':'')+(electric.length?'<optgroup label="Électrique">'+electric.map(v=>'<option value="'+v+'">'+v+'</option>').join('')+'</optgroup>':'');model.value=selected;};
   const standardCapacity=['1.8T','2.5T','3T','3.8T','4T','3.5T (TT)','5T','7T','10T','12T'],standardHeights=['3M','4M','4.3M','4.5M','6M','18M'];
   const setOptions=(el,values,current)=>{const wanted=String(current||el.value||''),selected=values.includes(wanted)?wanted:'';el.innerHTML='<option value="">Choisir...</option>'+values.map(v=>'<option value="'+v+'">'+v+'</option>').join('');el.value=selected;};
   const update=()=>{

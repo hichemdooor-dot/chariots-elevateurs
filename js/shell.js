@@ -267,7 +267,7 @@ function initSiteGlobalSearch(){
   s.textContent=`
     header.top{
       display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;
-      min-height:96px;height:auto;padding:10px 28px;gap:14px;
+      position:relative!important;min-height:96px;height:auto;padding:10px 28px;gap:14px;
       background:#102f4b;border-top:3px solid #1689e8;
       border-radius:0 0 16px 16px;
       box-shadow:0 7px 22px rgba(16,47,75,.12);
@@ -357,8 +357,11 @@ function initSiteGlobalSearch(){
     /* Compact, understated search field for the shared header */
     header.top .sbi-global-search-wrap,
     .pro-header .dashboard-search-shell{
-      flex:1 1 320px!important;min-width:180px!important;max-width:680px!important;
-      height:42px!important;margin:0 10px!important;box-sizing:border-box!important;
+      position:absolute!important;left:50%!important;top:50%!important;
+      transform:translate(-50%,-50%)!important;flex:none!important;
+      width:min(560px,calc(100% - 520px))!important;min-width:300px!important;
+      max-width:560px!important;height:42px!important;margin:0!important;
+      box-sizing:border-box!important;z-index:5!important;
     }
     header.top .sbi-global-searchbar,
     .pro-header .dashboard-search-shell{
@@ -395,9 +398,9 @@ function initSiteGlobalSearch(){
       header.top{flex-wrap:wrap!important}
       header.top .sbi-global-search-wrap,
       .pro-header .dashboard-search-shell{
+        position:static!important;left:auto!important;top:auto!important;transform:none!important;
         order:20!important;flex:1 1 100%!important;width:100%!important;
-        min-width:0!important;max-width:none!important;height:42px!important;
-        margin:2px 0 0!important;
+        min-width:0!important;max-width:none!important;height:42px!important;margin:2px 0 0!important;
       }
       header.top .sbi-global-searchbar,
       .pro-header .dashboard-search-shell{height:42px!important}

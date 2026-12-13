@@ -4061,42 +4061,33 @@ function showChariotSavedChoice(qrId){
   document.body.appendChild(overlay);
   const dialog=overlay.querySelector('[role="dialog"]');
   dialog.setAttribute('tabindex','-1');
-  // A delayed click from the form's Save button must never activate a
-  // choice that only appeared after the save completed. Require the pointer
-  // gesture to start on this exact button after the dialog is already visible.
-  const dialogShownAt=Date.now();
+
+  // The modal backdrop and card are deliberately inert. Only an actual
+  // click on one of the two action buttons may trigger navigation.
+  overlay.addEventListener('click',event=>{
+    if(event.target===overlay){
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  });
+  dialog.addEventListener('click',event=>{
+    if(!event.target.closest('button[data-choice]')){
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  });
   const bindExplicitChoice=(selector,destination)=>{
     const button=overlay.querySelector(selector);
-    let pointerStartedOnButton=false;
-    let keyboardActivation=false;
-    button.addEventListener('pointerdown',event=>{
-      pointerStartedOnButton=event.isTrusted && Date.now()>=dialogShownAt;
-    });
-    button.addEventListener('pointercancel',()=>{pointerStartedOnButton=false});
-    button.addEventListener('keydown',event=>{
-      if(event.isTrusted&&(event.key==='Enter'||event.key===' ')){
-        keyboardActivation=true;
-      }
-    });
-    button.addEventListener('keyup',()=>{keyboardActivation=false});
     button.addEventListener('click',event=>{
-      const explicitPointer=event.isTrusted&&event.detail>0&&pointerStartedOnButton;
-      const explicitKeyboard=event.isTrusted&&event.detail===0&&keyboardActivation;
-      pointerStartedOnButton=false;
-      keyboardActivation=false;
-      if(!explicitPointer&&!explicitKeyboard){
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        return;
-      }
+      event.preventDefault();
+      event.stopPropagation();
+      if(!event.isTrusted)return;
       location.assign(destination());
     });
   };
   bindExplicitChoice('[data-choice="done"]',()=> 'chariot.html?id='+encodeURIComponent(qrId));
   bindExplicitChoice('[data-choice="another"]',()=> 'nouveau-chariot.html?fresh=1&reuse=1');
-  // Keep focus away from either action button; require a new tap/key press.
   dialog.focus({preventScroll:true});
-  requestAnimationFrame(()=>{if(document.activeElement!==dialog)dialog.focus({preventScroll:true})});
 }
 let SBI_CHARIOT_SAVE_PENDING=false;
 async function saveChariot(){

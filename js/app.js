@@ -2963,8 +2963,23 @@ async function chariotsPage(){
   }
   const initialSearch=new URLSearchParams(window.location.search).get('search')||'';
   const searchEl=$('#search');
-  if(searchEl&&initialSearch)searchEl.value=initialSearch;
+  if(searchEl)searchEl.value='';
   setupSbiFleetDirectoryToolbar(searchEl);
+  // Keep the dashboard-style global search in the top toolbar and add a
+  // separate local search dedicated to filtering rows in this table.
+  const tableSearch=document.createElement('input');
+  tableSearch.type='search';
+  tableSearch.id='tableSearch';
+  tableSearch.className='search sbi-fleet-secondary-search';
+  tableSearch.placeholder='Rechercher dans le tableau : châssis, moteur, client...';
+  tableSearch.autocomplete='off';
+  tableSearch.value=initialSearch;
+  const tableSearchWrap=document.createElement('div');
+  tableSearchWrap.className='sbi-fleet-table-search-wrap';
+  tableSearchWrap.style.cssText='width:100%;margin:12px 0 10px;';
+  tableSearchWrap.appendChild(tableSearch);
+  const countRow=$('#count')?.parentElement;
+  if(countRow)countRow.parentElement.insertBefore(tableSearchWrap,countRow);
   const ids=['engineFilter','capacityFilter','mastFilter','heightFilter'];
   const stockFilter=$('#stockFilter');
   const pageSize=10;
@@ -2989,7 +3004,7 @@ async function chariotsPage(){
   }
   function stockKey(value){return normalizeStatus(value).replace(/[\s_-]/g,'')}
   function updateActiveFilterCount(){
-    const active=[searchEl?.value.trim(),$('#statusFilter')?.value,stockFilter?.value,$('#engineFilter')?.value,$('#capacityFilter')?.value,$('#mastFilter')?.value,$('#heightFilter')?.value].filter(Boolean).length;
+    const active=[tableSearch.value.trim(),$('#statusFilter')?.value,stockFilter?.value,$('#engineFilter')?.value,$('#capacityFilter')?.value,$('#mastFilter')?.value,$('#heightFilter')?.value].filter(Boolean).length;
     const badge=$('#sbiActiveFilterCount');
     if(badge)badge.textContent=active+' filtre actif'+(active===1?'':'s');
     const toolbarCount=$('#sbiFleetFilterCount');if(toolbarCount)toolbarCount.textContent=String(active);
@@ -3006,7 +3021,7 @@ async function chariotsPage(){
     if(sf==='preparation')rows=rows.filter(c=>normalizeStatus(c.status)==='preparation livraison');
     if(sf==='ready')rows=rows.filter(c=>normalizeStatus(c.status)==='pret a livrer');
     if(location)rows=rows.filter(c=>stockKey(c.stock)===stockKey(location));
-    const q=$('#search')?.value.trim().toLowerCase()||'';
+    const q=tableSearch.value.trim().toLowerCase();
     const fs=[['engineFilter','engine'],['capacityFilter','capacity'],['mastFilter','mast_type'],['heightFilter','lifting_height']];
     rows=rows.filter(c=>(!q||[c.qr_id,c.chassis,c.serial_number,c.engine,c.client,c.capacity,c.color].some(v=>String(v||'').toLowerCase().includes(q)))&&fs.every(([id,k])=>!$('#'+id)?.value||norm(c[k])===norm($('#'+id).value)));
     const sortMode=$('#sortFilter')?.value||'updated_desc';
@@ -3042,7 +3057,7 @@ async function chariotsPage(){
     $('#list').querySelectorAll('[data-page]').forEach(button=>{button.onclick=()=>{const next=Number(button.dataset.page);if(Number.isFinite(next)&&next>=1&&next<=totalPages&&next!==currentPage){currentPage=next;render();}}});
   }
   $('#sortFilter')?.addEventListener('change',()=>{currentPage=1;render()});
-  $('#search').addEventListener('input',()=>{currentPage=1;render()});
+  tableSearch.addEventListener('input',()=>{currentPage=1;render()});
   $('#statusFilter').addEventListener('change',()=>{currentPage=1;render()});
   stockFilter?.addEventListener('change',()=>{currentPage=1;render()});
   ids.forEach(id=>$('#'+id).addEventListener('change',()=>{currentPage=1;render()}));
@@ -3050,7 +3065,7 @@ async function chariotsPage(){
     ids.forEach(id=>$('#'+id).value='');
     $('#statusFilter').value='';
     if(stockFilter)stockFilter.value='';
-    $('#search').value='';
+    tableSearch.value='';
     currentPage=1;
     render();
   };

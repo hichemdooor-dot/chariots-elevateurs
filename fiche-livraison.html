@@ -49,6 +49,7 @@
  body>*:not(.sheet-column){display:none!important}
  .sheet-column{display:block!important;position:fixed!important;left:0!important;top:0!important;width:297mm!important;height:210mm!important;min-width:297mm!important;max-width:297mm!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:hidden!important;break-after:avoid-page!important;page-break-after:avoid!important}
  .sheet-viewport{display:block!important;position:absolute!important;left:0!important;top:0!important;width:297mm!important;height:210mm!important;min-width:297mm!important;max-width:297mm!important;aspect-ratio:auto!important;margin:0!important;padding:0!important;border:0!important;overflow:hidden!important;break-after:avoid-page!important;page-break-after:avoid!important}
+ #sheet{text-transform:uppercase!important}
  #sheet{display:flex!important;position:absolute!important;left:0!important;top:0!important;inset:auto!important;transform:none!important;transform-origin:top left!important;margin:0!important;width:297mm!important;height:210mm!important;min-width:297mm!important;min-height:210mm!important;max-width:297mm!important;max-height:210mm!important;box-sizing:border-box!important;box-shadow:none!important;border:0!important;border-radius:0!important;padding:3mm 5mm!important;page-break-before:avoid!important;page-break-after:avoid!important;break-before:avoid-page!important;break-after:avoid-page!important;overflow:hidden!important;contain:layout paint!important}
  .brand,.client,.destination,.sold,.specs,#extraOptions{min-height:0!important;break-inside:avoid!important;page-break-inside:avoid!important}
  .brand{flex:0 0 24mm!important;height:24mm!important}
@@ -218,14 +219,13 @@ body{display:block!important;padding:0 18px 24px!important;background:#f3f6fa!im
 .manual-redesign #mDestinationSearch{width:100%!important;min-height:46px!important;padding:10px 13px!important;border:1px solid #bdcfe2!important;border-radius:9px!important;background:#fff!important;color:#172f4b!important;font:15px Arial,sans-serif!important}
 .manual-redesign #mDestinationSearch:focus{outline:0;border-color:#3987df!important;box-shadow:0 0 0 3px rgba(35,126,221,.13)!important}
 <style id="manual-scroll-guidance">
-#manualScrollHint{position:fixed;z-index:1000;left:0;bottom:18px;width:42px;height:42px;display:grid;place-items:center;padding:0;border:1px solid #b8d3f4;border-radius:50%;background:#1769c2;color:#fff;box-shadow:0 4px 16px rgba(20,55,95,.2);cursor:pointer;transition:background .18s,transform .18s}
+#manualScrollHint{position:fixed;z-index:1000;right:18px;left:auto!important;bottom:18px;min-height:48px;display:flex;align-items:center;justify-content:center;gap:9px;padding:0 17px;border:1px solid #b8d3f4;border-radius:999px;background:#1769c2;color:#fff;box-shadow:0 5px 18px rgba(20,55,95,.24);cursor:pointer;font:700 14px/1.2 Arial,sans-serif;transition:background .18s,transform .18s}
 #manualScrollHint[hidden]{display:none!important}
 #manualScrollHint:hover,#manualScrollHint:focus-visible{background:#0e4f98;transform:translateY(-2px);outline:3px solid rgba(23,105,194,.2);outline-offset:2px}
-#manualScrollHint .scroll-hint-arrow{font:700 25px/1 Arial,sans-serif;transition:transform .18s}
+#manualScrollHint .scroll-hint-arrow{font:700 20px/1 Arial,sans-serif;transition:transform .18s}
 #manualScrollHint:hover .scroll-hint-arrow{transform:translateY(2px)}
-#manualScrollHint .scroll-hint-copy{position:absolute;right:52px;bottom:0;width:max-content;max-width:min(270px,calc(100vw - 90px));padding:9px 12px;border:1px solid #cbdcf0;border-radius:9px;background:#fff;color:#173b63;box-shadow:0 5px 20px rgba(20,55,95,.16);font:600 12px/1.35 Arial,sans-serif;opacity:0;visibility:hidden;transform:translateX(5px);transition:opacity .18s,transform .18s,visibility .18s;pointer-events:none}
-#manualScrollHint:hover .scroll-hint-copy,#manualScrollHint:focus-visible .scroll-hint-copy{opacity:1;visibility:visible;transform:translateX(0)}
-@media(max-width:900px){#manualScrollHint{bottom:14px;width:40px;height:40px}}
+#manualScrollHint .scroll-hint-copy{position:static;width:auto;max-width:min(270px,calc(100vw - 90px));padding:0;border:0;border-radius:0;background:transparent;color:#fff;box-shadow:none;font:inherit;opacity:1;visibility:visible;transform:none;pointer-events:none}
+@media(max-width:900px){#manualScrollHint{right:12px;bottom:12px;min-height:46px;padding:0 14px;font-size:13px}}
 @media(prefers-reduced-motion:reduce){#manualScrollHint,#manualScrollHint .scroll-hint-arrow,#manualScrollHint .scroll-hint-copy{transition:none}}
 @media print{#manualScrollHint{display:none!important}}
 </style></style></head>
@@ -403,10 +403,8 @@ body{display:block!important;padding:0 18px 24px!important;background:#f3f6fa!im
  function updateHint(){
   scheduled=false;
   const rect=actions.getBoundingClientRect();
-  const panelRect=panel.getBoundingClientRect();
-  const needed=rect.top>window.innerHeight-70;
+  const needed=rect.top>window.innerHeight-90;
   hint.hidden=!needed;
-  if(!hint.hidden)hint.style.left=Math.max(10,Math.min(panelRect.right-54,window.innerWidth-52))+'px';
  }
  function scheduleUpdate(){if(scheduled)return;scheduled=true;requestAnimationFrame(updateHint);}
  hint.addEventListener('click',()=>actions.scrollIntoView({behavior:'smooth',block:'start'}));

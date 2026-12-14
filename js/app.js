@@ -2577,6 +2577,7 @@ const SBI_FLEET_COLUMNS=[
   {key:'fork',label:'Fourches'},
   {key:'tire',label:'Type de pneu'},
   {key:'color',label:'Couleur'},
+  {key:'options',label:'Options supplémentaires'},
   {key:'stock',label:'Stock'},
   {key:'status',label:'Statut'},
   {key:'actions',label:'Actions',fixed:true}
@@ -4410,7 +4411,7 @@ async function stockPage(){
   if(!await session())return;
   await Promise.all([loadChariots(),loadSbiExtraOptions()]);
   setupSbiFleetSecondaryListToolbar({listId:'stockList',searchId:'stockSearch',countId:'stockCount',title:'Chariots en stock',subtitle:'Gestion du stock et des équipements disponibles',hasFilters:true});
-  addSbiExtraOptionsFilter('#stockList','stockOptionsFilter');
+  addSbiExtraOptionsFilter('#sbiFleetFilterPanel','stockOptionsFilter');
   const ids=['engineFilter','capacityFilter','mastFilter','heightFilter'];
   const pageSize=10;
   let currentPage=1;
@@ -4458,7 +4459,7 @@ async function deliveredPage(){
   if(!await session())return;
   await Promise.all([loadChariots(),loadSbiExtraOptions()]);
   setupSbiFleetSecondaryListToolbar({listId:'deliveredList',searchId:'deliveredSearch',countId:'deliveredCount',title:'Chariots livrés',subtitle:'Suivi des chariots livrés aux clients'});
-  addSbiExtraOptionsFilter('#deliveredList','deliveredOptionsFilter');
+  addSbiExtraOptionsFilter('#sbiFleetFilterPanel','deliveredOptionsFilter');
   const engineFilter=document.getElementById('deliveredEngineFilter'),capacityFilter=document.getElementById('deliveredCapacityFilter');
   const fillDeliveredFilters=()=>{const source=CHARIOTS.filter(isDelivered);[[engineFilter,'engine','Moteur : Tous'],[capacityFilter,'capacity','Capacité : Toutes']].forEach(([el,key,label])=>{if(!el)return;const oldValue=el.value;const values=[...new Set(source.map(x=>String(x[key]||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));el.innerHTML='<option value="">'+label+'</option>'+values.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('');if(values.includes(oldValue))el.value=oldValue;});};
   const pageSize=10;

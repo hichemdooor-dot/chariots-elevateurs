@@ -218,14 +218,15 @@ body{display:block!important;padding:0 18px 24px!important;background:#f3f6fa!im
 .manual-redesign #mDestinationSearch{width:100%!important;min-height:46px!important;padding:10px 13px!important;border:1px solid #bdcfe2!important;border-radius:9px!important;background:#fff!important;color:#172f4b!important;font:15px Arial,sans-serif!important}
 .manual-redesign #mDestinationSearch:focus{outline:0;border-color:#3987df!important;box-shadow:0 0 0 3px rgba(35,126,221,.13)!important}
 <style id="manual-scroll-guidance">
-#manualScrollHint{position:fixed;z-index:1000;left:12px;bottom:14px;width:calc(32vw - 24px);max-width:580px;min-height:54px;display:flex;align-items:center;justify-content:center;gap:11px;padding:11px 16px;border:1px solid #b8d3f4;border-radius:13px;background:rgba(239,246,255,.97);box-shadow:0 8px 28px rgba(20,55,95,.16);color:#153b68;font:700 14px/1.35 Arial,sans-serif;cursor:pointer;backdrop-filter:blur(8px);transition:opacity .2s,transform .2s}
+#manualScrollHint{position:fixed;z-index:1000;left:0;bottom:18px;width:42px;height:42px;display:grid;place-items:center;padding:0;border:1px solid #b8d3f4;border-radius:50%;background:#1769c2;color:#fff;box-shadow:0 4px 16px rgba(20,55,95,.2);cursor:pointer;transition:background .18s,transform .18s}
 #manualScrollHint[hidden]{display:none!important}
-#manualScrollHint .scroll-hint-arrow{width:30px;height:30px;flex:0 0 30px;display:grid;place-items:center;border-radius:50%;background:#1769c2;color:#fff;font-size:21px;animation:manualScrollBounce 1.5s ease-in-out infinite}
-#manualScrollHint .scroll-hint-copy{min-width:0;text-align:left}
-#manualScrollHint small{display:block;margin-top:2px;color:#56718f;font-size:11px;font-weight:500}
-@keyframes manualScrollBounce{0%,100%{transform:translateY(-2px)}50%{transform:translateY(3px)}}
-@media(max-width:900px){#manualScrollHint{left:10px;right:10px;bottom:10px;width:auto;max-width:none}}
-@media(prefers-reduced-motion:reduce){#manualScrollHint .scroll-hint-arrow{animation:none}}
+#manualScrollHint:hover,#manualScrollHint:focus-visible{background:#0e4f98;transform:translateY(-2px);outline:3px solid rgba(23,105,194,.2);outline-offset:2px}
+#manualScrollHint .scroll-hint-arrow{font:700 25px/1 Arial,sans-serif;transition:transform .18s}
+#manualScrollHint:hover .scroll-hint-arrow{transform:translateY(2px)}
+#manualScrollHint .scroll-hint-copy{position:absolute;right:52px;bottom:0;width:max-content;max-width:min(270px,calc(100vw - 90px));padding:9px 12px;border:1px solid #cbdcf0;border-radius:9px;background:#fff;color:#173b63;box-shadow:0 5px 20px rgba(20,55,95,.16);font:600 12px/1.35 Arial,sans-serif;opacity:0;visibility:hidden;transform:translateX(5px);transition:opacity .18s,transform .18s,visibility .18s;pointer-events:none}
+#manualScrollHint:hover .scroll-hint-copy,#manualScrollHint:focus-visible .scroll-hint-copy{opacity:1;visibility:visible;transform:translateX(0)}
+@media(max-width:900px){#manualScrollHint{bottom:14px;width:40px;height:40px}}
+@media(prefers-reduced-motion:reduce){#manualScrollHint,#manualScrollHint .scroll-hint-arrow,#manualScrollHint .scroll-hint-copy{transition:none}}
 @media print{#manualScrollHint{display:none!important}}
 </style></style></head>
 <body>
@@ -360,7 +361,7 @@ body{display:block!important;padding:0 18px 24px!important;background:#f3f6fa!im
     </div>
   </section>
 </section>
-</div><button type="button" id="manualScrollHint" aria-label="Faire défiler vers les options d’édition"><span class="scroll-hint-arrow" aria-hidden="true">↓</span><span class="scroll-hint-copy">Faites défiler vers le bas<small>pour voir les options d’édition</small></span></button><section class="sheet-column"><div class="sheet-heading">FICHE A4 — PAYSAGE</div><div id="sheetViewport" class="sheet-viewport">
+</div><button type="button" id="manualScrollHint" aria-label="Faire défiler vers les options d’édition" title="Survolez pour voir les options d’édition"><span class="scroll-hint-arrow" aria-hidden="true">↓</span><span class="scroll-hint-copy">Voir les options d’édition</span></button><section class="sheet-column"><div class="sheet-heading">FICHE A4 — PAYSAGE</div><div id="sheetViewport" class="sheet-viewport">
 <main id="sheet" class="sheet" aria-label="Fiche de livraison">
   <header class="brand" aria-label="SBI — BENOUATAS INDUSTRIE">
     <div class="brand-logo"><img class="brand-banner" src="assets/Bannière%20logos%20Hangcha%20et%20SBI.png" alt="HANGCHA Chariots élévateurs · SBI BENOUATAS INDUSTRIE"></div>
@@ -395,20 +396,23 @@ body{display:block!important;padding:0 18px 24px!important;background:#f3f6fa!im
 <script>
 (function(){
  const hint=document.getElementById('manualScrollHint');
- const actions=document.querySelector('#manualPanel .action-section');
- if(!hint||!actions)return;
+ const panel=document.getElementById('manualPanel');
+ const actions=panel?.querySelector('.action-section');
+ if(!hint||!panel||!actions)return;
  let scheduled=false;
  function updateHint(){
   scheduled=false;
   const rect=actions.getBoundingClientRect();
-  const reached=rect.top<window.innerHeight-90;
-  hint.hidden=reached;
+  const panelRect=panel.getBoundingClientRect();
+  const needed=rect.top>window.innerHeight-70;
+  hint.hidden=!needed;
+  if(!hint.hidden)hint.style.left=Math.max(10,Math.min(panelRect.right-54,window.innerWidth-52))+'px';
  }
  function scheduleUpdate(){if(scheduled)return;scheduled=true;requestAnimationFrame(updateHint);}
  hint.addEventListener('click',()=>actions.scrollIntoView({behavior:'smooth',block:'start'}));
  window.addEventListener('scroll',scheduleUpdate,{passive:true});
  window.addEventListener('resize',scheduleUpdate);
- if('ResizeObserver'in window){new ResizeObserver(scheduleUpdate).observe(document.getElementById('manualPanel'));}
+ if('ResizeObserver'in window)new ResizeObserver(scheduleUpdate).observe(panel);
  updateHint();
 })();
 </script>

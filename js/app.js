@@ -4139,6 +4139,7 @@ async function saveSbiExtraOptions(qrId,options){const {error}=await supabaseCli
 async function saveChariotRecord(){
   if(!requireValidLicense()||!requireAdmin())return;
   const f=$('#chariotForm'),p=Object.fromEntries(new FormData(f).entries());
+  delete p.extra_options;
   const plannedDeliveryDate=String(p.planned_delivery_date||'').trim();
   const selectedExtraOptions=getSelectedSbiExtraOptions();
   delete p.planned_delivery_date;

@@ -4174,11 +4174,28 @@ async function saveChariot(){
 }
 
 const SBI_EXTRA_OPTION_NAMES=["Écartement des fourches","Pare-brise","Laser","Double roue","Cabine","Cabine AC"];
-function getSelectedSbiExtraOptions(){
-  const inputs=[...document.querySelectorAll('input[type="checkbox"][name="extra_options"]')];
-  return [...new Set(inputs.filter(el=>el.checked).map(el=>String(el.getAttribute('value')||el.value||'').trim()))].filter(v=>SBI_EXTRA_OPTION_NAMES.includes(v));
+let SBI_EXTRA_OPTIONS_STATE=[];
+function normalizeSbiExtraOptions(values){
+  const wanted=new Set((Array.isArray(values)?values:[]).map(v=>String(v||'').trim().toLocaleLowerCase('fr')));
+  return SBI_EXTRA_OPTION_NAMES.filter(label=>wanted.has(label.toLocaleLowerCase('fr')));
 }
-function setSelectedSbiExtraOptions(values){const selected=new Set(Array.isArray(values)?values:[]);document.querySelectorAll('#chariotForm input[name="extra_options"]').forEach(el=>{el.checked=selected.has(el.value)});}
+function getSelectedSbiExtraOptions(){
+  const form=document.getElementById('chariotForm');
+  const checked=form?[...form.querySelectorAll('input[name="extra_options"]:checked')].map(el=>el.value):[];
+  const state=normalizeSbiExtraOptions(SBI_EXTRA_OPTIONS_STATE);
+  return normalizeSbiExtraOptions([...state,...checked]);
+}
+function setSelectedSbiExtraOptions(values){
+  SBI_EXTRA_OPTIONS_STATE=normalizeSbiExtraOptions(values);
+  const selected=new Set(SBI_EXTRA_OPTIONS_STATE);
+  document.querySelectorAll('#chariotForm input[name="extra_options"]').forEach(el=>{el.checked=selected.has(el.value)});
+}
+document.addEventListener('change',event=>{
+  const input=event.target;
+  if(!(input instanceof HTMLInputElement)||input.type!=='checkbox'||input.name!=='extra_options')return;
+  const values=[...document.querySelectorAll('#chariotForm input[name="extra_options"]:checked')].map(el=>el.value);
+  SBI_EXTRA_OPTIONS_STATE=normalizeSbiExtraOptions(values);
+},true);
 async function loadSbiExtraOptions(qrId){if(!qrId)return [];const {data,error}=await supabaseClient.from('maintenance').select('travaux,created_at').eq('qr_id',qrId).eq('type','Options supplémentaires').order('created_at',{ascending:false}).limit(1);if(error)throw error;try{const parsed=JSON.parse(data?.[0]?.travaux||'{}');return Array.isArray(parsed.options)?parsed.options.filter(v=>SBI_EXTRA_OPTION_NAMES.includes(v)):[]}catch(_){return []}}
 async function saveSbiExtraOptions(qrId,options){const {error}=await supabaseClient.from('maintenance').insert({qr_id:qrId,date:new Date().toISOString().slice(0,10),technicien:getUserDisplayName(),type:'Options supplémentaires',travaux:JSON.stringify({options}),created_by:currentUser?.id||null});if(error)throw error;}
 
@@ -4187,8 +4204,8 @@ async function saveChariotRecord(){
   const f=$('#chariotForm'),p=Object.fromEntries(new FormData(f).entries());
   delete p.extra_options;
   const plannedDeliveryDate=String(p.planned_delivery_date||'').trim();
-  const selectedExtraOptions=[...new Set([...f.querySelectorAll('input[type="checkbox"][name="extra_options"]:checked')].map(el=>String(el.getAttribute('value')||el.value||'').trim()))].filter(v=>SBI_EXTRA_OPTION_NAMES.includes(v));
-  console.info('[SBI] Options supplémentaires sélectionnées au clic Enregistrer:',selectedExtraOptions,'Checkboxes:',f.querySelectorAll('input[type="checkbox"][name="extra_options"]').length);
+  const selectedExtraOptions=getSelectedSbiExtraOptions();
+  console.info('[SBI] Options supplémentaires sauvegardées:',selectedExtraOptions);
   delete p.planned_delivery_date;
   const selectedCommercial=String(p.commercial_responsable||'').trim();
   const manualCommercial=String(p.commercial_responsable_custom||'').trim();

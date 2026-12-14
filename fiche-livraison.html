@@ -217,7 +217,17 @@ body{display:block!important;padding:0 18px 24px!important;background:#f3f6fa!im
 .manual-redesign .destination-native-select{position:absolute!important;width:1px!important;height:1px!important;min-height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
 .manual-redesign #mDestinationSearch{width:100%!important;min-height:46px!important;padding:10px 13px!important;border:1px solid #bdcfe2!important;border-radius:9px!important;background:#fff!important;color:#172f4b!important;font:15px Arial,sans-serif!important}
 .manual-redesign #mDestinationSearch:focus{outline:0;border-color:#3987df!important;box-shadow:0 0 0 3px rgba(35,126,221,.13)!important}
-</style></head>
+<style id="manual-scroll-guidance">
+#manualScrollHint{position:fixed;z-index:1000;left:12px;bottom:14px;width:calc(32vw - 24px);max-width:580px;min-height:54px;display:flex;align-items:center;justify-content:center;gap:11px;padding:11px 16px;border:1px solid #b8d3f4;border-radius:13px;background:rgba(239,246,255,.97);box-shadow:0 8px 28px rgba(20,55,95,.16);color:#153b68;font:700 14px/1.35 Arial,sans-serif;cursor:pointer;backdrop-filter:blur(8px);transition:opacity .2s,transform .2s}
+#manualScrollHint[hidden]{display:none!important}
+#manualScrollHint .scroll-hint-arrow{width:30px;height:30px;flex:0 0 30px;display:grid;place-items:center;border-radius:50%;background:#1769c2;color:#fff;font-size:21px;animation:manualScrollBounce 1.5s ease-in-out infinite}
+#manualScrollHint .scroll-hint-copy{min-width:0;text-align:left}
+#manualScrollHint small{display:block;margin-top:2px;color:#56718f;font-size:11px;font-weight:500}
+@keyframes manualScrollBounce{0%,100%{transform:translateY(-2px)}50%{transform:translateY(3px)}}
+@media(max-width:900px){#manualScrollHint{left:10px;right:10px;bottom:10px;width:auto;max-width:none}}
+@media(prefers-reduced-motion:reduce){#manualScrollHint .scroll-hint-arrow{animation:none}}
+@media print{#manualScrollHint{display:none!important}}
+</style></style></head>
 <body>
 <div class="manual-layout">
 <section id="manualPanel" class="manual-panel manual-redesign">
@@ -350,7 +360,7 @@ body{display:block!important;padding:0 18px 24px!important;background:#f3f6fa!im
     </div>
   </section>
 </section>
-</div><section class="sheet-column"><div class="sheet-heading">FICHE A4 — PAYSAGE</div><div id="sheetViewport" class="sheet-viewport">
+</div><button type="button" id="manualScrollHint" aria-label="Faire défiler vers les options d’édition"><span class="scroll-hint-arrow" aria-hidden="true">↓</span><span class="scroll-hint-copy">Faites défiler vers le bas<small>pour voir les options d’édition</small></span></button><section class="sheet-column"><div class="sheet-heading">FICHE A4 — PAYSAGE</div><div id="sheetViewport" class="sheet-viewport">
 <main id="sheet" class="sheet" aria-label="Fiche de livraison">
   <header class="brand" aria-label="SBI — BENOUATAS INDUSTRIE">
     <div class="brand-logo"><img class="brand-banner" src="assets/Bannière%20logos%20Hangcha%20et%20SBI.png" alt="HANGCHA Chariots élévateurs · SBI BENOUATAS INDUSTRIE"></div>
@@ -382,6 +392,26 @@ body{display:block!important;padding:0 18px 24px!important;background:#f3f6fa!im
  </div>
 </div>
 <div id="physicalPrintStatus" hidden style="position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:99998;background:#166534;color:#fff;padding:12px 18px;border-radius:9px;font:700 14px Arial,sans-serif;max-width:90%;text-align:center"></div>
+<script>
+(function(){
+ const hint=document.getElementById('manualScrollHint');
+ const actions=document.querySelector('#manualPanel .action-section');
+ if(!hint||!actions)return;
+ let scheduled=false;
+ function updateHint(){
+  scheduled=false;
+  const rect=actions.getBoundingClientRect();
+  const reached=rect.top<window.innerHeight-90;
+  hint.hidden=reached;
+ }
+ function scheduleUpdate(){if(scheduled)return;scheduled=true;requestAnimationFrame(updateHint);}
+ hint.addEventListener('click',()=>actions.scrollIntoView({behavior:'smooth',block:'start'}));
+ window.addEventListener('scroll',scheduleUpdate,{passive:true});
+ window.addEventListener('resize',scheduleUpdate);
+ if('ResizeObserver'in window){new ResizeObserver(scheduleUpdate).observe(document.getElementById('manualPanel'));}
+ updateHint();
+})();
+</script>
 <script src="maintenance-config.js?v=7"></script><script src="js/app.js?v=20261210-global-recovery-v3"></script>
 <script>
 const CLIENT_NAMES_STORAGE_KEY='sbi-fiche-client-names-v1';

@@ -4174,7 +4174,13 @@ async function saveChariot(){
 }
 
 const SBI_EXTRA_OPTION_NAMES=["Écartement des fourches","Pare-brise","Laser","Double roue","Cabine","Cabine AC"];
-function getSelectedSbiExtraOptions(){return [...document.querySelectorAll('#chariotForm input[name="extra_options"]:checked')].map(el=>el.value).filter(v=>SBI_EXTRA_OPTION_NAMES.includes(v));}
+function getSelectedSbiExtraOptions(){
+  const form=document.forms.namedItem('chariotForm')||document.getElementById('chariotForm');
+  const inputs=[...(form?.querySelectorAll('input[name="extra_options"]')||document.querySelectorAll('input[name="extra_options"]'))];
+  const checked=inputs.filter(el=>el.checked).map(el=>String(el.value||'').trim());
+  const submitted=form?new FormData(form).getAll('extra_options').map(v=>String(v||'').trim()):[];
+  return [...new Set([...checked,...submitted])].filter(v=>SBI_EXTRA_OPTION_NAMES.includes(v));
+}
 function setSelectedSbiExtraOptions(values){const selected=new Set(Array.isArray(values)?values:[]);document.querySelectorAll('#chariotForm input[name="extra_options"]').forEach(el=>{el.checked=selected.has(el.value)});}
 async function loadSbiExtraOptions(qrId){if(!qrId)return [];const {data,error}=await supabaseClient.from('maintenance').select('travaux,created_at').eq('qr_id',qrId).eq('type','Options supplémentaires').order('created_at',{ascending:false}).limit(1);if(error)throw error;try{const parsed=JSON.parse(data?.[0]?.travaux||'{}');return Array.isArray(parsed.options)?parsed.options.filter(v=>SBI_EXTRA_OPTION_NAMES.includes(v)):[]}catch(_){return []}}
 async function saveSbiExtraOptions(qrId,options){const {error}=await supabaseClient.from('maintenance').insert({qr_id:qrId,date:new Date().toISOString().slice(0,10),technicien:getUserDisplayName(),type:'Options supplémentaires',travaux:JSON.stringify({options}),created_by:currentUser?.id||null});if(error)throw error;}
@@ -4185,6 +4191,7 @@ async function saveChariotRecord(){
   delete p.extra_options;
   const plannedDeliveryDate=String(p.planned_delivery_date||'').trim();
   const selectedExtraOptions=getSelectedSbiExtraOptions();
+  console.info('[SBI] Options supplémentaires sélectionnées:',selectedExtraOptions);
   delete p.planned_delivery_date;
   const selectedCommercial=String(p.commercial_responsable||'').trim();
   const manualCommercial=String(p.commercial_responsable_custom||'').trim();

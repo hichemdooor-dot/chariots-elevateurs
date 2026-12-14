@@ -502,6 +502,42 @@ async function restoreLoginSession(){
 }
 
 
+
+const SBI_EXTRA_OPTIONS_LABELS=['Écartement des fourches','Pare-brise','Laser','Double roue','Cabine','Cabine AC'];
+let SBI_EXTRA_OPTIONS_BY_QR={};
+async function loadSbiExtraOptions(){
+  SBI_EXTRA_OPTIONS_BY_QR={};
+  try{
+    const {data,error}=await supabaseClient.from('maintenance').select('qr_id,travaux,created_at').eq('type','Options supplémentaires').order('created_at',{ascending:false}).limit(5000);
+    if(error)throw error;
+    (data||[]).forEach(row=>{
+      const qr=String(row.qr_id||'').trim();
+      if(!qr||SBI_EXTRA_OPTIONS_BY_QR[qr])return;
+      try{const payload=JSON.parse(row.travaux||'{}');const options=Array.isArray(payload.options)?payload.options.filter(option=>SBI_EXTRA_OPTIONS_LABELS.includes(String(option))):[];if(options.length)SBI_EXTRA_OPTIONS_BY_QR[qr]=options;}catch(_){}
+    });
+  }catch(error){console.warn('Lecture des options supplémentaires pour les listes impossible',error)}
+  return SBI_EXTRA_OPTIONS_BY_QR;
+}
+function getSbiExtraOptions(qr){return SBI_EXTRA_OPTIONS_BY_QR[String(qr||'')]||[]}
+function renderSbiExtraOptionsCell(qr){
+  const options=getSbiExtraOptions(qr);
+  if(!options.length)return '<td data-fleet-column="options"><span class="sbi-option-none">—</span></td>';
+  return '<td data-fleet-column="options"><div class="sbi-option-chips">'+options.map(option=>'<span class="sbi-option-chip">'+esc(option)+'</span>').join('')+'</div></td>';
+}
+function addSbiExtraOptionsFilter(containerSelector,selectId){
+  const container=document.querySelector(containerSelector);
+  if(!container||document.getElementById(selectId))return;
+  const select=document.createElement('select');select.id=selectId;select.setAttribute('aria-label','Filtrer par option supplémentaire');
+  select.innerHTML='<option value="">Options : Toutes</option>'+SBI_EXTRA_OPTIONS_LABELS.map(option=>'<option value="'+esc(option)+'">'+esc(option)+'</option>').join('');
+  container.appendChild(select);
+}
+function ensureSbiExtraOptionsStyles(){
+  if(document.getElementById('sbi-extra-options-table-styles'))return;
+  const style=document.createElement('style');style.id='sbi-extra-options-table-styles';
+  style.textContent='.sbi-option-chips{display:flex;flex-wrap:wrap;gap:4px;min-width:120px;max-width:240px}.sbi-option-chip{display:inline-flex;align-items:center;padding:3px 7px;border-radius:6px;background:#eaf3ff;color:#15518a;border:1px solid #cfe2f8;font-size:11px;font-weight:700;line-height:1.25;white-space:normal}.sbi-option-none{color:#9aa8b7}@media(max-width:800px){.sbi-option-chips{min-width:145px}}';
+  document.head.appendChild(style);
+}
+
 const CHARIOT_SELECT_FIELDS='*';
 function hydrateCachedChariots(){
   try{
@@ -1675,6 +1711,7 @@ function enableSbiFleetTableTouchScroll(root){
 }
 function renderChariotTable(rows,from='',padTo=0){
   ensureSbiFleetTableActionStyles();
+  ensureSbiExtraOptionsStyles();
   const value=v=>{const text=String(v??'').trim();return esc(text||'—')};
   const colorHex=v=>{
     const raw=String(v||'').trim(),key=norm(raw).toLowerCase();
@@ -1707,7 +1744,7 @@ function renderChariotTable(rows,from='',padTo=0){
     return '<div class="sbi-fleet-row-actions"><a class="sbi-fleet-row-button sbi-fleet-view mobile-fiche-popup-link" data-popup-qr="'+esc(id)+'" href="'+href+'"><svg class="sbi-button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.5"/></svg> Voir</a>'+(isAdmin()?'<button type="button" class="sbi-fleet-row-button sbi-fleet-edit" data-card-action="edit-popup" data-qr="'+esc(id)+'"><svg class="sbi-button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 16.5-.8 4.3 4.3-.8L20 7.5 16.5 4 4 16.5z"/><path d="m14.8 5.7 3.5 3.5"/></svg> Modifier</button>':'')+menu+'</div>';
   };
   const headers=[
-    ['reference','Châssis'],['qr','QR ID'],['serial','N° de série'],['engine_number','N° moteur'],['engine','Moteur'],['client','Client'],['capacity','Capacité'],['height','Hauteur'],['mast','Mât'],['fork','Fourches'],['tire','Pneus'],['color','Couleur'],['stock','Stock'],['status','Statut'],['actions','Actions']
+    ['reference','Châssis'],['qr','QR ID'],['serial','N° de série'],['engine_number','N° moteur'],['engine','Moteur'],['client','Client'],['capacity','Capacité'],['height','Hauteur'],['mast','Mât'],['fork','Fourches'],['tire','Pneus'],['color','Couleur'],['options','Options'],['stock','Stock'],['status','Statut'],['actions','Actions']
   ];
   const rowsHtml=rows.map(c=>{
     const id=String(c.qr_id||''),href='chariot.html?id='+encodeURIComponent(id)+(from?'&from='+encodeURIComponent(from):'');
@@ -1725,6 +1762,7 @@ function renderChariotTable(rows,from='',padTo=0){
       '<td data-fleet-column="fork">'+value(c.fork_dimension)+'</td>',
       '<td data-fleet-column="tire">'+value(c.tire_type)+'</td>',
       '<td data-fleet-column="color" class="chariot-table-color-cell"><span class="chariot-color-dot" style="display:inline-block;flex:0 0 10px;width:10px;height:10px;min-width:10px;min-height:10px;border-radius:50%;box-sizing:border-box;border:1px solid rgba(15,35,55,.22);background-color:'+colorHex(color)+'" title="Couleur : '+esc(color||'non renseignée')+'" aria-label="Couleur : '+esc(color||'non renseignée')+'"></span> '+value(color)+'</td>',
+      renderSbiExtraOptionsCell(id),
       '<td data-fleet-column="stock">'+value(stockLabel(c.stock))+'</td>',
       '<td data-fleet-column="status"><span class="badge '+statusClass(c.status)+' chariot-table-status">'+esc(status)+'</span></td>',
       '<td data-fleet-column="actions" class="chariot-table-actions-cell">'+rowActions(c)+'</td>'
@@ -2954,6 +2992,7 @@ async function exportSbiChariotsCSV(){
 }
 async function chariotsPage(){
   if(!await session())return;
+  await loadSbiExtraOptions();
   // Show the cached fleet immediately, then refresh the authoritative server data.
   const hadCachedFleet=hydrateCachedChariots();
   if(!hadCachedFleet)await loadChariots();
@@ -2982,6 +3021,7 @@ async function chariotsPage(){
   if(countRow)countRow.parentElement.insertBefore(tableSearchWrap,countRow);
   const ids=['engineFilter','capacityFilter','mastFilter','heightFilter'];
   const stockFilter=$('#stockFilter');
+  addSbiExtraOptionsFilter('.sbi-filter-content .filter-grid','extraOptionsFilter');
   const pageSize=10;
   let currentPage=1;
   function fill(){
@@ -3004,7 +3044,7 @@ async function chariotsPage(){
   }
   function stockKey(value){return normalizeStatus(value).replace(/[\s_-]/g,'')}
   function updateActiveFilterCount(){
-    const active=[tableSearch.value.trim(),$('#statusFilter')?.value,stockFilter?.value,$('#engineFilter')?.value,$('#capacityFilter')?.value,$('#mastFilter')?.value,$('#heightFilter')?.value].filter(Boolean).length;
+    const active=[tableSearch.value.trim(),$('#statusFilter')?.value,stockFilter?.value,$('#engineFilter')?.value,$('#capacityFilter')?.value,$('#mastFilter')?.value,$('#heightFilter')?.value,$('#extraOptionsFilter')?.value].filter(Boolean).length;
     const badge=$('#sbiActiveFilterCount');
     if(badge)badge.textContent=active+' filtre actif'+(active===1?'':'s');
     const toolbarCount=$('#sbiFleetFilterCount');if(toolbarCount)toolbarCount.textContent=String(active);
@@ -3023,7 +3063,8 @@ async function chariotsPage(){
     if(location)rows=rows.filter(c=>stockKey(c.stock)===stockKey(location));
     const q=tableSearch.value.trim().toLowerCase();
     const fs=[['engineFilter','engine'],['capacityFilter','capacity'],['mastFilter','mast_type'],['heightFilter','lifting_height']];
-    rows=rows.filter(c=>(!q||[c.qr_id,c.chassis,c.serial_number,c.engine,c.client,c.capacity,c.color].some(v=>String(v||'').toLowerCase().includes(q)))&&fs.every(([id,k])=>!$('#'+id)?.value||norm(c[k])===norm($('#'+id).value)));
+    const optionFilter=$('#extraOptionsFilter')?.value||'';
+    rows=rows.filter(c=>(!q||[c.qr_id,c.chassis,c.serial_number,c.engine,c.client,c.capacity,c.color,...getSbiExtraOptions(c.qr_id)].some(v=>String(v||'').toLowerCase().includes(q)))&&fs.every(([id,k])=>!$('#'+id)?.value||norm(c[k])===norm($('#'+id).value))&&(!optionFilter||getSbiExtraOptions(c.qr_id).includes(optionFilter)));
     const sortMode=$('#sortFilter')?.value||'updated_desc';
     const textCompare=(a,b)=>String(a??'').localeCompare(String(b??''),'fr',{numeric:true,sensitivity:'base'});
     const timeValue=c=>{const t=Date.parse(c?.updated_at||c?.created_at||'');return Number.isFinite(t)?t:0};
@@ -3056,6 +3097,7 @@ async function chariotsPage(){
     applySbiFleetColumnVisibility($('#list'));
     $('#list').querySelectorAll('[data-page]').forEach(button=>{button.onclick=()=>{const next=Number(button.dataset.page);if(Number.isFinite(next)&&next>=1&&next<=totalPages&&next!==currentPage){currentPage=next;render();}}});
   }
+  $('#extraOptionsFilter')?.addEventListener('change',()=>{currentPage=1;render()});
   $('#sortFilter')?.addEventListener('change',()=>{currentPage=1;render()});
   tableSearch.addEventListener('input',()=>{currentPage=1;render()});
   $('#statusFilter').addEventListener('change',()=>{currentPage=1;render()});
@@ -4366,8 +4408,9 @@ function setupSbiFleetSecondaryListToolbar({listId,searchId,countId,title,subtit
 }
 async function stockPage(){
   if(!await session())return;
-  await loadChariots();
+  await Promise.all([loadChariots(),loadSbiExtraOptions()]);
   setupSbiFleetSecondaryListToolbar({listId:'stockList',searchId:'stockSearch',countId:'stockCount',title:'Chariots en stock',subtitle:'Gestion du stock et des équipements disponibles',hasFilters:true});
+  addSbiExtraOptionsFilter('#stockList','stockOptionsFilter');
   const ids=['engineFilter','capacityFilter','mastFilter','heightFilter'];
   const pageSize=10;
   let currentPage=1;
@@ -4386,7 +4429,8 @@ async function stockPage(){
     let rows=CHARIOTS.filter(isStock);
     const q=$('#stockSearchTable')?.value.trim().toLowerCase()||'';
     const fs=[['engineFilter','engine'],['capacityFilter','capacity'],['mastFilter','mast_type'],['heightFilter','lifting_height']];
-    rows=rows.filter(c=>(!q||[c.qr_id,c.chassis,c.serial_number,c.engine,c.client,c.capacity,c.color].some(v=>String(v||'').toLowerCase().includes(q)))&&fs.every(([id,k])=>!$('#'+id).value||norm(c[k])===norm($('#'+id).value)));
+    const optionFilter=$('#stockOptionsFilter')?.value||'';
+    rows=rows.filter(c=>(!q||[c.qr_id,c.chassis,c.serial_number,c.engine,c.client,c.capacity,c.color,...getSbiExtraOptions(c.qr_id)].some(v=>String(v||'').toLowerCase().includes(q)))&&fs.every(([id,k])=>!$('#'+id).value||norm(c[k])===norm($('#'+id).value))&&(!optionFilter||getSbiExtraOptions(c.qr_id).includes(optionFilter)));
     $('#stockCount').textContent=rows.length+' chariot'+(rows.length!==1?'s':'')+' en stock';
     const totalPages=Math.max(1,Math.ceil(rows.length/pageSize));
     currentPage=Math.min(Math.max(1,currentPage),totalPages);
@@ -4398,6 +4442,7 @@ async function stockPage(){
     applySbiFleetColumnVisibility($('#stockList'));
     $('#stockList').querySelectorAll('[data-stock-page]').forEach(button=>{button.onclick=()=>{const next=Number(button.dataset.stockPage);if(Number.isFinite(next)&&next>=1&&next<=totalPages&&next!==currentPage){currentPage=next;render();}}});
   }
+  $('#stockOptionsFilter')?.addEventListener('change',()=>{currentPage=1;render()});
   $('#stockSearchTable').addEventListener('input',()=>{currentPage=1;render()});
   ids.forEach(id=>$('#'+id).addEventListener('change',()=>{currentPage=1;render()}));
   $('#clearFilters').onclick=()=>{ids.forEach(id=>$('#'+id).value='');$('#stockSearchTable').value='';currentPage=1;render()};
@@ -4411,8 +4456,9 @@ async function stockPage(){
 }
 async function deliveredPage(){
   if(!await session())return;
-  await loadChariots();
+  await Promise.all([loadChariots(),loadSbiExtraOptions()]);
   setupSbiFleetSecondaryListToolbar({listId:'deliveredList',searchId:'deliveredSearch',countId:'deliveredCount',title:'Chariots livrés',subtitle:'Suivi des chariots livrés aux clients'});
+  addSbiExtraOptionsFilter('#deliveredList','deliveredOptionsFilter');
   const engineFilter=document.getElementById('deliveredEngineFilter'),capacityFilter=document.getElementById('deliveredCapacityFilter');
   const fillDeliveredFilters=()=>{const source=CHARIOTS.filter(isDelivered);[[engineFilter,'engine','Moteur : Tous'],[capacityFilter,'capacity','Capacité : Toutes']].forEach(([el,key,label])=>{if(!el)return;const oldValue=el.value;const values=[...new Set(source.map(x=>String(x[key]||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));el.innerHTML='<option value="">'+label+'</option>'+values.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('');if(values.includes(oldValue))el.value=oldValue;});};
   const pageSize=10;
@@ -4420,7 +4466,8 @@ async function deliveredPage(){
   function render(){
     fillDeliveredFilters();
     const q=$('#deliveredSearchTable').value.trim().toLowerCase();
-    const rows=CHARIOTS.filter(isDelivered).filter(c=>!q||[c.qr_id,c.chassis,c.serial_number,c.engine,c.client,c.color].some(v=>String(v||'').toLowerCase().includes(q))).filter(c=>(!engineFilter?.value||norm(c.engine)===norm(engineFilter.value))&&(!capacityFilter?.value||norm(c.capacity)===norm(capacityFilter.value))).sort((a,b)=>{
+    const optionFilter=$('#deliveredOptionsFilter')?.value||'';
+    const rows=CHARIOTS.filter(isDelivered).filter(c=>!q||[c.qr_id,c.chassis,c.serial_number,c.engine,c.client,c.color,...getSbiExtraOptions(c.qr_id)].some(v=>String(v||'').toLowerCase().includes(q))).filter(c=>(!engineFilter?.value||norm(c.engine)===norm(engineFilter.value))&&(!capacityFilter?.value||norm(c.capacity)===norm(capacityFilter.value))&&(!optionFilter||getSbiExtraOptions(c.qr_id).includes(optionFilter))).sort((a,b)=>{
       const da=new Date(a.delivery_date||0).getTime(),db=new Date(b.delivery_date||0).getTime();
       if(db!==da)return db-da;
       return new Date(b.updated_at||0).getTime()-new Date(a.updated_at||0).getTime();
@@ -4436,6 +4483,7 @@ async function deliveredPage(){
     applySbiFleetColumnVisibility($('#deliveredList'));
     $('#deliveredList').querySelectorAll('[data-delivered-page]').forEach(button=>{button.onclick=()=>{const next=Number(button.dataset.deliveredPage);if(Number.isFinite(next)&&next>=1&&next<=totalPages&&next!==currentPage){currentPage=next;render();}}});
   }
+  $('#deliveredOptionsFilter')?.addEventListener('change',()=>{currentPage=1;render()});
   $('#deliveredSearchTable').addEventListener('input',()=>{currentPage=1;render()});
   [engineFilter,capacityFilter].forEach(el=>el?.addEventListener('change',()=>{currentPage=1;render()}));
   render();

@@ -117,7 +117,7 @@ html.sbi-mobile-fiche-popup-lock,html.sbi-mobile-fiche-popup-lock body{overflow:
       closePopup();
     }
   });
-  // Chassis number: a normal tap keeps its existing navigation/action.
+  // Chassis number: admins open the editor with a normal click.
   // Press-and-hold opens the fiche preview popup on mobile.
   function isChassisLink(link) {
     return !!(link && link.classList && link.classList.contains('mobile-fiche-popup-link'));
@@ -166,6 +166,15 @@ html.sbi-mobile-fiche-popup-lock,html.sbi-mobile-fiche-popup-lock body{overflow:
         event.preventDefault();
         event.stopPropagation();
         if (typeof event.stopImmediatePropagation === 'function') event.stopImmediatePropagation();
+        return;
+      }
+      // A regular chassis-number click opens the edit popup for administrators.
+      if (typeof window.isAdmin === 'function' && window.isAdmin() &&
+          typeof window.openChariotEditPopup === 'function') {
+        event.preventDefault();
+        event.stopPropagation();
+        if (typeof event.stopImmediatePropagation === 'function') event.stopImmediatePropagation();
+        window.openChariotEditPopup(link.getAttribute('data-popup-qr') || new URL(link.href, document.baseURI).searchParams.get('id'));
       }
       return;
     }

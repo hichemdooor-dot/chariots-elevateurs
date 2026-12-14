@@ -4302,6 +4302,16 @@ function setupSbiFleetSecondaryListToolbar({listId,searchId,countId,title,subtit
   const search=document.getElementById(searchId),searchShell=toolbar.querySelector('.dashboard-search-shell');
   if(search){search.placeholder='Recherche globale : châssis, série, client, moteur...';search.autocomplete='off';search.setAttribute('aria-controls','siteGlobalSearchResults');search.setAttribute('aria-expanded','false');toolbar.querySelector('#sbiFleetSearchSlot').appendChild(search);initDashboardGlobalSearch(search);}
   searchShell.querySelector('.search-action')?.addEventListener('click',()=>{const q=search?.value||'';if(q.trim())goToGlobalSearch(q);else{search?.focus();window.__openDashboardSearch?.()}});
+  // A second, independent search stays with the table and filters only its rows.
+  const tableSearchId=searchId+'Table';
+  if(!document.getElementById(tableSearchId)){
+    const wrap=document.createElement('div');wrap.className='sbi-fleet-table-search-wrap';
+    wrap.style.cssText='display:grid;gap:6px;margin:0 0 12px;';
+    const label=document.createElement('label');label.htmlFor=tableSearchId;label.textContent='Recherche dans le tableau';
+    label.style.cssText='font-size:12px;font-weight:700;color:var(--muted,#64748b);';
+    const input=document.createElement('input');input.type='search';input.id=tableSearchId;input.className='search';input.placeholder='Filtrer les lignes : châssis, moteur, client...';input.autocomplete='off';
+    wrap.append(label,input);card.insertBefore(wrap,card.firstChild);
+  }
   const filterGrid=card.querySelector('.filter-grid'),filterPanel=toolbar.querySelector('#sbiFleetFilterPanel');
   if(filterGrid){filterGrid.classList.add('sbi-fleet-secondary-filter-grid');filterPanel.appendChild(filterGrid);}
   else if(!hasFilters){filterPanel.innerHTML='<span class="sbi-fleet-no-filters">Aucun filtre supplémentaire disponible.</span>';}
@@ -4359,7 +4369,7 @@ async function stockPage(){
   function render(){
     fill();
     let rows=CHARIOTS.filter(isStock);
-    const q=$('#stockSearch')?.value.trim().toLowerCase()||'';
+    const q=$('#stockSearchTable')?.value.trim().toLowerCase()||'';
     const fs=[['engineFilter','engine'],['capacityFilter','capacity'],['mastFilter','mast_type'],['heightFilter','lifting_height']];
     rows=rows.filter(c=>(!q||[c.qr_id,c.chassis,c.serial_number,c.engine,c.client,c.capacity,c.color].some(v=>String(v||'').toLowerCase().includes(q)))&&fs.every(([id,k])=>!$('#'+id).value||norm(c[k])===norm($('#'+id).value)));
     $('#stockCount').textContent=rows.length+' chariot'+(rows.length!==1?'s':'')+' en stock';
@@ -4373,9 +4383,9 @@ async function stockPage(){
     applySbiFleetColumnVisibility($('#stockList'));
     $('#stockList').querySelectorAll('[data-stock-page]').forEach(button=>{button.onclick=()=>{const next=Number(button.dataset.stockPage);if(Number.isFinite(next)&&next>=1&&next<=totalPages&&next!==currentPage){currentPage=next;render();}}});
   }
-  $('#stockSearch').addEventListener('input',()=>{currentPage=1;render()});
+  $('#stockSearchTable').addEventListener('input',()=>{currentPage=1;render()});
   ids.forEach(id=>$('#'+id).addEventListener('change',()=>{currentPage=1;render()}));
-  $('#clearFilters').onclick=()=>{ids.forEach(id=>$('#'+id).value='');$('#stockSearch').value='';currentPage=1;render()};
+  $('#clearFilters').onclick=()=>{ids.forEach(id=>$('#'+id).value='');$('#stockSearchTable').value='';currentPage=1;render()};
   render();
   window.__SBI_CHARIOT_LIST_REFRESH=async()=>{await loadChariots();render()};
   startSbiRealtime(async evt=>{
@@ -4394,7 +4404,7 @@ async function deliveredPage(){
   let currentPage=1;
   function render(){
     fillDeliveredFilters();
-    const q=$('#deliveredSearch').value.trim().toLowerCase();
+    const q=$('#deliveredSearchTable').value.trim().toLowerCase();
     const rows=CHARIOTS.filter(isDelivered).filter(c=>!q||[c.qr_id,c.chassis,c.serial_number,c.engine,c.client,c.color].some(v=>String(v||'').toLowerCase().includes(q))).filter(c=>(!engineFilter?.value||norm(c.engine)===norm(engineFilter.value))&&(!capacityFilter?.value||norm(c.capacity)===norm(capacityFilter.value))).sort((a,b)=>{
       const da=new Date(a.delivery_date||0).getTime(),db=new Date(b.delivery_date||0).getTime();
       if(db!==da)return db-da;
@@ -4411,7 +4421,7 @@ async function deliveredPage(){
     applySbiFleetColumnVisibility($('#deliveredList'));
     $('#deliveredList').querySelectorAll('[data-delivered-page]').forEach(button=>{button.onclick=()=>{const next=Number(button.dataset.deliveredPage);if(Number.isFinite(next)&&next>=1&&next<=totalPages&&next!==currentPage){currentPage=next;render();}}});
   }
-  $('#deliveredSearch').addEventListener('input',()=>{currentPage=1;render()});
+  $('#deliveredSearchTable').addEventListener('input',()=>{currentPage=1;render()});
   [engineFilter,capacityFilter].forEach(el=>el?.addEventListener('change',()=>{currentPage=1;render()}));
   render();
   window.__SBI_CHARIOT_LIST_REFRESH=async()=>{await loadChariots();render()};

@@ -3715,6 +3715,8 @@ async function newPage(){
   }else{
     await loadChariots();
   }
+  let savedExtraOptions=[];
+  if(id){try{savedExtraOptions=await loadSbiExtraOptions(id)}catch(error){console.warn('Lecture des options supplémentaires impossible',error)}}
   let savedPlannedDeliveryDate='';
   if(id){
     try{
@@ -3728,6 +3730,7 @@ async function newPage(){
   const plannedDateField=document.querySelector('[name="planned_delivery_date"]');
   if(plannedDateField)plannedDateField.value=savedPlannedDeliveryDate;
   if(old&&!isAdmin()){location.href='chariot.html?id='+encodeURIComponent(old.qr_id);return}
+  setSelectedSbiExtraOptions(savedExtraOptions);
   if(old){editingQrId=old.qr_id;$('#formTitle').textContent='Modifier '+old.qr_id;for(const [k,v] of Object.entries(old)){const el=document.querySelector(`[name="${k}"]`);if(el)el.value=v??''}const forkValue=String(old.fork_dimension||'').trim();const forkParts=forkValue.match(/^(.*?)\s*\(longueur\)\s*·\s*(.*?)\s*\(écartement\)$/i);const forkOption=forkParts?forkParts[1].trim():forkValue.replace(/\s*\((?:longueur|écartement)\)\s*$/i,'').trim();const forkField=document.querySelector('[name="fork_dimension"]');if(forkField)forkField.value=forkOption}
   else{$('[name="qr_id"]').value=nextQr();editingQrId=null;}
   const commercialField=document.getElementById('commercialResponsibleSelect');
@@ -4124,10 +4127,18 @@ async function saveChariot(){
     }
   }
 }
+
+const SBI_EXTRA_OPTION_NAMES=["Écartement des fourches","Pare-brise","Laser","Double roue","Cabine","Cabine AC"];
+function getSelectedSbiExtraOptions(){return [...document.querySelectorAll('#chariotForm input[name="extra_options"]:checked')].map(el=>el.value).filter(v=>SBI_EXTRA_OPTION_NAMES.includes(v));}
+function setSelectedSbiExtraOptions(values){const selected=new Set(Array.isArray(values)?values:[]);document.querySelectorAll('#chariotForm input[name="extra_options"]').forEach(el=>{el.checked=selected.has(el.value)});}
+async function loadSbiExtraOptions(qrId){if(!qrId)return [];const {data,error}=await supabaseClient.from('maintenance').select('travaux,created_at').eq('qr_id',qrId).eq('type','Options supplémentaires').order('created_at',{ascending:false}).limit(1);if(error)throw error;try{const parsed=JSON.parse(data?.[0]?.travaux||'{}');return Array.isArray(parsed.options)?parsed.options.filter(v=>SBI_EXTRA_OPTION_NAMES.includes(v)):[]}catch(_){return []}}
+async function saveSbiExtraOptions(qrId,options){const {error}=await supabaseClient.from('maintenance').insert({qr_id:qrId,date:new Date().toISOString().slice(0,10),technicien:getUserDisplayName(),type:'Options supplémentaires',travaux:JSON.stringify({options}),created_by:currentUser?.id||null});if(error)throw error;}
+
 async function saveChariotRecord(){
   if(!requireValidLicense()||!requireAdmin())return;
   const f=$('#chariotForm'),p=Object.fromEntries(new FormData(f).entries());
   const plannedDeliveryDate=String(p.planned_delivery_date||'').trim();
+  const selectedExtraOptions=getSelectedSbiExtraOptions();
   delete p.planned_delivery_date;
   const selectedCommercial=String(p.commercial_responsable||'').trim();
   const manualCommercial=String(p.commercial_responsable_custom||'').trim();
@@ -4190,6 +4201,7 @@ async function saveChariotRecord(){
   p.qr_id=p.qr_id||nextQr();
   const {error}=oldId?await supabaseClient.from('chariots').update(p).eq('qr_id',oldId):await supabaseClient.from('chariots').insert(p);
   if(error){alert('Erreur : '+error.message);return}
+  try{await saveSbiExtraOptions(p.qr_id,selectedExtraOptions)}catch(e){console.error('Options supplémentaires non enregistrées',e);alert('Chariot enregistré, mais les options supplémentaires n’ont pas pu être enregistrées : '+(e.message||'erreur inconnue'));}
   // Store the forecast independently in maintenance history; do not alter delivery_date or the Supabase schema.
   try{
     const {error:plannedDateError}=await supabaseClient.from('maintenance').insert({

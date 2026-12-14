@@ -3565,6 +3565,7 @@ async function detailPage(){
     return `<div class="detail-kv"><span class="detail-kv-label">${esc(label)}</span><strong>${esc(safeValue)}</strong></div>`;
   };
   const group=(key,title,rows)=>`<section class="detail-panel detail-panel--${key}"><header class="detail-panel-head"><span class="detail-panel-icon">${icon(key)}</span><h2>${esc(title)}</h2></header><div class="detail-panel-values">${rows.map(([label,value,kind])=>field(label,value,kind||'')).join('')}</div></section>`;
+  let savedExtraOptions=[];try{const {data,error}=await supabaseClient.from('maintenance').select('travaux,created_at').eq('qr_id',current.qr_id).eq('type','Options supplémentaires').order('created_at',{ascending:false}).limit(1);if(error)throw error;const parsed=JSON.parse(data?.[0]?.travaux||'{}');savedExtraOptions=Array.isArray(parsed.options)?parsed.options:[]}catch(error){console.warn('Lecture des options supplémentaires impossible',error)}
   const specialEquipment=isSbiHandlingEquipment(current.engine);
   const groups=[
     group('identification','Identification',specialEquipment?[
@@ -3588,6 +3589,7 @@ async function detailPage(){
 
   const [identificationGroup,characteristicsGroup,stockGroup,deliveryGroup]=groups;
   $('#detail').innerHTML=`<div class="detail-dashboard-layout detail-layout-compact"><div class="detail-information-grid"><div class="detail-info-column detail-info-column--left">${identificationGroup}${stockGroup}</div><div class="detail-info-column detail-info-column--right">${characteristicsGroup}${deliveryGroup}</div></div><section class="detail-panel detail-panel--observations"><header class="detail-panel-head"><span class="detail-panel-icon">${icon('observations')}</span><h2>Observations</h2></header><div class="detail-observation-text">${esc(current.observations||'Aucune observation enregistrée.')}</div></section></div>`;
+  if(savedExtraOptions.length){const panel=document.createElement('section');panel.className='detail-panel detail-panel--extra-options';const head=document.createElement('header');head.className='detail-panel-head';const title=document.createElement('h2');title.textContent='Options supplémentaires';head.appendChild(title);const values=document.createElement('div');values.className='detail-panel-values';savedExtraOptions.forEach(option=>{const item=document.createElement('div');item.className='detail-kv';const label=document.createElement('strong');label.textContent=option;item.appendChild(label);values.appendChild(item)});panel.append(head,values);document.querySelector('#detail .detail-dashboard-layout')?.appendChild(panel)}
   const identificationPanel=document.querySelector('#detail .detail-panel--identification .detail-panel-head');
   const identificationActions=()=>{
     if(!identificationPanel)return null;

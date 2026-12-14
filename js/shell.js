@@ -787,7 +787,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     style.id='sbi-global-back-styles';
     style.textContent=`
       .sbi-global-back-wrap{display:flex;align-items:center;margin:0 0 14px;position:relative;z-index:2}
-      .sbi-global-back-button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:40px;padding:0 16px;border:1px solid #c8d9ea;border-radius:10px;background:#fff;color:#17466f;font:700 13px/1.2 inherit;box-shadow:0 2px 6px rgba(20,55,90,.08);cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
+      .sbi-global-back-button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:40px;padding:0 16px;border:1px solid #c8d9ea;border-radius:10px;background:#fff;color:#17466f;font:700 13px/1.2 Arial,sans-serif;box-shadow:0 2px 6px rgba(20,55,90,.08);cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
       .sbi-global-back-button span:first-child{font-size:21px;line-height:1}
       .sbi-global-back-button:hover{background:#edf6ff;border-color:#78afe3;transform:translateX(-2px)}
       .sbi-global-back-button:focus-visible{outline:3px solid rgba(8,117,232,.25);outline-offset:2px}

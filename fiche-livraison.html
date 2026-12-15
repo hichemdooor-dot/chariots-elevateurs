@@ -73,6 +73,11 @@
  #sheet{padding-bottom:32mm!important}
  #sheet>.specs{display:grid!important;position:absolute!important;left:5mm!important;right:5mm!important;bottom:4mm!important;width:auto!important;max-height:24mm!important;margin:0!important;z-index:5!important;flex:none!important;visibility:visible!important;opacity:1!important}
  #sheet>.specs>.spec{display:block!important;visibility:visible!important;opacity:1!important;min-width:0!important;overflow:visible!important}
+ /* Telescopic forklifts: print the five real details in one row.
+    The category placeholder must stay hidden after the generic .spec rule. */
+ #sheet>.specs.telehandler-layout{grid-template-columns:repeat(5,minmax(0,1fr))!important;max-height:26mm!important;overflow:visible!important}
+ #sheet>.specs>#equipmentTypeSpec{display:none!important}
+
  /* Print the real text nodes directly; do not depend on data-* pseudo-elements. */
  #capacity,#engine,#mast,#fork{font-size:24pt!important;color:#d71920!important;-webkit-text-fill-color:#d71920!important;visibility:visible!important;opacity:1!important}
  #capacity:after,#engine:after,#mast:after,#fork:after{content:none!important;display:none!important}

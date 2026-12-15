@@ -1,6 +1,4 @@
-/* SBI v67.43 — universal mobile "Voir la fiche" popup.
-   On mobile, open the actual chariot detail page in an accessible full-screen modal.
-   On desktop, preserve the existing direct-navigation behavior. */
+/* SBI — fiche and print popup. */
 (function () {
   'use strict';
   if (window.__sbiUniversalFichePopupReady) return;
@@ -22,7 +20,7 @@
 #${ROOT_ID} #${CLOSE_ID}:active{background:#d6e6f2!important;transform:scale(.97)}
 #${ROOT_ID} .sbi-popup-frame{display:block!important;position:relative!important;z-index:1!important;flex:1 1 auto!important;width:100%!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;background:#f4f8fc!important}
 html.sbi-mobile-fiche-popup-lock,html.sbi-mobile-fiche-popup-lock body{overflow:hidden!important;overscroll-behavior:none!important}
-@media(min-width:801px){#${ROOT_ID}{display:none!important}}
+@media(min-width:801px){#${ROOT_ID}{padding:3vh 3vw!important}#${ROOT_ID} .sbi-popup-dialog{width:min(1200px,94vw)!important;height:94vh!important;max-height:94vh!important;margin:auto!important;border:1px solid #cbd9e6!important;border-radius:16px!important;box-shadow:0 20px 70px rgba(0,0,0,.35)!important}}
 `;
 
   function addPopup() {
@@ -84,12 +82,12 @@ html.sbi-mobile-fiche-popup-lock,html.sbi-mobile-fiche-popup-lock body{overflow:
   function openPopup(link) {
     var url;
     try { url = new URL(link.href, document.baseURI); } catch (_) { return; }
-    var id = String(url.searchParams.get('id') || link.getAttribute('data-popup-qr') || '').trim();
+    var id = String(url.searchParams.get('id') || url.searchParams.get('qr') || link.getAttribute('data-popup-qr') || '').trim();
     if (!id) return;
     previousFocus = document.activeElement;
     title.textContent = 'Fiche chariot — ' + findLabel(link, id);
-    url.searchParams.set('id', id);
-    url.searchParams.set('popup', '1');
+    if (url.pathname.endsWith('/fiche-livraison.html')) { url.searchParams.set('qr', id); }
+    else { url.searchParams.set('id', id); url.searchParams.set('popup', '1'); }
     frame.src = url.href;
     popup.classList.add('sbi-popup-open');
     popup.setAttribute('aria-hidden', 'false');
@@ -178,6 +176,8 @@ html.sbi-mobile-fiche-popup-lock,html.sbi-mobile-fiche-popup-lock body{overflow:
       }
       return;
     }
+    var isPrintFicheLink = !!(link && link.classList && link.classList.contains('sbi-print-fiche-popup-link'));
+    if (isPrintFicheLink) { event.preventDefault(); event.stopPropagation(); if (typeof event.stopImmediatePropagation === 'function') event.stopImmediatePropagation(); openPopup(link); return; }
     if (!isViewFicheLink(link) || !isMobile()) return;
     event.preventDefault();
     event.stopPropagation();

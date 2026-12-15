@@ -745,60 +745,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 
 
 
-/* SBI GLOBAL BACK BUTTON — available across authenticated app pages */
-(function(){
-  function addGlobalBackButton(){
-    const page=(location.pathname.split('/').pop()||'index.html').toLowerCase();
-    const excluded=['index.html','maintenance.html','offline.html','reinitialiser-mot-de-passe.html'];
-    if(excluded.includes(page)||document.getElementById('sbiGlobalBackButton'))return;
-    // Keep existing page-specific return controls; do not show a duplicate.
-    const existing=Array.from(document.querySelectorAll('a,button')).some(el=>{
-      if(el.id==='sbiGlobalBackButton')return false;
-      const label=String(el.innerText||el.getAttribute('aria-label')||'').trim();
-      return /^(←\s*)?retour(\s|$)/i.test(label);
-    });
-    if(existing)return;
-    const target=document.querySelector('main.content .page-head, main.content, .professional-dashboard main, main, .content');
-    if(!target)return;
-    const wrap=document.createElement('div');
-    wrap.className='sbi-global-back-wrap';
-    const button=document.createElement('button');
-    button.type='button';
-    button.id='sbiGlobalBackButton';
-    button.className='sbi-global-back-button';
-    button.innerHTML='<span aria-hidden="true">←</span><span>Retour</span>';
-    button.setAttribute('aria-label','Retour à la page précédente');
-    button.addEventListener('click',function(){
-      let previous=null;
-      try{if(document.referrer)previous=new URL(document.referrer)}catch(_){}
-      const blocked=['index.html','maintenance.html','offline.html','reinitialiser-mot-de-passe.html'];
-      if(previous&&previous.origin===location.origin&&!blocked.includes(previous.pathname.split('/').pop().toLowerCase())){
-        history.back();
-      }else{
-        location.href='dashboard.html';
-      }
-    });
-    wrap.appendChild(button);
-    target.insertBefore(wrap,target.firstChild);
-  }
-  function installStyles(){
-    if(document.getElementById('sbi-global-back-styles'))return;
-    const style=document.createElement('style');
-    style.id='sbi-global-back-styles';
-    style.textContent=`
-      .sbi-global-back-wrap{display:flex;align-items:center;margin:0 0 14px;position:relative;z-index:2}
-      .sbi-global-back-button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:40px;padding:0 16px;border:1px solid #c8d9ea;border-radius:10px;background:#fff;color:#17466f;font:700 13px/1.2 Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;box-shadow:0 2px 6px rgba(20,55,90,.08);cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
-      .sbi-global-back-button span:first-child{font-size:21px;line-height:1}
-      .sbi-global-back-button:hover{background:#edf6ff;border-color:#78afe3;transform:translateX(-2px)}
-      .sbi-global-back-button:focus-visible{outline:3px solid rgba(8,117,232,.25);outline-offset:2px}
-      @media(max-width:800px){.sbi-global-back-wrap{margin-bottom:12px}.sbi-global-back-button{min-height:42px;padding:0 15px;font-size:13px}}
-    `;
-    (document.head||document.documentElement).appendChild(style);
-  }
-  function init(){installStyles();addGlobalBackButton()}
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});
-  else init();
-})();
+
 
 /* SBI GLOBAL UPPERCASE INPUTS */
 (function(){

@@ -443,7 +443,7 @@ async function login(){
   if(!email||!password){if(msg)msg.textContent='Email et mot de passe requis.';return}
   setSbiRememberMode($('#rememberMe')?.checked);
   if(msg)msg.textContent='Connexion...';
-  const btn=document.querySelector('#loginPanel .btn');if(btn)btn.disabled=true;
+  const btn=document.querySelector('#loginPanel .login-submit-modern');if(btn)btn.disabled=true;
   try{
     const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});if(error)throw error;
     const {data:s,error:se}=await supabaseClient.rpc('get_my_sbi_status');if(se)throw se;

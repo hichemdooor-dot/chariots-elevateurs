@@ -22,6 +22,11 @@ const sbiAuthStorage={
   },
   removeItem(key){try{localStorage.removeItem(key)}catch(_){}try{sessionStorage.removeItem(key)}catch(_){}}
 };
+if(!window.supabase?.createClient){
+  const loginMessage=document.getElementById('msg');
+  if(loginMessage)loginMessage.textContent='Le service de connexion ne s’est pas chargé. Actualisez la page. Si le problème persiste, vérifiez le réseau ou le bloqueur de scripts.';
+  throw new Error('SBI startup: Supabase JavaScript library unavailable');
+}
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{
   auth:{
     persistSession:true,
@@ -440,18 +445,63 @@ function setSbiRememberMode(remember){
 function initLoginControls(){const remember=$('#rememberMe');if(remember)remember.checked=SBI_REMEMBER_LOGIN;}
 async function login(){
   const email=$('#email')?.value.trim(),password=$('#password')?.value,msg=$('#msg');
+  const btn=document.querySelector('#loginPanel .login-submit-modern');
   if(!email||!password){if(msg)msg.textContent='Email et mot de passe requis.';return}
+  if(!window.supabase?.createClient||!supabaseClient?.auth){
+    if(msg)msg.textContent='Le service de connexion ne s’est pas chargé. Actualisez la page.';
+    return;
+  }
   setSbiRememberMode($('#rememberMe')?.checked);
-  if(msg)msg.textContent='Connexion...';
-  const btn=document.querySelector('#loginPanel .login-submit-modern');if(btn)btn.disabled=true;
+  if(msg){msg.className='error';msg.textContent='Connexion à Supabase...'}
+  if(btn){btn.disabled=true;btn.setAttribute('aria-busy','true')}
+  let stage='auth';
   try{
-    const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});if(error)throw error;
-    const {data:s,error:se}=await supabaseClient.rpc('get_my_sbi_status');if(se)throw se;
-    if(s?.disabled){await supabaseClient.auth.signOut();throw new Error('Accès bloqué : votre compte est désactivé.')}
-    currentUser=data.user;currentUser.user_metadata=currentUser.user_metadata||{};currentUser.user_metadata.sbi_role=s?.role||'user';
-    await logUserConnection('Connexion');location.href='dashboard.html';
-  }catch(e){if(msg)msg.textContent=friendlySupabaseError(e)}
-  finally{if(btn)btn.disabled=false}
+    const authResult=await withTimeout(
+      supabaseClient.auth.signInWithPassword({email,password}),12000
+    );
+    const {data,error}=authResult||{};
+    if(error)throw error;
+    if(!data?.user)throw new Error('Authentification réussie mais aucun compte utilisateur n’a été retourné.');
+    stage='account-status';
+    if(msg)msg.textContent='Identifiants acceptés. Vérification des autorisations...';
+    const statusResult=await withTimeout(supabaseClient.rpc('get_my_sbi_status'),8000);
+    const {data:s,error:se}=statusResult||{};
+    if(se)throw new Error('Connexion établie, mais vérification du statut du compte impossible : '+(se.message||'erreur Supabase'));
+    if(!s)throw new Error('Connexion établie, mais le statut du compte est absent. Contactez l’administrateur.');
+    if(s.disabled){
+      await supabaseClient.auth.signOut();
+      currentUser=null;
+      throw new Error('Accès bloqué : votre compte est désactivé.');
+    }
+    currentUser=data.user;
+    currentUser.user_metadata=currentUser.user_metadata||{};
+    currentUser.user_metadata.sbi_role=s.role||'user';
+    stage='connection-log';
+    if(msg)msg.textContent='Connexion validée. Ouverture du tableau de bord...';
+    try{
+      await withTimeout(logUserConnection('Connexion'),5000);
+    }catch(logError){
+      console.warn('SBI: journalisation de connexion indisponible; accès autorisé.',logError);
+    }
+    location.href='dashboard.html';
+  }catch(e){
+    console.error('SBI login failure at stage: '+stage,e);
+    if(msg){
+      msg.className='error';
+      const raw=String(e?.message||e||'');
+      if(/TIMEOUT/i.test(raw)){
+        msg.textContent=stage==='auth'
+          ? 'La connexion prend trop de temps. Vérifiez Internet puis réessayez.'
+          : 'La vérification du compte prend trop de temps. Votre session peut être ouverte ; actualisez la page ou contactez l’administrateur.';
+      }else if(stage==='account-status'&&!/Accès bloqué/.test(raw)){
+        msg.textContent=raw;
+      }else{
+        msg.textContent=friendlySupabaseError(e);
+      }
+    }
+  }finally{
+    if(btn){btn.disabled=false;btn.removeAttribute('aria-busy')}
+  }
 }
 async function forgotPassword(){
   const email=$('#email')?.value.trim(),msg=$('#msg'),btn=$('#forgotPasswordBtn');

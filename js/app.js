@@ -1277,7 +1277,7 @@ async function transitionChariotStatus(qrId,nextStatus,reason='',options={}){
 
 function isSbiHandlingEquipment(value){return ['GERBEUR ÉLECTRIQUE','GERBEUR MAIN CENTRE','TRANSPALETTE'].includes(String(value||'').trim().toLocaleUpperCase('fr'));}
 const SBI_STANDARD_ENGINE_CAPACITY_CHOICES=Object.freeze({'3T':['ISUZU','XINCHAI','GPL'],'3.8T':['MITSUBISHI','XINCHAI','ÉLECTRIQUE'],'5T':['MITSUBISHI'],'3.5T (TT)':['YANMAR'],'7T':['ISUZU']});
-function normalizeSbiChassis(value){const chassis=String(value||'').trim().toLocaleUpperCase('fr');if(!chassis||chassis==='G6')return '';return chassis.startsWith('G6')?chassis:'G6'+chassis;}
+function normalizeSbiChassis(value){const chassis=String(value||'').trim().toLocaleUpperCase('fr');return !chassis||chassis==='G6'?'':chassis;}
 function chariotReference(c){return isSbiHandlingEquipment(c?.engine)?(String(c?.serial_number||'').trim()||String(c?.qr_id||'—')):(String(c?.chassis||'').trim()||String(c?.qr_id||'—'))}
 function setupEquipmentTypeFields(){
   const form=document.getElementById('chariotForm');if(!form)return;

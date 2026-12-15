@@ -769,3 +769,34 @@ document.addEventListener('DOMContentLoaded',()=>{
     }
   }, true);
 })();
+
+
+/* SBI INTERNAL NAVIGATION — keep app pages inside the installed webapp */
+(function(){
+  function keepInternalPageInApp(anchor){
+    if(!anchor || anchor.tagName!=='A' || !anchor.hasAttribute('target') || anchor.hasAttribute('download')) return;
+    const target=String(anchor.getAttribute('target')||'').toLowerCase();
+    if(target==='_self' || target==='_parent' || target==='_top') return;
+    let url;
+    try{ url=new URL(anchor.href,document.baseURI); }catch(_){ return; }
+    if(url.origin!==location.origin || !/^https?:$/.test(url.protocol)) return;
+    // Only normalize real SBI page navigation. Leave files, exports and other resources alone.
+    if(!/\.html$/i.test(url.pathname) && !url.pathname.endsWith('/')) return;
+    anchor.setAttribute('target','_self');
+  }
+  function scan(root){
+    if(root && root.nodeType===1 && root.matches && root.matches('a[target]')) keepInternalPageInApp(root);
+    (root||document).querySelectorAll?.('a[target]').forEach(keepInternalPageInApp);
+  }
+  scan(document);
+  document.addEventListener('click',function(event){
+    const anchor=event.target?.closest?.('a[target]');
+    if(anchor) keepInternalPageInApp(anchor);
+  },true);
+  new MutationObserver(records=>{
+    records.forEach(record=>{
+      if(record.type==='attributes') keepInternalPageInApp(record.target);
+      record.addedNodes.forEach(node=>scan(node));
+    });
+  }).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['target']});
+})();

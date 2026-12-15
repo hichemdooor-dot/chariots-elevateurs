@@ -118,7 +118,13 @@ html.sbi-mobile-fiche-popup-lock,html.sbi-mobile-fiche-popup-lock body{overflow:
   // Chassis number: admins open the editor with a normal click.
   // Press-and-hold opens the fiche preview popup on mobile.
   function isChassisLink(link) {
-    return !!(link && link.classList && link.classList.contains('mobile-fiche-popup-link'));
+    if (!link || !link.classList || !link.classList.contains('mobile-fiche-popup-link')) return false;
+    // Only the chassis-number anchor uses click-to-edit / long-press-to-preview.
+    // The separate "Voir" action must always open the read-only fiche.
+    if (link.classList.contains('sbi-fleet-view')) return false;
+    if (link.closest && link.closest('.chariot-table-chassis')) return true;
+    var label = String(link.textContent || '').replace(/\\s+/g, ' ').trim().toLocaleLowerCase('fr');
+    return !/^(voir|voir la fiche)$/.test(label);
   }
   function eventLink(event) {
     var target = event.target && event.target.nodeType === 3 ? event.target.parentElement : event.target;

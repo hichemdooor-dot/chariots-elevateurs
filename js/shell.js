@@ -758,8 +758,7 @@ document.addEventListener('DOMContentLoaded',()=>{
       return /^(←\s*)?retour(\s|$)/i.test(label);
     });
     if(existing)return;
-    const isDashboard=document.body.classList.contains('professional-dashboard');
-    const target=isDashboard?document.querySelector('.professional-dashboard .dash-header'):document.querySelector('main.content .page-head, main.content, main, .content');
+    const target=document.querySelector('main.content .page-head, main.content, .professional-dashboard main, main, .content');
     if(!target)return;
     const wrap=document.createElement('div');
     wrap.className='sbi-global-back-wrap';
@@ -780,14 +779,14 @@ document.addEventListener('DOMContentLoaded',()=>{
       }
     });
     wrap.appendChild(button);
-    if(isDashboard){const menu=target.querySelector('.pro-menu-btn, .menu-btn');if(menu)menu.insertAdjacentElement('afterend',wrap);else target.insertBefore(wrap,target.firstChild);wrap.classList.add('sbi-global-back-in-header')}else target.insertBefore(wrap,target.firstChild);
+    target.insertBefore(wrap,target.firstChild);
   }
   function installStyles(){
     if(document.getElementById('sbi-global-back-styles'))return;
     const style=document.createElement('style');
     style.id='sbi-global-back-styles';
     style.textContent=`
-      .sbi-global-back-wrap{display:flex;align-items:center;margin:0 0 14px;position:relative;z-index:2}.professional-dashboard .sbi-global-back-wrap.sbi-global-back-in-header{margin:0;flex:0 0 auto;z-index:5}.professional-dashboard .sbi-global-back-wrap.sbi-global-back-in-header .sbi-global-back-button{min-height:38px;padding:0 12px;font-size:12px;white-space:nowrap}
+      .sbi-global-back-wrap{display:flex;align-items:center;margin:0 0 14px;position:relative;z-index:2}
       .sbi-global-back-button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:40px;padding:0 16px;border:1px solid #c8d9ea;border-radius:10px;background:#fff;color:#17466f;font:700 13px/1.2 Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;box-shadow:0 2px 6px rgba(20,55,90,.08);cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
       .sbi-global-back-button span:first-child{font-size:21px;line-height:1}
       .sbi-global-back-button:hover{background:#edf6ff;border-color:#78afe3;transform:translateX(-2px)}

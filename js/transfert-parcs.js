@@ -72,8 +72,9 @@ async function transfertParcsPage(){
   function printSheet(transfer,blank=false,selectedLine=null){
     const items=blank?[{chassis:'',engine:'',capacity:'',_printNo:1}]:selectedLine?[selectedLine]:transferLines(transfer.id).map((x,i)=>({...x,_printNo:i+1}));
     const now=new Date(),number=transfer?.transfer_number||('TR-VIERGE-'+now.getFullYear()+'-'+String(now.getTime()).slice(-5));
-    const dateText=transfer?.dispatched_at?new Date(transfer.dispatched_at).toLocaleDateString('fr-FR'):'________________';
-    const timeText=transfer?.dispatched_at?new Date(transfer.dispatched_at).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'________________';
+    // Date and heure are intentionally left blank for handwritten completion.
+    const dateText='';
+    const timeText='';
     const logoUrl=esc(new URL('assets/Bannière%20logos%20Hangcha%20et%20SBI.png',window.location.href).href);
     const cards=items.map((x,i)=>
       '<section class="half-card">'+

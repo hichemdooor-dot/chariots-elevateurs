@@ -35,6 +35,7 @@ function menuHTML(){
     ${group('parc','Parc & stock',
       link('chariots.html','Tous les chariots','<path d="M3 16l2-7h10l5 4v3"/><path d="M5 16h14"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/><path d="M15 9V5h3v5"/>')+
       link('stock.html','Chariots en stock','<path d="M4 7h16v13H4z"/><path d="M8 7V4h8v3M8 11h8M8 15h5"/>')+
+      link('transfert-parcs.html','Transfert entre les parcs','<path d="M4 7h13l-3-3M20 17H7l3 3M17 7l3 3-3 3M7 17l-3-3 3-3"/>')+
       link('inventaire-stock.html','Inventaire du stock','<path d="M5 4h14v16H5z"/><path d="m8 11 2 2 5-5M8 17h8"/>')+
       link('nouveau-chariot.html','Nouveau chariot','<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>','admin-only-nav hidden'))}
     ${group('commercial','Commercial & production',

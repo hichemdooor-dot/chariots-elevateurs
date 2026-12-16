@@ -88,12 +88,12 @@ async function transfertParcsPage(){
       else if(sameChassis.length&&!item.engine)conflicts.push(item.chassis+' (un moteur doit être précisé pour distinguer ce châssis déjà présent)');
     }
     if(conflicts.length){alert('Réception impossible :\n'+conflicts.join('\n')+'\nCorrigez les données ou vérifiez les châssis avant de recommencer.');return}
-    if(!confirm('Créer '+items.length+' nouveau(x) chariot(s) dans SBI avec le statut « Prêt à livrer » et l’emplacement STOCK1 ?'))return;
+    if(!confirm('Créer '+items.length+' nouveau(x) chariot(s) dans SBI avec le statut « Préparation livraison » et l’emplacement STOCK1 ?'))return;
     busy=true;
     try{
       const max=Math.max(0,...fleet.map(c=>Number(String(c.qr_id||'').match(/^CH-(\d+)$/i)?.[1]||0)));
       const stamp=new Date().toISOString();
-      const inserts=items.map((item,index)=>({qr_id:'CH-'+String(max+index+1).padStart(4,'0'),chassis:item.chassis,engine:item.engine||null,capacity:item.capacity||null,status:'Prêt à livrer',stock:'STOCK1',client:null,delivery_date:null,created_at:stamp,updated_at:stamp}));
+      const inserts=items.map((item,index)=>({qr_id:'CH-'+String(max+index+1).padStart(4,'0'),chassis:item.chassis,engine:item.engine||null,capacity:item.capacity||null,status:'Préparation livraison',stock:'STOCK1',client:null,delivery_date:null,created_at:stamp,updated_at:stamp}));
       const {data:created,error:insertError}=await supabaseClient.from('chariots').insert(inserts).select('qr_id,chassis');
       if(insertError)throw insertError;
       const receipt={kind:'receipt',batch_id:batchId,number:batch.data.number,received_by:receiver.trim(),date:new Date().toLocaleDateString('fr-FR'),received_at:stamp,created_count:(created||[]).length,created_qrs:(created||[]).map(x=>x.qr_id)};

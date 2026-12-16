@@ -10,15 +10,10 @@ async function transfertParcsPage(){
   const pending=()=>transfers.filter(x=>x.status==='En attente de réception');
   const received=()=>transfers.filter(x=>x.status==='Réceptionné');
   function parseLines(){
-    const raw=$('manualChassis').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
-    const items=raw.map((line,index)=>{
-      const parts=line.split(/[;|]/).map(x=>x.trim());
-      return {line:index+1,chassis:parts[0]||'',engine:parts[1]||'',capacity:parts[2]||''};
-    });
-    const errors=[];
-    items.forEach((x,i)=>{if(!x.chassis)errors.push('Ligne '+(i+1)+' : numéro de châssis obligatoire.')});
-    const seen=new Set();
-    items.forEach(x=>{
+    const items=lines.map((x,index)=>({...x,line:index+1}));
+    const errors=[],seen=new Set();
+    items.forEach((x,i)=>{
+      if(!x.chassis)errors.push('Ligne '+(i+1)+' : numéro de châssis obligatoire.');
       const key=normalize(x.chassis)+'|'+normalize(x.engine);
       if(seen.has(key))errors.push('Même châssis et même moteur saisis deux fois : '+x.chassis+(x.engine?' / '+x.engine:''));
       seen.add(key);
@@ -29,9 +24,25 @@ async function transfertParcsPage(){
     const parsed=parseLines(),items=parsed.items;
     $('manualPreview').innerHTML=parsed.errors.length
       ?'<span class="transfer-error">'+parsed.errors.map(esc).join('<br>')+'</span>'
-      :items.length?'<b>'+items.length+' châssis prêt(s) à être transféré(s).</b><ol>'+items.map(x=>'<li>'+esc(x.chassis)+(x.engine?' · '+esc(x.engine):'')+(x.capacity?' · '+esc(x.capacity):'')+'</li>').join('')+'</ol>'
-      :'Aucun châssis saisi.';
+      :items.length?'<b>'+items.length+' châssis prêt(s) à être transféré(s).</b><table><thead><tr><th>N°</th><th>CHÂSSIS</th><th>MOTEUR</th><th>CAPACITÉ</th><th>ACTION</th></tr></thead><tbody>'+items.map((x,i)=>'<tr><td>'+(i+1)+'</td><td><b>'+esc(x.chassis)+'</b></td><td>'+esc(x.engine||'—')+'</td><td>'+esc(x.capacity||'—')+'</td><td><div class="line-actions"><button type="button" data-line-edit="'+i+'">Modifier</button><button type="button" data-line-remove="'+i+'">Supprimer</button></div></td></tr>').join('')+'</tbody></table>'
+      :'Aucun châssis ajouté.';
     $('createManualTransfer').disabled=busy||!items.length||parsed.errors.length>0;
+  }
+  function addOrUpdateLine(){
+    const chassis=$('entryChassis').value.trim();
+    if(!chassis){alert('Saisissez le numéro de châssis.');$('entryChassis').focus();return}
+    const index=Number($('addChassisLine').dataset.editIndex);
+    const item={chassis,engine:$('entryEngine').value.trim(),capacity:$('entryCapacity').value.trim()};
+    if(Number.isInteger(index)&&index>=0&&index<lines.length){lines[index]=item;$('addChassisLine').textContent='+ Ajouter';delete $('addChassisLine').dataset.editIndex}
+    else lines.push(item);
+    $('entryChassis').value='';$('entryEngine').value='';$('entryCapacity').value='';
+    updatePreview();$('entryChassis').focus();
+  }
+  function editLine(index){
+    const item=lines[index];if(!item)return;
+    $('entryChassis').value=item.chassis;$('entryEngine').value=item.engine||'';$('entryCapacity').value=item.capacity||'';
+    $('addChassisLine').textContent='Enregistrer';$('addChassisLine').dataset.editIndex=String(index);
+    $('entryChassis').focus();
   }
   async function load(){
     $('pendingList').innerHTML='<div class="transfer-empty">Chargement...</div>';
@@ -77,7 +88,8 @@ async function transfertParcsPage(){
     },500);
   }
   function resetEditor(){
-    editingTransferId=null;$('manualChassis').value='';
+    editingTransferId=null;lines=[];$('entryChassis').value='';$('entryEngine').value='';$('entryCapacity').value='';
+    $('addChassisLine').textContent='+ Ajouter';delete $('addChassisLine').dataset.editIndex;
     $('createManualTransfer').textContent='Enregistrer le transfert & imprimer';
     updatePreview();
   }
@@ -85,9 +97,9 @@ async function transfertParcsPage(){
     const t=transfers.find(x=>x.id===id);
     if(!t||t.status!=='En attente de réception'){alert('Ce transfert ne peut plus être modifié.');return}
     editingTransferId=id;
-    $('manualChassis').value=transferLines(id).map(x=>[x.chassis,x.engine,x.capacity].map(v=>v||'').join(' ; ').replace(/(?:\s*;\s*)+$/,'')).join('\n');
+    lines=transferLines(id).map(x=>({chassis:x.chassis,engine:x.engine||'',capacity:x.capacity||''}));
     $('createManualTransfer').textContent='Enregistrer les modifications';
-    $('manualChassis').scrollIntoView({behavior:'smooth',block:'center'});
+    $('manualPreview').scrollIntoView({behavior:'smooth',block:'center'});
     updatePreview();
   }
   async function createOrUpdateTransfer(){
@@ -139,7 +151,14 @@ async function transfertParcsPage(){
     }catch(e){alert('La réception n’a pas été enregistrée : '+(e.message||e))}
     finally{busy=false}
   }
-  $('manualChassis').addEventListener('input',updatePreview);
+  $('addChassisLine').addEventListener('click',addOrUpdateLine);
+  $('entryChassis').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addOrUpdateLine()}});
+  $('entryEngine').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('entryCapacity').focus()}});
+  $('entryCapacity').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addOrUpdateLine()}});
+  $('manualPreview').addEventListener('click',e=>{
+    const edit=e.target.closest('[data-line-edit]');if(edit){editLine(Number(edit.dataset.lineEdit));return}
+    const remove=e.target.closest('[data-line-remove]');if(remove){lines.splice(Number(remove.dataset.lineRemove),1);updatePreview()}
+  });
   $('printBlankTransfer').addEventListener('click',()=>printSheet(null,true));
   $('createManualTransfer').addEventListener('click',createOrUpdateTransfer);
   $('refreshTransfer').addEventListener('click',()=>load().catch(e=>alert('Erreur de chargement : '+(e.message||e))));

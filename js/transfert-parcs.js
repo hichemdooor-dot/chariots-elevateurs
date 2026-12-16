@@ -152,6 +152,14 @@ async function transfertParcsPage(){
     finally{busy=false}
   }
   $('addChassisLine').addEventListener('click',addOrUpdateLine);
+  // A newly focused chassis field always starts a clean record.
+  // Keep the dropdown values only while the user is editing an existing row.
+  $('entryChassis').addEventListener('focus',()=>{
+    if($('addChassisLine').dataset.editIndex===undefined){
+      $('entryEngine').value='';
+      $('entryCapacity').value='';
+    }
+  });
   $('entryChassis').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addOrUpdateLine()}});
   $('entryEngine').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('entryCapacity').focus()}});
   $('entryCapacity').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addOrUpdateLine()}});

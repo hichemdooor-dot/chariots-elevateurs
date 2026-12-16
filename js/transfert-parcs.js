@@ -24,12 +24,13 @@ async function transfertParcsPage(){
     const parsed=parseLines(),items=parsed.items;
     $('manualPreview').innerHTML=parsed.errors.length
       ?'<span class="transfer-error">'+parsed.errors.map(esc).join('<br>')+'</span>'
-      :items.length?'<b>'+items.length+' châssis prêt(s) à être transféré(s).</b><table><thead><tr><th>N°</th><th>CHÂSSIS</th><th>MOTEUR</th><th>CAPACITÉ</th><th>ACTION</th></tr></thead><tbody>'+items.map((x,i)=>'<tr><td>'+(i+1)+'</td><td><b>'+esc(x.chassis)+'</b></td><td>'+esc(x.engine||'—')+'</td><td>'+esc(x.capacity||'—')+'</td><td><div class="line-actions"><button type="button" data-line-edit="'+i+'">Modifier</button><button type="button" data-line-remove="'+i+'">Supprimer</button></div></td></tr>').join('')+'</tbody></table>'
+      :items.length?'<b>'+items.length+' châssis prêt(s) à être transféré(s).</b><table><thead><tr><th>N°</th><th>CHÂSSIS</th><th>MOTEUR</th><th>CAPACITÉ</th><th>ACTION</th></tr></thead><tbody>'+items.map((x,i)=>'<tr><td>'+(i+1)+'</td><td><b>'+esc(x.chassis)+'</b></td><td>'+esc(x.engine||'—')+'</td><td>'+esc(x.capacity||'—')+'</td><td><div class="line-actions"><button type="button" data-line-print="'+i+'">Imprimer</button><button type="button" data-line-edit="'+i+'">Modifier</button><button type="button" data-line-remove="'+i+'">Supprimer</button></div></td></tr>').join('')+'</tbody></table>'
       :'Aucun châssis ajouté.';
     $('createManualTransfer').disabled=busy||!items.length||parsed.errors.length>0;
   }
   function addOrUpdateLine(){
-    const chassis=$('entryChassis').value.trim();
+    const rawChassis=$('entryChassis').value.trim().toUpperCase();
+    const chassis=rawChassis?(rawChassis.startsWith('G')?rawChassis:'G'+rawChassis):'';
     if(!chassis){alert('Saisissez le numéro de châssis.');$('entryChassis').focus();return}
     const index=Number($('addChassisLine').dataset.editIndex);
     const item={chassis,engine:$('entryEngine').value.trim(),capacity:$('entryCapacity').value.trim()};
@@ -68,8 +69,8 @@ async function transfertParcsPage(){
       return '<tr><td><b>'+esc(t.transfer_number)+'</b></td><td>'+esc(new Date(t.dispatched_at).toLocaleString('fr-FR'))+'</td><td>'+esc(t.received_at?new Date(t.received_at).toLocaleString('fr-FR'):'—')+'</td><td>'+items.map(x=>esc(x.chassis)).join('<br>')+'</td><td>'+items.map(x=>esc(x.qr_id||'—')).join('<br>')+'</td><td>'+esc(t.received_by||'—')+'</td><td><button class="btn light transfer-print" type="button" data-history-print="'+esc(t.id)+'">Réimprimer</button></td></tr>';
     }).join('')+'</tbody></table>':'<div class="transfer-empty">Aucun transfert réceptionné pour le moment.</div>';
   }
-  function printSheet(transfer,blank=false){
-    const items=blank?Array.from({length:20},()=>({chassis:'',engine:'',capacity:''})):transferLines(transfer.id);
+  function printSheet(transfer,blank=false,selectedLine=null){
+    const items=blank?[{chassis:'',engine:'',capacity:'',_printNo:1}]:selectedLine?[selectedLine]:transferLines(transfer.id).map((x,i)=>({...x,_printNo:i+1}));
     const now=new Date(),number=transfer?.transfer_number||('TR-VIERGE-'+now.getFullYear()+'-'+String(now.getTime()).slice(-5));
     const dateText=transfer?.dispatched_at?new Date(transfer.dispatched_at).toLocaleDateString('fr-FR'):'________________';
     const timeText=transfer?.dispatched_at?new Date(transfer.dispatched_at).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'________________';
@@ -81,8 +82,8 @@ async function transfertParcsPage(){
         '<h1>FICHE INDIVIDUELLE DE TRANSFERT</h1>'+
         '<div class="route">PARC PRODUCTION → PARC PRÉPARATION SORTIE</div>'+
         '<div class="meta"><div><b>N° DE TRANSFERT</b>'+esc(number)+'</div><div><b>DATE</b>'+esc(dateText)+'</div><div><b>HEURE</b>'+esc(timeText)+'</div></div>'+
-        '<div class="unit-label">CHÂSSIS '+(i+1)+' / '+items.length+'</div>'+
-        '<table><colgroup><col style="width:9%"><col style="width:35%"><col style="width:34%"><col style="width:22%"></colgroup><thead><tr><th>N°</th><th>N° CHÂSSIS</th><th>TYPE DE MOTEUR</th><th>CAPACITÉ</th></tr></thead><tbody><tr><td>'+(i+1)+'</td><td class="chassis">'+esc(x.chassis||'')+'</td><td>'+esc(x.engine||'')+'</td><td>'+esc(x.capacity||'')+'</td></tr></tbody></table>'+
+        '<div class="unit-label">CHÂSSIS '+String(x._printNo||i+1).padStart(2,'0')+'</div>'+
+        '<table><colgroup><col style="width:9%"><col style="width:35%"><col style="width:34%"><col style="width:22%"></colgroup><thead><tr><th>N°</th><th>N° CHÂSSIS</th><th>TYPE DE MOTEUR</th><th>CAPACITÉ</th></tr></thead><tbody><tr><td>'+String(x._printNo||i+1).padStart(2,'0')+'</td><td class="chassis">'+esc(x.chassis||'')+'</td><td>'+esc(x.engine||'')+'</td><td>'+esc(x.capacity||'')+'</td></tr></tbody></table>'+
         '<div class="sign"><div><b>RESPONSABLE PARC PRODUCTION</b><span>Nom : __________________________</span><span>Date / heure : __________________</span><span>Signature :</span></div><div><b>RESPONSABLE PARC PRÉPARATION SORTIE</b><span>Nom : __________________________</span><span>Date / heure : __________________</span><span>Signature :</span></div></div>'+
         '<div class="note"><b>RÉSERVES À LA RÉCEPTION :</b></div>'+
         '<div class="foot">La signature confirme la réception de ce châssis, sous réserve des observations indiquées.</div>'+
@@ -188,6 +189,7 @@ async function transfertParcsPage(){
   $('entryEngine').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('entryCapacity').focus()}});
   $('entryCapacity').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addOrUpdateLine()}});
   $('manualPreview').addEventListener('click',e=>{
+    const print=e.target.closest('[data-line-print]');if(print){const index=Number(print.dataset.linePrint);const item=entryLines[index];if(item)printSheet(null,false,{...item,_printNo:index+1});return}
     const edit=e.target.closest('[data-line-edit]');if(edit){editLine(Number(edit.dataset.lineEdit));return}
     const remove=e.target.closest('[data-line-remove]');if(remove){entryLines.splice(Number(remove.dataset.lineRemove),1);updatePreview()}
   });

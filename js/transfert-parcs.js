@@ -54,7 +54,9 @@ async function transfertParcsPage(){
     const matches=[],missing=[];
     values.forEach(v=>{const c=fleet.find(x=>[x.chassis,x.serial_number].some(y=>String(y||'').trim().toLowerCase()===v));if(c)matches.push(c);else missing.push(v)});
     if(missing.length){alert('Ces numéros de châssis ne sont pas trouvés dans la base SBI :\\n'+missing.join('\n'));return}
-    const already=matches.filter(c=>movedToPreparation.has(String(c.qr_id)));
+    const eligibleIds=new Set(available().map(c=>String(c.qr_id)));\n    const unavailable=matches.filter(c=>!eligibleIds.has(String(c.qr_id)));\n    if(unavailable.length){alert('Ces chariots ne sont pas disponibles dans le Parc Production (statut différent de « En stock » ou déjà transférés) :
+'+unavailable.map(c=>c.chassis||c.qr_id).join('
+'));return}\n    const already=matches.filter(c=>movedToPreparation.has(String(c.qr_id)));
     if(already.length){alert('Déjà transféré ou en cours de transfert :\\n'+already.map(c=>c.chassis||c.qr_id).join('\n'));return}
     const items=matches.map(c=>({qr_id:c.qr_id,chassis:c.chassis||c.serial_number,capacity:c.capacity,engine:c.engine,engine_number:c.engine_number,lifting_height:c.lifting_height,mast_type:c.mast_type}));
     if(!confirm('Créer un transfert pour '+items.length+' chariot(s) saisi(s) ?'))return;

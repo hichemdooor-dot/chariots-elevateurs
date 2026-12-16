@@ -2,15 +2,15 @@
    Dedicated transfer tables; receipt creates fleet records transactionally in Supabase. */
 async function transfertParcsPage(){
   const $=id=>document.getElementById(id);
-  let transfers=[],lines=[],busy=false,editingTransferId=null;
+  let transfers=[],allTransferLines=[],entryLines=[],busy=false,editingTransferId=null;
   const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const userName=()=>typeof getUserDisplayName==='function'?getUserDisplayName():(currentUser?.email||'Utilisateur SBI');
   const normalize=s=>String(s||'').trim().toLocaleUpperCase('fr').replace(/\s+/g,' ');
-  const transferLines=id=>lines.filter(x=>x.transfer_id===id);
+  const transferLines=id=>allTransferLines.filter(x=>x.transfer_id===id);
   const pending=()=>transfers.filter(x=>x.status==='En attente de réception');
   const received=()=>transfers.filter(x=>x.status==='Réceptionné');
   function parseLines(){
-    const items=lines.map((x,index)=>({...x,line:index+1}));
+    const items=entryLines.map((x,index)=>({...x,line:index+1}));
     const errors=[],seen=new Set();
     items.forEach((x,i)=>{
       if(!x.chassis)errors.push('Ligne '+(i+1)+' : numéro de châssis obligatoire.');
@@ -33,13 +33,13 @@ async function transfertParcsPage(){
     if(!chassis){alert('Saisissez le numéro de châssis.');$('entryChassis').focus();return}
     const index=Number($('addChassisLine').dataset.editIndex);
     const item={chassis,engine:$('entryEngine').value.trim(),capacity:$('entryCapacity').value.trim()};
-    if(Number.isInteger(index)&&index>=0&&index<lines.length){lines[index]=item;$('addChassisLine').textContent='+ Ajouter';delete $('addChassisLine').dataset.editIndex}
-    else lines.push(item);
+    if(Number.isInteger(index)&&index>=0&&index<entryLines.length){entryLines[index]=item;$('addChassisLine').textContent='+ Ajouter';delete $('addChassisLine').dataset.editIndex}
+    else entryLines.push(item);
     $('entryChassis').value='';$('entryEngine').value='';$('entryCapacity').value='';
     updatePreview();$('entryChassis').focus();
   }
   function editLine(index){
-    const item=lines[index];if(!item)return;
+    const item=entryLines[index];if(!item)return;
     $('entryChassis').value=item.chassis;$('entryEngine').value=item.engine||'';$('entryCapacity').value=item.capacity||'';
     $('addChassisLine').textContent='Enregistrer';$('addChassisLine').dataset.editIndex=String(index);
     $('entryChassis').focus();
@@ -52,7 +52,7 @@ async function transfertParcsPage(){
       supabaseClient.from('transferts_parcs_lignes').select('*').order('created_at',{ascending:true})
     ]);
     if(t.error)throw t.error;if(l.error)throw l.error;
-    transfers=t.data||[];lines=l.data||[];render();
+    transfers=t.data||[];allTransferLines=l.data||[];render();
   }
   function render(){
     const wait=pending(),done=received();
@@ -88,7 +88,7 @@ async function transfertParcsPage(){
     },500);
   }
   function resetEditor(){
-    editingTransferId=null;lines=[];$('entryChassis').value='';$('entryEngine').value='';$('entryCapacity').value='';
+    editingTransferId=null;entryLines=[];$('entryChassis').value='';$('entryEngine').value='';$('entryCapacity').value='';
     $('addChassisLine').textContent='+ Ajouter';delete $('addChassisLine').dataset.editIndex;
     $('createManualTransfer').textContent='Enregistrer le transfert & imprimer';
     updatePreview();
@@ -97,7 +97,7 @@ async function transfertParcsPage(){
     const t=transfers.find(x=>x.id===id);
     if(!t||t.status!=='En attente de réception'){alert('Ce transfert ne peut plus être modifié.');return}
     editingTransferId=id;
-    lines=transferLines(id).map(x=>({chassis:x.chassis,engine:x.engine||'',capacity:x.capacity||''}));
+    entryLines=transferLines(id).map(x=>({chassis:x.chassis,engine:x.engine||'',capacity:x.capacity||''}));
     $('createManualTransfer').textContent='Enregistrer les modifications';
     $('manualPreview').scrollIntoView({behavior:'smooth',block:'center'});
     updatePreview();
@@ -165,7 +165,7 @@ async function transfertParcsPage(){
   $('entryCapacity').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addOrUpdateLine()}});
   $('manualPreview').addEventListener('click',e=>{
     const edit=e.target.closest('[data-line-edit]');if(edit){editLine(Number(edit.dataset.lineEdit));return}
-    const remove=e.target.closest('[data-line-remove]');if(remove){lines.splice(Number(remove.dataset.lineRemove),1);updatePreview()}
+    const remove=e.target.closest('[data-line-remove]');if(remove){entryLines.splice(Number(remove.dataset.lineRemove),1);updatePreview()}
   });
   $('printBlankTransfer').addEventListener('click',()=>printSheet(null,true));
   $('createManualTransfer').addEventListener('click',createOrUpdateTransfer);

@@ -92,7 +92,6 @@ async function transfertParcsPage(){
     const pages=Array.from({length:Math.ceil(cards.length/2)},(_,p)=>
       '<div class="print-page">'+cards.slice(p*2,p*2+2).join('')+'</div>'
     ).join('');
-    const secondCopy=pages.replace('<div class="print-page">','<div class="print-page copy-start">');
     const w=window.open('','_blank','width=1100,height=800');
     if(!w){alert('Autorisez les fenêtres popup pour imprimer la fiche.');return}
     w.document.write('<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Fiches individuelles de transfert '+esc(number)+'</title><style>'+
@@ -104,7 +103,7 @@ async function transfertParcsPage(){
       'table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:10px}th{background:#edf2f7;color:#15345b;text-align:left;font-weight:800;font-size:8px}th,td{border:1px solid #aebdca;padding:7px 8px}td{height:34px;font-size:10px}.chassis{font-weight:900;color:#15345b;font-size:12px}'+
       '.sign{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;break-inside:avoid;page-break-inside:avoid}.sign div{border:1px solid #cbd5df;padding:7px 8px;height:36mm;font-size:8px;line-height:1.3}.sign b{display:block;color:#15345b;font-size:8px;margin-bottom:7px}.sign span{display:block;margin-top:5px}.note{margin-top:6px;border:1px solid #cbd5df;padding:6px 7px;min-height:13mm;font-size:8px}.foot{text-align:center;color:#64748b;font-size:7px;margin-top:5px;line-height:1.2}'+
       '@media screen{body{background:#e8edf2}.print-page{width:210mm;margin:10px auto;background:#fff;box-shadow:0 1px 8px #0002}.print-page.copy-start{margin-top:18px}}'+
-      '</style></head><body>'+pages+secondCopy+'</body></html>');
+      '</style></head><body>'+pages+'</body></html>');
     w.document.close();
     setTimeout(()=>{
       try{w.focus();w.print()}

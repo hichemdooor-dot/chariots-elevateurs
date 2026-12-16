@@ -2,13 +2,15 @@
 async function transfertParcsPage(){
   const $=id=>document.getElementById(id);
   const TYPE='Transfert entre parcs', SYSTEM_QR='SYSTEM';
-  let events=[],busy=false;
+  let events=[],busy=false,editingBatchId=null;
   const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const read=row=>{try{return JSON.parse(row.travaux||'{}')}catch(_){return {}}};
   const batches=()=>events.filter(r=>r.type===TYPE&&read(r).kind==='batch').map(row=>({row,data:read(row)})).sort((a,b)=>String(b.row.created_at||'').localeCompare(String(a.row.created_at||'')));
   const receipts=()=>events.filter(r=>r.type===TYPE&&read(r).kind==='receipt');
+  const cancellations=()=>events.filter(r=>r.type===TYPE&&read(r).kind==='cancel');
+  const isCancelled=id=>cancellations().some(r=>String(read(r).batch_id)===String(id));
   const receiptFor=id=>receipts().find(r=>String(read(r).batch_id)===String(id));
-  const pending=()=>batches().filter(b=>!receiptFor(b.data.batch_id));
+  const pending=()=>batches().filter(b=>!receiptFor(b.data.batch_id)&&!isCancelled(b.data.batch_id));
   const received=()=>batches().filter(b=>receiptFor(b.data.batch_id));
   const userName=()=>typeof getUserDisplayName==='function'?getUserDisplayName():(currentUser?.email||'Utilisateur SBI');
   const localDate=d=>{const x=d||new Date();return [x.getFullYear(),String(x.getMonth()+1).padStart(2,'0'),String(x.getDate()).padStart(2,'0')].join('-')};
@@ -41,7 +43,7 @@ async function transfertParcsPage(){
     $('pendingCount').textContent=wait.length;
     $('receivedCount').textContent=done.length;
     $('createdCount').textContent=done.reduce((n,b)=>n+(read(receiptFor(b.data.batch_id)).created_count||0),0);
-    $('pendingList').innerHTML=wait.length?'<table class="transfer-table"><thead><tr><th>N° TRANSFERT</th><th>DATE</th><th>CHÂSSIS</th><th>QUANTITÉ</th><th>ÉTABLI PAR</th><th>ACTION</th></tr></thead><tbody>'+wait.map(b=>'<tr><td><b>'+esc(b.data.number)+'</b></td><td>'+esc(b.data.date||'—')+'</td><td>'+esc((b.data.items||[]).map(x=>x.chassis).join(', '))+'</td><td>'+(b.data.items||[]).length+'</td><td>'+esc(b.data.created_by_name||'—')+'</td><td><div class="transfer-actions"><button class="btn light transfer-print" data-print="'+esc(b.data.batch_id)+'">Imprimer</button><button class="btn transfer-receive" data-receive="'+esc(b.data.batch_id)+'">Confirmer réception</button></div></td></tr>').join('')+'</tbody></table>':'<div class="transfer-empty">Aucun transfert en attente de réception.</div>';
+    $('pendingList').innerHTML=wait.length?'<table class="transfer-table"><thead><tr><th>N° TRANSFERT</th><th>DATE</th><th>CHÂSSIS</th><th>QUANTITÉ</th><th>ÉTABLI PAR</th><th>ACTION</th></tr></thead><tbody>'+wait.map(b=>'<tr><td><b>'+esc(b.data.number)+'</b></td><td>'+esc(b.data.date||'—')+'</td><td>'+esc((b.data.items||[]).map(x=>x.chassis).join(', '))+'</td><td>'+(b.data.items||[]).length+'</td><td>'+esc(b.data.created_by_name||'—')+'</td><td><div class="transfer-actions"><button class="btn light transfer-edit" data-edit="'+esc(b.data.batch_id)+'">Modifier</button><button class="btn light transfer-cancel" data-cancel="'+esc(b.data.batch_id)+'">Annuler</button><button class="btn light transfer-print" data-print="'+esc(b.data.batch_id)+'">Imprimer</button><button class="btn transfer-receive" data-receive="'+esc(b.data.batch_id)+'">Confirmer réception</button></div></td></tr>').join('')+'</tbody></table>':'<div class="transfer-empty">Aucun transfert en attente de réception.</div>';
     $('historyList').innerHTML=done.length?'<table class="transfer-table"><thead><tr><th>N° TRANSFERT</th><th>DATE TRANSFERT</th><th>DATE RÉCEPTION</th><th>CHÂSSIS</th><th>QUANTITÉ CRÉÉE</th><th>ACTION</th></tr></thead><tbody>'+done.map(b=>{const r=read(receiptFor(b.data.batch_id));return '<tr><td><b>'+esc(b.data.number)+'</b></td><td>'+esc(b.data.date||'—')+'</td><td>'+esc(r.date||'—')+'</td><td>'+esc((b.data.items||[]).map(x=>x.chassis).join(', '))+'</td><td>'+Number(r.created_count||0)+'</td><td><button class="btn light transfer-print" data-history-print="'+esc(b.data.batch_id)+'">Réimprimer</button></td></tr>'}).join('')+'</tbody></table>':'<div class="transfer-empty">Aucun transfert réceptionné pour le moment.</div>';
   }
   function printSheet(batch,blank=false){
@@ -58,16 +60,42 @@ async function transfertParcsPage(){
     const {items,errors}=parseLines();
     if(errors.length){alert(errors.join('\n'));return}
     if(!items.length){alert('Saisissez au moins un numéro de châssis.');return}
-    const now=new Date(),batchId='TR-'+now.getTime(),number='TR-'+now.getFullYear()+'-'+String(now.getTime()).slice(-6);
-    const data={kind:'batch',batch_id:batchId,number,date:now.toLocaleDateString('fr-FR'),time:now.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}),items:items.map(({chassis,engine,capacity})=>({chassis,engine,capacity})),created_by_name:userName(),entry_mode:'manual'};
-    if(!confirm('Enregistrer le transfert de '+items.length+' châssis vers le Parc Préparation Sortie ?'))return;
+    const now=new Date();
+    const original=editingBatchId?batches().find(x=>String(x.data.batch_id)===String(editingBatchId)):null;
+    if(editingBatchId&&(!original||receiptFor(editingBatchId)||isCancelled(editingBatchId))){alert('Ce transfert ne peut plus être modifié.');resetEditor();return}
+    const data=original?{...original.data,items:items.map(({chassis,engine,capacity})=>({chassis,engine,capacity})),updated_at:now.toISOString(),updated_by:userName()}:{kind:'batch',batch_id:'TR-'+now.getTime(),number:'TR-'+now.getFullYear()+'-'+String(now.getTime()).slice(-6),date:now.toLocaleDateString('fr-FR'),time:now.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}),items:items.map(({chassis,engine,capacity})=>({chassis,engine,capacity})),created_by_name:userName(),entry_mode:'manual'};
+    if(!confirm((original?'Enregistrer les modifications du transfert ':'Enregistrer le transfert de ')+items.length+' châssis vers le Parc Préparation Sortie ?'))return;
     busy=true;$('createManualTransfer').disabled=true;
     try{
-      const {error}=await supabaseClient.from('maintenance').insert({qr_id:SYSTEM_QR,date:localDate(now),technicien:userName(),type:TYPE,travaux:JSON.stringify(data),created_by:currentUser?.id||null});
-      if(error)throw error;
-      $('manualChassis').value='';updatePreview();await load();printSheet(data);
+      const query=original?supabaseClient.from('maintenance').update({travaux:JSON.stringify(data),technicien:userName()}).eq('id',original.row.id):supabaseClient.from('maintenance').insert({qr_id:SYSTEM_QR,date:localDate(now),technicien:userName(),type:TYPE,travaux:JSON.stringify(data),created_by:currentUser?.id||null});
+      const {error}=await query;if(error)throw error;
+      resetEditor();await load();if(!original)printSheet(data);
     }catch(e){alert('Le transfert n’a pas été enregistré : '+(e.message||e))}
     finally{busy=false;$('createManualTransfer').disabled=false}
+  }
+  function resetEditor(){editingBatchId=null;$('manualChassis').value='';$('createManualTransfer').textContent='Enregistrer le transfert & imprimer';updatePreview()}
+  function editTransfer(batchId){
+    const b=batches().find(x=>String(x.data.batch_id)===String(batchId));
+    if(!b||receiptFor(batchId)||isCancelled(batchId)){alert('Ce transfert ne peut plus être modifié.');return}
+    editingBatchId=String(batchId);
+    $('manualChassis').value=(b.data.items||[]).map(x=>[x.chassis,x.engine,x.capacity].filter(v=>v!==null&&v!==undefined&&String(v).trim()!=='').join(' ; ')).join('\n');
+    $('createManualTransfer').textContent='Enregistrer les modifications';
+    $('manualChassis').scrollIntoView({behavior:'smooth',block:'center'});updatePreview();
+  }
+  async function cancelTransfer(batchId){
+    if(busy)return;
+    const b=batches().find(x=>String(x.data.batch_id)===String(batchId));
+    if(!b||receiptFor(batchId)||isCancelled(batchId)){alert('Ce transfert ne peut plus être annulé. Actualisez la page.');return}
+    if(!confirm('Annuler le transfert '+b.data.number+' ? Aucun chariot ne sera créé à la réception. Cette action est définitive.'))return;
+    busy=true;
+    try{
+      const now=new Date();
+      const {error}=await supabaseClient.from('maintenance').insert({qr_id:SYSTEM_QR,date:localDate(now),technicien:userName(),type:TYPE,travaux:JSON.stringify({kind:'cancel',batch_id:batchId,number:b.data.number,cancelled_at:now.toISOString(),cancelled_by:userName()}),created_by:currentUser?.id||null});
+      if(error)throw error;
+      if(String(editingBatchId)===String(batchId))resetEditor();
+      await load();
+    }catch(e){alert('Impossible d’annuler le transfert : '+(e.message||e))}
+    finally{busy=false}
   }
   async function confirmReceipt(batchId){
     if(busy)return;
@@ -107,6 +135,7 @@ async function transfertParcsPage(){
   $('manualChassis').addEventListener('input',updatePreview);
   $('printBlankTransfer').addEventListener('click',()=>printSheet(null,true));
   $('createManualTransfer').addEventListener('click',createTransfer);
+  $('pendingList').addEventListener('click',e=>{const edit=e.target.closest('[data-edit]');if(edit){editTransfer(edit.dataset.edit);return}const cancel=e.target.closest('[data-cancel]');if(cancel)cancelTransfer(cancel.dataset.cancel)});
   $('refreshTransfer').addEventListener('click',()=>load().catch(e=>alert('Erreur de chargement : '+(e.message||e))));
   $('pendingList').addEventListener('click',e=>{
     const p=e.target.closest('[data-print]');if(p){const b=batches().find(x=>String(x.data.batch_id)===p.dataset.print);if(b)printSheet(b.data);return}

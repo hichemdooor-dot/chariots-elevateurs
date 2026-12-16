@@ -100,7 +100,7 @@ async function transfertParcsPage(){
   async function confirmReceipt(batchId){
     if(busy)return;
     const batch=batches().find(x=>String(x.data.batch_id)===String(batchId));
-    if(!batch||receiptFor(batchId)){alert('Ce transfert est introuvable ou déjà réceptionné. Actualisez la page.');return}
+    if(!batch||receiptFor(batchId)||isCancelled(batchId)){alert('Ce transfert est introuvable, annulé ou déjà réceptionné. Actualisez la page.');return}
     const receiver=prompt('Nom du responsable qui réceptionne les châssis :');
     if(receiver===null||!receiver.trim())return;
     const items=batch.data.items||[];

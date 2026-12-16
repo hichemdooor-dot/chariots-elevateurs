@@ -867,7 +867,7 @@ function sbiAskClientWithSuggestions(currentValue=''){
   });
 }
 
-async function assignClientToChariot(qrId){
+async function assignClientToChariot(qrId,options={}){
   if(!requireValidLicense()||!currentUser)return;
   const commercial=getSbiCommercialName();
   if(!commercial&&!isAdmin()){alert('Cette action est réservée aux commerciaux IDRIS, MOHAMED et DJOUDI.');return}
@@ -889,7 +889,7 @@ async function assignClientToChariot(qrId){
     if(!saved)alert('Le client a été affecté, mais le commercial n’a pas pu être enregistré dans l’historique.');
   }
   try{await supabaseClient.from('maintenance').insert({qr_id:qrId,date:new Date().toISOString().slice(0,10),technicien:getUserDisplayName(),type:'Affectation client',travaux:'Client : '+client+' • Commercial : '+(assignedCommercial||'Non renseigné'),created_by:currentUser.id})}catch(e){console.warn('Historique affectation client non enregistré',e)}
-  await detailPage();
+  if(options.refreshDetail!==false)await detailPage();
 }
 async function editChariotCommercial(qrId){
   if(!requireAdmin())return;
@@ -1543,12 +1543,14 @@ if(!window.__SBI_ROW_MENU_OUTSIDE_CLICK_BOUND){
   const closeSbiRowMenus=()=>{
     document.querySelectorAll('details.sbi-row-menu[open]').forEach(closeSbiRowMenu);
   };
-  document.addEventListener('pointerdown',event=>{
+  const closeIfOutside=event=>{
     document.querySelectorAll('details.sbi-row-menu[open]').forEach(menu=>{
       const panel=menu.__sbiPortaledPanel||menu.querySelector(':scope > .sbi-row-menu-panel');
       if(!menu.contains(event.target)&&!(panel&&panel.contains(event.target)))closeSbiRowMenu(menu);
     });
-  },true);
+  };
+  document.addEventListener('pointerdown',closeIfOutside,true);
+  document.addEventListener('click',closeIfOutside,true);
   document.addEventListener('keydown',event=>{
     if(event.key==='Escape')closeSbiRowMenus();
   },true);
@@ -1705,8 +1707,9 @@ function ensureSbiFleetTableActionStyles(){
       width:100%!important;min-height:40px!important;margin:0!important;padding:9px 11px!important;
       border-radius:8px!important;font:600 13px/1.25 Inter,Arial,sans-serif!important;text-decoration:none!important;
     }
-    .sbi-row-menu-panel>a{background:#fff!important;color:#29445f!important;border:1px solid transparent!important}
-    .sbi-row-menu-panel>a:hover{background:#f1f7ff!important;border-color:#dce9f7!important}
+    .sbi-row-menu-panel>a,.sbi-row-menu-panel>.sbi-row-menu-client{background:#fff!important;color:#29445f!important;border:1px solid transparent!important;cursor:pointer!important;text-align:left!important}
+    .sbi-row-menu-panel>a:hover,.sbi-row-menu-panel>.sbi-row-menu-client:hover{background:#f1f7ff!important;border-color:#dce9f7!important}
+    .sbi-row-menu-panel>.sbi-row-menu-client{appearance:none!important;-webkit-appearance:none!important}
     .sbi-row-menu-panel .sbi-row-menu-extra{padding:4px 0!important}
     .sbi-row-menu-panel .sbi-row-menu-extra .btn{justify-content:center!important;border:1px solid #d5e0eb!important;background:#fff!important;color:#29445f!important}
     .sbi-row-menu-panel .sbi-row-menu-extra .plan-delivery-action{min-height:44px!important;background:#1976e8!important;border-color:#1976e8!important;color:#fff!important}
@@ -1786,7 +1789,7 @@ function renderChariotTable(rows,from='',padTo=0){
     }
     const menu='<details class="sbi-row-menu"><summary aria-label="Autres actions pour '+esc(id)+'" title="Autres actions"><svg class="sbi-button-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></summary><div class="sbi-row-menu-panel">'+
       '<a href="fiche-livraison.html?qr='+encodeURIComponent(id)+'" class="sbi-print-fiche-popup-link"><svg class="sbi-button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><path d="M7 14h10v7H7z"/></svg> Imprimer fiche</a>'+
-      (isAdmin()?'<a href="nouveau-chariot.html?id='+encodeURIComponent(id)+'"> <svg class="sbi-button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3h7v7M21 3 11 13"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg> Modifier en pleine page</a><a href="nouveau-chariot.html?id='+encodeURIComponent(id)+'"> <svg class="sbi-button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 21a7 7 0 0 1 14 0"/></svg> Affecter / modifier le client</a>':'')+
+      (isAdmin()?'<a href="nouveau-chariot.html?id='+encodeURIComponent(id)+'"> <svg class="sbi-button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3h7v7M21 3 11 13"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg> Modifier en pleine page</a><button type="button" class="sbi-row-menu-client" data-card-action="assign-client" data-qr="'+esc(id)+'"><svg class="sbi-button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 21a7 7 0 0 1 14 0"/></svg> Affecter</button>':'')+
       (!delivered&&isAdmin()?'<div class="sbi-row-menu-extra">'+plan+'</div>':'')+
       (action?'<div class="sbi-row-menu-extra">'+action+'</div>':'')+
       (isAdmin()?'<button type="button" class="sbi-row-menu-delete" data-card-action="delete" data-qr="'+esc(id)+'" aria-label="Supprimer le chariot '+esc(id)+'"><svg class="sbi-button-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg> Supprimer le chariot</button>':'')+
@@ -1972,6 +1975,7 @@ function initInteractiveCards(){
     if(action==='edit-popup'){openChariotEditPopup(id);return}
     if(!c)return;
     if(!isAdmin()&&['assign','plan','prepare','ready','start-modification','finish-modification'].includes(action)){requireAdmin();return}
+    if(action==='assign-client'){btn.disabled=true;btn.dataset.busy='1';try{await assignClientToChariot(id,{refreshDetail:false});if(location.pathname.split('/').pop()==='chariots.html')await chariotsPage()}catch(error){console.error('Affectation client depuis la liste',error);alert('Impossible d’affecter le client : '+friendlySupabaseError(error))}finally{if(btn.isConnected){btn.disabled=false;btn.dataset.busy='0'}}return}
     if(action==='assign'){location.href='nouveau-chariot.html?id='+encodeURIComponent(id);return}
     if(action==='plan'){location.href='planning-livraisons.html?qr='+encodeURIComponent(id);return}
     const next=action==='start-modification'?'Modification production':action==='finish-modification'?'Préparation livraison':action==='prepare'?'Préparation livraison':action==='ready'?'Prêt à livrer':action==='deliver'?'Livré':'';

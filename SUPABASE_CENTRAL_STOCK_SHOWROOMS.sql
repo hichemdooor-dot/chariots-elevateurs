@@ -9,7 +9,8 @@ create table if not exists public.showroom_requests (
  status text not null default 'Nouvelle' check(status in ('Nouvelle','En préparation','Partiellement expédiée','Expédiée','Annulée')),
  created_by uuid references auth.users(id),
  created_by_name text,
- created_at timestamptz not null default now()
+ created_at timestamptz not null default now(),
+ request_source text
 );
 create table if not exists public.showroom_request_lines (
  id uuid primary key default gen_random_uuid(),
@@ -19,12 +20,14 @@ create table if not exists public.showroom_request_lines (
  created_at timestamptz not null default now(),
  unique(request_id,qr_id)
 );
+alter table public.showroom_requests add column if not exists request_source text;
 alter table public.showroom_requests enable row level security;
 alter table public.showroom_request_lines enable row level security;
 drop policy if exists showroom_requests_admin_all on public.showroom_requests;
 create policy showroom_requests_admin_all on public.showroom_requests for all to authenticated using (public.is_sbi_admin()) with check (public.is_sbi_admin());
 drop policy if exists showroom_request_lines_admin_all on public.showroom_request_lines;
 create policy showroom_request_lines_admin_all on public.showroom_request_lines for all to authenticated using (public.is_sbi_admin()) with check (public.is_sbi_admin());
+grant select,insert,update,delete on public.showroom_requests, public.showroom_request_lines to authenticated;
 
 create or replace function public.dispatch_showroom_request(p_request_id uuid,p_qr_ids jsonb,p_created_by_name text,p_notes text default null)
 returns uuid language plpgsql security definer set search_path=public,auth as $$
@@ -37,7 +40,7 @@ begin
  for q in select value from jsonb_array_elements_text(p_qr_ids) loop
    select * into c from public.chariots where qr_id=q for update;
    if not found then raise exception 'Chariot introuvable : %',q; end if;
-   if lower(trim(coalesce(c.status,'')))<>'en stock' or upper(trim(coalesce(c.stock,''))) not in ('STOCK1','STOCK2','PRÉPARATION SORTIE','PREPARATION SORTIE','FABRICATION') then
+   if lower(trim(coalesce(c.status,'')))<>'en stock' or upper(trim(coalesce(c.stock,''))) not in ('STOCK1','STOCK2','PRÉPARATION SORTIE','PREPARATION SORTIE','FABRICATION') or nullif(trim(coalesce(c.client,'')),'') is not null then
      raise exception 'Le chariot % n’est pas disponible au stock central.',coalesce(c.chassis,q);
    end if;
    if exists(select 1 from public.showroom_request_lines where qr_id=q and transfer_id is not null) then raise exception 'Le chariot % est déjà affecté à un transfert.',coalesce(c.chassis,q); end if;
@@ -71,7 +74,7 @@ begin
  if v_transfer.status<>'En attente de réception' then raise exception 'Ce transfert ne peut pas être réceptionné.'; end if;
  select name into v_destination_name from public.showrooms where id=v_transfer.showroom_id;
  for v_line in select * from public.showroom_transfer_lines where transfer_id=p_transfer_id order by created_at,id loop
-   update public.chariots set stock='STOCK SHOWROOM '||upper(regexp_replace(unaccent(v_destination_name),'[^A-Za-z0-9]+',' ','g'))
+   update public.chariots set stock='STOCK SHOWROOM '||upper(v_destination_name)
    where qr_id=v_line.qr_id and lower(trim(coalesce(stock,'')))='transfert showroom';
    if not found then raise exception 'Le chariot % n’est plus en transit.',v_line.chassis; end if;
    insert into public.showroom_stock(showroom_id,qr_id,chassis,engine,capacity,received_from,status)
@@ -81,11 +84,13 @@ begin
  end loop;
  update public.showroom_transfers set status='Réceptionné',received_at=now(),received_by=coalesce(nullif(trim(p_received_by),''),'Responsable showroom') where id=p_transfer_id;
  return v_count;
-end; $$;
+end; $;
+revoke all on function public.receive_showroom_transfer(uuid,text) from public,anon;
+grant execute on function public.receive_showroom_transfer(uuid,text) to authenticated;
 
 create or replace function public.cancel_showroom_transfer(p_transfer_id uuid,p_cancelled_by text)
 returns void language plpgsql security definer set search_path=public,auth as $$
-declare v_transfer public.showroom_transfers%rowtype; v_line record;
+declare v_transfer public.showroom_transfers%rowtype; v_line record; v_request_id uuid; v_sent integer; v_qty integer;
 begin
  if auth.uid() is null or not public.is_sbi_admin() then raise exception 'Accès administrateur requis.'; end if;
  select * into v_transfer from public.showroom_transfers where id=p_transfer_id for update;
@@ -94,4 +99,11 @@ begin
    update public.chariots set stock=v_line.source_stock,client=v_line.source_client where qr_id=v_line.qr_id and lower(trim(coalesce(stock,'')))='transfert showroom';
  end loop;
  update public.showroom_transfers set status='Annulé',cancelled_at=now(),cancelled_by=coalesce(nullif(trim(p_cancelled_by),''),'Utilisateur SBI') where id=p_transfer_id;
-end; $$;
+ if v_request_id is not null then
+   select requested_quantity into v_qty from public.showroom_requests where id=v_request_id;
+   select count(*) into v_sent from public.showroom_request_lines where request_id=v_request_id and transfer_id is not null;
+   update public.showroom_requests set status=case when v_sent>=v_qty then 'Expédiée' when v_sent>0 then 'Partiellement expédiée' else 'Nouvelle' end where id=v_request_id;
+ end if;
+end; $;
+revoke all on function public.cancel_showroom_transfer(uuid,text) from public,anon;
+grant execute on function public.cancel_showroom_transfer(uuid,text) to authenticated;

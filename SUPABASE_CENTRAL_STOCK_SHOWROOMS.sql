@@ -82,3 +82,16 @@ begin
  update public.showroom_transfers set status='Réceptionné',received_at=now(),received_by=coalesce(nullif(trim(p_received_by),''),'Responsable showroom') where id=p_transfer_id;
  return v_count;
 end; $$;
+
+create or replace function public.cancel_showroom_transfer(p_transfer_id uuid,p_cancelled_by text)
+returns void language plpgsql security definer set search_path=public,auth as $$
+declare v_transfer public.showroom_transfers%rowtype; v_line record;
+begin
+ if auth.uid() is null or not public.is_sbi_admin() then raise exception 'Accès administrateur requis.'; end if;
+ select * into v_transfer from public.showroom_transfers where id=p_transfer_id for update;
+ if not found or v_transfer.status<>'En attente de réception' then raise exception 'Seul un transfert en attente peut être annulé.'; end if;
+ for v_line in select * from public.showroom_transfer_lines where transfer_id=p_transfer_id order by created_at,id loop
+   update public.chariots set stock=v_line.source_stock,client=v_line.source_client where qr_id=v_line.qr_id and lower(trim(coalesce(stock,'')))='transfert showroom';
+ end loop;
+ update public.showroom_transfers set status='Annulé',cancelled_at=now(),cancelled_by=coalesce(nullif(trim(p_cancelled_by),''),'Utilisateur SBI') where id=p_transfer_id;
+end; $$;

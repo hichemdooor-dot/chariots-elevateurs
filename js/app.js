@@ -4194,10 +4194,20 @@ function showChariotSavedChoice(qrId){
   });
   const bindExplicitChoice=(selector,destination)=>{
     const button=overlay.querySelector(selector);
+    let pointerStartedOnButton=false;
+    button.addEventListener('pointerdown',event=>{
+      pointerStartedOnButton=event.isPrimary;
+    });
+    button.addEventListener('pointercancel',()=>{pointerStartedOnButton=false;});
     button.addEventListener('click',event=>{
       event.preventDefault();
       event.stopPropagation();
-      if(!event.isTrusted)return;
+      // Ignore delayed click-through from the Save button that opened this
+      // modal. A pointer choice must start on this button after the modal
+      // appears; keyboard activation remains available.
+      const pointerChoice=event.detail>0;
+      if(!event.isTrusted||(pointerChoice&&!pointerStartedOnButton))return;
+      pointerStartedOnButton=false;
       location.assign(destination());
     });
   };

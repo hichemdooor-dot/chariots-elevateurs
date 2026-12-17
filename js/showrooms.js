@@ -91,13 +91,13 @@ async function showroomsPage(){
     const missing=chosen.filter(c=>!c.destination);
     if(missing.length){say('Choisissez un showroom destinataire pour chaque chariot sélectionné.',true);return;}
     const groups=new Map();
-    chosen.forEach(c=>{const key=c.showroom_id+'|'+c.destination;if(!groups.has(key))groups.set(key,{source:c.showroom_id,destination:c.destination,qr:[]});groups.get(key).qr.push(c.qr_id)});
+    chosen.forEach(c=>{if(!groups.has(c.destination))groups.set(c.destination,[]);groups.get(c.destination).push(c.qr_id)});
     if(!confirm('Créer '+groups.size+' transfert(s) pour '+chosen.length+' chariot(s) vers les showrooms sélectionnés ?'))return;
     const btn=$('createShowroomTransfer');btn.disabled=true;
     try{
       let done=0;
-      for(const group of groups.values()){
-        const {data,error}=await supabaseClient.rpc('create_showroom_transfer',{p_showroom_id:group.destination,p_source_showroom_id:group.source,p_qr_ids:group.qr,p_created_by_name:userName(),p_notes:$('transferNotes').value.trim()||null});
+      for(const [destination,qrIds] of groups.entries()){
+        const {data,error}=await supabaseClient.rpc('create_showroom_transfer_from_stock',{p_showroom_id:destination,p_qr_ids:qrIds,p_created_by_name:userName(),p_notes:$('transferNotes').value.trim()||null});
         if(error)throw error;
         done++;
       }

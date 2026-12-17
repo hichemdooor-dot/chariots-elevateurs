@@ -49,6 +49,7 @@ create table if not exists public.showroom_stock (
   received_from text not null default 'SBI',
   status text not null default 'En stock'
 );
+alter table public.showroom_transfer_lines add column if not exists source_stock text not null default 'STOCK1';
 create index if not exists showroom_stock_showroom_idx on public.showroom_stock(showroom_id,received_at desc);
 create index if not exists showroom_transfers_date_idx on public.showroom_transfers(dispatched_at desc);
 create index if not exists showroom_transfer_lines_transfer_idx on public.showroom_transfer_lines(transfer_id);
@@ -118,13 +119,15 @@ begin
 end; $$;
 
 create or replace function public.cancel_showroom_transfer(p_transfer_id uuid,p_cancelled_by text)
-returns void language plpgsql security definer set search_path=public,auth as $$
+returns void language plpgsql security definer set search_path=public,auth as $
+declare v_status text;
 begin
   if auth.uid() is null or not public.is_sbi_admin() then raise exception 'Accès administrateur requis.'; end if;
-  if not exists(select 1 from public.showroom_transfers where id=p_transfer_id and status='En attente de réception' for update) then raise exception 'Seul un transfert en attente peut être annulé.'; end if;
+  select status into v_status from public.showroom_transfers where id=p_transfer_id for update;
+  if not found or v_status<>'En attente de réception' then raise exception 'Seul un transfert en attente peut être annulé.'; end if;
   update public.chariots c set stock=l.source_stock from public.showroom_transfer_lines l where l.transfer_id=p_transfer_id and l.qr_id=c.qr_id;
   update public.showroom_transfers set status='Annulé',cancelled_at=now(),cancelled_by=coalesce(nullif(trim(p_cancelled_by),''),'Utilisateur SBI') where id=p_transfer_id;
-end; $$;
+end; $;
 
 revoke all on function public.create_showroom_transfer(uuid,jsonb,text,text) from public,anon;
 revoke all on function public.receive_showroom_transfer(uuid,text) from public,anon;

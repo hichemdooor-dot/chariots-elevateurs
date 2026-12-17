@@ -52,7 +52,7 @@ async function showroomsPage(){
     const active=showrooms.filter(s=>s.active);
     const grouped=new Map();
     rows.forEach(c=>{
-      const city=String(c.client||'SHOWROOM').trim().replace(/^showroom\\s*/i,'').trim()||'AUTRES';
+      const city=String(c.client||'SHOWROOM').trim().replace(/^showroom\s*/i,'').trim()||'AUTRES';
       const key=norm(city);
       if(!grouped.has(key))grouped.set(key,{city,rows:[]});
       grouped.get(key).rows.push(c);
@@ -90,7 +90,8 @@ async function showroomsPage(){
     if(destination){destinations.set(destination.dataset.destinationQr,destination.value);return;}
     const box=e.target.closest('[data-machine-qr]');if(!box)return;
     if(box.checked)selected.add(box.dataset.machineQr);else selected.delete(box.dataset.machineQr);
-    renderAvailable();
+    $('selectedCount').textContent=selected.size+' chariot(s) sélectionné(s)';
+    $('createShowroomTransfer').disabled=!selected.size;
   });
   $('selectVisible').addEventListener('click',()=>{
     const q=norm($('machineSearch').value);

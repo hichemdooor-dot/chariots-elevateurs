@@ -211,10 +211,12 @@ async function transfertParcsPage(){
     $('manualPreview').textContent='Accès administrateur requis pour créer et réceptionner les transferts.';
     $('createManualTransfer').disabled=true;return;
   }
-  if(typeof isAdmin==='function'&&!isAdmin()){
-    $('manualPreview').textContent='Accès administrateur requis pour créer et réceptionner les transferts.';
-    $('createManualTransfer').disabled=true;return;
-  }
   updatePreview();
-  try{await load()}catch(e){console.error(e);$('pendingList').innerHTML='<div class="transfer-empty">Impossible de charger les transferts : '+esc(e.message||e)+'</div>'}
+  try{await load()}catch(e){
+    console.error('Erreur de chargement des transferts SBI:',e);
+    const message='Impossible de charger les transferts : '+esc(e.message||e);
+    $('pendingList').innerHTML='<div class="transfer-empty transfer-error">'+message+'</div>';
+    $('historyList').innerHTML='<div class="transfer-empty transfer-error">'+message+'</div>';
+    $('pendingCount').textContent='—';$('receivedCount').textContent='—';$('createdCount').textContent='—';
+  }
 }

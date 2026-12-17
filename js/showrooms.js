@@ -35,6 +35,18 @@ async function showroomsPage(){
     $('pendingTransfers').innerHTML=pending.length?tableTransfers(pending,true):'<div class="showroom-empty">Aucun transfert en attente.</div>';
     const history=transfers.filter(t=>t.status!=='En attente de réception');
     $('showroomHistory').innerHTML=history.length?tableTransfers(history,false):'<div class="showroom-empty">Aucun historique.</div>';
+    const showroomByQr=new Map(inventory.map(x=>[norm(x.qr_id),showrooms.find(s=>s.id===x.showroom_id)?.name||'Showroom non identifié']));
+    const pendingByQr=new Map();
+    lines.forEach(line=>{
+      const transfer=transfers.find(t=>t.id===line.transfer_id&&t.status==='En attente de réception');
+      if(transfer)pendingByQr.set(norm(line.qr_id),'En transfert vers '+(showrooms.find(s=>s.id===transfer.showroom_id)?.name||'Showroom'));
+    });
+    const allRows=[...(CHARIOTS||[])].sort((a,b)=>String(a.chassis||a.qr_id).localeCompare(String(b.chassis||b.qr_id),'fr',{numeric:true}));
+    $('allShowroomMachines').innerHTML=allRows.length?'<table class="showroom-table"><thead><tr><th>N° CHÂSSIS</th><th>QR ID</th><th>MOTEUR</th><th>CAPACITÉ</th><th>STATUT</th><th>SHOWROOM / EMPLACEMENT</th></tr></thead><tbody>'+allRows.map(c=>{
+      const qr=norm(c.qr_id);
+      const location=showroomByQr.get(qr)||pendingByQr.get(qr)||(norm(c.stock)==='SHOWROOM'?'Showroom (nom non associé)':(c.stock||'Stock SBI'));
+      return '<tr><td><b>'+esc(c.chassis||'—')+'</b></td><td>'+esc(c.qr_id||'—')+'</td><td>'+esc(c.engine||'—')+'</td><td>'+esc(c.capacity||'—')+'</td><td>'+esc(c.status||'—')+'</td><td><b>'+esc(location)+'</b></td></tr>';
+    }).join('')+'</tbody></table>':'<div class="showroom-empty">Aucun chariot trouvé.</div>';
     $('showroomInventories').innerHTML=active.map(s=>{
       const rows=inventory.filter(x=>x.showroom_id===s.id);
       return '<section class="showroom-inventory"><h3>'+esc(s.name)+' — '+rows.length+' chariot(s)</h3>'+(rows.length?'<div class="showroom-table-wrap"><table class="showroom-table"><thead><tr><th>QR ID</th><th>N° CHÂSSIS</th><th>MOTEUR</th><th>CAPACITÉ</th><th>DATE RÉCEPTION</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(x.qr_id)+'</td><td><b>'+esc(x.chassis||'—')+'</b></td><td>'+esc(x.engine||'—')+'</td><td>'+esc(x.capacity||'—')+'</td><td>'+esc(new Date(x.received_at).toLocaleString('fr-FR'))+'</td></tr>').join('')+'</tbody></table></div>':'<div class="showroom-empty">Aucun chariot dans ce showroom.</div>')+'</section>';

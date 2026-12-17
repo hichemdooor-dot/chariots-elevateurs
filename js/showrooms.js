@@ -50,7 +50,19 @@ async function showroomsPage(){
     const rows=availableRows().filter(c=>!q||[c.chassis,c.qr_id,c.engine,c.capacity,c.source_name].some(v=>norm(v).includes(q)));
     $('availableCount').textContent=rows.length+' chariot(s) dont le client commence par « Showroom »';
     const active=showrooms.filter(s=>s.active);
-    $('availableMachines').innerHTML=rows.length?rows.map(c=>'<div class="showroom-machine"><input type="checkbox" data-machine-qr="'+esc(c.qr_id)+'" '+(selected.has(c.qr_id)?'checked':'')+'><span style="flex:1;min-width:0"><strong>'+esc(c.chassis||c.qr_id)+'</strong><small>'+esc(c.engine||'Moteur non renseigné')+' · '+esc(c.capacity||'Capacité non renseignée')+' · Depuis : '+esc(c.source_name)+'</small><select data-destination-qr="'+esc(c.qr_id)+'" style="margin-top:7px;width:100%;padding:8px;border:1px solid #cbd8e5;border-radius:7px"><option value="">Choisir le showroom destinataire…</option>'+active.filter(s=>norm(c.client)!==norm(s.name)&&norm(c.client)!==norm('Showroom '+s.name)).map(s=>'<option value="'+esc(s.id)+'" '+(destinations.get(c.qr_id)===s.id?'selected':'')+'>'+esc(s.name)+'</option>').join('')+'</select></span></div>').join(''):'<div class="showroom-empty">Aucun chariot dont le nom client commence par Showroom.</div>';
+    const grouped=new Map();
+    rows.forEach(c=>{
+      const city=String(c.client||'SHOWROOM').trim().replace(/^showroom\\s*/i,'').trim()||'AUTRES';
+      const key=norm(city);
+      if(!grouped.has(key))grouped.set(key,{city,rows:[]});
+      grouped.get(key).rows.push(c);
+    });
+    const groupsHtml=[...grouped.values()].sort((a,b)=>a.city.localeCompare(b.city,'fr')).map(group=>{
+      const title='STOCK SHOWROOM '+group.city.toLocaleUpperCase('fr');
+      const items=group.rows.map(c=>'<div class="showroom-machine"><input type="checkbox" data-machine-qr="'+esc(c.qr_id)+'" '+(selected.has(c.qr_id)?'checked':'')+'><span style="flex:1;min-width:0"><strong>'+esc(c.chassis||c.qr_id)+'</strong><small>'+esc(c.engine||'Moteur non renseigné')+' · '+esc(c.capacity||'Capacité non renseignée')+' · Client actuel : '+esc(c.client)+'</small><select data-destination-qr="'+esc(c.qr_id)+'" style="margin-top:7px;width:100%;padding:8px;border:1px solid #cbd8e5;border-radius:7px"><option value="">Choisir le showroom destinataire…</option>'+active.filter(s=>norm(c.client)!==norm(s.name)&&norm(c.client)!==norm('Showroom '+s.name)).map(s=>'<option value="'+esc(s.id)+'" '+(destinations.get(c.qr_id)===s.id?'selected':'')+'>'+esc(s.name)+'</option>').join('')+'</select></span></div>').join('');
+      return '<section class="showroom-source-group" style="margin:12px 0;padding:12px;border:1px solid #dbe4ed;border-radius:10px"><h3 style="margin:0 0 10px;font-size:15px">'+esc(title)+' <small style="font-weight:500;color:#64748b">('+group.rows.length+')</small></h3><div class="showroom-machines">'+items+'</div></section>';
+    }).join('');
+    $('availableMachines').innerHTML=rows.length?groupsHtml:'<div class="showroom-empty">Aucun chariot dont le nom client commence par Showroom.</div>';
     $('selectedCount').textContent=selected.size+' chariot(s) sélectionné(s)';
     $('createShowroomTransfer').disabled=!selected.size;
   }

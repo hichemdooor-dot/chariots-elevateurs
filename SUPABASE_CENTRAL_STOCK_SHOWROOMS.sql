@@ -31,12 +31,15 @@ grant select,insert,update,delete on public.showroom_requests, public.showroom_r
 
 create or replace function public.dispatch_showroom_request(p_request_id uuid,p_qr_ids jsonb,p_created_by_name text,p_notes text default null)
 returns uuid language plpgsql security definer set search_path=public,auth as $$
-declare r public.showroom_requests%rowtype; v_id uuid; v_number text; q text; c public.chariots%rowtype; v_sent integer;
+declare r public.showroom_requests%rowtype; v_id uuid; v_number text; q text; c public.chariots%rowtype; v_sent integer; v_remaining integer;
 begin
  if auth.uid() is null or not public.is_sbi_admin() then raise exception 'Accès administrateur requis.'; end if;
  select * into r from public.showroom_requests where id=p_request_id for update;
  if not found or r.status in ('Expédiée','Annulée') then raise exception 'Demande introuvable ou clôturée.'; end if;
  if jsonb_typeof(p_qr_ids)<>'array' or jsonb_array_length(p_qr_ids)=0 then raise exception 'Sélectionnez les chariots à expédier.'; end if;
+ select count(*) into v_sent from public.showroom_request_lines where request_id=r.id and transfer_id is not null;
+ v_remaining:=greatest(r.requested_quantity-v_sent,0);
+ if jsonb_array_length(p_qr_ids)>v_remaining then raise exception 'La quantité sélectionnée dépasse le reste à expédier (%).',v_remaining; end if;
  for q in select value from jsonb_array_elements_text(p_qr_ids) loop
    select * into c from public.chariots where qr_id=q for update;
    if not found then raise exception 'Chariot introuvable : %',q; end if;

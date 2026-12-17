@@ -3867,7 +3867,6 @@ async function newPage(){
   // XINCHAI = 2610 / MITSUBISHI = S4S- / ISUZU = C240-3336 / GPL = CK25-.
   // YANMAR n'a pas de préfixe imposé tant qu'il n'est pas spécifié.
   setupEngineNumberPrefix();
-  setupSmartClientSuggestions(old);
   setupLiveDuplicateGuard(old);
   setupLastUsedConfiguration(old);
   setupChariotDestinationField(old);

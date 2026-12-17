@@ -8,7 +8,7 @@ async function showroomsPage(){
   const norm=v=>String(v??'').trim().toLocaleUpperCase('fr').replace(/\s+/g,' ');
   const userName=()=>typeof getUserDisplayName==='function'?getUserDisplayName():(currentUser?.email||'Utilisateur SBI');
   let showrooms=[],transfers=[],lines=[],inventory=[],selected=new Set();
-  const isAvailable=c=>String(c?.status||'').trim().toLowerCase()==='en stock'&&['STOCK1','PREPARATION SORTIE'].includes(norm(c?.stock));
+  const isAvailable=c=>String(c?.status||'').trim().toLowerCase()==='en stock'&&['STOCK1','PREPARATION SORTIE','PRÉPARATION SORTIE'].includes(norm(c?.stock));
   function say(message,error=false){$('showroomMessage').textContent=message;$('showroomMessage').style.color=error?'#b42318':'#187345'}
   async function load(){
     const results=await Promise.all([
@@ -107,7 +107,7 @@ async function showroomsPage(){
     }
     if(cancel){
       const name=prompt('Nom de la personne qui annule le transfert :');if(name===null)return;
-      if(!confirm('Annuler ce transfert ? Aucun stock ne sera modifié.'))return;
+      if(!confirm('Annuler ce transfert ? Les chariots seront remis à leur emplacement SBI d’origine.'))return;
       try{const {error}=await supabaseClient.rpc('cancel_showroom_transfer',{p_transfer_id:cancel.dataset.cancelTransfer,p_cancelled_by:name});if(error)throw error;await load()}
       catch(e){say('Annulation impossible : '+(e.message||e),true)}
     }

@@ -34,6 +34,7 @@ create table if not exists public.showroom_transfer_lines (
   chassis text,
   engine text,
   capacity text,
+  source_stock text not null default 'STOCK1',
   created_at timestamptz not null default now(),
   unique(transfer_id,qr_id)
 );
@@ -78,17 +79,19 @@ begin
   loop
     select * into v_chariot from public.chariots where qr_id=v_qr for update;
     if not found then raise exception 'Chariot introuvable : %',v_qr; end if;
-    if lower(trim(coalesce(v_chariot.status,'')))<>'en stock' or upper(trim(coalesce(v_chariot.stock,''))) not in ('STOCK1','PREPARATION SORTIE') then
+    if lower(trim(coalesce(v_chariot.status,'')))<>'en stock' or upper(trim(coalesce(v_chariot.stock,''))) not in ('STOCK1','PRÉPARATION SORTIE','PREPARATION SORTIE') then
       raise exception 'Le chariot % n’est pas disponible dans le stock SBI.',coalesce(v_chariot.chassis,v_qr);
     end if;
     if exists(select 1 from public.showroom_stock where qr_id=v_qr) then raise exception 'Le chariot % est déjà affecté à un showroom.',coalesce(v_chariot.chassis,v_qr); end if;
+    if exists(select 1 from public.showroom_transfer_lines l join public.showroom_transfers t on t.id=l.transfer_id where l.qr_id=v_qr and t.status='En attente de réception') then raise exception 'Le chariot % est déjà dans un transfert showroom en attente.',coalesce(v_chariot.chassis,v_qr); end if;
   end loop;
   v_number:='SH-'||to_char(now(),'YYYYMMDD')||'-'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,6));
   insert into public.showroom_transfers(transfer_number,showroom_id,status,notes,created_by,created_by_name)
   values(v_number,p_showroom_id,'En attente de réception',nullif(trim(p_notes),''),auth.uid(),coalesce(nullif(trim(p_created_by_name),''),'Utilisateur SBI')) returning id into v_id;
-  insert into public.showroom_transfer_lines(transfer_id,qr_id,chassis,engine,capacity)
-  select v_id,c.qr_id,c.chassis,c.engine,c.capacity
+  insert into public.showroom_transfer_lines(transfer_id,qr_id,chassis,engine,capacity,source_stock)
+  select v_id,c.qr_id,c.chassis,c.engine,c.capacity,c.stock
   from public.chariots c where c.qr_id in (select value from jsonb_array_elements_text(p_qr_ids));
+  update public.chariots set stock='Transfert showroom' where qr_id in (select value from jsonb_array_elements_text(p_qr_ids));
   return v_id;
 end; $$;
 
@@ -104,7 +107,7 @@ begin
   for v_line in select * from public.showroom_transfer_lines where transfer_id=p_transfer_id order by created_at,id
   loop
     if exists(select 1 from public.showroom_stock where qr_id=v_line.qr_id) then raise exception 'Le chariot % est déjà affecté à un showroom.',v_line.chassis; end if;
-    update public.chariots set stock='Showroom' where qr_id=v_line.qr_id and lower(trim(coalesce(status,'')))='en stock';
+    update public.chariots set stock='Showroom' where qr_id=v_line.qr_id and lower(trim(coalesce(status,'')))='en stock' and lower(trim(coalesce(stock,'')))='transfert showroom';
     if not found then raise exception 'Le chariot % n’est plus disponible dans le stock SBI.',v_line.chassis; end if;
     insert into public.showroom_stock(showroom_id,qr_id,chassis,engine,capacity,received_from)
     values(v_transfer.showroom_id,v_line.qr_id,v_line.chassis,v_line.engine,v_line.capacity,'SBI');
@@ -118,9 +121,9 @@ create or replace function public.cancel_showroom_transfer(p_transfer_id uuid,p_
 returns void language plpgsql security definer set search_path=public,auth as $$
 begin
   if auth.uid() is null or not public.is_sbi_admin() then raise exception 'Accès administrateur requis.'; end if;
-  update public.showroom_transfers set status='Annulé',cancelled_at=now(),cancelled_by=coalesce(nullif(trim(p_cancelled_by),''),'Utilisateur SBI')
-  where id=p_transfer_id and status='En attente de réception';
-  if not found then raise exception 'Seul un transfert en attente peut être annulé.'; end if;
+  if not exists(select 1 from public.showroom_transfers where id=p_transfer_id and status='En attente de réception' for update) then raise exception 'Seul un transfert en attente peut être annulé.'; end if;
+  update public.chariots c set stock=l.source_stock from public.showroom_transfer_lines l where l.transfer_id=p_transfer_id and l.qr_id=c.qr_id;
+  update public.showroom_transfers set status='Annulé',cancelled_at=now(),cancelled_by=coalesce(nullif(trim(p_cancelled_by),''),'Utilisateur SBI') where id=p_transfer_id;
 end; $$;
 
 revoke all on function public.create_showroom_transfer(uuid,jsonb,text,text) from public,anon;

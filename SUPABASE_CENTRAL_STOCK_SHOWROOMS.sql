@@ -97,6 +97,7 @@ begin
  if not found or v_transfer.status<>'En attente de réception' then raise exception 'Seul un transfert en attente peut être annulé.'; end if;
  for v_line in select * from public.showroom_transfer_lines where transfer_id=p_transfer_id order by created_at,id loop
    update public.chariots set stock=v_line.source_stock,client=v_line.source_client where qr_id=v_line.qr_id and lower(trim(coalesce(stock,'')))='transfert showroom';
+   update public.showroom_request_lines set transfer_id=null where transfer_id=p_transfer_id and qr_id=v_line.qr_id returning request_id into v_request_id;
  end loop;
  update public.showroom_transfers set status='Annulé',cancelled_at=now(),cancelled_by=coalesce(nullif(trim(p_cancelled_by),''),'Utilisateur SBI') where id=p_transfer_id;
  if v_request_id is not null then
@@ -107,3 +108,17 @@ begin
 end; $;
 revoke all on function public.cancel_showroom_transfer(uuid,text) from public,anon;
 grant execute on function public.cancel_showroom_transfer(uuid,text) to authenticated;
+
+-- Reconcile showroom units previously recorded with the showroom name in Client.
+insert into public.showroom_stock(showroom_id,qr_id,chassis,engine,capacity,received_from,status)
+select s.id,c.qr_id,c.chassis,c.engine,c.capacity,'SBI','En stock'
+from public.chariots c
+join public.showrooms s on
+ (upper(c.stock)='STOCK SHOWROOM ALGER' and upper(s.name)='SHOWROOM ALGER')
+ or (upper(c.stock)='STOCK SHOWROOM BEJAIA' and upper(translate(s.name,'ÉÈÊËéèêëÏï','EEEEeeeeIi'))='SHOWROOM BEJAIA')
+ or (upper(c.stock)='STOCK SHOWROOM ORAN' and upper(s.name)='SHOWROOM ORAN')
+where upper(coalesce(c.stock,'')) like 'STOCK SHOWROOM%'
+on conflict(qr_id) do update set showroom_id=excluded.showroom_id,chassis=excluded.chassis,engine=excluded.engine,capacity=excluded.capacity,status='En stock';
+update public.chariots c set client=null
+where upper(coalesce(c.stock,'')) like 'STOCK SHOWROOM%'
+and upper(trim(coalesce(c.client,''))) in ('SHOWROOM ALGER','SHOWROOM ORAN','SHOWROOM BEJAIA','BÉJAÏA','SHOWROOM BÉJAÏA','SHOWROOM ORAN ');

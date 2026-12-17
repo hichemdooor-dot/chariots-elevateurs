@@ -59,3 +59,26 @@ begin
 end; $$;
 revoke all on function public.dispatch_showroom_request(uuid,jsonb,text,text) from public,anon;
 grant execute on function public.dispatch_showroom_request(uuid,jsonb,text,text) to authenticated;
+alter table public.showroom_requests add column if not exists request_source text;
+create or replace function public.receive_showroom_transfer(p_transfer_id uuid,p_received_by text)
+returns integer language plpgsql security definer set search_path=public,auth as $$
+declare v_transfer public.showroom_transfers%rowtype; v_line record; v_count integer:=0; v_destination_name text;
+begin
+ if auth.uid() is null or not public.is_sbi_admin() then raise exception 'Accès administrateur requis.'; end if;
+ select * into v_transfer from public.showroom_transfers where id=p_transfer_id for update;
+ if not found then raise exception 'Transfert introuvable.'; end if;
+ if v_transfer.status='Réceptionné' then return (select count(*)::integer from public.showroom_transfer_lines where transfer_id=p_transfer_id); end if;
+ if v_transfer.status<>'En attente de réception' then raise exception 'Ce transfert ne peut pas être réceptionné.'; end if;
+ select name into v_destination_name from public.showrooms where id=v_transfer.showroom_id;
+ for v_line in select * from public.showroom_transfer_lines where transfer_id=p_transfer_id order by created_at,id loop
+   update public.chariots set client=v_destination_name,stock='STOCK SHOWROOM '||upper(regexp_replace(unaccent(v_destination_name),'[^A-Za-z0-9]+',' ','g'))
+   where qr_id=v_line.qr_id and lower(trim(coalesce(stock,'')))='transfert showroom';
+   if not found then raise exception 'Le chariot % n’est plus en transit.',v_line.chassis; end if;
+   insert into public.showroom_stock(showroom_id,qr_id,chassis,engine,capacity,received_from,status)
+   values(v_transfer.showroom_id,v_line.qr_id,v_line.chassis,v_line.engine,v_line.capacity,coalesce(v_line.source_client,'SBI'),'En stock')
+   on conflict(qr_id) do update set showroom_id=excluded.showroom_id,chassis=excluded.chassis,engine=excluded.engine,capacity=excluded.capacity,received_at=now(),received_from=excluded.received_from,status='En stock';
+   v_count:=v_count+1;
+ end loop;
+ update public.showroom_transfers set status='Réceptionné',received_at=now(),received_by=coalesce(nullif(trim(p_received_by),''),'Responsable showroom') where id=p_transfer_id;
+ return v_count;
+end; $$;

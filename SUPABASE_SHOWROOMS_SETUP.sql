@@ -119,7 +119,7 @@ begin
 end; $$;
 
 create or replace function public.cancel_showroom_transfer(p_transfer_id uuid,p_cancelled_by text)
-returns void language plpgsql security definer set search_path=public,auth as $
+returns void language plpgsql security definer set search_path=public,auth as $$
 declare v_status text;
 begin
   if auth.uid() is null or not public.is_sbi_admin() then raise exception 'Accès administrateur requis.'; end if;
@@ -127,7 +127,7 @@ begin
   if not found or v_status<>'En attente de réception' then raise exception 'Seul un transfert en attente peut être annulé.'; end if;
   update public.chariots c set stock=l.source_stock from public.showroom_transfer_lines l where l.transfer_id=p_transfer_id and l.qr_id=c.qr_id and lower(trim(coalesce(c.stock,'')))='transfert showroom';
   update public.showroom_transfers set status='Annulé',cancelled_at=now(),cancelled_by=coalesce(nullif(trim(p_cancelled_by),''),'Utilisateur SBI') where id=p_transfer_id;
-end; $;
+end; $$;
 
 revoke all on function public.create_showroom_transfer(uuid,jsonb,text,text) from public,anon;
 revoke all on function public.receive_showroom_transfer(uuid,text) from public,anon;

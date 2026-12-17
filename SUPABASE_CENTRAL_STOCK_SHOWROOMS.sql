@@ -71,7 +71,7 @@ begin
  if v_transfer.status<>'En attente de réception' then raise exception 'Ce transfert ne peut pas être réceptionné.'; end if;
  select name into v_destination_name from public.showrooms where id=v_transfer.showroom_id;
  for v_line in select * from public.showroom_transfer_lines where transfer_id=p_transfer_id order by created_at,id loop
-   update public.chariots set client=v_destination_name,stock='STOCK SHOWROOM '||upper(regexp_replace(unaccent(v_destination_name),'[^A-Za-z0-9]+',' ','g'))
+   update public.chariots set stock='STOCK SHOWROOM '||upper(regexp_replace(unaccent(v_destination_name),'[^A-Za-z0-9]+',' ','g'))
    where qr_id=v_line.qr_id and lower(trim(coalesce(stock,'')))='transfert showroom';
    if not found then raise exception 'Le chariot % n’est plus en transit.',v_line.chassis; end if;
    insert into public.showroom_stock(showroom_id,qr_id,chassis,engine,capacity,received_from,status)

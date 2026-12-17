@@ -125,7 +125,7 @@ begin
   if auth.uid() is null or not public.is_sbi_admin() then raise exception 'Accès administrateur requis.'; end if;
   select status into v_status from public.showroom_transfers where id=p_transfer_id for update;
   if not found or v_status<>'En attente de réception' then raise exception 'Seul un transfert en attente peut être annulé.'; end if;
-  update public.chariots c set stock=l.source_stock from public.showroom_transfer_lines l where l.transfer_id=p_transfer_id and l.qr_id=c.qr_id;
+  update public.chariots c set stock=l.source_stock from public.showroom_transfer_lines l where l.transfer_id=p_transfer_id and l.qr_id=c.qr_id and lower(trim(coalesce(c.stock,'')))='transfert showroom';
   update public.showroom_transfers set status='Annulé',cancelled_at=now(),cancelled_by=coalesce(nullif(trim(p_cancelled_by),''),'Utilisateur SBI') where id=p_transfer_id;
 end; $;
 

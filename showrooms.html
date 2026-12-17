@@ -19,5 +19,41 @@
 <style>
 .showroom-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 16px}.showroom-stat{background:#fff;border:1px solid #dce4ec;border-radius:12px;padding:15px 18px}.showroom-stat span{display:block;color:#68798a;font-size:13px;font-weight:600}.showroom-stat strong{display:block;color:#15345b;font-size:27px;margin-top:5px}.showroom-card{margin-bottom:16px;padding:18px}.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.section-head h2{margin:0;color:#15345b;font-size:18px}.section-head p{margin:5px 0 0;color:#748397;font-size:13px}.showroom-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:10px;align-items:end}.showroom-form label{display:grid;gap:5px;color:#52677d;font-size:12px;font-weight:700}.showroom-form input,.showroom-form select{box-sizing:border-box;width:100%;min-width:0;padding:11px;border:1px solid #cbd8e5;border-radius:8px;background:#fff;color:#26394b;font:14px Arial,sans-serif}.showroom-message{min-height:20px;margin:9px 0;color:#52677d;font-size:13px}.showroom-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.showroom-item{border:1px solid #dce5ee;border-radius:10px;padding:12px;background:#f8fbff}.showroom-item strong{display:block;color:#193b60}.showroom-item small{display:block;color:#718195;margin-top:5px}.transfer-form{grid-template-columns:1fr 1fr 1fr}.showroom-selection-bar,.showroom-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0;color:#52677d;font-size:13px}.showroom-machines{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px;max-height:420px;overflow:auto}.showroom-machine{display:flex;align-items:flex-start;gap:10px;border:1px solid #dce5ee;border-radius:9px;padding:10px;background:#fff}.showroom-machine input{width:18px;height:18px;margin-top:2px}.showroom-machine strong{display:block;color:#193b60}.showroom-machine small{display:block;color:#718195;margin-top:3px}.showroom-table-wrap{overflow-x:auto}.showroom-table{width:100%;border-collapse:collapse;min-width:650px}.showroom-table th{background:#f4f7fa;color:#506477;font-size:12px;text-align:left;padding:11px 9px}.showroom-table td{padding:11px 9px;border-bottom:1px solid #edf0f3;font-size:13px;color:#26394b}.showroom-inventories{display:grid;gap:12px}.showroom-inventory{border:1px solid #dce5ee;border-radius:10px;padding:13px}.showroom-inventory h3{margin:0 0 8px;color:#193b60}.showroom-empty{padding:18px;text-align:center;color:#788797;background:#f8fafc;border-radius:9px}.showroom-actions button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:750px){.showroom-stats{grid-template-columns:1fr 1fr}.showroom-stat:last-child{grid-column:1/-1}.showroom-card{padding:13px}.showroom-form,.transfer-form{grid-template-columns:1fr}.showroom-form button{width:100%}.showroom-selection-bar,.showroom-actions{align-items:stretch;flex-direction:column}.showroom-actions button{width:100%}}
+
+.showroom-source-group{margin:10px 0;padding:0;border:1px solid #dbe4ed;border-radius:12px;background:#fff;overflow:hidden}
+.showroom-source-group>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;list-style:none;cursor:pointer;padding:14px 15px;color:#17395d;font-weight:800;background:#f5f8fc}
+.showroom-source-group>summary::-webkit-details-marker{display:none}
+.showroom-source-group>summary:after{content:'⌄';font-size:19px;color:#54708b}
+.showroom-source-group:not([open])>summary:after{content:'›'}
+.showroom-source-group>summary small{margin-left:auto;color:#64748b;font-weight:600;white-space:nowrap}
+.showroom-source-group>.showroom-machines{padding:10px;max-height:none;overflow:visible}
+.showroom-machine select{min-height:44px;font-size:15px}
+.showroom-machine input[type=checkbox]{width:22px;height:22px;min-width:22px;accent-color:#1675d1}
+.showroom-actions{position:sticky;bottom:8px;z-index:5;padding:12px;background:rgba(255,255,255,.97);border:1px solid #dce5ee;border-radius:12px;box-shadow:0 5px 20px rgba(20,45,70,.12)}
+@media(max-width:750px){
+  .showroom-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .showroom-stat{padding:12px}.showroom-stat strong{font-size:23px}
+  .showroom-stat:last-child{grid-column:1/-1}
+  .showroom-card{padding:12px;margin-bottom:12px;border-radius:14px}
+  .section-head{align-items:flex-start;flex-wrap:wrap}
+  .section-head h2{font-size:16px}
+  .section-head>.btn{width:100%;min-height:44px}
+  .showroom-form,.transfer-form{grid-template-columns:minmax(0,1fr);gap:10px}
+  .showroom-form input,.transfer-form input{min-height:44px;font-size:16px}
+  .showroom-form button,.showroom-actions button,.showroom-selection-bar button{min-height:46px;width:100%}
+  .showroom-selection-bar,.showroom-actions{flex-direction:column;align-items:stretch;gap:9px}
+  .showroom-machines{grid-template-columns:minmax(0,1fr);max-height:none;overflow:visible}
+  .showroom-machine{padding:12px;gap:12px;border-radius:12px}
+  .showroom-machine>span{min-width:0}
+  .showroom-machine strong{font-size:16px}
+  .showroom-machine small{font-size:12px;line-height:1.4}
+  .showroom-source-group>summary{position:sticky;top:0;padding:15px 12px;font-size:14px}
+  .showroom-source-group>.showroom-machines{padding:8px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+  .showroom-actions{bottom:6px;margin-top:14px}
+  .showroom-list{grid-template-columns:minmax(0,1fr)}
+  .showroom-item .btn{min-height:42px;width:100%;margin-top:8px}
+  .showroom-table-wrap{border-radius:8px}
+  .showroom-table{min-width:600px}
+}
 </style>
-<script src="js/shell.js?v=20261217-showrooms-v2"></script><script src="maintenance-config.js?v=7"></script><script src="js/app.js?v=20261217-showrooms-v2"></script><script src="js/showrooms.js?v=20261217-showrooms-v8"></script><script>initPage(showroomsPage)</script></body></html>
+<script src="js/shell.js?v=20261217-showrooms-v2"></script><script src="maintenance-config.js?v=7"></script><script src="js/app.js?v=20261217-showrooms-v2"></script><script src="js/showrooms.js?v=20261217-showrooms-v9"></script><script>initPage(showroomsPage)</script></body></html>

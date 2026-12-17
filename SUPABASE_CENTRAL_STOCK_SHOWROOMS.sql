@@ -10,7 +10,8 @@ create table if not exists public.showroom_requests (
  created_by uuid references auth.users(id),
  created_by_name text,
  created_at timestamptz not null default now(),
- request_source text
+ request_source text,
+ requested_chassis text[] not null default '{}'::text[]
 );
 create table if not exists public.showroom_request_lines (
  id uuid primary key default gen_random_uuid(),
@@ -21,6 +22,7 @@ create table if not exists public.showroom_request_lines (
  unique(request_id,qr_id)
 );
 alter table public.showroom_requests add column if not exists request_source text;
+alter table public.showroom_requests add column if not exists requested_chassis text[] not null default '{}'::text[];
 alter table public.showroom_requests enable row level security;
 alter table public.showroom_request_lines enable row level security;
 drop policy if exists showroom_requests_admin_all on public.showroom_requests;

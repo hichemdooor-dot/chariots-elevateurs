@@ -9,7 +9,7 @@ async function showroomsPage(){
   const userName=()=>typeof getUserDisplayName==='function'?getUserDisplayName():(currentUser?.email||'Utilisateur SBI');
   let showrooms=[],transfers=[],lines=[],inventory=[],selected=new Set();
   const isAvailable=c=>String(c?.status||'').trim().toLowerCase()==='en stock'&&['STOCK1','PREPARATION SORTIE','PRÉPARATION SORTIE'].includes(norm(c?.stock));
-  const availableRows=()=>{const source=$('transferSource').value;if(source)return inventory.filter(x=>x.showroom_id===source).map(x=>({...x,stock:'Showroom'}));return CHARIOTS.filter(isAvailable)};
+  const availableRows=()=>inventory.map(x=>({...x,stock:'Showroom',source_name:showrooms.find(s=>s.id===x.showroom_id)?.name||'Showroom'}));
   function say(message,error=false){$('showroomMessage').textContent=message;$('showroomMessage').style.color=error?'#b42318':'#187345'}
   async function load(){
     const results=await Promise.all([
@@ -27,11 +27,7 @@ async function showroomsPage(){
     $('showroomCount').textContent=String(active.length);
     $('showroomStockCount').textContent=String(inventory.length);
     $('showroomPendingCount').textContent=String(transfers.filter(t=>t.status==='En attente de réception').length);
-    const old=$('transferShowroom').value,oldSource=$('transferSource').value;
-    $('transferSource').innerHTML='<option value="">Stock SBI</option>'+active.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join('');
-    if(active.some(s=>s.id===oldSource))$('transferSource').value=oldSource;
-    $('transferShowroom').innerHTML='<option value="">Choisir un showroom…</option>'+active.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join('');
-    if(active.some(s=>s.id===old))$('transferShowroom').value=old;
+    const activeOptions=active.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join('');
     $('showroomList').innerHTML=showrooms.length?showrooms.map(s=>'<article class="showroom-item"><strong>'+esc(s.name)+' '+(s.active?'':'(Désactivé)')+'</strong><small>'+esc(s.address||'Adresse non renseignée')+'</small><small>'+esc(s.phone||'')+'</small><small>'+inventory.filter(x=>x.showroom_id===s.id).length+' chariot(s) en stock</small>'+(s.active?'<button class="btn light" type="button" data-disable-showroom="'+esc(s.id)+'">Désactiver</button>':'<button class="btn light" type="button" data-enable-showroom="'+esc(s.id)+'">Réactiver</button>')+'</article>').join(''):'<div class="showroom-empty">Aucun showroom créé.</div>';
     renderAvailable();
     const pending=transfers.filter(t=>t.status==='En attente de réception');
@@ -51,12 +47,12 @@ async function showroomsPage(){
   }
   function renderAvailable(){
     const q=norm($('machineSearch').value);
-    const rows=availableRows().filter(c=>!q||[c.chassis,c.qr_id,c.engine,c.capacity].some(v=>norm(v).includes(q)));
-    const source=$('transferSource').selectedOptions[0]?.text||'Stock SBI';
-    $('availableCount').textContent=rows.length+' chariot(s) disponibles dans '+source;
-    $('availableMachines').innerHTML=rows.length?rows.map(c=>'<label class="showroom-machine"><input type="checkbox" data-machine-qr="'+esc(c.qr_id)+'" '+(selected.has(c.qr_id)?'checked':'')+'><span><strong>'+esc(c.chassis||c.qr_id)+'</strong><small>'+esc(c.engine||'Moteur non renseigné')+' · '+esc(c.capacity||'Capacité non renseignée')+' · '+esc(c.stock||'')+'</small></span></label>').join(''):'<div class="showroom-empty">Aucun chariot disponible pour ces critères.</div>';
+    const rows=availableRows().filter(c=>!q||[c.chassis,c.qr_id,c.engine,c.capacity,c.source_name].some(v=>norm(v).includes(q)));
+    $('availableCount').textContent=rows.length+' chariot(s) avec emplacement Showroom';
+    const active=showrooms.filter(s=>s.active);
+    $('availableMachines').innerHTML=rows.length?rows.map(c=>'<div class="showroom-machine"><input type="checkbox" data-machine-qr="'+esc(c.qr_id)+'" '+(selected.has(c.qr_id)?'checked':'')+'><span style="flex:1;min-width:0"><strong>'+esc(c.chassis||c.qr_id)+'</strong><small>'+esc(c.engine||'Moteur non renseigné')+' · '+esc(c.capacity||'Capacité non renseignée')+' · Depuis : '+esc(c.source_name)+'</small><select data-destination-qr="'+esc(c.qr_id)+'" style="margin-top:7px;width:100%;padding:8px;border:1px solid #cbd8e5;border-radius:7px"><option value="">Choisir le showroom destinataire…</option>'+active.filter(s=>s.id!==c.showroom_id).map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join('')+'</select></span></div>').join(''):'<div class="showroom-empty">Aucun chariot avec un emplacement Showroom.</div>';
     $('selectedCount').textContent=selected.size+' chariot(s) sélectionné(s)';
-    $('createShowroomTransfer').disabled=!selected.size||!$('transferShowroom').value;
+    $('createShowroomTransfer').disabled=!selected.size;
   }
   $('addShowroom').addEventListener('click',async()=>{
     const name=$('newShowroomName').value.trim();
@@ -77,30 +73,36 @@ async function showroomsPage(){
     catch(err){say('Modification impossible : '+(err.message||err),true)}
   });
   $('machineSearch').addEventListener('input',renderAvailable);
-  $('transferShowroom').addEventListener('change',renderAvailable);
-  $('transferSource').addEventListener('change',()=>{selected.clear();renderAvailable()});
-  $('availableMachines').addEventListener('change',e=>{
+    $('availableMachines').addEventListener('change',e=>{
     const box=e.target.closest('[data-machine-qr]');if(!box)return;
     if(box.checked)selected.add(box.dataset.machineQr);else selected.delete(box.dataset.machineQr);
     renderAvailable();
   });
   $('selectVisible').addEventListener('click',()=>{
     const q=norm($('machineSearch').value);
-    availableRows().filter(c=>!q||[c.chassis,c.qr_id,c.engine,c.capacity].some(v=>norm(v).includes(q))).forEach(c=>selected.add(c.qr_id));
+    availableRows().filter(c=>!q||[c.chassis,c.qr_id,c.engine,c.capacity,c.source_name].some(v=>norm(v).includes(q))).forEach(c=>selected.add(c.qr_id));
     renderAvailable();
   });
   $('createShowroomTransfer').addEventListener('click',async()=>{
-    if(!selected.size||!$('transferShowroom').value)return;
-    if($('transferSource').value===$('transferShowroom').value){say('Le showroom source et le showroom destinataire doivent être différents.',true);return;}
-    if(!confirm('Créer un transfert de '+selected.size+' chariot(s) vers '+$('transferShowroom').selectedOptions[0].text+' ?'))return;
+    if(!selected.size)return;
+    const chosen=availableRows().filter(c=>selected.has(c.qr_id)).map(c=>({...c,destination:$('availableMachines').querySelector('[data-destination-qr="'+CSS.escape(c.qr_id)+'"]')?.value||''}));
+    const missing=chosen.filter(c=>!c.destination);
+    if(missing.length){say('Choisissez un showroom destinataire pour chaque chariot sélectionné.',true);return;}
+    const groups=new Map();
+    chosen.forEach(c=>{const key=c.showroom_id+'|'+c.destination;if(!groups.has(key))groups.set(key,{source:c.showroom_id,destination:c.destination,qr:[]});groups.get(key).qr.push(c.qr_id)});
+    if(!confirm('Créer '+groups.size+' transfert(s) pour '+chosen.length+' chariot(s) vers les showrooms sélectionnés ?'))return;
     const btn=$('createShowroomTransfer');btn.disabled=true;
     try{
-      const {data,error}=await supabaseClient.rpc('create_showroom_transfer',{p_showroom_id:$('transferShowroom').value,p_source_showroom_id:$('transferSource').value||null,p_qr_ids:[...selected],p_created_by_name:userName(),p_notes:$('transferNotes').value.trim()||null});
-      if(error)throw error;
+      let done=0;
+      for(const group of groups.values()){
+        const {data,error}=await supabaseClient.rpc('create_showroom_transfer',{p_showroom_id:group.destination,p_source_showroom_id:group.source,p_qr_ids:group.qr,p_created_by_name:userName(),p_notes:$('transferNotes').value.trim()||null});
+        if(error)throw error;
+        done++;
+      }
       selected.clear();$('transferNotes').value='';
-      say('Transfert créé : '+data+'. Confirmez la réception à l’arrivée au showroom.');
+      say(done+' transfert(s) créé(s). Confirmez la réception à l’arrivée dans chaque showroom.');
       await load();
-    }catch(e){say('Transfert non créé : '+(e.message||e),true)}
+    }catch(e){say('Transfert non créé ou partiellement créé : '+(e.message||e)+'. Vérifiez les transferts en attente avant de recommencer.',true);await load()}
     finally{btn.disabled=false;renderAvailable()}
   });
   $('pendingTransfers').addEventListener('click',async e=>{

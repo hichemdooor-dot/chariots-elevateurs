@@ -4194,21 +4194,27 @@ function showChariotSavedChoice(qrId){
   });
   const bindExplicitChoice=(selector,destination)=>{
     const button=overlay.querySelector(selector);
-    let pointerStartedOnButton=false;
+    let activePointerId=null;
     button.addEventListener('pointerdown',event=>{
-      pointerStartedOnButton=event.isPrimary;
+      if(!event.isTrusted||!event.isPrimary)return;
+      activePointerId=event.pointerId;
+      event.preventDefault();
+      event.stopPropagation();
     });
-    button.addEventListener('pointercancel',()=>{pointerStartedOnButton=false;});
+    button.addEventListener('pointerup',event=>{
+      if(!event.isTrusted||activePointerId===null||event.pointerId!==activePointerId)return;
+      activePointerId=null;
+      event.preventDefault();
+      event.stopPropagation();
+      location.assign(destination());
+    });
+    button.addEventListener('pointercancel',()=>{activePointerId=null;});
     button.addEventListener('click',event=>{
       event.preventDefault();
       event.stopPropagation();
-      // Ignore delayed click-through from the Save button that opened this
-      // modal. A pointer choice must start on this button after the modal
-      // appears; keyboard activation remains available.
-      const pointerChoice=event.detail>0;
-      if(!event.isTrusted||(pointerChoice&&!pointerStartedOnButton))return;
-      pointerStartedOnButton=false;
-      location.assign(destination());
+      // Click events never navigate for pointer input. Keyboard activation
+      // is accepted only as a trusted detail-zero event.
+      if(event.isTrusted&&event.detail===0)location.assign(destination());
     });
   };
   bindExplicitChoice('[data-choice="done"]',()=> 'chariot.html?id='+encodeURIComponent(qrId));

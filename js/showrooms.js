@@ -111,7 +111,7 @@ async function showroomsPage(){
     const receive=e.target.closest('[data-receive-transfer]'),cancel=e.target.closest('[data-cancel-transfer]');
     if(receive){
       const name=prompt('Nom du responsable qui réceptionne le transfert :');if(name===null||!name.trim())return;
-      if(!confirm('Confirmer la réception ? Les chariots sortiront du stock SBI et entreront dans le stock de ce showroom.'))return;
+      if(!confirm('Confirmer la réception ? Le nom client des chariots sera remplacé par le nom de ce showroom.'))return;
       try{const {data,error}=await supabaseClient.rpc('receive_showroom_transfer',{p_transfer_id:receive.dataset.receiveTransfer,p_received_by:name.trim()});if(error)throw error;say(data+' chariot(s) ajouté(s) au stock du showroom.');await load();await loadChariots()}
       catch(e){say('Réception impossible : '+(e.message||e),true)}
     }

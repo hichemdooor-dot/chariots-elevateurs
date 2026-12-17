@@ -28,7 +28,7 @@ async function showroomsPage(){
     $('showroomStockCount').textContent=String(inventory.length);
     $('showroomPendingCount').textContent=String(transfers.filter(t=>t.status==='En attente de réception').length);
     const activeOptions=active.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join('');
-    $('showroomList').innerHTML=showrooms.length?showrooms.map(s=>'<article class="showroom-item"><strong>'+esc(s.name)+' '+(s.active?'':'(Désactivé)')+'</strong><small>'+esc(s.address||'Adresse non renseignée')+'</small><small>'+esc(s.phone||'')+'</small><small>'+inventory.filter(x=>x.showroom_id===s.id).length+' chariot(s) en stock</small>'+(s.active?'<button class="btn light" type="button" data-disable-showroom="'+esc(s.id)+'">Désactiver</button>':'<button class="btn light" type="button" data-enable-showroom="'+esc(s.id)+'">Réactiver</button>')+'</article>').join(''):'<div class="showroom-empty">Aucun showroom créé.</div>';
+    $('showroomList').innerHTML=showrooms.length?showrooms.map(s=>'<article class="showroom-item"><strong>'+esc(s.name)+' '+(s.active?'':'(Désactivé)')+'</strong><small>'+esc(s.address||'Adresse non renseignée')+'</small><small>'+esc(s.phone||'')+'</small><small>'+inventory.filter(x=>x.showroom_id===s.id).length+' chariot(s) en stock</small>'+'<div class="showroom-item-actions"><button class="btn light" type="button" data-edit-showroom="'+esc(s.id)+'">Modifier</button>'+(s.active?'<button class="btn light" type="button" data-disable-showroom="'+esc(s.id)+'">Désactiver</button>':'<button class="btn light" type="button" data-enable-showroom="'+esc(s.id)+'">Réactiver</button>')+'</div></article>').join(''):'<div class="showroom-empty">Aucun showroom créé.</div>';
     renderAvailable();
     const pending=transfers.filter(t=>t.status==='En attente de réception');
     $('pendingTransfers').innerHTML=pending.length?tableTransfers(pending,true):'<div class="showroom-empty">Aucun transfert en attente.</div>';
@@ -78,11 +78,42 @@ async function showroomsPage(){
     }catch(e){say('Création impossible : '+(e.message||e),true)}
     finally{$('addShowroom').disabled=false}
   });
+  let editingShowroomId=null;
+  const closeEditShowroom=()=>{$('editShowroomModal').hidden=true;editingShowroomId=null};
   $('showroomList').addEventListener('click',async e=>{
+    const edit=e.target.closest('[data-edit-showroom]');
+    if(edit){
+      const showroom=showrooms.find(s=>s.id===edit.dataset.editShowroom);if(!showroom)return;
+      editingShowroomId=showroom.id;
+      $('editShowroomName').value=showroom.name||'';
+      $('editShowroomAddress').value=showroom.address||'';
+      $('editShowroomPhone').value=showroom.phone||'';
+      $('editShowroomModal').hidden=false;
+      $('editShowroomName').focus();
+      return;
+    }
     const btn=e.target.closest('[data-disable-showroom],[data-enable-showroom]');if(!btn)return;
     const id=btn.dataset.disableShowroom||btn.dataset.enableShowroom;
     try{const {error}=await supabaseClient.from('showrooms').update({active:!!btn.dataset.enableShowroom}).eq('id',id);if(error)throw error;await load()}
     catch(err){say('Modification impossible : '+(err.message||err),true)}
+  });
+  $('cancelEditShowroom').addEventListener('click',closeEditShowroom);
+  $('editShowroomModal').addEventListener('click',e=>{if(e.target===$('editShowroomModal'))closeEditShowroom()});
+  $('editShowroomForm').addEventListener('submit',async e=>{
+    e.preventDefault();
+    if(!editingShowroomId)return;
+    const name=$('editShowroomName').value.trim();
+    if(!name){$('editShowroomName').focus();return}
+    const btn=$('saveEditShowroom');btn.disabled=true;
+    try{
+      const {error}=await supabaseClient.from('showrooms').update({
+        name,address:$('editShowroomAddress').value.trim()||null,
+        phone:$('editShowroomPhone').value.trim()||null
+      }).eq('id',editingShowroomId);
+      if(error)throw error;
+      closeEditShowroom();say('Showroom modifié avec succès.');await load();
+    }catch(err){say('Modification impossible : '+(err.message||err),true)}
+    finally{btn.disabled=false}
   });
   $('machineSearch').addEventListener('input',renderAvailable);
     $('availableMachines').addEventListener('change',e=>{

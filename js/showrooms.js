@@ -28,7 +28,7 @@ async function showroomsPage(){
     $('showroomStockCount').textContent=String(inventory.length);
     $('showroomPendingCount').textContent=String(transfers.filter(t=>t.status==='En attente de réception').length);
     const activeOptions=active.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join('');
-    $('showroomList').innerHTML=showrooms.length?showrooms.map(s=>'<article class="showroom-item"><strong>'+esc(s.name)+' '+(s.active?'':'(Désactivé)')+'</strong><small>'+esc(s.address||'Adresse non renseignée')+'</small><small>'+esc(s.phone||'')+'</small><small>'+inventory.filter(x=>x.showroom_id===s.id).length+' chariot(s) en stock</small>'+'<div class="showroom-item-actions"><button class="btn light" type="button" data-edit-showroom="'+esc(s.id)+'">Modifier</button>'+(s.active?'<button class="btn light" type="button" data-disable-showroom="'+esc(s.id)+'">Désactiver</button>':'<button class="btn light" type="button" data-enable-showroom="'+esc(s.id)+'">Réactiver</button>')+'</div></article>').join(''):'<div class="showroom-empty">Aucun showroom créé.</div>';
+    $('showroomList').innerHTML=showrooms.length?showrooms.map(s=>'<article class="showroom-item"><strong>'+esc(s.name)+' '+(s.active?'':'(Désactivé)')+'</strong><small>'+esc(s.address||'Adresse non renseignée')+'</small><small>'+esc(s.phone||'')+'</small><small>'+inventory.filter(x=>x.showroom_id===s.id).length+' chariot(s) en stock</small>'+'<div class="showroom-item-actions"><button class="btn light" type="button" data-edit-showroom="'+esc(s.id)+'">Modifier</button>'+(s.active?'<button class="btn light" type="button" data-disable-showroom="'+esc(s.id)+'">Désactiver</button>':'<button class="btn light" type="button" data-enable-showroom="'+esc(s.id)+'">Réactiver</button>')+'<button class="btn light" type="button" data-delete-showroom="'+esc(s.id)+'" style="color:#b42318">Supprimer</button></div></article>').join(''):'<div class="showroom-empty">Aucun showroom créé.</div>';
     renderAvailable();
     const pending=transfers.filter(t=>t.status==='En attente de réception');
     $('pendingTransfers').innerHTML=pending.length?tableTransfers(pending,true):'<div class="showroom-empty">Aucun transfert en attente.</div>';
@@ -90,6 +90,23 @@ async function showroomsPage(){
       $('editShowroomPhone').value=showroom.phone||'';
       $('editShowroomModal').hidden=false;
       $('editShowroomName').focus();
+      return;
+    }
+    const del=e.target.closest('[data-delete-showroom]');
+    if(del){
+      const showroom=showrooms.find(s=>s.id===del.dataset.deleteShowroom);if(!showroom)return;
+      const hasInventory=inventory.some(x=>x.showroom_id===showroom.id);
+      const hasTransfers=transfers.some(t=>t.showroom_id===showroom.id)||lines.some(l=>l.source_showroom_id===showroom.id);
+      const hasClientMachines=CHARIOTS.some(c=>norm(c.client)===norm(showroom.name)||norm(c.client)===norm('Showroom '+showroom.name));
+      if(hasInventory||hasTransfers||hasClientMachines){
+        say('Suppression impossible : ce showroom possède du stock, des transferts ou des chariots affectés. Désactivez-le plutôt pour conserver l’historique.',true);
+        return;
+      }
+      if(!confirm('Supprimer définitivement le showroom « '+showroom.name+' » ? Cette action est irréversible.'))return;
+      del.disabled=true;
+      try{const {error}=await supabaseClient.from('showrooms').delete().eq('id',showroom.id);if(error)throw error;say('Showroom supprimé.');await load()}
+      catch(err){say('Suppression impossible : '+(err.message||err),true)}
+      finally{del.disabled=false}
       return;
     }
     const btn=e.target.closest('[data-disable-showroom],[data-enable-showroom]');if(!btn)return;

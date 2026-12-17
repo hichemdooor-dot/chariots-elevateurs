@@ -1447,7 +1447,7 @@ async function loadDeliveryPlans({migrateLocal=false}={}){
 function formatPlannedDate(iso){if(!iso)return '—';try{return parseLocalDate(iso).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric'})}catch(e){return iso}}
 function parseLocalDate(iso){const [y,m,d]=String(iso).split('-').map(Number);return new Date(y||2000,(m||1)-1,d||1)}
 function localISODateGlobal(d=new Date()){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${day}`}
-function isStock(c){return normalizeStatus(c.status)==='en stock'&&normalizeStatus(c.stock)!=='showroom'&&normalizeStatus(c.stock)!=='transfert showroom'&&!String(c.client||'').trim()}
+function isStock(c){const location=normalizeStatus(c.stock);return normalizeStatus(c.status)==='en stock'&&location!=='showroom'&&location!=='transfert showroom'&&!location.startsWith('stock showroom')&&!String(c.client||'').trim()}
 function compactWorkflowHtml(c){
   const st=normalizeStatus(c?.status);
   const order={'en stock':0,'reserve':1,'modification production':2,'preparation livraison':3,'pret a livrer':4,'livre':5};

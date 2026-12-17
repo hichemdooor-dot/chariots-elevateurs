@@ -60,7 +60,7 @@ async function showroomsPage(){
     const groupsHtml=[...grouped.values()].sort((a,b)=>a.city.localeCompare(b.city,'fr')).map(group=>{
       const title='STOCK SHOWROOM '+group.city.toLocaleUpperCase('fr');
       const items=group.rows.map(c=>'<div class="showroom-machine"><input type="checkbox" data-machine-qr="'+esc(c.qr_id)+'" '+(selected.has(c.qr_id)?'checked':'')+'><span style="flex:1;min-width:0"><strong>'+esc(c.chassis||c.qr_id)+'</strong><small>'+esc(c.engine||'Moteur non renseigné')+' · '+esc(c.capacity||'Capacité non renseignée')+' · Client actuel : '+esc(c.client)+'</small><select data-destination-qr="'+esc(c.qr_id)+'" style="margin-top:7px;width:100%;padding:8px;border:1px solid #cbd8e5;border-radius:7px"><option value="">Choisir le showroom destinataire…</option>'+active.filter(s=>norm(c.client)!==norm(s.name)&&norm(c.client)!==norm('Showroom '+s.name)).map(s=>'<option value="'+esc(s.id)+'" '+(destinations.get(c.qr_id)===s.id?'selected':'')+'>'+esc(s.name)+'</option>').join('')+'</select></span></div>').join('');
-      return '<details class="showroom-source-group" open><summary><span>'+esc(title)+'</span><small>'+group.rows.length+' chariot(s)</small></summary><div class="showroom-machines">'+items+'</div></details>';
+      return '<details class="showroom-source-group" open><summary><span>'+esc(title)+'</span><small>'+group.rows.length+' chariot(s)</small></summary><div class="showroom-group-actions"><button type="button" class="btn light" data-group-select="all">Tout sélectionner</button><button type="button" class="btn light" data-group-select="none">Tout désélectionner</button></div><div class="showroom-machines">'+items+'</div></details>';
     }).join('');
     $('availableMachines').innerHTML=rows.length?groupsHtml:'<div class="showroom-empty">Aucun chariot dont le nom client commence par Showroom.</div>';
     $('selectedCount').textContent=selected.size+' chariot(s) sélectionné(s)';
@@ -133,7 +133,22 @@ async function showroomsPage(){
     finally{btn.disabled=false}
   });
   $('machineSearch').addEventListener('input',renderAvailable);
-    $('availableMachines').addEventListener('change',e=>{
+    $('availableMachines').addEventListener('click',e=>{
+    const action=e.target.closest('[data-group-select]');
+    if(!action)return;
+    e.preventDefault();
+    e.stopPropagation();
+    const group=action.closest('.showroom-source-group');
+    if(!group)return;
+    const check=action.dataset.groupSelect==='all';
+    group.querySelectorAll('[data-machine-qr]').forEach(box=>{
+      box.checked=check;
+      if(check)selected.add(box.dataset.machineQr);else selected.delete(box.dataset.machineQr);
+    });
+    $('selectedCount').textContent=selected.size+' chariot(s) sélectionné(s)';
+    $('createShowroomTransfer').disabled=!selected.size;
+  });
+  $('availableMachines').addEventListener('change',e=>{
     const destination=e.target.closest('[data-destination-qr]');
     if(destination){destinations.set(destination.dataset.destinationQr,destination.value);return;}
     const box=e.target.closest('[data-machine-qr]');if(!box)return;

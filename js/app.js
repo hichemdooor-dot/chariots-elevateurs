@@ -4167,60 +4167,6 @@ function updateSaveButtonState(){
  if(allowMissing&&!editing)required.push('client');
  const ok=required.every(k=>{const value=String(document.querySelector(`[name="${k}"]`)?.value||'').trim();return k==='chassis'?value.toUpperCase()!==''&&value.toUpperCase()!=='G6':!!value});$('#saveBtn')?.classList.toggle('save-ready',ok);
 }
-function showChariotSavedChoice(qrId){
-  const overlay=document.createElement('div');
-  overlay.id='chariotSavedChoice';
-  overlay.innerHTML=`
-    <style>
-      #chariotSavedChoice{position:fixed;inset:0;z-index:10060;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(15,23,42,.58);backdrop-filter:blur(4px)}
-      #chariotSavedChoice .saved-choice-card{width:min(100%,430px);padding:24px;background:var(--card-bg,#fff);color:var(--text,#172033);border:1px solid rgba(148,163,184,.28);border-radius:18px;box-shadow:0 24px 70px rgba(0,0,0,.25);font-family:inherit}
-      #chariotSavedChoice h2{margin:0;font-size:20px}
-      #chariotSavedChoice p{margin:9px 0 0;color:var(--muted,#64748b);line-height:1.5}
-      #chariotSavedChoice .saved-choice-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:22px}
-      #chariotSavedChoice .saved-choice-actions .btn{min-height:42px}
-      @media(max-width:480px){#chariotSavedChoice .saved-choice-actions{flex-direction:column}#chariotSavedChoice .saved-choice-actions .btn{width:100%;justify-content:center}}
-    </style>
-    <section class="saved-choice-card" role="dialog" aria-modal="true" aria-labelledby="chariotSavedChoiceTitle">
-      <h2 id="chariotSavedChoiceTitle">Chariot enregistré</h2>
-      <p>Que souhaitez-vous faire maintenant&nbsp;?</p>
-      <div class="saved-choice-actions">
-        <button type="button" class="btn" data-choice="done">Enregistrer et fermer</button>
-        <button type="button" class="btn light" data-choice="another">Créer un autre chariot</button>
-      </div>
-    </section>`;
-  document.body.appendChild(overlay);
-  const dialog=overlay.querySelector('[role="dialog"]');
-  dialog.setAttribute('tabindex','-1');
-
-  // The modal backdrop and card are deliberately inert. Only an actual
-  // click on one of the two action buttons may trigger navigation.
-  overlay.addEventListener('click',event=>{
-    if(event.target===overlay){
-      event.preventDefault();
-      event.stopPropagation();
-    }
-  });
-  dialog.addEventListener('click',event=>{
-    if(!event.target.closest('button[data-choice]')){
-      event.preventDefault();
-      event.stopPropagation();
-    }
-  });
-  const bindExplicitChoice=(selector,destination)=>{
-    const button=overlay.querySelector(selector);
-    button.addEventListener('click',event=>{
-      if(!event.isTrusted||event.detail===0)return;
-      event.preventDefault();
-      event.stopPropagation();
-      if(button.dataset.navigating==='1')return;
-      button.dataset.navigating='1';
-      location.assign(destination());
-    });
-  };
-  bindExplicitChoice('[data-choice="done"]',()=> 'chariot.html?id='+encodeURIComponent(qrId));
-  bindExplicitChoice('[data-choice="another"]',()=> 'nouveau-chariot.html?fresh=1&reuse=1');
-  dialog.focus({preventScroll:true});
-}
 let SBI_CHARIOT_SAVE_PENDING=false;
 async function saveChariot(){
   if(SBI_CHARIOT_SAVE_PENDING)return;
@@ -4431,7 +4377,7 @@ async function saveChariotRecord(){
     }
     location.href='chariot.html?id='+encodeURIComponent(p.qr_id);return;
   }
-  showChariotSavedChoice(p.qr_id)
+  location.replace('chariot.html?id='+encodeURIComponent(p.qr_id));return;
 }
 async function markDelivered(qrId){
   const ok=await performWorkflowAction(qrId,'deliver');

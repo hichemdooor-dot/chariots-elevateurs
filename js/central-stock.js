@@ -6,7 +6,7 @@ async function centralStockPage(){
  const msg=(s,err=false)=>{$('msg').textContent=s;$('msg').style.color=err?'#b42318':'#187345'};
  const central=c=>String(c.status||'').toLowerCase()==='en stock'&&['STOCK1','STOCK2','FABRICATION','PRÉPARATION SORTIE','PREPARATION SORTIE'].includes(norm(c.stock))&&!String(c.client||'').trim();
  async function load(){
-  const [s,ss,r,rl,t,l]=await Promise.all([supabaseClient.from('showrooms').select('*').order('name'),supabaseClient.from('showroom_stock').select('showroom_id,qr_id,status'),supabaseClient.from('showroom_requests').select('*').order('request_date',{ascending:false}),supabaseClient.from('showroom_request_lines').select('request_id,qr_id,transfer_id'),supabaseClient.from('showroom_transfers').select('*').order('dispatched_at',{ascending:false}),supabaseClient.from('showroom_transfer_lines').select('*')]);
+  const [s,ss,r,rl,t,l]=await Promise.all([supabaseClient.from('showrooms').select('*').order('name'),supabaseClient.from('showroom_stock').select('*'),supabaseClient.from('showroom_requests').select('*').order('request_date',{ascending:false}),supabaseClient.from('showroom_request_lines').select('request_id,qr_id,transfer_id'),supabaseClient.from('showroom_transfers').select('*').order('dispatched_at',{ascending:false}),supabaseClient.from('showroom_transfer_lines').select('*')]);
   for(const x of [s,ss,r,rl,t,l])if(x.error)throw x.error;showrooms=s.data||[];showroomStock=ss.data||[];requests=r.data||[];requestLines=rl.data||[];transfers=t.data||[];transferLines=l.data||[];
   render();
  }
@@ -14,13 +14,40 @@ async function centralStockPage(){
   const stock=CHARIOTS.filter(central), showroomRows=showroomStock.filter(x=>norm(x.status)==='EN STOCK'),transit=CHARIOTS.filter(c=>norm(c.stock)==='TRANSFERT SHOWROOM');
   $('centralCount').textContent=stock.length;$('showroomCount').textContent=showroomRows.length;$('transitCount').textContent=transit.length;
   const day=today();$('todayCount').textContent=transfers.filter(t=>t.status!=='Annulé'&&String(t.dispatched_at||t.created_at||'').slice(0,10)===day).reduce((n,t)=>n+transferLines.filter(l=>l.transfer_id===t.id).length,0);
-  $('stockByLocation').innerHTML=[{name:'PRODUCTION / SBI',count:CHARIOTS.filter(c=>central(c)&&norm(c.stock)==='FABRICATION').length},{name:'STOCK SBI 1',count:CHARIOTS.filter(c=>norm(c.stock)==='STOCK1').length},{name:'STOCK SBI 2',count:CHARIOTS.filter(c=>norm(c.stock)==='STOCK2').length},...showrooms.map(s=>({name:s.name,count:showroomRows.filter(x=>x.showroom_id===s.id).length}))].map(x=>'<div class="cs-stock-item"><strong>'+esc(x.name)+'</strong><span>'+x.count+' chariot(s)</span></div>').join('');
+  $('stockByLocation').innerHTML=[{name:'PRODUCTION / SBI',count:CHARIOTS.filter(c=>central(c)&&norm(c.stock)==='FABRICATION').length},{name:'STOCK SBI 1',count:CHARIOTS.filter(c=>norm(c.stock)==='STOCK1').length},{name:'STOCK SBI 2',count:CHARIOTS.filter(c=>norm(c.stock)==='STOCK2').length},...showrooms.map(s=>({name:s.name,count:showroomRows.filter(x=>x.showroom_id===s.id).length,id:s.id}))].map(x=>x.id?'<button type="button" class="cs-stock-item cs-stock-showroom" data-open-showroom-stock="'+esc(x.id)+'"><strong>'+esc(x.name)+'</strong><span>'+x.count+' chariot(s) · Voir le détail</span></button>':'<div class="cs-stock-item"><strong>'+esc(x.name)+'</strong><span>'+x.count+' chariot(s)</span></div>').join('');
   $('reqShowroom').innerHTML=showrooms.filter(s=>s.active!==false).map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join('');renderShowrooms();renderChassisOptions();
   $('requestCount').textContent=requests.filter(r=>!['Expédiée','Annulée'].includes(r.status)).length+' demande(s) ouverte(s)';
   $('requests').innerHTML=requests.length?'<table class="cs-table"><thead><tr><th>Date</th><th>Showroom</th><th>Qté demandée</th><th>Statut</th><th>Spécifications</th><th>Action</th></tr></thead><tbody>'+requests.map(r=>{const s=showrooms.find(x=>x.id===r.showroom_id);return '<tr><td>'+esc(r.request_date)+'</td><td>'+esc(s?.name||'Showroom archivé')+'</td><td>'+r.requested_quantity+'</td><td>'+esc(r.status)+'</td><td>'+esc(r.requested_specifications||'—')+'</td><td><button class="btn light" data-prepare="'+r.id+'">Préparer</button></td></tr>'}).join('')+'</tbody></table>':'Aucune demande enregistrée.';
   $('transfers').innerHTML=transfers.length?'<table class="cs-table"><thead><tr><th>Référence</th><th>Destination</th><th>Date</th><th>Statut</th><th>Actions</th></tr></thead><tbody>'+transfers.map(t=>'<tr><td>'+esc(t.transfer_number)+'</td><td>'+esc(showrooms.find(s=>s.id===t.showroom_id)?.name||'—')+'</td><td>'+esc(String(t.dispatched_at||t.created_at||'').slice(0,10))+'</td><td>'+esc(t.status)+'</td><td>'+(t.status==='En attente de réception'?'<div class="cs-actions"><button class="btn primary" data-receive="'+esc(t.id)+'">Réceptionner</button><button class="btn light" data-cancel-transfer="'+esc(t.id)+'">Annuler</button></div>':'—')+'</td></tr>').join('')+'</tbody></table>':'Aucun transfert.';
   daily();
  }
+ function showroomDetailRows(showroomId){
+  return showroomStock.filter(x=>x.showroom_id===showroomId&&norm(x.status)==='EN STOCK').map(row=>{
+   const c=CHARIOTS.find(v=>String(v.qr_id)===String(row.qr_id))||{};
+   return {qr_id:row.qr_id,chassis:row.chassis||c.chassis||row.qr_id,engine:row.engine||c.engine||'—',capacity:row.capacity||c.capacity||'—',status:row.status||'En stock',received_at:row.received_at||'',client:row.received_from||c.client||''};
+  });
+ }
+ function renderShowroomDetail(){
+  const modal=$('showroomStockModal'),id=modal.dataset.showroomId;
+  const showroom=showrooms.find(x=>x.id===id);if(!showroom)return;
+  const all=showroomDetailRows(id),q=norm($('showroomStockSearch').value),engine=$('showroomStockEngine').value,capacity=$('showroomStockCapacity').value;
+  const rows=all.filter(x=>(!q||[x.chassis,x.qr_id,x.engine,x.capacity].some(v=>norm(v).includes(q)))&&(!engine||x.engine===engine)&&(!capacity||x.capacity===capacity));
+  $('showroomStockModalTitle').textContent=showroom.name+' — '+all.length+' chariot(s) en stock';
+  $('showroomStockCount').textContent=rows.length+' / '+all.length+' chariot(s)';
+  $('showroomStockEngine').innerHTML='<option value="">Tous les moteurs</option>'+[...new Set(all.map(x=>x.engine).filter(x=>x&&x!=='—'))].sort().map(x=>'<option value="'+esc(x)+'" '+(engine===x?'selected':'')+'>'+esc(x)+'</option>').join('');
+  $('showroomStockCapacity').innerHTML='<option value="">Toutes les capacités</option>'+[...new Set(all.map(x=>x.capacity).filter(x=>x&&x!=='—'))].sort().map(x=>'<option value="'+esc(x)+'" '+(capacity===x?'selected':'')+'>'+esc(x)+'</option>').join('');
+  $('showroomStockRows').innerHTML=rows.length?'<div class="cs-table-wrap"><table class="cs-table"><thead><tr><th>N° châssis</th><th>Moteur</th><th>Capacité</th><th>Statut</th><th>Fiche</th></tr></thead><tbody>'+rows.map(x=>'<tr><td><b>'+esc(x.chassis)+'</b></td><td>'+esc(x.engine)+'</td><td>'+esc(x.capacity)+'</td><td>'+esc(x.status)+'</td><td><a class="btn light" href="chariot.html?id='+encodeURIComponent(x.qr_id)+'">Voir la fiche</a></td></tr>').join('')+'</tbody></table></div>':'<div class="cs-empty-stock">Aucun chariot ne correspond à ces filtres.</div>';
+ }
+ $('stockByLocation').addEventListener('click',e=>{
+  const card=e.target.closest('[data-open-showroom-stock]');if(!card)return;
+  const id=card.dataset.openShowroomStock;
+  $('showroomStockModal').dataset.showroomId=id;
+  $('showroomStockSearch').value='';$('showroomStockEngine').value='';$('showroomStockCapacity').value='';
+  renderShowroomDetail();$('showroomStockModal').hidden=false;
+ });
+ $('showroomStockClose').addEventListener('click',()=>$('showroomStockModal').hidden=true);
+ $('showroomStockModal').addEventListener('click',e=>{if(e.target===$('showroomStockModal'))$('showroomStockModal').hidden=true});
+ ['showroomStockSearch','showroomStockEngine','showroomStockCapacity'].forEach(id=>$(id).addEventListener(id==='showroomStockSearch'?'input':'change',renderShowroomDetail));
  function renderShowrooms(){const activeCount=showrooms.filter(s=>s.active!==false).length;$('showroomList').innerHTML=showrooms.length?'<table class="cs-table"><thead><tr><th>Showroom</th><th>Adresse</th><th>Téléphone</th><th>Stock</th><th>Statut</th><th>Actions</th></tr></thead><tbody>'+showrooms.map(s=>'<tr><td><b>'+esc(s.name)+'</b></td><td>'+esc(s.address||'—')+'</td><td>'+esc(s.phone||'—')+'</td><td>'+showroomStock.filter(x=>x.showroom_id===s.id&&norm(x.status)==='EN STOCK').length+'</td><td>'+ (s.active===false?'Inactif':'Actif')+'</td><td><div class="cs-actions"><button class="btn light" data-edit="'+esc(s.id)+'">Modifier</button><button class="btn light" data-toggle="'+esc(s.id)+'">'+(s.active===false?'Réactiver':'Désactiver')+'</button></div></td></tr>').join('')+'</tbody></table>':'Aucun showroom. Ajoutez le premier.'}
  function daily(){const d=$('reportDate').value;const ts=transfers.filter(t=>t.status!=='Annulé'&&String(t.dispatched_at||t.created_at||'').slice(0,10)===d);const total=ts.reduce((n,t)=>n+transferLines.filter(l=>l.transfer_id===t.id).length,0);$('dailyReport').innerHTML=ts.length?'<table class="cs-table"><thead><tr><th>Référence</th><th>Showroom</th><th>Date</th><th>Chariots</th></tr></thead><tbody>'+ts.map(t=>'<tr><td>'+esc(t.transfer_number)+'</td><td>'+esc(showrooms.find(s=>s.id===t.showroom_id)?.name||'—')+'</td><td>'+esc(String(t.dispatched_at||t.created_at||'').slice(0,10))+'</td><td>'+transferLines.filter(l=>l.transfer_id===t.id).length+'</td></tr>').join('')+'</tbody></table><p><b>Total : '+total+' chariot(s)</b></p>':'Aucune expédition à cette date.'}
  function renderMachines(){if(!selectedRequest)return;const alreadySent=requestLines.filter(l=>l.request_id===selectedRequest.id&&l.transfer_id&&transfers.some(t=>t.id===l.transfer_id&&t.status!=='Annulé')).length;const remaining=Math.max(0,Number(selectedRequest.requested_quantity||0)-alreadySent);dispatchRemaining=remaining;$('dispatchContext').textContent=showrooms.find(s=>s.id===selectedRequest.showroom_id)?.name+' · Reste à expédier : '+remaining;

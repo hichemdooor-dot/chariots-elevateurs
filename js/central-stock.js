@@ -8,7 +8,7 @@ async function centralStockPage(){
  const today=()=>new Date().toLocaleDateString('en-CA');
  let showrooms=[],showroomStock=[],transfers=[],transferLines=[],selected=new Set(),editingShowroom=null;
  const central=c=>String(c.status||'').toLowerCase()==='en stock'&&['STOCK1','STOCK2','FABRICATION','PRÉPARATION SORTIE','PREPARATION SORTIE'].includes(norm(c.stock))&&!String(c.client||'').trim();
- const dispatchEligible=c=>String(c.status||'').toLowerCase()==='en stock'&&['STOCK1','PRÉPARATION SORTIE','PREPARATION SORTIE'].includes(norm(c.stock))&&!String(c.client||'').trim();
+ const dispatchEligible=c=>String(c.status||'').toLowerCase()==='en stock'&&['STOCK1','PRÉPARATION SORTIE','PREPARATION SORTIE'].includes(norm(c.stock))&&norm(c.client).startsWith('SHOWROOM');
  const userLabel=()=>typeof getUserDisplayName==='function'?getUserDisplayName():(currentUser?.email||'SBI');
  const msg=(value,error=false)=>{$('msg').textContent=value;$('msg').style.color=error?'#b42318':'#187345'};
  async function load(){

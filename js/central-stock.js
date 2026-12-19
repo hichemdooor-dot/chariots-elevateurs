@@ -90,6 +90,11 @@ async function centralStockPage(){
   const total=ts.reduce((n,t)=>n+transferLines.filter(l=>l.transfer_id===t.id).length,0);
   $('dailyReport').innerHTML=ts.length?'<table class="cs-table"><thead><tr><th>Référence</th><th>Showroom</th><th>Date</th><th>Chariots</th></tr></thead><tbody>'+ts.map(t=>'<tr><td>'+esc(t.transfer_number)+'</td><td>'+esc(showrooms.find(s=>s.id===t.showroom_id)?.name||'—')+'</td><td>'+esc(String(t.dispatched_at||t.created_at||'').slice(0,10))+'</td><td>'+transferLines.filter(l=>l.transfer_id===t.id).length+'</td></tr>').join('')+'</tbody></table><p><b>Total : '+total+' chariot(s)</b></p>':'Aucune expédition à cette date.';
  }
+ $('createShowroomChariot').addEventListener('click',()=>{
+  const showroom=showrooms.find(x=>String(x.id)===$('sendShowroom').value&&x.active!==false);
+  if(!showroom){msg('Sélectionnez un showroom actif.',true);return}
+  location.href='nouveau-chariot.html?showroom='+encodeURIComponent(showroom.id);
+ });
  $('dispatchSearch').addEventListener('input',renderDispatchList);
  $('sendShowroom').addEventListener('change',()=>{$('dispatch').disabled=!selected.size||!$('sendShowroom').value});
  $('dispatchMachines').addEventListener('change',e=>{

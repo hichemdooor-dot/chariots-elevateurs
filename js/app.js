@@ -4256,15 +4256,16 @@ async function saveChariot(){
   }
 }
 
-let SBI_EXTRA_OPTION_NAMES=[...SBI_EXTRA_OPTIONS_LABELS];
+SBI_EXTRA_OPTION_NAMES=[...SBI_EXTRA_OPTIONS_LABELS];
 let SBI_EXTRA_OPTIONS_STATE=[];
 function normalizeSbiExtraOptions(values){
   const seen=new Set();
   return (Array.isArray(values)?values:[]).map(v=>String(v||'').trim()).filter(v=>{const key=v.toLocaleLowerCase('fr');if(!v||v.length>80||seen.has(key))return false;seen.add(key);return true;});
 }
 function renderSbiExtraOptionCheckboxes(selected){
+  SBI_EXTRA_OPTIONS_STATE=normalizeSbiExtraOptions(selected);
   const grid=document.querySelector('.sbi-extra-options-grid');if(!grid)return;
-  const chosen=new Set(normalizeSbiExtraOptions(selected));
+  const chosen=new Set(SBI_EXTRA_OPTIONS_STATE);
   grid.innerHTML=SBI_EXTRA_OPTION_NAMES.map((label,index)=>'<label class="sbi-extra-option"><input type="checkbox" name="extra_options" value="'+esc(label)+'" '+(chosen.has(label)?'checked':'')+'><span>'+esc(label)+'</span></label>').join('');
   SBI_EXTRA_OPTIONS_LABELS=[...SBI_EXTRA_OPTION_NAMES];
 }

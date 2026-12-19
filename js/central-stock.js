@@ -41,7 +41,15 @@ async function centralStockPage(){
    {name:'STOCK SBI 1',count:CHARIOTS.filter(c=>norm(c.stock)==='STOCK1').length},
    {name:'STOCK SBI 2',count:CHARIOTS.filter(c=>norm(c.stock)==='STOCK2').length},
    ...showrooms.map(s=>({name:s.name,count:showroomRows.filter(x=>x.showroom_id===s.id).length,id:s.id}))
-  ].map(x=>x.id?'<button type="button" class="cs-stock-item cs-stock-showroom" data-open-showroom-stock="'+esc(x.id)+'"><span class="cs-location-icon" aria-hidden="true">⌖</span><span class="cs-location-copy"><strong>'+esc(x.name)+'</strong><span class="cs-location-count">'+x.count+' chariot(s)</span><span class="cs-location-action">Consulter le stock <span aria-hidden="true">→</span></span></span></button>':'<div class="cs-stock-item cs-stock-central"><span class="cs-location-copy"><strong>'+esc(x.name)+'</strong><span class="cs-location-count">'+x.count+' chariot(s)</span></span></div>').join('');
+  ].map(x=>{
+   const icon=x.id
+    ?'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12Z"/><circle cx="12" cy="9" r="2.5"/></svg>'
+    :norm(x.name)==='PRODUCTION / SBI'
+     ?'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 21V9l6 3V9l6 3V5h6v16H3Z"/><path d="M7 16h2m3 0h2m3 0h2M16 8h2"/></svg>'
+     :'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 21V5h18v16M3 9h18M8 5v16m8-16v16"/><path d="M1 21h22"/></svg>';
+   const content='<span class="cs-location-icon">'+icon+'</span><span class="cs-location-copy"><strong>'+esc(x.name)+'</strong><span class="cs-location-count">'+x.count+' chariot(s)</span>'+(x.id?'<span class="cs-location-action">Consulter le stock <span aria-hidden="true">→</span></span>':'')+'</span>';
+   return x.id?'<button type="button" class="cs-stock-item cs-stock-showroom" data-open-showroom-stock="'+esc(x.id)+'">'+content+'</button>':'<div class="cs-stock-item cs-stock-central">'+content+'</div>';
+  }).join('');
   $('sendShowroom').innerHTML=showrooms.filter(s=>s.active!==false).map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join('');
   renderShowrooms();renderDispatchList();renderTransfers();daily();
  }

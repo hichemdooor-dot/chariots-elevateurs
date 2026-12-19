@@ -61,7 +61,7 @@ async function centralStockPage(){
   $('availableCount').textContent=all.length+' chariot(s) disponible(s)';
   $('dispatchSelected').textContent=selected.size+' chariot(s) sélectionné(s)';
   $('dispatch').disabled=!selected.size||!$('sendShowroom').value;
-  $('dispatchMachines').innerHTML=rows.length?'<div class="cs-dispatch-list">'+rows.map(c=>'<label class="cs-dispatch-row"><input type="checkbox" data-dispatch-qr="'+esc(c.qr_id)+'" '+(selected.has(String(c.qr_id))?'checked':'')+'><span><strong>'+esc(c.chassis||c.qr_id)+'</strong><small>'+esc(c.engine||'—')+' · '+esc(c.capacity||'—')+' · '+esc(c.stock||'—')+' · QR: '+esc(c.qr_id)+'</small></span></label>').join('')+'</div>':'<div class="cs-empty-stock">Aucun chariot disponible ne correspond à la recherche.</div>';
+  $('dispatchMachines').innerHTML=rows.length?'<div class="cs-dispatch-list">'+rows.map(c=>'<div class="cs-dispatch-row"><label class="cs-dispatch-pick"><input type="checkbox" data-dispatch-qr="'+esc(c.qr_id)+'" '+(selected.has(String(c.qr_id))?'checked':'')+'><span class="cs-dispatch-info"><strong>'+esc(c.client||'Sans nom client')+'</strong><span class="cs-dispatch-chassis">N° châssis : '+esc(c.chassis||'—')+'</span><small>'+esc(c.engine||'—')+' · '+esc(c.capacity||'—')+' · '+esc(c.stock||'—')+' · QR: '+esc(c.qr_id)+'</small></span></label><a class="btn light cs-dispatch-edit" href="nouveau-chariot.html?id='+encodeURIComponent(c.qr_id)+'">Modifier</a></div>').join('')+'</div>':'<div class="cs-empty-stock">Aucun chariot disponible ne correspond à la recherche.</div>';
  }
  function showroomDetailRows(showroomId){
   return showroomStock.filter(x=>x.showroom_id===showroomId&&norm(x.status)==='EN STOCK').map(row=>{

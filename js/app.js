@@ -1367,17 +1367,17 @@ function setupAutomaticHeightMastField(){
 function normalizeHeightValue(v){
   return String(v||'').trim().toLowerCase().replace(/\s+/g,'');
 }
-function setupAutomaticStatusField(old){
+function setupAutomaticStatusField(old,showroomCreate=false){
   const display=document.getElementById('statusDisplay'),hidden=document.getElementById('statusAuto');if(!display||!hidden)return;
   const stockEl=document.querySelector('[name="stock"]'),clientEl=document.querySelector('[name="client"]');
-  const syncNewStatus=()=>{if(old)return;const client=String(clientEl?.value||'').trim();const value=client?'Réservé':statusFromStock(stockEl?.value||'','');display.value=value;hidden.value=value;};
-  const stock=stockEl?.value||'',client=clientEl?.value||'',value=String(old?.status||statusFromStock(stock,client));
+  const syncNewStatus=()=>{if(old)return;const client=String(clientEl?.value||'').trim();const value=showroomCreate?'En stock':client?'Réservé':statusFromStock(stockEl?.value||'','');display.value=value;hidden.value=value;};
+  const stock=stockEl?.value||'',client=clientEl?.value||'',value=String(old?.status||(showroomCreate?'En stock':statusFromStock(stock,client)));
   display.value=value;hidden.value=value;
   const syncStockForStatus=()=>{const st=normalizeStatus(display.value);if(st==='en fabrication'||st==='modification production'){if(stockEl)stockEl.value='FABRICATION';stockEl.dataset.forcedByStatus='1';}else if(st==='preparation livraison'||st==='pret a livrer'){if(stockEl)stockEl.value='STOCK1';stockEl.dataset.forcedByStatus='1';}else if(stockEl?.dataset.forcedByStatus==='1'){delete stockEl.dataset.forcedByStatus;}};
   syncStockForStatus();
   if(!isAdmin()){display.disabled=true;display.title='Statut géré automatiquement par le workflow.';}
-  else{display.disabled=false;display.title='Le nom du client impose « Réservé » pour un nouveau chariot.';display.addEventListener('change',()=>{if(!old&&String(clientEl?.value||'').trim()){display.value='Réservé';hidden.value='Réservé';return;}hidden.value=display.value;syncStockForStatus();});}
-  clientEl?.addEventListener('input',()=>{if(!old){syncNewStatus();syncStockForStatus();}});
+  else{display.disabled=false;display.title=showroomCreate?'Chariot créé pour un showroom : statut initial En stock.':'Le nom du client impose « Réservé » pour un nouveau chariot.';display.addEventListener('change',()=>{if(!old&&String(clientEl?.value||'').trim()&&!showroomCreate){display.value='Réservé';hidden.value='Réservé';return;}hidden.value=display.value;syncStockForStatus();});}
+  clientEl?.addEventListener('input',()=>{if(!old){syncNewStatus();if(showroomCreate){display.value='En stock';hidden.value='En stock';}syncStockForStatus();}});
   stockEl?.addEventListener('change',()=>{if(!old){syncNewStatus();syncStockForStatus();}const st=normalizeStatus(display.value);if(st==='en fabrication'||st==='modification production')stockEl.value='FABRICATION';else if(st==='preparation livraison'||st==='pret a livrer')stockEl.value='STOCK1';});
 }
 function renderWorkflowAction(c,planned){
@@ -3838,6 +3838,19 @@ async function newPage(){
       try{savedPlannedDeliveryDate=String(JSON.parse(raw)?.planned_delivery_date||'')}catch(_){savedPlannedDeliveryDate=''}
     }catch(error){console.warn('Lecture de la date prévue de livraison impossible',error)}
   }
+  let showroomCreateName='';
+  if(!id&&params.get('showroom')){
+    try{
+      const {data,error}=await supabaseClient.from('showrooms').select('id,name,active').eq('id',params.get('showroom')).maybeSingle();
+      if(error)throw error;
+      if(!data||data.active===false||!String(data.name||'').trim())throw new Error('Showroom introuvable ou inactif.');
+      showroomCreateName=String(data.name).trim().toUpperCase();
+      if(!showroomCreateName.startsWith('SHOWROOM'))showroomCreateName='SHOWROOM '+showroomCreateName;
+    }catch(error){
+      alert('Impossible de préparer la création pour ce showroom : '+(error.message||'erreur inconnue'));
+      location.replace('gestion-stock-showrooms.html');return;
+    }
+  }
   const old=CHARIOTS.find(c=>String(c.qr_id)===String(id));
   const plannedDateField=document.querySelector('[name="planned_delivery_date"]');
   if(plannedDateField)plannedDateField.value=savedPlannedDeliveryDate;
@@ -3855,9 +3868,11 @@ async function newPage(){
     commercialField.addEventListener('change',syncCustom);syncCustom();
   }
   if(!old&&chassisPrefill){const chassisField=document.querySelector('[name="chassis"]');if(chassisField)chassisField.value=chassisPrefill;}
-  setupAutomaticStatusField(old);
+  setupAutomaticStatusField(old,!!showroomCreateName);
   setupAutomaticHeightMastField();
   const clientField=document.querySelector('[name="client"]');
+  if(!old&&showroomCreateName&&clientField)clientField.value=showroomCreateName;
+  if(!old&&showroomCreateName){const stockField=document.querySelector('[name="stock"]');if(stockField)stockField.value='STOCK1';}
   // Client : toujours en MAJUSCULES, à la saisie et avant enregistrement.
   if(clientField){
     const forceClientUpper=()=>{
@@ -4306,6 +4321,9 @@ async function saveChariotRecord(){
   }else{
     p.status=automaticStatusForChariot(old,p);
   }
+  // A showroom-specific new chariot stays in central SBI stock until dispatched.
+  const showroomCreateMode=!oldId&&new URLSearchParams(location.search).has('showroom')&&String(p.client||'').trim().toUpperCase().startsWith('SHOWROOM');
+  if(showroomCreateMode){p.status='En stock';p.stock='STOCK1';}
   // Même lors d'une modification directe de la fiche, ces étapes imposent STOCK1.
   if(['en fabrication','modification production'].includes(normalizeStatus(p.status)))p.stock='FABRICATION';
   else if(['preparation livraison','pret a livrer'].includes(normalizeStatus(p.status)))p.stock='STOCK1';

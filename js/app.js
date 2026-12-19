@@ -553,7 +553,20 @@ async function restoreLoginSession(){
 
 
 
-const SBI_EXTRA_OPTIONS_LABELS=['Écartement des fourches','Pare-brise','Laser','Double roue','Cabine','Cabine AC'];
+const SBI_EXTRA_OPTIONS_DEFAULT=['Écartement des fourches','Pare-brise','Laser','Double roue','Cabine','Cabine AC'];
+const SBI_EXTRA_OPTIONS_STORAGE_KEY='sbi-extra-options-v1';
+function readSbiExtraOptionNames(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(SBI_EXTRA_OPTIONS_STORAGE_KEY)||'null');
+    if(Array.isArray(saved)){
+      const clean=[...new Set(saved.map(v=>String(v||'').trim()).filter(v=>v&&v.length<=80))];
+      if(clean.length)return clean;
+    }
+  }catch(_){}
+  return [...SBI_EXTRA_OPTIONS_DEFAULT];
+}
+let SBI_EXTRA_OPTIONS_LABELS=readSbiExtraOptionNames();
+let SBI_EXTRA_OPTION_NAMES=[...SBI_EXTRA_OPTIONS_LABELS];
 let SBI_EXTRA_OPTIONS_BY_QR={};
 async function loadSbiExtraOptions(){
   SBI_EXTRA_OPTIONS_BY_QR={};
@@ -563,7 +576,7 @@ async function loadSbiExtraOptions(){
     (data||[]).forEach(row=>{
       const qr=String(row.qr_id||'').trim();
       if(!qr||SBI_EXTRA_OPTIONS_BY_QR[qr])return;
-      try{const payload=JSON.parse(row.travaux||'{}');const options=Array.isArray(payload.options)?payload.options.filter(option=>SBI_EXTRA_OPTIONS_LABELS.includes(String(option))):[];if(options.length)SBI_EXTRA_OPTIONS_BY_QR[qr]=options;}catch(_){}
+      try{const payload=JSON.parse(row.travaux||'{}');const options=Array.isArray(payload.options)?payload.options.map(option=>String(option||'').trim()).filter(Boolean):[];if(options.length)SBI_EXTRA_OPTIONS_BY_QR[qr]=options;}catch(_){}
     });
   }catch(error){console.warn('Lecture des options supplémentaires pour les listes impossible',error)}
   return SBI_EXTRA_OPTIONS_BY_QR;
@@ -3830,6 +3843,7 @@ async function newPage(){
   if(plannedDateField)plannedDateField.value=savedPlannedDeliveryDate;
   if(old&&!isAdmin()){location.href='chariot.html?id='+encodeURIComponent(old.qr_id);return}
   setSelectedSbiExtraOptions(savedExtraOptions);
+  initSbiExtraOptionsManager();
   if(old){editingQrId=old.qr_id;$('#formTitle').textContent='Modifier '+old.qr_id;for(const [k,v] of Object.entries(old)){const el=document.querySelector(`[name="${k}"]`);if(el)el.value=v??''}const forkValue=String(old.fork_dimension||'').trim();const forkParts=forkValue.match(/^(.*?)\s*\(longueur\)\s*·\s*(.*?)\s*\(écartement\)$/i);const forkOption=forkParts?forkParts[1].trim():forkValue.replace(/\s*\((?:longueur|écartement)\)\s*$/i,'').trim();const forkField=document.querySelector('[name="fork_dimension"]');if(forkField)forkField.value=forkOption}
   else{$('[name="qr_id"]').value=nextQr();editingQrId=null;}
   const commercialField=document.getElementById('commercialResponsibleSelect');
@@ -4245,8 +4259,57 @@ async function saveChariot(){
 const SBI_EXTRA_OPTION_NAMES=["Écartement des fourches","Pare-brise","Laser","Double roue","Cabine","Cabine AC"];
 let SBI_EXTRA_OPTIONS_STATE=[];
 function normalizeSbiExtraOptions(values){
-  const wanted=new Set((Array.isArray(values)?values:[]).map(v=>String(v||'').trim().toLocaleLowerCase('fr')));
-  return SBI_EXTRA_OPTION_NAMES.filter(label=>wanted.has(label.toLocaleLowerCase('fr')));
+  const seen=new Set();
+  return (Array.isArray(values)?values:[]).map(v=>String(v||'').trim()).filter(v=>{const key=v.toLocaleLowerCase('fr');if(!v||v.length>80||seen.has(key))return false;seen.add(key);return true;});
+}
+function renderSbiExtraOptionCheckboxes(selected){
+  const grid=document.querySelector('.sbi-extra-options-grid');if(!grid)return;
+  const chosen=new Set(normalizeSbiExtraOptions(selected));
+  grid.innerHTML=SBI_EXTRA_OPTION_NAMES.map((label,index)=>'<label class="sbi-extra-option"><input type="checkbox" name="extra_options" value="'+esc(label)+'" '+(chosen.has(label)?'checked':'')+'><span>'+esc(label)+'</span></label>').join('');
+  SBI_EXTRA_OPTIONS_LABELS=[...SBI_EXTRA_OPTION_NAMES];
+}
+function initSbiExtraOptionsManager(){
+  const field=document.querySelector('.sbi-extra-options-field');if(!field||field.dataset.managerReady==='1')return;
+  field.dataset.managerReady='1';
+  const selected=getSelectedSbiExtraOptions();
+  const controls=document.createElement('div');
+  controls.className='sbi-extra-options-admin';
+  controls.innerHTML='<button type="button" class="btn light" id="sbiManageExtraOptions" aria-expanded="false">Gérer les options</button><div id="sbiExtraOptionsManager" hidden><div class="sbi-extra-options-admin-add"><input id="sbiExtraOptionNewName" type="text" maxlength="80" placeholder="Nouvelle option (ex. Gyrophare)"><button type="button" class="btn" id="sbiAddExtraOption">Ajouter</button></div><div id="sbiExtraOptionsAdminList"></div><small>Les modifications de la liste s’appliquent aux prochains formulaires sur ce navigateur. Les options déjà enregistrées sur les chariots sont conservées.</small></div>';
+  field.appendChild(controls);
+  const panel=controls.querySelector('#sbiExtraOptionsManager'),toggle=controls.querySelector('#sbiManageExtraOptions'),input=controls.querySelector('#sbiExtraOptionNewName'),list=controls.querySelector('#sbiExtraOptionsAdminList');
+  const persist=()=>{try{localStorage.setItem(SBI_EXTRA_OPTIONS_STORAGE_KEY,JSON.stringify(SBI_EXTRA_OPTION_NAMES));return true}catch(e){alert('Impossible d’enregistrer la liste dans ce navigateur.');return false}};
+  const draw=()=>{
+    list.innerHTML=SBI_EXTRA_OPTION_NAMES.map((name,index)=>'<div class="sbi-extra-options-admin-row"><span>'+esc(name)+'</span><button type="button" class="btn light" data-edit-option="'+index+'">Modifier</button><button type="button" class="btn danger" data-delete-option="'+index+'">Supprimer</button></div>').join('')||'<p>Aucune option. Ajoutez-en une ci-dessus.</p>';
+  };
+  renderSbiExtraOptionCheckboxes(selected);draw();
+  toggle.addEventListener('click',()=>{panel.hidden=!panel.hidden;toggle.setAttribute('aria-expanded',String(!panel.hidden));if(!panel.hidden)input.focus()});
+  controls.querySelector('#sbiAddExtraOption').addEventListener('click',()=>{
+    const value=input.value.trim();if(!value)return alert('Saisissez le nom de l’option.');
+    if(SBI_EXTRA_OPTION_NAMES.some(v=>v.toLocaleLowerCase('fr')===value.toLocaleLowerCase('fr')))return alert('Cette option existe déjà.');
+    SBI_EXTRA_OPTION_NAMES.push(value);if(!persist()){SBI_EXTRA_OPTION_NAMES.pop();return}
+    input.value='';renderSbiExtraOptionCheckboxes(getSelectedSbiExtraOptions());draw();
+  });
+  input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();controls.querySelector('#sbiAddExtraOption').click()}});
+  list.addEventListener('click',e=>{
+    const edit=e.target.closest('[data-edit-option]'),del=e.target.closest('[data-delete-option]');
+    if(edit){
+      const index=Number(edit.dataset.editOption),old=SBI_EXTRA_OPTION_NAMES[index];if(!old)return;
+      const value=prompt('Modifier le nom de cette option :',old);if(value===null)return;
+      const clean=value.trim();if(!clean)return alert('Le nom ne peut pas être vide.');
+      if(SBI_EXTRA_OPTION_NAMES.some((v,i)=>i!==index&&v.toLocaleLowerCase('fr')===clean.toLocaleLowerCase('fr')))return alert('Cette option existe déjà.');
+      SBI_EXTRA_OPTION_NAMES[index]=clean;
+      const current=getSelectedSbiExtraOptions().map(v=>v===old?clean:v);
+      if(!persist()){SBI_EXTRA_OPTION_NAMES[index]=old;return}
+      renderSbiExtraOptionCheckboxes(current);draw();
+    }
+    if(del){
+      const index=Number(del.dataset.deleteOption),old=SBI_EXTRA_OPTION_NAMES[index];if(!old)return;
+      if(!confirm('Supprimer l’option « '+old+' » de la liste ? Les chariots déjà enregistrés conservent leur historique.'))return;
+      SBI_EXTRA_OPTION_NAMES.splice(index,1);
+      if(!persist()){SBI_EXTRA_OPTION_NAMES.splice(index,0,old);return}
+      renderSbiExtraOptionCheckboxes(getSelectedSbiExtraOptions());draw();
+    }
+  });
 }
 function getSelectedSbiExtraOptions(){
   const form=document.getElementById('chariotForm');
@@ -4265,7 +4328,7 @@ document.addEventListener('change',event=>{
   const values=[...document.querySelectorAll('#chariotForm input[name="extra_options"]:checked')].map(el=>el.value);
   SBI_EXTRA_OPTIONS_STATE=normalizeSbiExtraOptions(values);
 },true);
-async function loadSbiExtraOptions(qrId){if(!qrId)return [];const {data,error}=await supabaseClient.from('maintenance').select('travaux,created_at').eq('qr_id',qrId).eq('type','Options supplémentaires').order('created_at',{ascending:false}).limit(1);if(error)throw error;try{const parsed=JSON.parse(data?.[0]?.travaux||'{}');return Array.isArray(parsed.options)?parsed.options.filter(v=>SBI_EXTRA_OPTION_NAMES.includes(v)):[]}catch(_){return []}}
+async function loadSbiExtraOptions(qrId){if(!qrId)return [];const {data,error}=await supabaseClient.from('maintenance').select('travaux,created_at').eq('qr_id',qrId).eq('type','Options supplémentaires').order('created_at',{ascending:false}).limit(1);if(error)throw error;try{const parsed=JSON.parse(data?.[0]?.travaux||'{}');return Array.isArray(parsed.options)?normalizeSbiExtraOptions(parsed.options):[]}catch(_){return []}}
 async function saveSbiExtraOptions(qrId,options){const {error}=await supabaseClient.from('maintenance').insert({qr_id:qrId,date:new Date().toISOString().slice(0,10),technicien:getUserDisplayName(),type:'Options supplémentaires',travaux:JSON.stringify({options}),created_by:currentUser?.id||null});if(error)throw error;}
 
 async function saveChariotRecord(){

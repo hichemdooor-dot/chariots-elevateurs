@@ -1,35 +1,68 @@
 async function centralStockPage(){
- if(!await session())return;if(!isAdmin()){alert('Accès administrateur requis.');location.href='dashboard.html';return}
- await loadChariots();const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),norm=v=>String(v??'').trim().toUpperCase();
- let showrooms=[],showroomStock=[],requests=[],requestLines=[],transfers=[],transferLines=[],selectedRequest=null,selected=new Set(),machines=[],editingShowroom=null,dispatchRemaining=0,requestedChassis=new Set();
+ if(!await session())return;
+ if(!isAdmin()){alert('Accès administrateur requis.');location.href='dashboard.html';return}
+ await loadChariots();
+ const $=id=>document.getElementById(id);
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const norm=v=>String(v??'').trim().toUpperCase();
  const today=()=>new Date().toLocaleDateString('en-CA');
- const msg=(s,err=false)=>{$('msg').textContent=s;$('msg').style.color=err?'#b42318':'#187345'};
+ let showrooms=[],showroomStock=[],transfers=[],transferLines=[],selected=new Set(),editingShowroom=null;
  const central=c=>String(c.status||'').toLowerCase()==='en stock'&&['STOCK1','STOCK2','FABRICATION','PRÉPARATION SORTIE','PREPARATION SORTIE'].includes(norm(c.stock))&&!String(c.client||'').trim();
+ const dispatchEligible=c=>String(c.status||'').toLowerCase()==='en stock'&&['STOCK1','PRÉPARATION SORTIE','PREPARATION SORTIE'].includes(norm(c.stock))&&!String(c.client||'').trim();
+ const userLabel=()=>typeof getUserDisplayName==='function'?getUserDisplayName():(currentUser?.email||'SBI');
+ const msg=(value,error=false)=>{$('msg').textContent=value;$('msg').style.color=error?'#b42318':'#187345'};
  async function load(){
-  const [s,ss,r,rl,t,l]=await Promise.all([supabaseClient.from('showrooms').select('*').order('name'),supabaseClient.from('showroom_stock').select('*'),supabaseClient.from('showroom_requests').select('*').order('request_date',{ascending:false}),supabaseClient.from('showroom_request_lines').select('request_id,qr_id,transfer_id'),supabaseClient.from('showroom_transfers').select('*').order('dispatched_at',{ascending:false}),supabaseClient.from('showroom_transfer_lines').select('*')]);
-  for(const x of [s,ss,r,rl,t,l])if(x.error)throw x.error;showrooms=s.data||[];showroomStock=ss.data||[];requests=r.data||[];requestLines=rl.data||[];transfers=t.data||[];transferLines=l.data||[];
+  const [s,ss,t,l]=await Promise.all([
+   supabaseClient.from('showrooms').select('*').order('name'),
+   supabaseClient.from('showroom_stock').select('*'),
+   supabaseClient.from('showroom_transfers').select('*').order('dispatched_at',{ascending:false}),
+   supabaseClient.from('showroom_transfer_lines').select('*')
+  ]);
+  for(const x of [s,ss,t,l])if(x.error)throw x.error;
+  showrooms=s.data||[];showroomStock=ss.data||[];transfers=t.data||[];transferLines=l.data||[];
   render();
+ }
+ function pendingQrIds(){
+  const pendingIds=new Set(transfers.filter(t=>t.status==='En attente de réception').map(t=>t.id));
+  return new Set(transferLines.filter(l=>pendingIds.has(l.transfer_id)).map(l=>String(l.qr_id)));
+ }
+ function availableMachines(){
+  const inShowroom=new Set(showroomStock.map(x=>String(x.qr_id)));
+  const pending=pendingQrIds();
+  return CHARIOTS.filter(c=>dispatchEligible(c)&&!inShowroom.has(String(c.qr_id))&&!pending.has(String(c.qr_id)));
  }
  function render(){
   const stock=CHARIOTS.filter(central), showroomRows=showroomStock.filter(x=>norm(x.status)==='EN STOCK'),transit=CHARIOTS.filter(c=>norm(c.stock)==='TRANSFERT SHOWROOM');
   $('centralCount').textContent=stock.length;$('showroomCount').textContent=showroomRows.length;$('transitCount').textContent=transit.length;
-  const day=today();$('todayCount').textContent=transfers.filter(t=>t.status!=='Annulé'&&String(t.dispatched_at||t.created_at||'').slice(0,10)===day).reduce((n,t)=>n+transferLines.filter(l=>l.transfer_id===t.id).length,0);
-  $('stockByLocation').innerHTML=[{name:'PRODUCTION / SBI',count:CHARIOTS.filter(c=>central(c)&&norm(c.stock)==='FABRICATION').length},{name:'STOCK SBI 1',count:CHARIOTS.filter(c=>norm(c.stock)==='STOCK1').length},{name:'STOCK SBI 2',count:CHARIOTS.filter(c=>norm(c.stock)==='STOCK2').length},...showrooms.map(s=>({name:s.name,count:showroomRows.filter(x=>x.showroom_id===s.id).length,id:s.id}))].map(x=>x.id?'<button type="button" class="cs-stock-item cs-stock-showroom" data-open-showroom-stock="'+esc(x.id)+'"><strong>'+esc(x.name)+'</strong><span>'+x.count+' chariot(s) · Voir le détail</span></button>':'<div class="cs-stock-item"><strong>'+esc(x.name)+'</strong><span>'+x.count+' chariot(s)</span></div>').join('');
-  $('reqShowroom').innerHTML=showrooms.filter(s=>s.active!==false).map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join('');renderShowrooms();renderChassisOptions();
-  $('requestCount').textContent=requests.filter(r=>!['Expédiée','Annulée'].includes(r.status)).length+' demande(s) ouverte(s)';
-  $('requests').innerHTML=requests.length?'<table class="cs-table"><thead><tr><th>Date</th><th>Showroom</th><th>Qté demandée</th><th>Statut</th><th>Spécifications</th><th>Action</th></tr></thead><tbody>'+requests.map(r=>{const s=showrooms.find(x=>x.id===r.showroom_id);return '<tr><td>'+esc(r.request_date)+'</td><td>'+esc(s?.name||'Showroom archivé')+'</td><td>'+r.requested_quantity+'</td><td>'+esc(r.status)+'</td><td>'+esc(r.requested_specifications||'—')+'</td><td><button class="btn light" data-prepare="'+r.id+'">Préparer</button></td></tr>'}).join('')+'</tbody></table>':'Aucune demande enregistrée.';
-  $('transfers').innerHTML=transfers.length?'<table class="cs-table"><thead><tr><th>Référence</th><th>Destination</th><th>Date</th><th>Statut</th><th>Actions</th></tr></thead><tbody>'+transfers.map(t=>'<tr><td>'+esc(t.transfer_number)+'</td><td>'+esc(showrooms.find(s=>s.id===t.showroom_id)?.name||'—')+'</td><td>'+esc(String(t.dispatched_at||t.created_at||'').slice(0,10))+'</td><td>'+esc(t.status)+'</td><td>'+(t.status==='En attente de réception'?'<div class="cs-actions"><button class="btn primary" data-receive="'+esc(t.id)+'">Réceptionner</button><button class="btn light" data-cancel-transfer="'+esc(t.id)+'">Annuler</button></div>':'—')+'</td></tr>').join('')+'</tbody></table>':'Aucun transfert.';
-  daily();
+  const day=today();
+  $('todayCount').textContent=transfers.filter(t=>t.status!=='Annulé'&&String(t.dispatched_at||t.created_at||'').slice(0,10)===day).reduce((n,t)=>n+transferLines.filter(l=>l.transfer_id===t.id).length,0);
+  $('stockByLocation').innerHTML=[
+   {name:'PRODUCTION / SBI',count:CHARIOTS.filter(c=>central(c)&&norm(c.stock)==='FABRICATION').length},
+   {name:'STOCK SBI 1',count:CHARIOTS.filter(c=>norm(c.stock)==='STOCK1').length},
+   {name:'STOCK SBI 2',count:CHARIOTS.filter(c=>norm(c.stock)==='STOCK2').length},
+   ...showrooms.map(s=>({name:s.name,count:showroomRows.filter(x=>x.showroom_id===s.id).length,id:s.id}))
+  ].map(x=>x.id?'<button type="button" class="cs-stock-item cs-stock-showroom" data-open-showroom-stock="'+esc(x.id)+'"><strong>'+esc(x.name)+'</strong><span>'+x.count+' chariot(s) · Voir le détail</span></button>':'<div class="cs-stock-item"><strong>'+esc(x.name)+'</strong><span>'+x.count+' chariot(s)</span></div>').join('');
+  $('sendShowroom').innerHTML=showrooms.filter(s=>s.active!==false).map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join('');
+  renderShowrooms();renderDispatchList();renderTransfers();daily();
+ }
+ function renderDispatchList(){
+  const all=availableMachines(),q=norm($('dispatchSearch').value);
+  const rows=all.filter(c=>!q||[c.chassis,c.qr_id,c.engine,c.capacity,c.engine_number].some(v=>norm(v).includes(q)));
+  const valid=new Set(all.map(c=>String(c.qr_id)));
+  selected=new Set([...selected].filter(qr=>valid.has(String(qr))));
+  $('availableCount').textContent=all.length+' chariot(s) disponible(s)';
+  $('dispatchSelected').textContent=selected.size+' chariot(s) sélectionné(s)';
+  $('dispatch').disabled=!selected.size||!$('sendShowroom').value;
+  $('dispatchMachines').innerHTML=rows.length?'<div class="cs-dispatch-list">'+rows.map(c=>'<label class="cs-dispatch-row"><input type="checkbox" data-dispatch-qr="'+esc(c.qr_id)+'" '+(selected.has(String(c.qr_id))?'checked':'')+'><span><strong>'+esc(c.chassis||c.qr_id)+'</strong><small>'+esc(c.engine||'—')+' · '+esc(c.capacity||'—')+' · '+esc(c.stock||'—')+' · QR: '+esc(c.qr_id)+'</small></span></label>').join('')+'</div>':'<div class="cs-empty-stock">Aucun chariot disponible ne correspond à la recherche.</div>';
  }
  function showroomDetailRows(showroomId){
   return showroomStock.filter(x=>x.showroom_id===showroomId&&norm(x.status)==='EN STOCK').map(row=>{
    const c=CHARIOTS.find(v=>String(v.qr_id)===String(row.qr_id))||{};
-   return {qr_id:row.qr_id,chassis:row.chassis||c.chassis||row.qr_id,engine:row.engine||c.engine||'—',capacity:row.capacity||c.capacity||'—',status:row.status||'En stock',received_at:row.received_at||'',client:row.received_from||c.client||''};
+   return {qr_id:row.qr_id,chassis:row.chassis||c.chassis||row.qr_id,engine:row.engine||c.engine||'—',capacity:row.capacity||c.capacity||'—',status:row.status||'En stock'};
   });
  }
  function renderShowroomDetail(){
-  const modal=$('showroomStockModal'),id=modal.dataset.showroomId;
-  const showroom=showrooms.find(x=>x.id===id);if(!showroom)return;
+  const modal=$('showroomStockModal'),id=modal.dataset.showroomId,showroom=showrooms.find(x=>x.id===id);if(!showroom)return;
   const all=showroomDetailRows(id),q=norm($('showroomStockSearch').value),engine=$('showroomStockEngine').value,capacity=$('showroomStockCapacity').value;
   const rows=all.filter(x=>(!q||[x.chassis,x.qr_id,x.engine,x.capacity].some(v=>norm(v).includes(q)))&&(!engine||x.engine===engine)&&(!capacity||x.capacity===capacity));
   $('showroomStockModalTitle').textContent=showroom.name+' — '+all.length+' chariot(s) en stock';
@@ -38,33 +71,78 @@ async function centralStockPage(){
   $('showroomStockCapacity').innerHTML='<option value="">Toutes les capacités</option>'+[...new Set(all.map(x=>x.capacity).filter(x=>x&&x!=='—'))].sort().map(x=>'<option value="'+esc(x)+'" '+(capacity===x?'selected':'')+'>'+esc(x)+'</option>').join('');
   $('showroomStockRows').innerHTML=rows.length?'<div class="cs-table-wrap"><table class="cs-table"><thead><tr><th>N° châssis</th><th>Moteur</th><th>Capacité</th><th>Statut</th><th>Fiche</th></tr></thead><tbody>'+rows.map(x=>'<tr><td><b>'+esc(x.chassis)+'</b></td><td>'+esc(x.engine)+'</td><td>'+esc(x.capacity)+'</td><td>'+esc(x.status)+'</td><td><a class="btn light" href="chariot.html?id='+encodeURIComponent(x.qr_id)+'">Voir la fiche</a></td></tr>').join('')+'</tbody></table></div>':'<div class="cs-empty-stock">Aucun chariot ne correspond à ces filtres.</div>';
  }
+ function renderShowrooms(){
+  $('showroomList').innerHTML=showrooms.length?'<table class="cs-table"><thead><tr><th>Showroom</th><th>Adresse</th><th>Téléphone</th><th>Stock</th><th>Statut</th><th>Actions</th></tr></thead><tbody>'+showrooms.map(s=>'<tr><td><b>'+esc(s.name)+'</b></td><td>'+esc(s.address||'—')+'</td><td>'+esc(s.phone||'—')+'</td><td>'+showroomStock.filter(x=>x.showroom_id===s.id&&norm(x.status)==='EN STOCK').length+'</td><td>'+(s.active===false?'Inactif':'Actif')+'</td><td><div class="cs-actions"><button class="btn light" data-edit="'+esc(s.id)+'">Modifier</button><button class="btn light" data-toggle="'+esc(s.id)+'">'+(s.active===false?'Réactiver':'Désactiver')+'</button></div></td></tr>').join('')+'</tbody></table>':'Aucun showroom. Ajoutez le premier.';
+ }
+ function renderTransfers(){
+  $('transfers').innerHTML=transfers.length?'<table class="cs-table"><thead><tr><th>Référence</th><th>Destination</th><th>Date</th><th>Chariots</th><th>Statut</th><th>Actions</th></tr></thead><tbody>'+transfers.map(t=>'<tr><td>'+esc(t.transfer_number)+'</td><td>'+esc(showrooms.find(s=>s.id===t.showroom_id)?.name||'—')+'</td><td>'+esc(String(t.dispatched_at||t.created_at||'').slice(0,10))+'</td><td>'+transferLines.filter(l=>l.transfer_id===t.id).length+'</td><td>'+esc(t.status)+'</td><td>'+(t.status==='En attente de réception'?'<div class="cs-actions"><button class="btn primary" data-receive="'+esc(t.id)+'">Réceptionner</button><button class="btn light" data-cancel-transfer="'+esc(t.id)+'">Annuler</button></div>':'—')+'</td></tr>').join('')+'</tbody></table>':'Aucun transfert.';
+ }
+ function daily(){
+  const d=$('reportDate').value,ts=transfers.filter(t=>t.status!=='Annulé'&&String(t.dispatched_at||t.created_at||'').slice(0,10)===d);
+  const total=ts.reduce((n,t)=>n+transferLines.filter(l=>l.transfer_id===t.id).length,0);
+  $('dailyReport').innerHTML=ts.length?'<table class="cs-table"><thead><tr><th>Référence</th><th>Showroom</th><th>Date</th><th>Chariots</th></tr></thead><tbody>'+ts.map(t=>'<tr><td>'+esc(t.transfer_number)+'</td><td>'+esc(showrooms.find(s=>s.id===t.showroom_id)?.name||'—')+'</td><td>'+esc(String(t.dispatched_at||t.created_at||'').slice(0,10))+'</td><td>'+transferLines.filter(l=>l.transfer_id===t.id).length+'</td></tr>').join('')+'</tbody></table><p><b>Total : '+total+' chariot(s)</b></p>':'Aucune expédition à cette date.';
+ }
+ $('dispatchSearch').addEventListener('input',renderDispatchList);
+ $('sendShowroom').addEventListener('change',()=>{$('dispatch').disabled=!selected.size||!$('sendShowroom').value});
+ $('dispatchMachines').addEventListener('change',e=>{
+  const input=e.target.closest('[data-dispatch-qr]');if(!input)return;
+  input.checked?selected.add(String(input.dataset.dispatchQr)):selected.delete(String(input.dataset.dispatchQr));
+  $('dispatchSelected').textContent=selected.size+' chariot(s) sélectionné(s)';
+  $('dispatch').disabled=!selected.size||!$('sendShowroom').value;
+ });
+ $('dispatch').addEventListener('click',async()=>{
+  if(!selected.size||!$('sendShowroom').value)return;
+  const showroom=showrooms.find(s=>s.id===$('sendShowroom').value);if(!showroom)return;
+  if(!confirm('Envoyer '+selected.size+' chariot(s) vers '+showroom.name+' ?'))return;
+  const button=$('dispatch');button.disabled=true;button.textContent='Création du transfert…';
+  try{
+   const {error}=await supabaseClient.rpc('create_showroom_transfer',{p_showroom_id:showroom.id,p_qr_ids:[...selected],p_created_by_name:userLabel(),p_notes:$('dispatchNotes').value.trim()||null});
+   if(error)throw error;
+   selected.clear();$('dispatchNotes').value='';$('dispatchSearch').value='';
+   msg('Transfert créé. Les chariots sont maintenant en transit vers '+showroom.name+'.');
+   await loadChariots();await load();
+  }catch(e){msg('Échec du transfert : '+e.message,true)}
+  finally{button.textContent='Créer le transfert';renderDispatchList()}
+ });
  $('stockByLocation').addEventListener('click',e=>{
   const card=e.target.closest('[data-open-showroom-stock]');if(!card)return;
-  const id=card.dataset.openShowroomStock;
-  $('showroomStockModal').dataset.showroomId=id;
+  $('showroomStockModal').dataset.showroomId=card.dataset.openShowroomStock;
   $('showroomStockSearch').value='';$('showroomStockEngine').value='';$('showroomStockCapacity').value='';
   renderShowroomDetail();$('showroomStockModal').hidden=false;
  });
  $('showroomStockClose').addEventListener('click',()=>$('showroomStockModal').hidden=true);
  $('showroomStockModal').addEventListener('click',e=>{if(e.target===$('showroomStockModal'))$('showroomStockModal').hidden=true});
  ['showroomStockSearch','showroomStockEngine','showroomStockCapacity'].forEach(id=>$(id).addEventListener(id==='showroomStockSearch'?'input':'change',renderShowroomDetail));
- function renderShowrooms(){const activeCount=showrooms.filter(s=>s.active!==false).length;$('showroomList').innerHTML=showrooms.length?'<table class="cs-table"><thead><tr><th>Showroom</th><th>Adresse</th><th>Téléphone</th><th>Stock</th><th>Statut</th><th>Actions</th></tr></thead><tbody>'+showrooms.map(s=>'<tr><td><b>'+esc(s.name)+'</b></td><td>'+esc(s.address||'—')+'</td><td>'+esc(s.phone||'—')+'</td><td>'+showroomStock.filter(x=>x.showroom_id===s.id&&norm(x.status)==='EN STOCK').length+'</td><td>'+ (s.active===false?'Inactif':'Actif')+'</td><td><div class="cs-actions"><button class="btn light" data-edit="'+esc(s.id)+'">Modifier</button><button class="btn light" data-toggle="'+esc(s.id)+'">'+(s.active===false?'Réactiver':'Désactiver')+'</button></div></td></tr>').join('')+'</tbody></table>':'Aucun showroom. Ajoutez le premier.'}
- function daily(){const d=$('reportDate').value;const ts=transfers.filter(t=>t.status!=='Annulé'&&String(t.dispatched_at||t.created_at||'').slice(0,10)===d);const total=ts.reduce((n,t)=>n+transferLines.filter(l=>l.transfer_id===t.id).length,0);$('dailyReport').innerHTML=ts.length?'<table class="cs-table"><thead><tr><th>Référence</th><th>Showroom</th><th>Date</th><th>Chariots</th></tr></thead><tbody>'+ts.map(t=>'<tr><td>'+esc(t.transfer_number)+'</td><td>'+esc(showrooms.find(s=>s.id===t.showroom_id)?.name||'—')+'</td><td>'+esc(String(t.dispatched_at||t.created_at||'').slice(0,10))+'</td><td>'+transferLines.filter(l=>l.transfer_id===t.id).length+'</td></tr>').join('')+'</tbody></table><p><b>Total : '+total+' chariot(s)</b></p>':'Aucune expédition à cette date.'}
- function renderMachines(){if(!selectedRequest)return;const alreadySent=requestLines.filter(l=>l.request_id===selectedRequest.id&&l.transfer_id&&transfers.some(t=>t.id===l.transfer_id&&t.status!=='Annulé')).length;const remaining=Math.max(0,Number(selectedRequest.requested_quantity||0)-alreadySent);dispatchRemaining=remaining;$('dispatchContext').textContent=showrooms.find(s=>s.id===selectedRequest.showroom_id)?.name+' · Reste à expédier : '+remaining;
- machines=CHARIOTS.filter(central);const preferred=Array.isArray(selectedRequest.requested_chassis)?selectedRequest.requested_chassis:[];selected=new Set(preferred.filter(q=>machines.some(c=>c.qr_id===q)).slice(0,remaining));$('dispatchSelected').textContent=selected.size+' chariot(s) sélectionné(s)';$('dispatch').disabled=!selected.size;$('dispatchMachines').innerHTML='<div class="cs-stock-list">'+machines.map(c=>'<label class="cs-stock-item"><input type="checkbox" data-q="'+esc(c.qr_id)+'" '+(selected.has(c.qr_id)?'checked':'')+'> <strong>'+esc(c.chassis||c.qr_id)+(preferred.includes(c.qr_id)?' · Demandé':'')+'</strong><span>'+esc(c.engine)+' · '+esc(c.capacity)+' · '+esc(c.stock)+'</span></label>').join('')+'</div>'}
- function renderChassisOptions(){$('selectedChassis').innerHTML=[...requestedChassis].map(q=>'<span class="cs-badge">'+esc(CHARIOTS.find(c=>c.qr_id===q)?.chassis||q)+' <button type="button" data-remove-chassis="'+esc(q)+'" aria-label="Retirer">×</button></span>').join('')}
- function searchChassis(){const term=norm($('reqChassis').value);if(!term){$('chassisMatches').innerHTML='';return}const found=CHARIOTS.filter(c=>central(c)&&norm(c.chassis).includes(term));$('chassisMatches').innerHTML=found.slice(0,6).map(c=>'<button type="button" class="btn light" data-add-chassis="'+esc(c.qr_id)+'">'+esc(c.chassis)+' · '+esc(c.engine||'')+' · '+esc(c.capacity||'')+' ('+esc(c.stock)+') Ajouter</button>').join('')||'<span style="color:#b42318;font-size:12px">Aucun chariot correspondant dans le stock central disponible.</span>'}
- $('reqChassis').addEventListener('input',searchChassis);$('chassisMatches').addEventListener('click',e=>{const b=e.target.closest('[data-add-chassis]');if(!b)return;requestedChassis.add(b.dataset.addChassis);$('reqChassis').value='';$('chassisMatches').innerHTML='';renderChassisOptions()});$('selectedChassis').addEventListener('click',e=>{const b=e.target.closest('[data-remove-chassis]');if(!b)return;requestedChassis.delete(b.dataset.removeChassis);renderChassisOptions()});
- $('saveRequest').addEventListener('click',async()=>{const qty=Number($('reqQty').value);if(!qty||qty<1)return msg('Quantité invalide.',true);if(requestedChassis.size>qty)return msg('Le nombre de châssis sélectionnés dépasse la quantité demandée.',true);const {error}=await supabaseClient.from('showroom_requests').insert({showroom_id:$('reqShowroom').value,request_date:$('reqDate').value,requested_quantity:qty,request_source:$('reqSource').value,requested_specifications:$('reqSpecs').value.trim()||null,requested_chassis:[...requestedChassis],notes:$('reqNotes').value.trim()||null,created_by:currentUser.id,created_by_name:typeof getUserDisplayName==='function'?getUserDisplayName():currentUser.email});if(error)return msg(error.message,true);msg('Demande enregistrée.');$('reqQty').value=1;$('reqSpecs').value='';$('reqNotes').value='';requestedChassis.clear();$('reqChassis').value='';renderChassisOptions();await load()});
- $('requests').addEventListener('click',e=>{const b=e.target.closest('[data-prepare]');if(!b)return;selectedRequest=requests.find(r=>r.id===b.dataset.prepare);selected.clear();renderMachines()});
- $('dispatchMachines').addEventListener('change',e=>{const b=e.target.closest('[data-q]');if(!b)return;const limit=dispatchRemaining;if(b.checked&&selected.size>=limit){b.checked=false;return msg('La quantité sélectionnée dépasse le reste à expédier ('+limit+').',true)}b.checked?selected.add(b.dataset.q):selected.delete(b.dataset.q);$('dispatchSelected').textContent=selected.size+' chariot(s) sélectionné(s)';$('dispatch').disabled=!selected.size});
- $('dispatch').addEventListener('click',async()=>{if(!selectedRequest||!selected.size)return;if(!confirm('Créer le transfert de '+selected.size+' chariot(s) vers le showroom demandé ?'))return;const b=$('dispatch');b.disabled=true;try{const {error}=await supabaseClient.rpc('dispatch_showroom_request',{p_request_id:selectedRequest.id,p_qr_ids:[...selected],p_created_by_name:typeof getUserDisplayName==='function'?getUserDisplayName():currentUser.email,p_notes:selectedRequest.notes||null});if(error)throw error;msg('Transfert créé.');selected.clear();selectedRequest=null;$('dispatchMachines').textContent='Sélectionnez une demande ci-dessus.';await load();await loadChariots()}catch(e){msg('Échec : '+e.message,true)}finally{b.disabled=false}});
- $('transfers').addEventListener('click',async e=>{const receive=e.target.closest('[data-receive]'),cancel=e.target.closest('[data-cancel-transfer]');if(!receive&&!cancel)return;const id=(receive||cancel).dataset.receive||(receive||cancel).dataset.cancelTransfer;const action=receive?'réceptionner':'annuler';if(!confirm('Confirmer : '+action+' ce transfert ?'))return;const rpc=receive?'receive_showroom_transfer':'cancel_showroom_transfer';const args=receive?{p_transfer_id:id,p_received_by:typeof getUserDisplayName==='function'?getUserDisplayName():currentUser.email}:{p_transfer_id:id,p_cancelled_by:typeof getUserDisplayName==='function'?getUserDisplayName():currentUser.email};const {error}=await supabaseClient.rpc(rpc,args);if(error){msg('Erreur transfert : '+error.message,true);return}msg(receive?'Réception confirmée.':'Transfert annulé.');await load();await loadChariots()});
- $('refresh').addEventListener('click',()=>load().catch(e=>msg(e.message,true)));$('reportDate').value=today();$('reportDate').addEventListener('change',daily);$('reqDate').value=today();
  $('addShowroom').addEventListener('click',()=>{editingShowroom=null;$('showroomForm').hidden=false;$('shName').value='';$('shAddress').value='';$('shPhone').value='';$('shName').focus()});
  $('cancelShowroom').addEventListener('click',()=>{$('showroomForm').hidden=true;editingShowroom=null});
- $('showroomList').addEventListener('click',async e=>{const b=e.target.closest('[data-edit],[data-toggle]');if(!b)return;const s=showrooms.find(x=>x.id===(b.dataset.edit||b.dataset.toggle));if(!s)return;if(b.dataset.edit){editingShowroom=s;$('shName').value=s.name||'';$('shAddress').value=s.address||'';$('shPhone').value=s.phone||'';$('showroomForm').hidden=false;$('shName').focus();return}const next=!s.active;if(!confirm((next?'Réactiver':'Désactiver')+' '+s.name+' ?'))return;const {error}=await supabaseClient.from('showrooms').update({active:next}).eq('id',s.id);if(error){$('showroomMsg').textContent=error.message;return}await load()});
- $('saveShowroom').addEventListener('click',async()=>{const name=$('shName').value.trim();if(!name)return $('showroomMsg').textContent='Le nom du showroom est obligatoire.';if(showrooms.some(s=>norm(s.name)===norm(name)&&s.id!==editingShowroom?.id))return $('showroomMsg').textContent='Un showroom avec ce nom existe déjà.';const payload={name:name.toUpperCase(),address:$('shAddress').value.trim()||null,phone:$('shPhone').value.trim()||null};const q=editingShowroom?supabaseClient.from('showrooms').update(payload).eq('id',editingShowroom.id):supabaseClient.from('showrooms').insert({...payload,active:true,created_by:currentUser.id});const {error}=await q;if(error){$('showroomMsg').textContent=error.message;return} $('showroomForm').hidden=true;editingShowroom=null;$('showroomMsg').textContent='Showroom enregistré.';await load()});
- $('reqShowroom').addEventListener('change',()=>{});
+ $('showroomList').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-edit],[data-toggle]');if(!b)return;
+  const showroom=showrooms.find(x=>x.id===(b.dataset.edit||b.dataset.toggle));if(!showroom)return;
+  if(b.dataset.edit){editingShowroom=showroom;$('shName').value=showroom.name||'';$('shAddress').value=showroom.address||'';$('shPhone').value=showroom.phone||'';$('showroomForm').hidden=false;$('shName').focus();return}
+  const next=!showroom.active;if(!confirm((next?'Réactiver':'Désactiver')+' '+showroom.name+' ?'))return;
+  const {error}=await supabaseClient.from('showrooms').update({active:next}).eq('id',showroom.id);
+  if(error){$('showroomMsg').textContent=error.message;return}await load();
+ });
+ $('saveShowroom').addEventListener('click',async()=>{
+  const name=$('shName').value.trim();if(!name)return $('showroomMsg').textContent='Le nom du showroom est obligatoire.';
+  if(showrooms.some(s=>norm(s.name)===norm(name)&&s.id!==editingShowroom?.id))return $('showroomMsg').textContent='Un showroom avec ce nom existe déjà.';
+  const payload={name:name.toUpperCase(),address:$('shAddress').value.trim()||null,phone:$('shPhone').value.trim()||null};
+  const query=editingShowroom?supabaseClient.from('showrooms').update(payload).eq('id',editingShowroom.id):supabaseClient.from('showrooms').insert({...payload,active:true,created_by:currentUser.id});
+  const {error}=await query;if(error){$('showroomMsg').textContent=error.message;return}
+  $('showroomForm').hidden=true;editingShowroom=null;$('showroomMsg').textContent='Showroom enregistré.';await load();
+ });
+ $('transfers').addEventListener('click',async e=>{
+  const receive=e.target.closest('[data-receive]'),cancel=e.target.closest('[data-cancel-transfer]');if(!receive&&!cancel)return;
+  const id=receive?receive.dataset.receive:cancel.dataset.cancelTransfer,action=receive?'réceptionner':'annuler';
+  if(!confirm('Confirmer : '+action+' ce transfert ?'))return;
+  const rpc=receive?'receive_showroom_transfer':'cancel_showroom_transfer';
+  const args=receive?{p_transfer_id:id,p_received_by:userLabel()}:{p_transfer_id:id,p_cancelled_by:userLabel()};
+  const {error}=await supabaseClient.rpc(rpc,args);
+  if(error){msg('Erreur transfert : '+error.message,true);return}
+  msg(receive?'Réception confirmée.':'Transfert annulé.');
+  await loadChariots();await load();
+ });
+ $('refresh').addEventListener('click',()=>Promise.all([loadChariots(),load()]).catch(e=>msg(e.message,true)));
+ $('reportDate').value=today();$('reportDate').addEventListener('change',daily);
  try{await load()}catch(e){msg('Chargement impossible : '+e.message,true)}
 }

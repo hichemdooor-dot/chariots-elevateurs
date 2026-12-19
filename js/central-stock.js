@@ -122,9 +122,12 @@ async function centralStockPage(){
   $('showroomStockModal').dataset.showroomId=card.dataset.openShowroomStock;
   $('showroomStockSearch').value='';$('showroomStockEngine').value='';$('showroomStockCapacity').value='';
   renderShowroomDetail();$('showroomStockModal').hidden=false;
+  document.documentElement.classList.add('cs-modal-open');document.body.classList.add('cs-modal-open');
  });
- $('showroomStockClose').addEventListener('click',()=>$('showroomStockModal').hidden=true);
- $('showroomStockModal').addEventListener('click',e=>{if(e.target===$('showroomStockModal'))$('showroomStockModal').hidden=true});
+ const closeShowroomStock=()=>{$('showroomStockModal').hidden=true;document.documentElement.classList.remove('cs-modal-open');document.body.classList.remove('cs-modal-open')};
+ $('showroomStockClose').addEventListener('click',closeShowroomStock);
+ $('showroomStockModal').addEventListener('click',e=>{if(e.target===$('showroomStockModal'))closeShowroomStock()});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('showroomStockModal').hidden)closeShowroomStock()});
  ['showroomStockSearch','showroomStockEngine','showroomStockCapacity'].forEach(id=>$(id).addEventListener(id==='showroomStockSearch'?'input':'change',renderShowroomDetail));
  $('addShowroom').addEventListener('click',()=>{editingShowroom=null;$('showroomForm').hidden=false;$('shName').value='';$('shAddress').value='';$('shPhone').value='';$('shName').focus()});
  $('cancelShowroom').addEventListener('click',()=>{$('showroomForm').hidden=true;editingShowroom=null});

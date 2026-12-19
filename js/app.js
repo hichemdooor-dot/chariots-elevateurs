@@ -1808,7 +1808,7 @@ function renderChariotTable(rows,from='',padTo=0){
       '<td data-fleet-column="serial">'+value(isSbiHandlingEquipment(c.engine)?'':c.serial_number)+'</td>',
       '<td data-fleet-column="engine_number">'+value(c.engine_number)+'</td>',
       '<td data-fleet-column="engine"><span class="sbi-fleet-engine">'+value(c.engine)+'</span></td>',
-      '<td data-fleet-column="client">'+value(c.client)+'</td>',
+      '<td data-fleet-column="client">'+value(displayChariotClient(c))+'</td>',
       '<td data-fleet-column="capacity"><strong>'+value(fmtCapacity(c.capacity))+'</strong></td>',
       '<td data-fleet-column="height">'+value(c.lifting_height)+'</td>',
       '<td data-fleet-column="mast">'+value(String(c.mast_type||'').toUpperCase())+'</td>',
@@ -4394,6 +4394,8 @@ async function markDelivered(qrId){
 
 async function deleteChariot(){if(!requireValidLicense()||!requireAdmin())return;const id=new URLSearchParams(location.search).get('id')||$('#qr_id')?.value;if(!id)return;const c=CHARIOTS.find(x=>String(x.qr_id)===String(id));if(!confirm('Supprimer définitivement le chariot '+id+' ?'))return;try{await supabaseClient.from('maintenance').insert({qr_id:id,date:new Date().toISOString().slice(0,10),technicien:getUserDisplayName(),type:'Suppression chariot',travaux:`Chariot supprimé • Châssis : ${c?.chassis||'—'} • Moteur : ${c?.engine||'—'} • Client : ${c?.client||'—'}`,created_by:currentUser.id})}catch(e){console.warn('Historique suppression non enregistré',e)}const {error}=await supabaseClient.from('chariots').delete().eq('qr_id',id);if(error){alert('Erreur : '+friendlySupabaseError(error));return}location.href='chariots.html'}
 function stockLabel(value){const v=normalizeStatus(value);return v==='stock1'?'Stock 1':v==='stock2'?'Stock 2':v==='showroom'?'Showroom':v==='fabrication'?'Fabrication':String(value||'—')}
+// Display showroom ownership in the fleet list without storing it in the customer field.
+function displayChariotClient(c){const client=String(c?.client||'').trim();if(client)return client;const stock=String(c?.stock||'').trim();return /^STOCK\s+SHOWROOM\s+/i.test(stock)?stock.replace(/^STOCK\s+SHOWROOM\s+/i,'SHOWROOM ').trim():''}
 async function affectationPage(){
   if(!await session())return;
   await loadChariots();
@@ -5467,7 +5469,7 @@ async function globalSearchPage(){
     if(!latestMachines.length){alert('Aucun résultat à exporter. Lancez une recherche avec au moins un critère.');return;}
     const headers=['QR ID','N° châssis','N° de série','Couleur','Type de moteur','N° moteur','Capacité','Hauteur de levage','Type de mât','Dimension de fourche','Statut','Stock','Client','Date de livraison','Observations','Créé le','Modifié le'];
     const rows=latestMachines.map(c=>[
-      c.qr_id,c.chassis,c.serial_number,c.color,c.engine,c.engine_number,fmtCapacity(c.capacity),c.lifting_height,c.mast_type,c.fork_dimension,c.status,stockLabel(c.stock),c.client,c.delivery_date,c.observations,c.created_at,c.updated_at
+      c.qr_id,c.chassis,c.serial_number,c.color,c.engine,c.engine_number,fmtCapacity(c.capacity),c.lifting_height,c.mast_type,c.fork_dimension,c.status,stockLabel(c.stock),displayChariotClient(c),c.delivery_date,c.observations,c.created_at,c.updated_at
     ]);
     const cell=value=>{let text=exportSafeText(value).replace(/\r?\n/g,' ');if(/^[=+@\-]/.test(text))text="'"+text;return '"'+text.replace(/"/g,'""')+'"'};
     const csv='\uFEFF'+headers.map(cell).join(';')+'\r\n'+rows.map(row=>row.map(cell).join(';')).join('\r\n');
@@ -5485,7 +5487,7 @@ async function globalSearchPage(){
       if(key==='updated_at') result=sortDate(a)-sortDate(b);
       else if(key==='chassis') result=sortText(a.chassis||a.qr_id,b.chassis||b.qr_id);
       else if(key==='engine') result=sortText(a.engine,b.engine);
-      else if(key==='client') result=sortText(a.client,b.client);
+      else if(key==='client') result=sortText(displayChariotClient(a),displayChariotClient(b));
       else if(key==='status') result=sortText(a.status,b.status);
       else if(key==='stock') result=sortText(stockValue(a),stockValue(b));
       else if(key==='capacity') result=sortCapacity(a)-sortCapacity(b);

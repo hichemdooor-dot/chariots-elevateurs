@@ -4987,7 +4987,7 @@ async function deliveryPlanningPage(){
     const q=input.value.trim();
     const tokens=searchTokens(q);
     const edit=String(els.form.dataset.edit||'');
-    const matches=availableChariots(edit).filter(c=>!tokens.length||tokens.every(t=>chariotSearchText(c).includes(t))).sort((a,b)=>String(a.chassis||a.qr_id||'').localeCompare(String(b.chassis||b.qr_id||''),undefined,{numeric:true,sensitivity:'base'})).slice(0,100);
+    const matches=availableChariots(edit).filter(c=>!selectedChariotQrs.includes(String(c.qr_id))&&(!tokens.length||tokens.every(t=>chariotSearchText(c).includes(t)))).sort((a,b)=>String(a.chassis||a.qr_id||'').localeCompare(String(b.chassis||b.qr_id||''),undefined,{numeric:true,sensitivity:'base'})).slice(0,100);
     list.innerHTML=matches.map(c=>{const selected=selectedChariotQrs.includes(String(c.qr_id));return '<button type="button" class="wilaya-option" role="option" aria-selected="'+selected+'" data-chariot-qr="'+esc(c.qr_id)+'"><strong>'+(selected?'✓ ':'＋ ')+esc(c.chassis||c.qr_id||'Chariot')+'</strong><span>N° moteur : '+esc(c.engine_number||'—')+' · '+esc(c.engine||'—')+' · '+esc(fmtCapacity(c.capacity))+'</span><span>'+esc(c.client||'Sans client')+' · '+esc(c.qr_id||'')+'</span></button>'}).join('')||'<div class="wilaya-option"><strong>Aucun chariot trouvé</strong></div>';
     list.hidden=matches.length===0;input.setAttribute('aria-expanded',String(!list.hidden));
   }

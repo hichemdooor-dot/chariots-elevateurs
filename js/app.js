@@ -4208,27 +4208,13 @@ function showChariotSavedChoice(qrId){
   });
   const bindExplicitChoice=(selector,destination)=>{
     const button=overlay.querySelector(selector);
-    let activePointerId=null;
-    button.addEventListener('pointerdown',event=>{
-      if(!event.isTrusted||!event.isPrimary)return;
-      activePointerId=event.pointerId;
-      event.preventDefault();
-      event.stopPropagation();
-    });
-    button.addEventListener('pointerup',event=>{
-      if(!event.isTrusted||activePointerId===null||event.pointerId!==activePointerId)return;
-      activePointerId=null;
-      event.preventDefault();
-      event.stopPropagation();
-      location.assign(destination());
-    });
-    button.addEventListener('pointercancel',()=>{activePointerId=null;});
     button.addEventListener('click',event=>{
+      if(!event.isTrusted||event.detail===0)return;
       event.preventDefault();
       event.stopPropagation();
-      // Click events never navigate for pointer input. Keyboard activation
-      // is accepted only as a trusted detail-zero event.
-      if(event.isTrusted&&event.detail===0)location.assign(destination());
+      if(button.dataset.navigating==='1')return;
+      button.dataset.navigating='1';
+      location.assign(destination());
     });
   };
   bindExplicitChoice('[data-choice="done"]',()=> 'chariot.html?id='+encodeURIComponent(qrId));

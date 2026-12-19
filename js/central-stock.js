@@ -41,7 +41,7 @@ async function centralStockPage(){
    {name:'STOCK SBI 1',count:CHARIOTS.filter(c=>norm(c.stock)==='STOCK1').length},
    {name:'STOCK SBI 2',count:CHARIOTS.filter(c=>norm(c.stock)==='STOCK2').length},
    ...showrooms.map(s=>({name:s.name,count:showroomRows.filter(x=>x.showroom_id===s.id).length,id:s.id}))
-  ].map(x=>x.id?'<button type="button" class="cs-stock-item cs-stock-showroom" data-open-showroom-stock="'+esc(x.id)+'"><strong>'+esc(x.name)+'</strong><span>'+x.count+' chariot(s) · Voir le détail</span></button>':'<div class="cs-stock-item"><strong>'+esc(x.name)+'</strong><span>'+x.count+' chariot(s)</span></div>').join('');
+  ].map(x=>x.id?'<button type="button" class="cs-stock-item cs-stock-showroom" data-open-showroom-stock="'+esc(x.id)+'"><span class="cs-location-icon" aria-hidden="true">⌖</span><span class="cs-location-copy"><strong>'+esc(x.name)+'</strong><span class="cs-location-count">'+x.count+' chariot(s)</span><span class="cs-location-action">Consulter le stock <span aria-hidden="true">→</span></span></span></button>':'<div class="cs-stock-item cs-stock-central"><span class="cs-location-copy"><strong>'+esc(x.name)+'</strong><span class="cs-location-count">'+x.count+' chariot(s)</span></span></div>').join('');
   $('sendShowroom').innerHTML=showrooms.filter(s=>s.active!==false).map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join('');
   renderShowrooms();renderDispatchList();renderTransfers();daily();
  }

@@ -4395,6 +4395,7 @@ async function saveChariotRecord(){
     }
     location.href='chariot.html?id='+encodeURIComponent(p.qr_id);return;
   }
+  if(showroomCreateMode){location.replace('gestion-stock-showrooms.html');return;}
   location.replace('chariot.html?id='+encodeURIComponent(p.qr_id));return;
 }
 async function markDelivered(qrId){

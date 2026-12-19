@@ -4256,7 +4256,7 @@ async function saveChariot(){
   }
 }
 
-const SBI_EXTRA_OPTION_NAMES=["Écartement des fourches","Pare-brise","Laser","Double roue","Cabine","Cabine AC"];
+let SBI_EXTRA_OPTION_NAMES=[...SBI_EXTRA_OPTIONS_LABELS];
 let SBI_EXTRA_OPTIONS_STATE=[];
 function normalizeSbiExtraOptions(values){
   const seen=new Set();

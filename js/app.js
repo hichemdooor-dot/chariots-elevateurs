@@ -3794,6 +3794,12 @@ async function newPage(){
     const cancelButton=document.getElementById('cancelChariotEdit');
     if(cancelButton){cancelButton.href='#';cancelButton.addEventListener('click',event=>{event.preventDefault();window.parent.postMessage({type:'sbi-chariot-editor-cancelled'},location.origin)})}
   }
+  const cancelButton=document.getElementById('cancelChariotEdit');
+  if(cancelButton&&params.get('from')==='showrooms'){
+    cancelButton.href='gestion-stock-showrooms.html';
+    cancelButton.textContent='← Retour au stock central';
+    cancelButton.setAttribute('aria-label','Retour au stock central');
+  }
   const id=params.get('id');
   const chassisPrefill=String(params.get('chassis')||'').trim().toUpperCase();
 
@@ -4393,6 +4399,7 @@ async function saveChariotRecord(){
       window.parent.postMessage({type:'sbi-chariot-editor-saved',qrId:p.qr_id},location.origin);
       return;
     }
+    if(new URLSearchParams(location.search).get('from')==='showrooms'){location.replace('gestion-stock-showrooms.html');return;}
     location.href='chariot.html?id='+encodeURIComponent(p.qr_id);return;
   }
   if(showroomCreateMode){location.replace('gestion-stock-showrooms.html');return;}
@@ -4407,7 +4414,7 @@ async function markDelivered(qrId){
   }
 }
 
-async function deleteChariot(){if(!requireValidLicense()||!requireAdmin())return;const id=new URLSearchParams(location.search).get('id')||$('#qr_id')?.value;if(!id)return;const c=CHARIOTS.find(x=>String(x.qr_id)===String(id));if(!confirm('Supprimer définitivement le chariot '+id+' ?'))return;try{await supabaseClient.from('maintenance').insert({qr_id:id,date:new Date().toISOString().slice(0,10),technicien:getUserDisplayName(),type:'Suppression chariot',travaux:`Chariot supprimé • Châssis : ${c?.chassis||'—'} • Moteur : ${c?.engine||'—'} • Client : ${c?.client||'—'}`,created_by:currentUser.id})}catch(e){console.warn('Historique suppression non enregistré',e)}const {error}=await supabaseClient.from('chariots').delete().eq('qr_id',id);if(error){alert('Erreur : '+friendlySupabaseError(error));return}location.href='chariots.html'}
+async function deleteChariot(){if(!requireValidLicense()||!requireAdmin())return;const id=new URLSearchParams(location.search).get('id')||$('#qr_id')?.value;if(!id)return;const c=CHARIOTS.find(x=>String(x.qr_id)===String(id));if(!confirm('Supprimer définitivement le chariot '+id+' ?'))return;try{await supabaseClient.from('maintenance').insert({qr_id:id,date:new Date().toISOString().slice(0,10),technicien:getUserDisplayName(),type:'Suppression chariot',travaux:`Chariot supprimé • Châssis : ${c?.chassis||'—'} • Moteur : ${c?.engine||'—'} • Client : ${c?.client||'—'}`,created_by:currentUser.id})}catch(e){console.warn('Historique suppression non enregistré',e)}const {error}=await supabaseClient.from('chariots').delete().eq('qr_id',id);if(error){alert('Erreur : '+friendlySupabaseError(error));return}location.href=new URLSearchParams(location.search).get('from')==='showrooms'?'gestion-stock-showrooms.html':'chariots.html'}
 function stockLabel(value){const v=normalizeStatus(value);return v==='stock1'?'Stock 1':v==='stock2'?'Stock 2':v==='showroom'?'Showroom':v==='fabrication'?'Fabrication':String(value||'—')}
 // Display showroom ownership in the fleet list without storing it in the customer field.
 function displayChariotClient(c){const client=String(c?.client||'').trim();if(client)return client;const stock=String(c?.stock||'').trim();return /^STOCK\s+SHOWROOM\s+/i.test(stock)?stock.replace(/^STOCK\s+SHOWROOM\s+/i,'SHOWROOM ').trim():''}

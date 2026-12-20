@@ -1303,8 +1303,13 @@ function setupEquipmentTypeFields(){
   const setModelOptions=(current,capacityValue=capacity.value)=>{const constrained=SBI_STANDARD_ENGINE_CAPACITY_CHOICES[String(capacityValue||'').trim()],thermal=constrained?constrained.filter(v=>standardThermalEngines.includes(v)):standardThermalEngines,electric=constrained?constrained.filter(v=>standardElectricEngines.includes(v)):standardElectricEngines,wanted=String(current||model.value||''),selected=thermal.includes(wanted)||electric.includes(wanted)?wanted:'';model.innerHTML='<option value="">Choisir...</option>'+(thermal.length?'<optgroup label="Thermique">'+thermal.map(v=>'<option value="'+v+'">'+v+'</option>').join('')+'</optgroup>':'')+(electric.length?'<optgroup label="Électrique">'+electric.map(v=>'<option value="'+v+'">'+v+'</option>').join('')+'</optgroup>':'');model.value=selected;};
   const standardCapacity=['1.8T','2.5T','3T','3.8T','4T','3.5T (TT)','5T','7T','10T','12T'],standardHeights=['3M','4M','4.3M','4.5M','6M','18M'];
   const setOptions=(el,values,current)=>{const wanted=String(current||el.value||''),selected=values.includes(wanted)?wanted:'';el.innerHTML='<option value="">Choisir...</option>'+values.map(v=>'<option value="'+v+'">'+v+'</option>').join('');el.value=selected;};
+  const syncCategoryFromModel=()=>{
+    const type=String(model.value||'').trim().toLocaleUpperCase('fr');
+    if(type==='TRANSPALETTE')equipmentType.value='TRANSPALETTE';
+    else if(type==='GERBEUR ÉLECTRIQUE'||type==='GERBEUR MAIN CENTRE')equipmentType.value='GERBEUR';
+  };
   const update=()=>{
-    const type=String(model.value||'').trim().toLocaleUpperCase('fr'),telehandler=String(equipmentType?.value||'').trim().toLocaleUpperCase('fr')==='CHARIOT TÉLESCOPIQUE',special=isSbiHandlingEquipment(type),trans=type==='TRANSPALETTE',mainCentre=type==='GERBEUR MAIN CENTRE';
+    const type=String(model.value||'').trim().toLocaleUpperCase('fr'),category=String(equipmentType?.value||'').trim().toLocaleUpperCase('fr'),telehandler=category==='CHARIOT TÉLESCOPIQUE',special=isSbiHandlingEquipment(type),trans=type==='TRANSPALETTE',mainCentre=type==='GERBEUR MAIN CENTRE';
     if(modelLabel)modelLabel.textContent=special?'Modèle':'Type moteur';
     Object.values(wrappers).forEach(el=>{if(el)el.style.display=special?'none':''});
     // Le numéro de série reste visible pour les gerbeurs et transpalettes.
@@ -1321,7 +1326,15 @@ function setupEquipmentTypeFields(){
     }
     updateSaveButtonState();
   };
-  model.addEventListener('change',update);equipmentType?.addEventListener('change',update);capacity.addEventListener('change',update);update();
+  model.addEventListener('change',()=>{syncCategoryFromModel();update();});
+  equipmentType?.addEventListener('change',()=>{
+    const category=String(equipmentType.value||'').trim().toLocaleUpperCase('fr');
+    if(category==='GERBEUR'&&!['GERBEUR ÉLECTRIQUE','GERBEUR MAIN CENTRE'].includes(String(model.value||'').trim().toLocaleUpperCase('fr')))model.value='GERBEUR ÉLECTRIQUE';
+    else if(category==='TRANSPALETTE')model.value='TRANSPALETTE';
+    else if(category!=='GERBEUR'&&isSbiHandlingEquipment(model.value))model.value='';
+    update();
+  });
+  capacity.addEventListener('change',update);syncCategoryFromModel();update();
 }
 
 function setupAutomaticHeightMastField(){
@@ -1370,14 +1383,16 @@ function normalizeHeightValue(v){
 function setupAutomaticStatusField(old,showroomCreate=false){
   const display=document.getElementById('statusDisplay'),hidden=document.getElementById('statusAuto');if(!display||!hidden)return;
   const stockEl=document.querySelector('[name="stock"]'),clientEl=document.querySelector('[name="client"]');
-  const syncNewStatus=()=>{if(old)return;const client=String(clientEl?.value||'').trim();const value=showroomCreate?'En stock':client?'Réservé':statusFromStock(stockEl?.value||'','');display.value=value;hidden.value=value;};
-  const stock=stockEl?.value||'',client=clientEl?.value||'',value=String(old?.status||(showroomCreate?'En stock':statusFromStock(stock,client)));
+  const syncNewStatus=()=>{if(old)return;const special=isSbiHandlingEquipment(document.querySelector('[name="engine"]')?.value);if(special){if(stockEl)stockEl.value='STOCK1';display.value='Prêt à livrer';hidden.value='Prêt à livrer';return;}const client=String(clientEl?.value||'').trim();const value=showroomCreate?'En stock':client?'Réservé':statusFromStock(stockEl?.value||'','');display.value=value;hidden.value=value;};
+  const stock=stockEl?.value||'',client=clientEl?.value||'',specialNew=!old&&isSbiHandlingEquipment(document.querySelector('[name="engine"]')?.value),value=String(old?.status||(specialNew?'Prêt à livrer':showroomCreate?'En stock':statusFromStock(stock,client)));
+  if(specialNew&&stockEl)stockEl.value='STOCK1';
   display.value=value;hidden.value=value;
   const syncStockForStatus=()=>{const st=normalizeStatus(display.value);if(st==='en fabrication'||st==='modification production'){if(stockEl)stockEl.value='FABRICATION';stockEl.dataset.forcedByStatus='1';}else if(st==='preparation livraison'||st==='pret a livrer'){if(stockEl)stockEl.value='STOCK1';stockEl.dataset.forcedByStatus='1';}else if(stockEl?.dataset.forcedByStatus==='1'){delete stockEl.dataset.forcedByStatus;}};
   syncStockForStatus();
   if(!isAdmin()){display.disabled=true;display.title='Statut géré automatiquement par le workflow.';}
   else{display.disabled=false;display.title=showroomCreate?'Chariot créé pour un showroom : statut initial En stock.':'Le nom du client impose « Réservé » pour un nouveau chariot.';display.addEventListener('change',()=>{if(!old&&String(clientEl?.value||'').trim()&&!showroomCreate){display.value='Réservé';hidden.value='Réservé';return;}hidden.value=display.value;syncStockForStatus();});}
-  clientEl?.addEventListener('input',()=>{if(!old){syncNewStatus();if(showroomCreate){display.value='En stock';hidden.value='En stock';}syncStockForStatus();}});
+  clientEl?.addEventListener('input',()=>{if(!old){syncNewStatus();if(showroomCreate&&!isSbiHandlingEquipment(document.querySelector('[name="engine"]')?.value)){display.value='En stock';hidden.value='En stock';}syncStockForStatus();}});
+  document.querySelector('[name="engine"]')?.addEventListener('change',()=>{if(!old){syncNewStatus();syncStockForStatus();}});
   stockEl?.addEventListener('change',()=>{if(!old){syncNewStatus();syncStockForStatus();}const st=normalizeStatus(display.value);if(st==='en fabrication'||st==='modification production')stockEl.value='FABRICATION';else if(st==='preparation livraison'||st==='pret a livrer')stockEl.value='STOCK1';});
 }
 function renderWorkflowAction(c,planned){

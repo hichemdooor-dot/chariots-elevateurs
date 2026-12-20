@@ -181,7 +181,7 @@ async function stockInventoryPage(){
   const c=counts(),total=snapshot.length,present=c.present||0,absent=c.absent||0,review=total-present-absent;
   $('kpiTotal').textContent=total;$('kpiPresent').textContent=present;$('kpiAbsent').textContent=absent;$('kpiReview').textContent=review;
   $('inventoryProgress').textContent=(present+absent)+' / '+total+' contrôlés';
-  $('validateInventory').disabled=!total;
+  $('saveInventoryDraft').disabled=!total;$('finishInventory').disabled=!total;
   $('saveMessage').textContent=review?'Il reste '+review+' équipement(s) non contrôlé(s). Vous pouvez enregistrer l’inventaire partiel.':'Tous les équipements sont contrôlés. Vous pouvez enregistrer l’inventaire.';
  }
  let historyLoadSequence=0;
@@ -196,8 +196,8 @@ async function stockInventoryPage(){
    if(requestId!==historyLoadSequence)return;
    if(error)throw error;
    history=Array.isArray(data)?data:[];
-   host.innerHTML=history.length?history.map(h=>'<div class="inv-history-item"><div><strong>'+escHtml(new Date(h.created_at).toLocaleString('fr-FR'))+'</strong><div class="inv-muted">Responsable : '+escHtml(h.responsible_name)+' · '+h.total_count+' équipements · '+h.present_count+' présents · '+h.absent_count+' absents · '+Math.max(0,(h.total_count||0)-(h.present_count||0)-(h.absent_count||0))+' non contrôlés</div></div><div style="display:flex;gap:7px;flex-wrap:wrap"><span class="inv-status '+((h.total_count||0)>(h.present_count||0)+(h.absent_count||0)?'review':h.absent_count?'missing':'done')+'">'+((h.total_count||0)>(h.present_count||0)+(h.absent_count||0)?'Inventaire partiel':h.absent_count?'Écart détecté':'Inventaire complet')+'</span><button class="btn light" data-history-print="'+h.id+'">Voir / imprimer</button></div></div>').join(''):'<div class="inv-muted">Aucun inventaire enregistré.</div>';
-   host.querySelectorAll('[data-history-print]').forEach(b=>b.onclick=()=>printHistory(b.dataset.historyPrint));
+   host.innerHTML=history.length?history.map(h=>'<div class="inv-history-item"><div><strong>'+escHtml(new Date(h.updated_at||h.created_at).toLocaleString('fr-FR'))+'</strong><div class="inv-muted">Responsable : '+escHtml(h.responsible_name)+' · '+h.total_count+' équipements · '+h.present_count+' présents · '+h.absent_count+' absents · '+Math.max(0,(h.total_count||0)-(h.present_count||0)-(h.absent_count||0))+' non contrôlés</div></div><div style="display:flex;gap:7px;flex-wrap:wrap"><span class="inv-status '+(h.status==='draft'?'review':(h.total_count||0)>(h.present_count||0)+(h.absent_count||0)?'review':h.absent_count?'missing':'done')+'">'+(h.status==='draft'?'Enregistré – À compléter':(h.total_count||0)>(h.present_count||0)+(h.absent_count||0)?'Inventaire partiel':h.absent_count?'Écart détecté':'Inventaire terminé')+'</span>'+(h.status==='draft'?'<button class="btn" data-resume-draft="'+h.id+'">Continuer</button>':'<button class="btn light" data-history-print="'+h.id+'">Voir / imprimer</button>')+'</div></div>').join(''):'<div class="inv-muted">Aucun inventaire enregistré.</div>';
+   host.querySelectorAll('[data-history-print]').forEach(b=>b.onclick=()=>printHistory(b.dataset.historyPrint));host.querySelectorAll('[data-resume-draft]').forEach(b=>b.onclick=()=>resumeDraft(b.dataset.resumeDraft));
   }catch(error){
    if(requestId!==historyLoadSequence)return;
    console.error('SBI inventory history load failed:',error);
@@ -299,18 +299,9 @@ async function stockInventoryPage(){
  $('addInventoryChariotBtn').onclick=async()=>{const id=$('addInventoryChariot').value;if(!id)return;try{await loadChariots();const item=allStockRows().find(x=>String(x.qr_id)===String(id));if(!item){alert('Ce chariot n’est plus disponible dans le stock.');await refreshAddOptions();return;}if(snapshot.some(x=>String(x.qr_id)===String(id))){alert('Ce chariot est déjà dans l’inventaire.');return;}snapshot.push({...item,check_status:'review',note:'Ajouté manuellement'});$('inventorySearch').value='';currentPage=Math.ceil(snapshot.length/pageSize);await refreshAddOptions();renderRows();$('inventoryNotice').textContent='Chariot ajouté : '+(item.chassis||item.serial_number||item.qr_id);}catch(e){alert('Ajout impossible : '+e.message)}};
  $('inventorySearch').addEventListener('input',()=>{currentPage=1;renderRows()});
  $('refreshInventory').onclick=async()=>{try{await loadChariots();$('inventoryNotice').textContent='Stock actualisé : '+stockRows().length+' équipement(s) nommé(s), non livrés. Démarrez un nouvel inventaire pour prendre un nouvel instantané.'}catch(e){alert(e.message)}};
- $('validateInventory').onclick=async()=>{
-  if(!active)return;
-  const responsible=$('responsibleName').value.trim(),signature=$('signatureName').value.trim();
-  if(!responsible||!signature){alert('Saisissez le nom du responsable et sa signature électronique.');return}
-  if(signature.toLocaleLowerCase('fr')!==responsible.toLocaleLowerCase('fr')){alert('La signature doit correspondre au nom du responsable.');return}
-  const c=counts(),total=snapshot.length,present=c.present||0,absent=c.absent||0;
-  const payload={responsible_name:responsible,signature_name:signature,total_count:total,present_count:present,absent_count:absent,items:snapshot,created_by:currentUser.id};
-  $('validateInventory').disabled=true;
-  const {error}=await supabaseClient.from('stock_inventory_history').insert(payload);
-  if(error){$('validateInventory').disabled=false;alert('Enregistrement impossible : '+error.message+'\nVérifiez le script SQL.');return}
-  active=false;$('activeInventory').hidden=true;$('inventoryNotice').textContent='Inventaire validé et enregistré. Les données du stock n’ont pas été modifiées.';$('printInventory').disabled=true;await loadHistory();
- };
+ async function saveInventory(status){if(!active)return;const responsible=$('responsibleName').value.trim(),signature=$('signatureName').value.trim();if(!responsible){alert('Saisissez le nom du responsable.');return;}if(status==='completed'&&(!signature||signature.toLocaleLowerCase('fr')!==responsible.toLocaleLowerCase('fr'))){alert('Pour terminer, la signature doit correspondre au nom du responsable.');return;}const c=counts(),payload={responsible_name:responsible,signature_name:signature||responsible,total_count:snapshot.length,present_count:c.present||0,absent_count:c.absent||0,items:snapshot,created_by:currentUser.id,status,updated_at:new Date().toISOString()};const button=status==='draft'?$('saveInventoryDraft'):$('finishInventory');button.disabled=true;try{let result;if(draftId){result=await supabaseClient.from('stock_inventory_history').update(payload).eq('id',draftId).eq('status','draft').select('id').single();}else{result=await supabaseClient.from('stock_inventory_history').insert(payload).select('id').single();}if(result.error)throw result.error;if(status==='draft'){draftId=result.data.id;$('inventoryNotice').textContent='Inventaire enregistré. Vous pourrez le reprendre depuis l’historique et ajouter des chariots oubliés.';}else{$('inventoryNotice').textContent='Inventaire terminé et archivé. Le stock SBI n’a pas été modifié.';draftId=null;}active=false;$('activeInventory').hidden=true;$('printInventory').disabled=true;await loadHistory();}catch(e){alert('Enregistrement impossible : '+(e.message||e)+'\\nAppliquez d’abord SBI_STOCK_INVENTORY_RESUME_MIGRATION.sql dans Supabase.');}finally{button.disabled=false;}}
+ $('saveInventoryDraft').onclick=()=>saveInventory('draft');
+ $('finishInventory').onclick=()=>saveInventory('completed');
  $('printInventory').onclick=()=>{
   if(!active)return;
   const c=counts();

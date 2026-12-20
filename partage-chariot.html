@@ -90,7 +90,7 @@ async function load(){
     const c=result.chariot;
     const special=/GERBEUR|TRANSPALETTE/i.test(String(c.engine||""));
     const reference=c.chassis||c.serial_number||"Chariot SBI";
-    shareTitle="SBI — "+reference;
+    shareTitle=reference+" · "+(String(c.client||"").trim()||"Client non renseigné");
     document.title=shareTitle+" | BENOUATAS INDUSTRIE";
     document.getElementById("title").textContent=reference;
     document.getElementById("status").textContent=value(c.status);
@@ -111,7 +111,7 @@ async function load(){
   }catch(error){showError(error.message||"Impossible de charger cette fiche.")}
 }
 async function share(){
-  const data={title:shareTitle,text:"Fiche détaillée du chariot · BENOUATAS INDUSTRIE",url:location.href};
+  const data={title:shareTitle,text:shareTitle,url:location.href};
   if(navigator.share){try{await navigator.share(data);return}catch(e){if(e.name==="AbortError")return}}
   await copy();
 }

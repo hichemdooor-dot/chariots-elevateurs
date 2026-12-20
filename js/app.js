@@ -1332,7 +1332,7 @@ function setupEquipmentTypeFields(){
     if(category==='GERBEUR'&&!['GERBEUR ÉLECTRIQUE','GERBEUR MAIN CENTRE'].includes(String(model.value||'').trim().toLocaleUpperCase('fr')))model.value='GERBEUR ÉLECTRIQUE';
     else if(category==='TRANSPALETTE')model.value='TRANSPALETTE';
     else if(category!=='GERBEUR'&&isSbiHandlingEquipment(model.value))model.value='';
-    update();
+    model.dispatchEvent(new Event('change',{bubbles:true}));
   });
   capacity.addEventListener('change',update);syncCategoryFromModel();update();
 }

@@ -171,3 +171,35 @@ grant execute on function public.create_parc_transfer(jsonb,text,text) to authen
 grant execute on function public.update_parc_transfer(uuid,jsonb) to authenticated;
 grant execute on function public.cancel_parc_transfer(uuid,text) to authenticated;
 grant execute on function public.receive_parc_transfer(uuid,text) to authenticated;
+
+create or replace function public.add_preparation_chariot(
+  p_chassis text,
+  p_engine text default null,
+  p_capacity text default null
+)
+returns text language plpgsql security definer set search_path=public,auth as $
+declare
+  v_chassis text:=upper(trim(coalesce(p_chassis,'')));
+  v_engine text:=nullif(trim(coalesce(p_engine,'')),'');
+  v_capacity text:=nullif(trim(coalesce(p_capacity,'')),'');
+  v_next bigint;
+  v_qr text;
+begin
+  if auth.uid() is null or not public.is_sbi_admin() then raise exception 'Accès administrateur requis.'; end if;
+  if v_chassis='' then raise exception 'Le numéro de châssis est obligatoire.'; end if;
+  perform pg_advisory_xact_lock(hashtext('sbi_chariot_qr_sequence'));
+  if exists(select 1 from public.chariots c
+    where upper(trim(coalesce(c.chassis,'')))=v_chassis
+      and upper(coalesce(nullif(trim(c.engine),''),''))=upper(coalesce(v_engine,''))) then
+    raise exception 'Ce châssis avec ce moteur existe déjà dans SBI.';
+  end if;
+  select coalesce(max(substring(qr_id from 4)::bigint),0)+1 into v_next
+    from public.chariots where qr_id~'^CH-[0-9]+
+;
+  v_qr:='CH-'||lpad(v_next::text,4,'0');
+  insert into public.chariots(qr_id,stock,chassis,engine,capacity,status)
+  values(v_qr,'Préparation Sortie',v_chassis,v_engine,v_capacity,'En stock');
+  return v_qr;
+end; $;
+revoke all on function public.add_preparation_chariot(text,text,text) from public,anon;
+grant execute on function public.add_preparation_chariot(text,text,text) to authenticated;

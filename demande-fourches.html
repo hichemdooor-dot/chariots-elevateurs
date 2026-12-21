@@ -34,9 +34,10 @@
 <div class="page-head"><div><h1 class="page-title">Demande de fourches</h1><div class="sub">Préparez une demande imprimable selon la capacité, la longueur et le nombre de palettes.</div></div></div>
 <div class="df-wrap"><section class="df-card">
 <div class="df-grid">
-<label>Capacité des fourches<input id="dfCapacity" type="text" value="3 T" placeholder="Ex. : 3 T"></label>
-<label>Longueur des fourches<input id="dfLength" type="text" value="1.20 m" placeholder="Ex. : 1.20 m"></label>
-<label>Quantité de palettes<select id="dfQuantity"><option value="01">01 palette</option><option value="02">02 palettes</option><option value="03">03 palettes</option><option value="04">04 palettes</option><option value="05">05 palettes</option></select></label>
+<label>Capacité des fourches<select id="dfCapacity"><option>1.5 T</option><option>2 T</option><option>2.5 T</option><option selected>3 T</option><option>3.5 T</option><option>3.8 T</option><option>5 T</option><option>7 T</option><option>10 T</option><option>12 T</option></select></label>
+<label>Longueur des fourches<select id="dfLength"><option>1.00 m</option><option>1.07 m</option><option selected>1.20 m</option><option>1.22 m</option><option>1.37 m</option><option>1.50 m</option><option>1.60 m</option><option>1.80 m</option><option>2.00 m</option><option>2.50 m</option></select></label>
+<label>Quantité<select id="dfQuantity"><option value="01">01</option><option value="02">02</option><option value="03">03</option><option value="04">04</option><option value="05">05</option><option value="06">06</option><option value="07">07</option><option value="08">08</option><option value="09">09</option><option value="10">10</option></select></label>
+<label>Unité<select id="dfUnit"><option value="paire">Paire(s)</option><option value="palette" selected>Palette(s)</option></select></label>
 <label>Date<input id="dfDate" type="date"></label>
 </div>
 <p class="df-hint">Aucune sélection de chariot ou saisie de numéro de châssis n’est nécessaire.</p>
@@ -45,10 +46,10 @@
 <div id="dfPrint" class="df-print">
 <div class="df-letter-head"><h1>SARL BENOUATAS INDUSTRIE</h1></div>
 <div class="df-address"><strong>À :</strong> Maouch Rezik<br><strong>De :</strong> Bouanani Hichem – Chef de parc</div>
-<div class="df-subject">Objet : Demande de fourche <span id="dfPCapacity">3 T</span> (<span id="dfPQuantity">01</span> palette)</div>
+<div class="df-subject">Objet : Demande de fourche <span id="dfPCapacity">3 T</span> (<span id="dfPQuantity">01</span> <span id="dfPUnit">palette</span>)</div>
 <div class="df-letter-body">
 <p>Nous vous prions de bien vouloir mettre à notre disposition les objets pour chariots élévateurs, selon les caractéristiques suivantes :</p>
-<p class="df-item">- Fourche <span id="dfPItemCapacity">3 T</span> <span id="dfPLength">1.20 m</span> (<span id="dfPItemQuantity">01</span> palette)</p>
+<p class="df-item">- Fourche <span id="dfPItemCapacity">3 T</span> <span id="dfPLength">1.20 m</span> (<span id="dfPItemQuantity">01</span> <span id="dfPItemUnit">palette</span>)</p>
 <p>Cette demande est destinée à répondre aux besoins du parc et aux opérations de préparation des chariots élévateurs.</p>
 <p>Merci de bien vouloir prendre les dispositions nécessaires pour satisfaire cette demande.</p>
 </div>
@@ -66,12 +67,14 @@ async function demandeFourchesPage(){
   const capacity=$('dfCapacity').value.trim()||'—';
   const length=$('dfLength').value.trim()||'—';
   const quantity=$('dfQuantity').value;
+  const unit=$('dfUnit').value;
+  const unitLabel=unit+(quantity==='01'?'':'s');
   $('dfPCapacity').textContent=capacity;$('dfPItemCapacity').textContent=capacity;
   $('dfPLength').textContent=length;$('dfPQuantity').textContent=quantity;
-  $('dfPItemQuantity').textContent=quantity;
+  $('dfPItemQuantity').textContent=quantity;$('dfPUnit').textContent=unitLabel;$('dfPItemUnit').textContent=unitLabel;
  }
- ['dfCapacity','dfLength','dfQuantity'].forEach(id=>$(id).addEventListener('input',update));
- $('dfReset').addEventListener('click',()=>{$('dfCapacity').value='';$('dfLength').value='';$('dfQuantity').value='01';update()});
+ ['dfCapacity','dfLength','dfQuantity','dfUnit'].forEach(id=>$(id).addEventListener('change',update));
+ $('dfReset').addEventListener('click',()=>{$('dfCapacity').value='3 T';$('dfLength').value='1.20 m';$('dfQuantity').value='01';$('dfUnit').value='palette';update()});
  $('dfPrint').addEventListener('click',()=>{update();window.print()});
  update();
 }

@@ -216,9 +216,14 @@ async function transfertParcsPage(){
         p_mast_type:mast
       });
       if(error)throw error;
+      const automaticColor=engine==='XINCHAI'&&capacity==='3T'?'Jaune':(engine==='XINCHAI'&&capacity==='3.8T'?'Orange':null);
+      if(automaticColor){
+        const {error:colorError}=await supabaseClient.from('chariots').update({color:automaticColor}).eq('qr_id',data);
+        if(colorError)throw new Error('Chariot créé (QR ID '+data+'), mais la couleur '+automaticColor+' n’a pas pu être enregistrée : '+(colorError.message||colorError));
+      }
       $('directChassis').value='';$('directEngine').value='';$('directCapacity').value='';$('directHeight').value='';$('directMast').value='';
-      $('directChassisResult').innerHTML='<b class="transfer-pill done">Ajouté</b> '+esc(chassis)+' enregistré dans Préparation Sortie. QR ID : <b>'+esc(data)+'</b>.';
-      alert('Chariot ajouté avec succès. QR ID : '+data);
+      $('directChassisResult').innerHTML='<b class="transfer-pill done">Ajouté</b> '+esc(chassis)+' enregistré dans Préparation Sortie. QR ID : <b>'+esc(data)+'</b>.'+(automaticColor?' Couleur automatique : <b>'+esc(automaticColor)+'</b>.':'');
+      alert('Chariot ajouté avec succès. QR ID : '+data+(automaticColor?'\nCouleur automatique : '+automaticColor:''));
     }catch(e){
       $('directChassisResult').innerHTML='<span class="transfer-error">'+esc(e.message||e)+'</span>';
       alert('Impossible d’ajouter le chariot : '+(e.message||e));

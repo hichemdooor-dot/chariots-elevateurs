@@ -118,29 +118,48 @@ end; $$;
 
 create or replace function public.receive_parc_transfer(p_transfer_id uuid,p_received_by text)
 returns integer language plpgsql security definer set search_path=public,auth as $$
-declare v_transfer public.transferts_parcs%rowtype; v_line record; v_next bigint; v_qr text; v_count integer:=0;
+declare
+  v_transfer public.transferts_parcs%rowtype;
+  v_line record;
+  v_next bigint;
+  v_qr text;
+  v_count integer:=0;
 begin
   if auth.uid() is null or not public.is_sbi_admin() then raise exception 'Accès administrateur requis.'; end if;
   select * into v_transfer from public.transferts_parcs where id=p_transfer_id for update;
   if not found then raise exception 'Transfert introuvable.'; end if;
-  if v_transfer.status='Réceptionné' then return (select count(*)::integer from public.transferts_parcs_lignes where transfer_id=p_transfer_id and qr_id is not null); end if;
+  if v_transfer.status='Réceptionné' then
+    return (select count(*)::integer from public.transferts_parcs_lignes where transfer_id=p_transfer_id and qr_id is not null);
+  end if;
   if v_transfer.status<>'En attente de réception' then raise exception 'Ce transfert ne peut pas être réceptionné.'; end if;
   if not exists(select 1 from public.transferts_parcs_lignes where transfer_id=p_transfer_id) then raise exception 'Ce transfert ne contient aucun châssis.'; end if;
+
   perform pg_advisory_xact_lock(hashtext('sbi_chariot_qr_sequence'));
-  select coalesce(max(substring(qr_id from 4)::bigint),0)+1 into v_next from public.chariots where qr_id~'^CH-[0-9]+$';
+  select coalesce(max(substring(qr_id from 4)::bigint),0)+1 into v_next
+    from public.chariots where qr_id~'^CH-[0-9]+$';
+
   for v_line in select * from public.transferts_parcs_lignes where transfer_id=p_transfer_id order by created_at,id loop
     if v_line.qr_id is null then
-      if exists(select 1 from public.chariots c where upper(trim(coalesce(c.chassis,'')))=upper(trim(v_line.chassis))
-        and upper(coalesce(nullif(trim(c.engine),''),''))=upper(coalesce(v_line.engine,'')))
-      then raise exception 'Le châssis % avec ce moteur existe déjà dans SBI. Réception annulée sans modification.',v_line.chassis; end if;
+      if exists(select 1 from public.chariots c
+        where upper(trim(coalesce(c.chassis,'')))=upper(trim(v_line.chassis))
+          and upper(coalesce(nullif(trim(c.engine),''),''))=upper(coalesce(v_line.engine,''))) then
+        update public.transferts_parcs_lignes
+          set status='Ignoré - Déjà présent dans SBI' where id=v_line.id;
+        continue;
+      end if;
+
       v_qr:='CH-'||lpad(v_next::text,4,'0');
       insert into public.chariots(qr_id,stock,chassis,engine,capacity,status)
       values(v_qr,'Préparation Sortie',trim(v_line.chassis),v_line.engine,v_line.capacity,'En stock');
       update public.transferts_parcs_lignes set qr_id=v_qr,status='Enregistré' where id=v_line.id;
-      v_next:=v_next+1;v_count:=v_count+1;
+      v_next:=v_next+1;
+      v_count:=v_count+1;
     end if;
   end loop;
-  update public.transferts_parcs set status='Réceptionné',received_at=now(),received_by=coalesce(nullif(trim(p_received_by),''),'Responsable réception') where id=p_transfer_id;
+
+  update public.transferts_parcs
+    set status='Réceptionné',received_at=now(),received_by=coalesce(nullif(trim(p_received_by),''),'Responsable réception')
+    where id=p_transfer_id;
   return v_count;
 end; $$;
 

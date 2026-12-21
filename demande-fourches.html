@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="css/style.css?v=20261210-search-restore-v1">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<title>SBI — Demande de fourches</title>
+<style>
+.df-wrap{max-width:980px;margin:0 auto}.df-card{background:#fff;border:1px solid #dce5ee;border-radius:14px;padding:20px;margin-bottom:16px}.df-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.df-grid label{display:grid;gap:6px;font-size:13px;font-weight:700;color:#52677d}.df-grid input,.df-grid select{box-sizing:border-box;width:100%;min-height:44px;padding:10px;border:1px solid #cbd8e5;border-radius:9px;font:inherit}.df-wide{grid-column:1/-1}.df-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.df-hint{color:#64748b;font-size:13px;margin:8px 0 0}.df-result{margin-top:10px;color:#17633b;font-size:13px}.df-print{display:none}
+@media(max-width:650px){.df-grid{grid-template-columns:1fr}.df-wide{grid-column:auto}.df-card{padding:14px}}
+@media print{
+ @page{size:A4 portrait;margin:14mm}
+ body{background:#fff!important;color:#111!important}
+ body *{visibility:hidden!important}
+ #dfPrint,#dfPrint *{visibility:visible!important}
+ #dfPrint{display:block!important;position:absolute;inset:0;width:100%;font:12pt Arial,sans-serif;color:#111}
+ .df-print-head{text-align:center;border-bottom:2px solid #173b58;padding-bottom:12px;margin-bottom:22px}
+ .df-print-head img{width:145px;max-height:68px;object-fit:contain;margin-bottom:8px}
+ .df-print-head h1{font-size:18pt;margin:4px 0;color:#173b58}
+ .df-print-head p{margin:3px 0;font-size:10pt}
+ .df-print-title{text-align:center;font-size:17pt;font-weight:800;text-decoration:underline;margin:28px 0}
+ .df-print-meta{display:flex;justify-content:space-between;margin:22px 0}
+ .df-print-table{width:100%;border-collapse:collapse;margin:22px 0}
+ .df-print-table th,.df-print-table td{border:1px solid #333;padding:13px;text-align:left}
+ .df-print-table th{width:35%;background:#eef2f5}
+ .df-print-reason{margin-top:25px;min-height:75px}
+ .df-signatures{display:grid;grid-template-columns:1fr 1fr;gap:35px;margin-top:75px;text-align:center}
+ .df-signatures div{border-top:1px solid #333;padding-top:9px;min-height:70px}
+}
+</style></head>
+<body>
+<div id="licenseGate" class="license-gate"><div class="license-inner"><img src="assets/sbi-benouatas-logo.webp"><div class="license-loader"></div><h2>Vérification de la licence...</h2><div id="licenseInfo" class="license-info">Vérification en cours...</div></div></div>
+<header class="top"><button class="menu-btn mobile-only" onclick="toggleMenu()">☰</button><div class="brand">SBI</div><div class="avatar">H</div></header>
+<div class="layout"><aside class="side desktop" data-nav></aside><main class="content"><div class="page-head"><div><h1 class="page-title">Demande de fourches</h1><div class="sub">Sélectionnez un chariot pour préparer et imprimer automatiquement sa demande de fourches.</div></div></div>
+<div class="df-wrap"><section class="df-card">
+<div class="df-grid">
+<label class="df-wide">Rechercher un chariot<input id="dfSearch" type="search" placeholder="N° châssis, moteur, capacité ou QR ID" autocomplete="off"></label>
+<label class="df-wide">Chariot<select id="dfChariot"><option value="">Chargement des chariots…</option></select></label>
+<label>Capacité<input id="dfCapacity" readonly placeholder="Automatique"></label>
+<label>Longueur des fourches<input id="dfLength" readonly placeholder="Automatique"></label>
+<label>N° châssis<input id="dfChassis" readonly placeholder="Automatique"></label>
+<label>Quantité<select id="dfQuantity"><option>1 paire</option><option>2 paires</option><option>3 paires</option></select></label>
+<label class="df-wide">Motif (facultatif)<input id="dfReason" placeholder="Ex. : équipement d’un nouveau chariot / remplacement"></label>
+</div>
+<p class="df-hint">La capacité et la longueur sont reprises de la fiche du chariot sélectionné. Aucune longueur n’est calculée ou supposée.</p>
+<div class="df-actions"><button class="btn primary" id="dfPrint" type="button" disabled>Imprimer la demande</button><button class="btn light" id="dfReset" type="button">Réinitialiser</button></div>
+<div id="dfStatus" class="df-result" role="status"></div>
+</section></div>
+<div id="dfPrint" class="df-print" aria-hidden="true">
+<div class="df-print-head"><img src="assets/sbi-benouatas-logo.webp" alt="SBI"><h1>SARL BENOUATAS INDUSTRIE</h1><p>BENOUATAS INDUSTRIE · ALGÉRIE</p></div>
+<div class="df-print-meta"><span>À l’attention de : Ahcen — Responsable production / stock</span><span id="dfDatePrint"></span></div>
+<div class="df-print-title">DEMANDE DE FOURCHES</div>
+<p>Nous vous prions de bien vouloir préparer les fourches correspondant aux caractéristiques suivantes :</p>
+<table class="df-print-table"><tbody>
+<tr><th>N° de châssis</th><td id="dfPChassis"></td></tr>
+<tr><th>Capacité du chariot</th><td id="dfPCapacity"></td></tr>
+<tr><th>Longueur des fourches</th><td id="dfPLength"></td></tr>
+<tr><th>Quantité demandée</th><td id="dfPQuantity"></td></tr>
+</tbody></table>
+<div class="df-print-reason"><strong>Motif / Observations :</strong><p id="dfPReason">—</p></div>
+<div class="df-signatures"><div>Demandeur<br><strong>Bouanani Hichem</strong><br>Chef de parc<br><br>Signature</div><div>Visa du responsable production / stock<br><br><br>Signature et cachet</div></div>
+</div>
+</main></div><div class="overlay"><aside class="side" data-nav></aside></div>
+<footer>BENOUATAS INDUSTRIE · ALGÉRIE</footer>
+<script src="js/shell.js?v=demande-fourches-v1"></script><script src="maintenance-config.js?v=7"></script><script src="js/app.js?v=20261215-login-safeguards-v2"></script>
+<script>
+async function demandeFourchesPage(){
+ if(!await session())return;
+ await loadChariots();
+ const $=id=>document.getElementById(id);
+ const norm=v=>String(v??'').trim().toLocaleLowerCase('fr');
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const search=$('dfSearch'),select=$('dfChariot');
+ let rows=Array.isArray(CHARIOTS)?[...CHARIOTS]:[];
+ const label=c=>[c.chassis||c.qr_id||'Sans châssis',c.capacity||'Capacité non renseignée',c.fork_dimension||'Longueur non renseignée',c.engine||''].filter(Boolean).join(' · ');
+ function render(){
+  const q=norm(search.value);
+  const matches=rows.filter(c=>!q||norm([c.chassis,c.qr_id,c.engine,c.capacity,c.fork_dimension,c.client].join(' ')).includes(q));
+  const previous=select.value;
+  select.innerHTML='<option value="">Sélectionner un chariot…</option>'+matches.map(c=>'<option value="'+esc(c.qr_id)+'">'+esc(label(c))+'</option>').join('');
+  if(matches.some(c=>String(c.qr_id)===previous))select.value=previous;
+  update();
+ }
+ function selected(){return rows.find(c=>String(c.qr_id)===String(select.value))}
+ function update(){
+  const c=selected();
+  $('dfCapacity').value=c?(c.capacity||'Non renseignée'):'';
+  $('dfLength').value=c?(c.fork_dimension||'Non renseignée'):'';
+  $('dfChassis').value=c?(c.chassis||''):'';
+  $('dfPrint').disabled=!c||!String(c.capacity||'').trim()||!String(c.fork_dimension||'').trim();
+  $('dfStatus').textContent=c&&(!c.capacity||!c.fork_dimension)?'Capacité ou longueur des fourches manquante sur la fiche du chariot. Complétez sa fiche avant impression.':'';
+ }
+ search.addEventListener('input',render);select.addEventListener('change',update);
+ $('dfReset').addEventListener('click',()=>{search.value='';select.value='';$('dfQuantity').value='1 paire';$('dfReason').value='';render()});
+ $('dfPrint').addEventListener('click',()=>{
+  const c=selected();if(!c||!c.capacity||!c.fork_dimension)return;
+  $('dfDatePrint').textContent='Date : '+new Date().toLocaleDateString('fr-FR');
+  $('dfPChassis').textContent=c.chassis||'—';
+  $('dfPCapacity').textContent=c.capacity;
+  $('dfPLength').textContent=c.fork_dimension;
+  $('dfPQuantity').textContent=$('dfQuantity').value;
+  $('dfPReason').textContent=$('dfReason').value.trim()||'—';
+  document.getElementById('dfPrint').setAttribute('aria-hidden','false');
+  window.print();
+ });
+ window.addEventListener('afterprint',()=>$('dfPrint').setAttribute('aria-hidden','true'));
+ render();
+}
+initPage(demandeFourchesPage());
+</script><script src="js/button-icons.js?v=68.0"></script></body></html>

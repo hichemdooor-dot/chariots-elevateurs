@@ -39,13 +39,15 @@
 <label>Quantité<select id="dfQuantity"><option value="01">01</option><option value="02">02</option><option value="03">03</option><option value="04">04</option><option value="05">05</option><option value="06">06</option><option value="07">07</option><option value="08">08</option><option value="09">09</option><option value="10">10</option></select></label>
 <label>Unité<select id="dfUnit"><option value="paire">Paire(s)</option><option value="palette" selected>Palette(s)</option></select></label>
 <label>Date<input id="dfDate" type="date"></label>
+<label>Nom du destinataire (À)<input id="dfToName" type="text" value="Maouch Rezik"></label>
+<label>Nom de l’expéditeur (De)<input id="dfFromName" type="text" value="Bouanani Hichem"></label>
 </div>
 <p class="df-hint">Aucune sélection de chariot ou saisie de numéro de châssis n’est nécessaire.</p>
 <div class="df-actions"><button class="btn primary" id="dfPrint" type="button">Imprimer la demande</button><button class="btn light" id="dfReset" type="button">Réinitialiser</button></div>
 </section></div>
 <div id="dfPrint" class="df-print">
 <div class="df-letter-head"><h1>SARL BENOUATAS INDUSTRIE</h1></div>
-<div class="df-address"><strong>À :</strong> Maouch Rezik<br><strong>De :</strong> Bouanani Hichem – Chef de parc</div>
+<div class="df-address"><strong>À :</strong> <span id="dfPToName">Maouch Rezik</span><br><strong>De :</strong> <span id="dfPFromName">Bouanani Hichem</span> – Chef de parc</div>
 <div class="df-subject">Objet : Demande de fourche <span id="dfPCapacity">3 T</span> (<span id="dfPQuantity">01</span> <span id="dfPUnit">palette</span>)</div>
 <div class="df-letter-body">
 <p>Nous vous prions de bien vouloir mettre à notre disposition les objets pour chariots élévateurs, selon les caractéristiques suivantes :</p>
@@ -53,7 +55,7 @@
 <p>Cette demande est destinée à répondre aux besoins du parc et aux opérations de préparation des chariots élévateurs.</p>
 <p>Merci de bien vouloir prendre les dispositions nécessaires pour satisfaire cette demande.</p>
 </div>
-<table class="df-signatures"><thead><tr><th>Le Chef de parc</th><th>Responsable de production</th></tr></thead><tbody><tr><td><strong>Bouanani Hichem</strong><br><br>Signature :</td><td><strong>Maouch Rezik</strong><br><br>Signature :</td></tr></tbody></table>
+<table class="df-signatures"><thead><tr><th>Le Chef de parc</th><th>Responsable de production</th></tr></thead><tbody><tr><td><strong id="dfPSignFrom">Bouanani Hichem</strong><br><br>Signature :</td><td><strong id="dfPSignTo">Maouch Rezik</strong><br><br>Signature :</td></tr></tbody></table>
 </div>
 </main></div><div class="overlay"><aside class="side" data-nav></aside></div>
 <footer>BENOUATAS INDUSTRIE · ALGÉRIE</footer>
@@ -72,9 +74,14 @@ async function demandeFourchesPage(){
   $('dfPCapacity').textContent=capacity;$('dfPItemCapacity').textContent=capacity;
   $('dfPLength').textContent=length;$('dfPQuantity').textContent=quantity;
   $('dfPItemQuantity').textContent=quantity;$('dfPUnit').textContent=unitLabel;$('dfPItemUnit').textContent=unitLabel;
+  const toName=$('dfToName').value.trim()||'—';
+  const fromName=$('dfFromName').value.trim()||'—';
+  $('dfPToName').textContent=toName;$('dfPSignTo').textContent=toName;
+  $('dfPFromName').textContent=fromName;$('dfPSignFrom').textContent=fromName;
  }
  ['dfCapacity','dfLength','dfQuantity','dfUnit'].forEach(id=>$(id).addEventListener('change',update));
- $('dfReset').addEventListener('click',()=>{$('dfCapacity').value='3 T';$('dfLength').value='1.20 m';$('dfQuantity').value='01';$('dfUnit').value='palette';update()});
+ ['dfToName','dfFromName'].forEach(id=>$(id).addEventListener('input',update));
+ $('dfReset').addEventListener('click',()=>{$('dfCapacity').value='3 T';$('dfLength').value='1.20 m';$('dfQuantity').value='01';$('dfUnit').value='palette';$('dfToName').value='Maouch Rezik';$('dfFromName').value='Bouanani Hichem';update()});
  $('dfPrint').addEventListener('click',()=>{update();window.print()});
  update();
 }

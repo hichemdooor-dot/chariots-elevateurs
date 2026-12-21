@@ -64,9 +64,9 @@ async function transfertParcsPage(){
       const items=transferLines(t.id);
       return '<tr><td><b>'+esc(t.transfer_number)+'</b></td><td>'+esc(new Date(t.dispatched_at).toLocaleString('fr-FR'))+'</td><td>'+items.map(x=>esc(x.chassis)+(x.engine?' · '+esc(x.engine):'')).join('<br>')+'</td><td>'+items.length+'</td><td>'+esc(t.created_by_name||'—')+'</td><td><div class="transfer-actions"><button class="btn light" type="button" data-edit="'+esc(t.id)+'">Modifier</button><button class="btn light" type="button" data-cancel="'+esc(t.id)+'">Annuler</button><button class="btn light transfer-print" type="button" data-print="'+esc(t.id)+'">Imprimer</button><button class="btn transfer-receive" type="button" data-receive="'+esc(t.id)+'">Confirmer réception</button></div></td></tr>';
     }).join('')+'</tbody></table>':'<div class="transfer-empty">Aucun transfert en attente de réception.</div>';
-    $('historyList').innerHTML=done.length?'<table class="transfer-table"><thead><tr><th>N° TRANSFERT</th><th>DATE TRANSFERT</th><th>DATE RÉCEPTION</th><th>CHÂSSIS</th><th>QR ID CRÉÉS</th><th>RÉCEPTIONNÉ PAR</th><th>ACTION</th></tr></thead><tbody>'+done.map(t=>{
+    $('historyList').innerHTML=done.length?'<table class="transfer-table"><thead><tr><th>N° TRANSFERT</th><th>DATE TRANSFERT</th><th>DATE RÉCEPTION</th><th>CHÂSSIS</th><th>QR ID CRÉÉS</th><th>RÉSULTAT</th><th>RÉCEPTIONNÉ PAR</th><th>ACTION</th></tr></thead><tbody>'+done.map(t=>{
       const items=transferLines(t.id);
-      return '<tr><td><b>'+esc(t.transfer_number)+'</b></td><td>'+esc(new Date(t.dispatched_at).toLocaleString('fr-FR'))+'</td><td>'+esc(t.received_at?new Date(t.received_at).toLocaleString('fr-FR'):'—')+'</td><td>'+items.map(x=>esc(x.chassis)).join('<br>')+'</td><td>'+items.map(x=>esc(x.qr_id||'—')).join('<br>')+'</td><td>'+esc(t.received_by||'—')+'</td><td><button class="btn light transfer-print" type="button" data-history-print="'+esc(t.id)+'">Réimprimer</button></td></tr>';
+      return '<tr><td><b>'+esc(t.transfer_number)+'</b></td><td>'+esc(new Date(t.dispatched_at).toLocaleString('fr-FR'))+'</td><td>'+esc(t.received_at?new Date(t.received_at).toLocaleString('fr-FR'):'—')+'</td><td>'+items.map(x=>esc(x.chassis)).join('<br>')+'</td><td>'+items.map(x=>esc(x.qr_id||'—')).join('<br>')+'</td><td>'+items.map(x=>esc(x.status||'—')).join('<br>')+'</td><td>'+esc(t.received_by||'—')+'</td><td><button class="btn light transfer-print" type="button" data-history-print="'+esc(t.id)+'">Réimprimer</button></td></tr>';
     }).join('')+'</tbody></table>':'<div class="transfer-empty">Aucun transfert réceptionné pour le moment.</div>';
   }
   function printSheet(transfer,blank=false,selectedLine=null){
@@ -176,7 +176,9 @@ async function transfertParcsPage(){
       const {data,error}=await supabaseClient.rpc('receive_parc_transfer',{p_transfer_id:id,p_received_by:receiver.trim()});
       if(error)throw error;
       await load();
-      alert(Number(data)+' chariot(s) enregistré(s) dans SBI, emplacement « Préparation Sortie ».');
+      const receivedLines=transferLines(id);
+      const skipped=receivedLines.filter(x=>x.status==='Ignoré - Déjà présent dans SBI').length;
+      alert(Number(data)+' chariot(s) enregistré(s) dans SBI, emplacement « Préparation Sortie ».\n'+skipped+' châssis ignoré(s) car déjà présent(s) dans SBI.');
     }catch(e){alert('La réception n’a pas été enregistrée : '+(e.message||e))}
     finally{busy=false}
   }

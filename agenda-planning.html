@@ -261,18 +261,17 @@ function render(){
  }
  if(view==="week")renderWeek();else if(view==="day")renderDay();else renderList();
 }
-function populateChariotOptions(query){
- $("agendaWilayaOptions").hidden=true;$("agendaDestination").setAttribute("aria-expanded","false");
- const box=$("agendaChariotOptions"),q=String(query??$("agendaChariot").value??"").trim().toLocaleLowerCase("fr");
+function populateChariotOptions(){
+ const select=$("agendaChariot");
+ const selected=String(select.dataset.selected||"").split("|").filter(Boolean);
  const seen=new Set();
  const isDelivered=c=>{const status=String(c.statut||c.status||c.etat||c.statut_livraison||"").trim().toLocaleLowerCase("fr");return ["livré","livree","livrée","delivered","livré au client"].includes(status)||Boolean(c.date_livraison||c.delivery_date)&&!["en stock","stock","réservé","reserve","en cours de fabrication"].includes(status)};
- const reservedChassis=new Set(items.filter(item=>!item.deleted&&item.status!=="Annulée"&&item.date).flatMap(item=>String(item.chassis||"").split(/[,;\n]+/).map(v=>v.trim().toLocaleLowerCase("fr")).filter(Boolean)));
- const currentEditing=String(editingId||"");
- const currentItem=items.find(item=>String(item.id)===currentEditing);
- if(currentItem?.chassis)String(currentItem.chassis).split(/[,;\n]+/).forEach(v=>reservedChassis.delete(v.trim().toLocaleLowerCase("fr")));
- const matches=machines.map(c=>({c,key:String(c.chassis||c.qr_id||c.serial_number||"").trim()})).filter(x=>x.key&&!isDelivered(x.c)&&!reservedChassis.has(x.key.toLocaleLowerCase("fr"))&&!seen.has(x.key)&&seen.add(x.key)).filter(x=>!q||[x.key,x.c.client,x.c.capacity,x.c.engine,x.c.qr_id,x.c.serial_number].some(v=>String(v||"").toLocaleLowerCase("fr").includes(q))).slice(0,500);
- $("agendaChariot").innerHTML=matches.map(({c,key})=>'<option value="'+safe(key)+'">'+safe(key+' · '+[c.client,c.capacity,c.engine].filter(Boolean).join(" · "))+'</option>').join("");
- Array.from($("agendaChariot").options).forEach(option=>{option.selected=String($("agendaChariot").dataset.selected||"").split("|").includes(option.value)});
+ const reserved=new Set(items.filter(item=>!item.deleted&&item.status!=="Annulée"&&item.date).flatMap(item=>String(item.chassis||"").split(/[,;\\n]+/).map(v=>v.trim().toLocaleLowerCase("fr")).filter(Boolean)));
+ const current=items.find(item=>String(item.id)===String(editingId||""));
+ if(current?.chassis)String(current.chassis).split(/[,;\\n]+/).forEach(v=>reserved.delete(v.trim().toLocaleLowerCase("fr")));
+ const matches=machines.map(c=>({c,key:String(c.chassis||c.qr_id||c.serial_number||"").trim()})).filter(x=>x.key&&!isDelivered(x.c)&&(!reserved.has(x.key.toLocaleLowerCase("fr"))||selected.includes(x.key))&&!seen.has(x.key)&&seen.add(x.key)).slice(0,500);
+ select.innerHTML=matches.map(({c,key})=>'<option value="'+safe(key)+'">'+safe(key+' · '+[c.client,c.capacity,c.engine].filter(Boolean).join(" · "))+'</option>').join("");
+ Array.from(select.options).forEach(option=>{option.selected=selected.includes(option.value)});
 }
 function showToast(message){const el=$("agendaToast");el.textContent=message;el.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.hidden=true,3600)}
 function showAlert(message){$("agendaFormAlert").textContent=message;$("agendaFormAlert").classList.add("visible")}
@@ -504,7 +503,7 @@ function exportCsv(){
 function bind(){
  $("agendaAdd").addEventListener("click",openNew);
  $("agendaClose").addEventListener("click",closeForm);$("agendaCancel").addEventListener("click",closeForm);$("agendaDelete").addEventListener("click",deleteCurrentActivity);$("agendaForm").addEventListener("submit",saveForm);
- $("agendaKind").addEventListener("change",showFields);$("agendaDestination").addEventListener("focus",populateWilayaOptions);$("agendaDestination").addEventListener("input",populateWilayaOptions);$("agendaWilayaOptions").addEventListener("click",e=>{const option=e.target.closest("[data-wilaya]");if(!option)return;$("agendaDestination").value=option.dataset.wilaya;$("agendaWilayaOptions").hidden=true;$("agendaDestination").setAttribute("aria-expanded","false");$("agendaChariotOptions").hidden=true;$("agendaChariot").setAttribute("aria-expanded","false")});$("agendaChariot").addEventListener("focus",()=>populateChariotOptions());$("agendaChariot").addEventListener("input",()=>populateChariotOptions());$("agendaChariot").addEventListener("change",inferMachine);$("agendaChariotOptions").addEventListener("click",e=>{const option=e.target.closest("[data-chariot-value]");if(!option)return;$("agendaChariot").value=option.dataset.chariotValue;$("agendaChariotOptions").hidden=true;$("agendaChariot").setAttribute("aria-expanded","false");$("agendaWilayaOptions").hidden=true;$("agendaDestination").setAttribute("aria-expanded","false");inferMachine()});document.addEventListener("click",e=>{if(!e.target.closest(".agenda-chariot-picker")){$("agendaChariotOptions").hidden=true;$("agendaChariot").setAttribute("aria-expanded","false");$("agendaWilayaOptions").hidden=true;$("agendaDestination").setAttribute("aria-expanded","false")}});
+ $("agendaKind").addEventListener("change",showFields);$("agendaDestination").addEventListener("focus",populateWilayaOptions);$("agendaDestination").addEventListener("input",populateWilayaOptions);$("agendaWilayaOptions").addEventListener("click",e=>{const option=e.target.closest("[data-wilaya]");if(!option)return;$("agendaDestination").value=option.dataset.wilaya;$("agendaWilayaOptions").hidden=true;$("agendaDestination").setAttribute("aria-expanded","false");$("agendaChariotOptions").hidden=true;$("agendaChariot").setAttribute("aria-expanded","false")});$("agendaChariot").addEventListener("focus",populateChariotOptions);$("agendaChariot").addEventListener("change",()=>{inferMachine();$("agendaChariot").dataset.selected=Array.from($("agendaChariot").selectedOptions).map(option=>option.value).join("|")});
  $("agendaExport").addEventListener("click",exportCsv);
  $("agendaPrev").addEventListener("click",()=>{if(view==="day")selectedDate=toISO(addDays(parseISO(selectedDate),-1));else{weekShift--;selectedDate=toISO(mondayOfCurrentWeek())}render()});
  $("agendaNext").addEventListener("click",()=>{if(view==="day")selectedDate=toISO(addDays(parseISO(selectedDate),1));else{weekShift++;selectedDate=toISO(mondayOfCurrentWeek())}render()});

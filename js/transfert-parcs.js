@@ -182,6 +182,32 @@ async function transfertParcsPage(){
     }catch(e){alert('La réception n’a pas été enregistrée : '+(e.message||e))}
     finally{busy=false}
   }
+  async function addDirectChariot(){
+    const button=$('addDirectChariot');
+    if(busy||!button)return;
+    let chassis=$('directChassis').value.trim().toUpperCase();
+    if(chassis&&!chassis.startsWith('G'))chassis='G'+chassis;
+    if(!chassis){alert('Saisissez le numéro de châssis.');$('directChassis').focus();return}
+    if(!confirm('Ajouter '+chassis+' directement au stock Préparation Sortie ?'))return;
+    busy=true;button.disabled=true;
+    $('directChassisResult').textContent='Enregistrement en cours…';
+    try{
+      const {data,error}=await supabaseClient.rpc('add_preparation_chariot',{
+        p_chassis:chassis,
+        p_engine:$('directEngine').value||null,
+        p_capacity:$('directCapacity').value||null
+      });
+      if(error)throw error;
+      $('directChassis').value='';$('directEngine').value='';$('directCapacity').value='';
+      $('directChassisResult').innerHTML='<b class="transfer-pill done">Ajouté</b> '+esc(chassis)+' enregistré dans Préparation Sortie. QR ID : <b>'+esc(data)+'</b>.';
+      alert('Chariot ajouté avec succès. QR ID : '+data);
+    }catch(e){
+      $('directChassisResult').innerHTML='<span class="transfer-error">'+esc(e.message||e)+'</span>';
+      alert('Impossible d’ajouter le chariot : '+(e.message||e));
+    }finally{busy=false;button.disabled=false}
+  }
+  $('addDirectChariot').addEventListener('click',addDirectChariot);
+  $('directChassis').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addDirectChariot()}});
   $('addChassisLine').addEventListener('click',addOrUpdateLine);
   // A newly focused chassis field always starts a clean record.
   // Keep the dropdown values only while the user is editing an existing row.

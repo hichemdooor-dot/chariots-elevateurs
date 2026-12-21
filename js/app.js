@@ -4931,7 +4931,7 @@ async function deliveryPlanningPage(){
     // Delivery planning is supplied from Parc Préparation Sortie (STOCK1).
     // Keep the machine already attached to the plan selectable while editing it.
     return CHARIOTS.filter(c=>!isDelivered(c)&&!excluded.includes(String(c.qr_id))&&(
-      String(c.stock||'').trim().toUpperCase()==='STOCK1'||String(c.qr_id)===editingQr
+      ['STOCK1','PREPARATION SORTIE','PARC PREPARATION SORTIE'].includes(String(c.stock||'').trim().toUpperCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,''))||String(c.qr_id)===editingQr
     ));
   }
   function renderSelectedChariots(){

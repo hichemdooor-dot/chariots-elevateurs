@@ -4925,14 +4925,10 @@ async function deliveryPlanningPage(){
   function highlightPlanningRows(ids){if(!ids?.length)return;for(const id of ids){let row=null;try{row=els.list?.querySelector?.(`[data-plan-row-id="${CSS.escape(String(id))}"]`)}catch(_){row=[...els.list?.querySelectorAll?.('[data-plan-row-id]')||[]].find(r=>String(r.dataset.planRowId)===String(id))}if(!row)continue;row.classList.add('delivery-row-live-updated');setTimeout(()=>row.classList.remove('delivery-row-live-updated'),3200)}}
   function getMachine(qr){return CHARIOTS.find(c=>String(c.qr_id)===String(qr))}
   function availableChariots(excludePlanId=''){
+    // Search across every stock location. Exclude delivered chariots and chariots
+    // already attached to another delivery plan; the current plan remains editable.
     const excluded=plans.filter(p=>String(p.id)!==String(excludePlanId)).map(p=>String(p.qr));
-    const editingPlan=plans.find(p=>String(p.id)===String(excludePlanId));
-    const editingQr=String(editingPlan?.qr||'');
-    // Delivery planning is supplied from Parc Préparation Sortie (STOCK1).
-    // Keep the machine already attached to the plan selectable while editing it.
-    return CHARIOTS.filter(c=>!isDelivered(c)&&!excluded.includes(String(c.qr_id))&&(
-      ['STOCK1','PREPARATION SORTIE','PARC PREPARATION SORTIE'].includes(String(c.stock||'').trim().toUpperCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,''))||String(c.qr_id)===editingQr
-    ));
+    return CHARIOTS.filter(c=>!isDelivered(c)&&!excluded.includes(String(c.qr_id)));
   }
   function renderSelectedChariots(){
     const box=document.getElementById('deliverySelectedChariots');

@@ -53,7 +53,7 @@
 .agenda-filters{display:grid;grid-template-columns:minmax(220px,1fr) 210px 185px;gap:10px;padding:13px 14px;border-bottom:1px solid #e8edf2}
 .agenda-input,.agenda-select,.agenda-textarea{box-sizing:border-box;width:100%;min-width:0;min-height:42px;padding:10px 12px;border:1px solid #d6e1eb;border-radius:10px;background:#fff;color:#173b5a;font:inherit;font-size:14px;outline:none}
 .agenda-input:focus,.agenda-select:focus,.agenda-textarea:focus{border-color:#4b9bd7;box-shadow:0 0 0 3px rgba(59,146,208,.14)}
-.agenda-chariot-picker{position:relative;width:100%;min-width:0}.agenda-chariot-options{position:absolute;left:0;right:0;top:calc(100% + 5px);z-index:10020;max-height:min(42vh,320px);overflow:auto;background:#fff;border:1px solid #cbd9e5;border-radius:12px;box-shadow:0 10px 28px rgba(15,45,70,.2);overscroll-behavior:contain}.agenda-chariot-options[hidden]{display:none}.agenda-chariot-option{display:block;width:100%;padding:12px;text-align:left;border:0;border-bottom:1px solid #edf1f5;background:#fff;color:#173b5a;font:inherit;cursor:pointer}.agenda-chariot-option:last-child{border-bottom:0}.agenda-chariot-option:active,.agenda-chariot-option:focus{background:#eaf4ff;outline:0}.agenda-chariot-option strong{display:block;font-size:14px}.agenda-chariot-option span{display:block;margin-top:3px;font-size:12px;color:#61778a}.agenda-chariot-empty{padding:13px;color:#65798b;font-size:13px}
+.agenda-chariot-picker{position:relative;width:100%;min-width:0}.agenda-chariot-options{position:absolute;left:0;right:0;top:calc(100% + 5px);z-index:10020;max-height:min(42vh,320px);overflow:auto;background:#fff;border:1px solid #cbd9e5;border-radius:12px;box-shadow:0 10px 28px rgba(15,45,70,.2);overscroll-behavior:contain}.agenda-chariot-options[hidden]{display:none}.agenda-chariot-option{display:block;width:100%;padding:12px;text-align:left;border:0;border-bottom:1px solid #edf1f5;background:#fff;color:#173b5a;font:inherit;cursor:pointer}.agenda-chariot-option:last-child{border-bottom:0}.agenda-chariot-option:active,.agenda-chariot-option:focus{background:#eaf4ff;outline:0}.agenda-chariot-option strong{display:block;font-size:14px}.agenda-chariot-option span{display:block;margin-top:3px;font-size:12px;color:#61778a}.agenda-chariot-empty{padding:13px;color:#65798b;font-size:13px}.agenda-selected-chariots{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}.agenda-selected-chip{display:inline-flex;align-items:center;gap:7px;padding:6px 9px;border:1px solid #b8d4e8;border-radius:999px;background:#eef7ff;color:#174f78;font-size:12px;font-weight:750}.agenda-selected-chip button{border:0;background:transparent;color:#a12d2d;font-size:17px;line-height:1;cursor:pointer;padding:0 1px}
 .agenda-week-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:9px;padding:14px}
 .agenda-day{min-width:0;border:1px solid #e1e9f0;background:#fbfdff;border-radius:13px;overflow:hidden;min-height:235px}
 .agenda-day.selected{border-color:#3a8bc9;box-shadow:0 0 0 2px rgba(58,139,201,.12)}
@@ -170,7 +170,7 @@
       <div class="agenda-field"><label for="agendaDate">Date *</label><input id="agendaDate" class="agenda-input" type="date" required></div>
       <div class="agenda-field"><label for="agendaTitleInput">Intitulé de l’activité *</label><input id="agendaTitleInput" class="agenda-input" maxlength="140" required placeholder="Ex. Préparation chariot client"></div>
       <div class="agenda-field"><label for="agendaStart">Heure prévue *</label><input id="agendaStart" class="agenda-input" type="time" required value="08:00"></div>
-      <div class="agenda-field full"><label for="agendaChariot">N° châssis / chariots — sélection multiple</label><select id="agendaChariot" class="agenda-select" multiple size="6" aria-label="Sélectionner plusieurs chariots"></select><small class="agenda-muted">Maintenez Ctrl (Windows) ou Cmd (Mac) pour sélectionner plusieurs chariots.</small></div>
+      <div class="agenda-field full"><label for="agendaChariot">Rechercher un châssis / chariot</label><div class="agenda-chariot-picker"><input id="agendaChariot" class="agenda-input" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="120" placeholder="Tapez un numéro de châssis pour rechercher…" aria-autocomplete="list" aria-controls="agendaChariotOptions" aria-expanded="false"><div id="agendaChariotOptions" class="agenda-chariot-options" role="listbox" aria-multiselectable="true" hidden></div><div id="agendaSelectedChariots" class="agenda-selected-chariots" aria-live="polite"></div></div><small class="agenda-muted">Recherchez un chariot, cliquez pour l’ajouter, puis répétez pour en sélectionner plusieurs.</small></div>
       <div class="agenda-field"><label for="agendaClient">Client</label><input id="agendaClient" class="agenda-input" maxlength="140" placeholder="Nom du client"></div>
       <div class="agenda-field"><label for="agendaDestination">Lieu / destination</label><div class="agenda-chariot-picker"><input id="agendaDestination" class="agenda-input" type="search" autocomplete="off" autocapitalize="words" spellcheck="false" maxlength="180" placeholder="Rechercher une wilaya ou saisir une adresse" aria-autocomplete="list" aria-controls="agendaWilayaOptions" aria-expanded="false"><div id="agendaWilayaOptions" class="agenda-chariot-options" role="listbox" hidden></div></div></div>
       <div class="agenda-field"><label for="agendaDriver">Chauffeur</label><select id="agendaDriver" class="agenda-select"><option value="">Sélectionner un chauffeur</option><option value="AISSA">AISSA</option><option value="YOUNES">YOUNES</option><option value="BILLAL">BILLAL</option><option value="HAMZA">HAMZA</option></select></div>
@@ -195,7 +195,7 @@ const STORE="sbi_agenda_preview_demo_v1";
 const $=id=>document.getElementById(id);
 const kinds={preparation:{label:"Préparation",color:"#287ab5"},modification:{label:"Modification",color:"#7c3aed"},livraison:{label:"Livraison",color:"#15945a"},depannage:{label:"Camion dépanneur",color:"#d97706"}};
 const AGENDA_VIEW_KEY="sbi_agenda_view_v1";
-let items=[],machines=[],selectedDate=toISO(new Date()),weekShift=0,view="week",editingId=null,saveBusy=false,toastTimer=null,sharedLoadError="";
+let items=[],machines=[],selectedChariots=[],selectedDate=toISO(new Date()),weekShift=0,view="week",editingId=null,saveBusy=false,toastTimer=null,sharedLoadError="";
 let pendingRealtimeRefresh=false,realtimeRefreshTimer=null;
 function toISO(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function parseISO(s){const p=String(s||"").split("-").map(Number);return new Date(p[0]||2000,(p[1]||1)-1,p[2]||1)}
@@ -262,16 +262,25 @@ function render(){
  if(view==="week")renderWeek();else if(view==="day")renderDay();else renderList();
 }
 function populateChariotOptions(){
- const select=$("agendaChariot");
- const selected=String(select.dataset.selected||"").split("|").filter(Boolean);
+ $("agendaWilayaOptions").hidden=true;$("agendaDestination").setAttribute("aria-expanded","false");
+ const box=$("agendaChariotOptions"),q=String($("agendaChariot").value||"").trim().toLocaleLowerCase("fr");
  const seen=new Set();
  const isDelivered=c=>{const status=String(c.statut||c.status||c.etat||c.statut_livraison||"").trim().toLocaleLowerCase("fr");return ["livré","livree","livrée","delivered","livré au client"].includes(status)||Boolean(c.date_livraison||c.delivery_date)&&!["en stock","stock","réservé","reserve","en cours de fabrication"].includes(status)};
  const reserved=new Set(items.filter(item=>!item.deleted&&item.status!=="Annulée"&&item.date).flatMap(item=>String(item.chassis||"").split(/[,;\\n]+/).map(v=>v.trim().toLocaleLowerCase("fr")).filter(Boolean)));
  const current=items.find(item=>String(item.id)===String(editingId||""));
  if(current?.chassis)String(current.chassis).split(/[,;\\n]+/).forEach(v=>reserved.delete(v.trim().toLocaleLowerCase("fr")));
- const matches=machines.map(c=>({c,key:String(c.chassis||c.qr_id||c.serial_number||"").trim()})).filter(x=>x.key&&!isDelivered(x.c)&&(!reserved.has(x.key.toLocaleLowerCase("fr"))||selected.includes(x.key))&&!seen.has(x.key)&&seen.add(x.key)).slice(0,500);
- select.innerHTML=matches.map(({c,key})=>'<option value="'+safe(key)+'">'+safe(key+' · '+[c.client,c.capacity,c.engine].filter(Boolean).join(" · "))+'</option>').join("");
- Array.from(select.options).forEach(option=>{option.selected=selected.includes(option.value)});
+ const matches=machines.map(c=>({c,key:String(c.chassis||c.qr_id||c.serial_number||"").trim()})).filter(x=>x.key&&!isDelivered(x.c)&&(!reserved.has(x.key.toLocaleLowerCase("fr"))||selectedChariots.some(v=>v.toLocaleLowerCase("fr")===x.key.toLocaleLowerCase("fr")))&&!seen.has(x.key)&&seen.add(x.key)).filter(x=>!q||[x.key,x.c.client,x.c.capacity,x.c.engine,x.c.qr_id,x.c.serial_number].some(v=>String(v||"").toLocaleLowerCase("fr").includes(q))).slice(0,100);
+ box.innerHTML=matches.length?matches.map(({c,key})=>'<button type="button" class="agenda-chariot-option" role="option" aria-selected="'+selectedChariots.some(v=>v.toLocaleLowerCase("fr")===key.toLocaleLowerCase("fr"))+'" data-chariot-value="'+safe(key)+'"><strong>'+(selectedChariots.some(v=>v.toLocaleLowerCase("fr")===key.toLocaleLowerCase("fr"))?"✓ ":"＋ ")+safe(key)+'</strong><span>'+safe([c.client,c.capacity,c.engine].filter(Boolean).join(" · ")||"Chariot SBI")+'</span></button>').join(""):'<div class="agenda-chariot-empty">'+(q?"Aucun chariot correspondant.":"Tapez un numéro de châssis pour afficher les résultats.")+'</div>';
+ box.hidden=false;$("agendaChariot").setAttribute("aria-expanded","true");
+}
+function renderSelectedChariots(){
+ const box=$("agendaSelectedChariots");if(!box)return;
+ box.innerHTML=selectedChariots.length?selectedChariots.map(value=>'<span class="agenda-selected-chip">'+safe(value)+'<button type="button" data-remove-chassis="'+safe(value)+'" aria-label="Retirer '+safe(value)+'">×</button></span>').join(""):'<span class="agenda-muted">Aucun chariot sélectionné</span>';
+}
+function addSelectedChariot(value){
+ const key=String(value||"").trim();if(!key)return;
+ if(!selectedChariots.some(v=>v.toLocaleLowerCase("fr")===key.toLocaleLowerCase("fr")))selectedChariots.push(key);
+ $("agendaChariot").value="";renderSelectedChariots();populateChariotOptions();
 }
 function showToast(message){const el=$("agendaToast");el.textContent=message;el.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.hidden=true,3600)}
 function showAlert(message){$("agendaFormAlert").textContent=message;$("agendaFormAlert").classList.add("visible")}
@@ -308,8 +317,7 @@ function openForm(item){
  $("agendaDate").value=item?.date||selectedDate||toISO(new Date());
  $("agendaTitleInput").value=item?.title||"";
  $("agendaStart").value=item?.time||"08:00";
-  $("agendaChariot").dataset.selected=String(item?.chassis||"").split(/[,;\n]+/).map(v=>v.trim()).filter(Boolean).join("|");
- populateChariotOptions();
+  selectedChariots=String(item?.chassis||"").split(/[,;\n]+/).map(v=>v.trim()).filter(Boolean);$("agendaChariot").value="";renderSelectedChariots();populateChariotOptions();
  $("agendaClient").value=item?.client||"";
  $("agendaDestination").value=item?.destination||"";
  $("agendaDriver").value=item?.driver||"";
@@ -328,7 +336,7 @@ function inferMachine(){
 }
 function getFormItem(){
  const kind=$("agendaKind").value;
- const chassisList=Array.from($("agendaChariot").selectedOptions).map(option=>option.value);
+ const chassisList=[...selectedChariots];
  return {id:editingId||uuid(),kind:kind,date:$("agendaDate").value,time:$("agendaStart").value,endTime:"",title:$("agendaTitleInput").value.trim(),chassis:chassisList.join(", "),chassisList,client:$("agendaClient").value.trim(),destination:$("agendaDestination").value.trim(),driver:$("agendaDriver").value.trim(),truck:"",owner:kind==="preparation"?$("agendaOwner").value.trim():"",status:$("agendaStatus").value,notes:$("agendaNotes").value.trim(),updatedAt:new Date().toISOString()}}
 function effectiveEndTime(item){if(item.endTime)return item.endTime;const parts=String(item.time||"00:00").split(":").map(Number);const total=Math.min(1439,(parts[0]||0)*60+(parts[1]||0)+60);return String(Math.floor(total/60)).padStart(2,"0")+":"+String(total%60).padStart(2,"0")}
 function duplicateFor(next){
@@ -504,7 +512,7 @@ function exportCsv(){
 function bind(){
  $("agendaAdd").addEventListener("click",openNew);
  $("agendaClose").addEventListener("click",closeForm);$("agendaCancel").addEventListener("click",closeForm);$("agendaDelete").addEventListener("click",deleteCurrentActivity);$("agendaForm").addEventListener("submit",saveForm);
- $("agendaKind").addEventListener("change",showFields);$("agendaDestination").addEventListener("focus",populateWilayaOptions);$("agendaDestination").addEventListener("input",populateWilayaOptions);$("agendaWilayaOptions").addEventListener("click",e=>{const option=e.target.closest("[data-wilaya]");if(!option)return;$("agendaDestination").value=option.dataset.wilaya;$("agendaWilayaOptions").hidden=true;$("agendaDestination").setAttribute("aria-expanded","false");$("agendaChariotOptions").hidden=true;$("agendaChariot").setAttribute("aria-expanded","false")});$("agendaChariot").addEventListener("focus",populateChariotOptions);$("agendaChariot").addEventListener("change",()=>{inferMachine();$("agendaChariot").dataset.selected=Array.from($("agendaChariot").selectedOptions).map(option=>option.value).join("|")});
+ $("agendaKind").addEventListener("change",showFields);$("agendaDestination").addEventListener("focus",populateWilayaOptions);$("agendaDestination").addEventListener("input",populateWilayaOptions);$("agendaWilayaOptions").addEventListener("click",e=>{const option=e.target.closest("[data-wilaya]");if(!option)return;$("agendaDestination").value=option.dataset.wilaya;$("agendaWilayaOptions").hidden=true;$("agendaDestination").setAttribute("aria-expanded","false");$("agendaChariotOptions").hidden=true;$("agendaChariot").setAttribute("aria-expanded","false")});$("agendaChariot").addEventListener("focus",populateChariotOptions);$("agendaChariot").addEventListener("input",populateChariotOptions);$("agendaChariotOptions").addEventListener("click",e=>{const option=e.target.closest("[data-chariot-value]");if(option)addSelectedChariot(option.dataset.chariotValue)});$("agendaSelectedChariots").addEventListener("click",e=>{const remove=e.target.closest("[data-remove-chassis]");if(!remove)return;selectedChariots=selectedChariots.filter(v=>v!==remove.dataset.removeChassis);renderSelectedChariots();populateChariotOptions()});document.addEventListener("click",e=>{if(!e.target.closest("#agendaChariot")&&!e.target.closest("#agendaChariotOptions")){$("agendaChariotOptions").hidden=true;$("agendaChariot").setAttribute("aria-expanded","false")}});
  $("agendaExport").addEventListener("click",exportCsv);
  $("agendaPrev").addEventListener("click",()=>{if(view==="day")selectedDate=toISO(addDays(parseISO(selectedDate),-1));else{weekShift--;selectedDate=toISO(mondayOfCurrentWeek())}render()});
  $("agendaNext").addEventListener("click",()=>{if(view==="day")selectedDate=toISO(addDays(parseISO(selectedDate),1));else{weekShift++;selectedDate=toISO(mondayOfCurrentWeek())}render()});

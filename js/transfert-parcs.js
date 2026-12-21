@@ -205,8 +205,7 @@ async function transfertParcsPage(){
         alert('Ce châssis avec ce moteur existe déjà dans SBI. Aucun ajout effectué.');
         return;
       }
-      if(!confirm('Châssis non trouvé avec ce moteur. Ajouter '+chassis+' directement au stock Préparation Sortie ?'))return;
-      $('directChassisResult').textContent='Enregistrement en cours…';
+      $('directChassisResult').textContent='Châssis non trouvé. Ajout automatique au stock…';
       const {data,error}=await supabaseClient.rpc('add_preparation_chariot',{
         p_chassis:chassis,
         p_engine:engine,

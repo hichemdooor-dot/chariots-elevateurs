@@ -190,6 +190,8 @@ async function transfertParcsPage(){
     if(!chassis){alert('Saisissez le numéro de châssis.');$('directChassis').focus();return}
     const engine=$('directEngine').value||null;
     const capacity=$('directCapacity').value||null;
+    const height=$('directHeight').value||null;
+    const mast=$('directMast').value||null;
     busy=true;button.disabled=true;
     $('directChassisResult').textContent='Vérification du châssis dans SBI…';
     try{
@@ -209,10 +211,12 @@ async function transfertParcsPage(){
       const {data,error}=await supabaseClient.rpc('add_preparation_chariot',{
         p_chassis:chassis,
         p_engine:engine,
-        p_capacity:capacity
+        p_capacity:capacity,
+        p_lifting_height:height,
+        p_mast_type:mast
       });
       if(error)throw error;
-      $('directChassis').value='';$('directEngine').value='';$('directCapacity').value='';
+      $('directChassis').value='';$('directEngine').value='';$('directCapacity').value='';$('directHeight').value='';$('directMast').value='';
       $('directChassisResult').innerHTML='<b class="transfer-pill done">Ajouté</b> '+esc(chassis)+' enregistré dans Préparation Sortie. QR ID : <b>'+esc(data)+'</b>.';
       alert('Chariot ajouté avec succès. QR ID : '+data);
     }catch(e){
@@ -222,6 +226,7 @@ async function transfertParcsPage(){
   }
   $('addDirectChariot').addEventListener('click',addDirectChariot);
   $('directChassis').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addDirectChariot()}});
+  $('directHeight').addEventListener('change',()=>{const h=$('directHeight').value;const suggestion=(h==='3M'||h==='4M')?'DUPLEX':(['4.3M','4.5M','6M'].includes(h)?'TRIPLEX':'');if(suggestion&&!$('directMast').value)$('directMast').value=suggestion;});
   $('addChassisLine').addEventListener('click',addOrUpdateLine);
   // A newly focused chassis field always starts a clean record.
   // Keep the dropdown values only while the user is editing an existing row.

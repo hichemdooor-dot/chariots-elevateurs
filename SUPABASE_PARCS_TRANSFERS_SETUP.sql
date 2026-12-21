@@ -175,13 +175,17 @@ grant execute on function public.receive_parc_transfer(uuid,text) to authenticat
 create or replace function public.add_preparation_chariot(
   p_chassis text,
   p_engine text default null,
-  p_capacity text default null
+  p_capacity text default null,
+  p_lifting_height text default null,
+  p_mast_type text default null
 )
-returns text language plpgsql security definer set search_path=public,auth as $
+returns text language plpgsql security definer set search_path=public,auth as $$
 declare
   v_chassis text:=upper(trim(coalesce(p_chassis,'')));
   v_engine text:=nullif(trim(coalesce(p_engine,'')),'');
   v_capacity text:=nullif(trim(coalesce(p_capacity,'')),'');
+  v_height text:=nullif(trim(coalesce(p_lifting_height,'')),'');
+  v_mast text:=nullif(trim(coalesce(p_mast_type,'')),'');
   v_next bigint;
   v_qr text;
 begin
@@ -194,12 +198,11 @@ begin
     raise exception 'Ce châssis avec ce moteur existe déjà dans SBI.';
   end if;
   select coalesce(max(substring(qr_id from 4)::bigint),0)+1 into v_next
-    from public.chariots where qr_id~'^CH-[0-9]+
-;
+    from public.chariots where qr_id~'^CH-[0-9]+$';
   v_qr:='CH-'||lpad(v_next::text,4,'0');
-  insert into public.chariots(qr_id,stock,chassis,engine,capacity,status)
-  values(v_qr,'Préparation Sortie',v_chassis,v_engine,v_capacity,'En stock');
+  insert into public.chariots(qr_id,stock,chassis,engine,capacity,lifting_height,mast_type,status)
+  values(v_qr,'Préparation Sortie',v_chassis,v_engine,v_capacity,v_height,v_mast,'En stock');
   return v_qr;
-end; $;
-revoke all on function public.add_preparation_chariot(text,text,text) from public,anon;
-grant execute on function public.add_preparation_chariot(text,text,text) to authenticated;
+end; $$;
+revoke all on function public.add_preparation_chariot(text,text,text,text,text) from public,anon;
+grant execute on function public.add_preparation_chariot(text,text,text,text,text) to authenticated;

@@ -188,14 +188,29 @@ async function transfertParcsPage(){
     let chassis=$('directChassis').value.trim().toUpperCase();
     if(chassis&&!chassis.startsWith('G'))chassis='G'+chassis;
     if(!chassis){alert('Saisissez le numéro de châssis.');$('directChassis').focus();return}
-    if(!confirm('Ajouter '+chassis+' directement au stock Préparation Sortie ?'))return;
+    const engine=$('directEngine').value||null;
+    const capacity=$('directCapacity').value||null;
     busy=true;button.disabled=true;
-    $('directChassisResult').textContent='Enregistrement en cours…';
+    $('directChassisResult').textContent='Vérification du châssis dans SBI…';
     try{
+      const {data:matches,error:checkError}=await supabaseClient
+        .from('chariots')
+        .select('qr_id,chassis,engine,stock,status')
+        .ilike('chassis',chassis);
+      if(checkError)throw checkError;
+      const norm=value=>String(value||'').trim().toLocaleUpperCase('fr').replace(/\\s+/g,' ');
+      const duplicate=(matches||[]).find(row=>norm(row.engine)===norm(engine));
+      if(duplicate){
+        $('directChassisResult').innerHTML='<span class="transfer-error">Châssis déjà présent dans SBI : '+esc(duplicate.chassis)+' · '+esc(duplicate.engine||'Moteur non renseigné')+' · QR ID '+esc(duplicate.qr_id||'—')+' · '+esc(duplicate.stock||'Emplacement inconnu')+'. Aucun ajout effectué.</span>';
+        alert('Ce châssis avec ce moteur existe déjà dans SBI. Aucun ajout effectué.');
+        return;
+      }
+      if(!confirm('Châssis non trouvé avec ce moteur. Ajouter '+chassis+' directement au stock Préparation Sortie ?'))return;
+      $('directChassisResult').textContent='Enregistrement en cours…';
       const {data,error}=await supabaseClient.rpc('add_preparation_chariot',{
         p_chassis:chassis,
-        p_engine:$('directEngine').value||null,
-        p_capacity:$('directCapacity').value||null
+        p_engine:engine,
+        p_capacity:capacity
       });
       if(error)throw error;
       $('directChassis').value='';$('directEngine').value='';$('directCapacity').value='';

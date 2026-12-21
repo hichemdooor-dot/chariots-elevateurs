@@ -4943,7 +4943,7 @@ async function deliveryPlanningPage(){
     const id=String(qr||'');if(!id)return;
     if(selectedChariotQrs.includes(id))selectedChariotQrs=selectedChariotQrs.filter(x=>x!==id);
     else {const edit=String(els.form.dataset.edit||'');if(!availableChariots(edit).some(c=>String(c.qr_id)===id)&&!plans.some(p=>String(p.id)===edit&&String(p.qr)===id)){alert('Ce chariot n’est plus disponible pour la planification.');return}selectedChariotQrs.push(id)}
-    renderSelectedChariots();renderDeliveryChariotOptions();
+    renderSelectedChariots();renderDeliveryChariotOptions();renderSearchResults();
   }
   function chariotSearchText(c){return Object.values(c||{}).filter(v=>v!==null&&v!==undefined).map(v=>String(v)).join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase()}
   function searchTokens(s){return norm(s).split(/\s+/).filter(Boolean)}
@@ -4984,7 +4984,7 @@ async function deliveryPlanningPage(){
       return;
     }
     const matches=availableChariots()
-      .filter(c=>!tokens.length||tokens.every(t=>chariotSearchText(c).includes(t)))
+      .filter(c=>!selectedChariotQrs.includes(String(c.qr_id))&&(!tokens.length||tokens.every(t=>chariotSearchText(c).includes(t))))
       .sort((a,b)=>String(a.chassis||a.qr_id||'').localeCompare(String(b.chassis||b.qr_id||''),undefined,{numeric:true,sensitivity:'base'}))
       .slice(0,20);
     els.searchResults.innerHTML=matches.length

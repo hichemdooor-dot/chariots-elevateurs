@@ -309,6 +309,7 @@ function openForm(item){
  $("agendaTitleInput").value=item?.title||"";
  $("agendaStart").value=item?.time||"08:00";
   $("agendaChariot").dataset.selected=String(item?.chassis||"").split(/[,;\n]+/).map(v=>v.trim()).filter(Boolean).join("|");
+ populateChariotOptions();
  $("agendaClient").value=item?.client||"";
  $("agendaDestination").value=item?.destination||"";
  $("agendaDriver").value=item?.driver||"";

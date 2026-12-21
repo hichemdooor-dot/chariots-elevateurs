@@ -170,7 +170,7 @@
       <div class="agenda-field"><label for="agendaDate">Date *</label><input id="agendaDate" class="agenda-input" type="date" required></div>
       <div class="agenda-field"><label for="agendaTitleInput">Intitulé de l’activité *</label><input id="agendaTitleInput" class="agenda-input" maxlength="140" required placeholder="Ex. Préparation chariot client"></div>
       <div class="agenda-field"><label for="agendaStart">Heure prévue *</label><input id="agendaStart" class="agenda-input" type="time" required value="08:00"></div>
-      <div class="agenda-field"><label for="agendaChariot">N° châssis / chariot</label><div class="agenda-chariot-picker"><input id="agendaChariot" class="agenda-input" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="120" placeholder="Rechercher un chariot existant" aria-autocomplete="list" aria-controls="agendaChariotOptions" aria-expanded="false"><div id="agendaChariotOptions" class="agenda-chariot-options" role="listbox" hidden></div></div></div>
+      <div class="agenda-field full"><label for="agendaChariot">N° châssis / chariots — sélection multiple</label><select id="agendaChariot" class="agenda-select" multiple size="6" aria-label="Sélectionner plusieurs chariots"></select><small class="agenda-muted">Maintenez Ctrl (Windows) ou Cmd (Mac) pour sélectionner plusieurs chariots.</small></div>
       <div class="agenda-field"><label for="agendaClient">Client</label><input id="agendaClient" class="agenda-input" maxlength="140" placeholder="Nom du client"></div>
       <div class="agenda-field"><label for="agendaDestination">Lieu / destination</label><div class="agenda-chariot-picker"><input id="agendaDestination" class="agenda-input" type="search" autocomplete="off" autocapitalize="words" spellcheck="false" maxlength="180" placeholder="Rechercher une wilaya ou saisir une adresse" aria-autocomplete="list" aria-controls="agendaWilayaOptions" aria-expanded="false"><div id="agendaWilayaOptions" class="agenda-chariot-options" role="listbox" hidden></div></div></div>
       <div class="agenda-field"><label for="agendaDriver">Chauffeur</label><select id="agendaDriver" class="agenda-select"><option value="">Sélectionner un chauffeur</option><option value="AISSA">AISSA</option><option value="YOUNES">YOUNES</option><option value="BILLAL">BILLAL</option><option value="HAMZA">HAMZA</option></select></div>
@@ -266,13 +266,13 @@ function populateChariotOptions(query){
  const box=$("agendaChariotOptions"),q=String(query??$("agendaChariot").value??"").trim().toLocaleLowerCase("fr");
  const seen=new Set();
  const isDelivered=c=>{const status=String(c.statut||c.status||c.etat||c.statut_livraison||"").trim().toLocaleLowerCase("fr");return ["livré","livree","livrée","delivered","livré au client"].includes(status)||Boolean(c.date_livraison||c.delivery_date)&&!["en stock","stock","réservé","reserve","en cours de fabrication"].includes(status)};
- const reservedChassis=new Set(items.filter(item=>!item.deleted&&item.status!=="Annulée"&&item.date&&item.chassis).map(item=>String(item.chassis).trim().toLocaleLowerCase("fr")));
+ const reservedChassis=new Set(items.filter(item=>!item.deleted&&item.status!=="Annulée"&&item.date).flatMap(item=>String(item.chassis||"").split(/[,;\n]+/).map(v=>v.trim().toLocaleLowerCase("fr")).filter(Boolean)));
  const currentEditing=String(editingId||"");
  const currentItem=items.find(item=>String(item.id)===currentEditing);
- if(currentItem?.chassis)reservedChassis.delete(String(currentItem.chassis).trim().toLocaleLowerCase("fr"));
- const matches=machines.map(c=>({c,key:String(c.chassis||c.qr_id||c.serial_number||"").trim()})).filter(x=>x.key&&!isDelivered(x.c)&&!reservedChassis.has(x.key.toLocaleLowerCase("fr"))&&!seen.has(x.key)&&seen.add(x.key)).filter(x=>!q||[x.key,x.c.client,x.c.capacity,x.c.engine,x.c.qr_id,x.c.serial_number].some(v=>String(v||"").toLocaleLowerCase("fr").includes(q))).slice(0,100);
- box.innerHTML=matches.length?matches.map(({c,key})=>'<button type="button" class="agenda-chariot-option" role="option" data-chariot-value="'+safe(key)+'"><strong>'+safe(key)+'</strong><span>'+safe([c.client,c.capacity,c.engine].filter(Boolean).join(" · ")||"Chariot SBI")+'</span></button>').join(""):'<div class="agenda-chariot-empty">Aucun chariot correspondant.</div>';
- box.hidden=false;$("agendaChariot").setAttribute("aria-expanded","true");
+ if(currentItem?.chassis)String(currentItem.chassis).split(/[,;\n]+/).forEach(v=>reservedChassis.delete(v.trim().toLocaleLowerCase("fr")));
+ const matches=machines.map(c=>({c,key:String(c.chassis||c.qr_id||c.serial_number||"").trim()})).filter(x=>x.key&&!isDelivered(x.c)&&!reservedChassis.has(x.key.toLocaleLowerCase("fr"))&&!seen.has(x.key)&&seen.add(x.key)).filter(x=>!q||[x.key,x.c.client,x.c.capacity,x.c.engine,x.c.qr_id,x.c.serial_number].some(v=>String(v||"").toLocaleLowerCase("fr").includes(q))).slice(0,500);
+ $("agendaChariot").innerHTML=matches.map(({c,key})=>'<option value="'+safe(key)+'">'+safe(key+' · '+[c.client,c.capacity,c.engine].filter(Boolean).join(" · "))+'</option>').join("");
+ Array.from($("agendaChariot").options).forEach(option=>{option.selected=String($("agendaChariot").dataset.selected||"").split("|").includes(option.value)});
 }
 function showToast(message){const el=$("agendaToast");el.textContent=message;el.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.hidden=true,3600)}
 function showAlert(message){$("agendaFormAlert").textContent=message;$("agendaFormAlert").classList.add("visible")}
@@ -309,7 +309,7 @@ function openForm(item){
  $("agendaDate").value=item?.date||selectedDate||toISO(new Date());
  $("agendaTitleInput").value=item?.title||"";
  $("agendaStart").value=item?.time||"08:00";
-  $("agendaChariot").value=item?.chassis||"";
+  $("agendaChariot").dataset.selected=String(item?.chassis||"").split(/[,;\n]+/).map(v=>v.trim()).filter(Boolean).join("|");
  $("agendaClient").value=item?.client||"";
  $("agendaDestination").value=item?.destination||"";
  $("agendaDriver").value=item?.driver||"";
@@ -328,17 +328,17 @@ function inferMachine(){
 }
 function getFormItem(){
  const kind=$("agendaKind").value;
- return {id:editingId||uuid(),kind:kind,date:$("agendaDate").value,time:$("agendaStart").value,endTime:"",title:$("agendaTitleInput").value.trim(),chassis:$("agendaChariot").value.trim(),client:$("agendaClient").value.trim(),destination:$("agendaDestination").value.trim(),driver:$("agendaDriver").value.trim(),truck:"",owner:kind==="preparation"?$("agendaOwner").value.trim():"",status:$("agendaStatus").value,notes:$("agendaNotes").value.trim(),updatedAt:new Date().toISOString()}}
+ const chassisList=Array.from($("agendaChariot").selectedOptions).map(option=>option.value);
+ return {id:editingId||uuid(),kind:kind,date:$("agendaDate").value,time:$("agendaStart").value,endTime:"",title:$("agendaTitleInput").value.trim(),chassis:chassisList.join(", "),chassisList,client:$("agendaClient").value.trim(),destination:$("agendaDestination").value.trim(),driver:$("agendaDriver").value.trim(),truck:"",owner:kind==="preparation"?$("agendaOwner").value.trim():"",status:$("agendaStatus").value,notes:$("agendaNotes").value.trim(),updatedAt:new Date().toISOString()}}
 function effectiveEndTime(item){if(item.endTime)return item.endTime;const parts=String(item.time||"00:00").split(":").map(Number);const total=Math.min(1439,(parts[0]||0)*60+(parts[1]||0)+60);return String(Math.floor(total/60)).padStart(2,"0")+":"+String(total%60).padStart(2,"0")}
 function duplicateFor(next){
  if(next.status==="Annulée")return "";
  const norm=value=>String(value||"").trim().replace(/\\s+/g," ").toLocaleLowerCase("fr");
  for(const old of items){
   if(String(old.id)===String(next.id)||old.deleted||old.status==="Annulée"||old.kind!==next.kind||old.date!==next.date)continue;
-  const nextChassis=norm(next.chassis),oldChassis=norm(old.chassis);
-  if(nextChassis&&oldChassis&&nextChassis===oldChassis){
-   return "Doublon interdit : ce chariot (« "+next.chassis+" ») possède déjà une activité de ce type à la date du "+formatDate(next.date)+". Modifiez l’activité existante ou choisissez une autre date.";
-  }
+  const nextChassis=String(next.chassis||"").split(/[,;\n]+/).map(norm).filter(Boolean),oldChassis=String(old.chassis||"").split(/[,;\n]+/).map(norm).filter(Boolean);
+  const overlap=nextChassis.find(value=>oldChassis.includes(value));
+  if(overlap)return "Doublon interdit : le chariot (« "+overlap+" ») possède déjà une activité de ce type à la date du "+formatDate(next.date)+". Modifiez l’activité existante ou choisissez une autre date.";
   if(!nextChassis&&!oldChassis&&norm(old.time)===norm(next.time)&&norm(old.title)===norm(next.title)&&norm(old.client)===norm(next.client)&&norm(old.destination)===norm(next.destination)){
    return "Doublon interdit : une activité identique existe déjà à cette date et à cette heure. Modifiez l’activité existante au lieu de la recréer.";
   }
@@ -371,18 +371,16 @@ async function persist(item){
  if(item.kind==="livraison")await syncAgendaDeliveryToPlanning(item);
 }
 async function syncAgendaDeliveryToPlanning(item){
- const wanted=String(item.chassis||"").trim().toLocaleLowerCase("fr");
  const normalize=value=>String(value||"").trim().toLocaleLowerCase("fr");
- const machine=machines.find(c=>[c.chassis,c.qr_id,c.serial_number,c.numero_chassis].some(v=>normalize(v)===wanted));
- if(!machine||!machine.qr_id)throw new Error("Le chariot sélectionné n’a pas pu être associé à un QR ID. La livraison n’a pas été ajoutée au Planning des livraisons.");
- const logicalId="agenda_"+String(item.id);
- const payload={id:logicalId,qr:String(machine.qr_id),date:String(item.date),time:String(item.time||""),driver:String(item.driver||""),destination:String(item.destination||""),note:[item.title,item.notes].filter(Boolean).join(" — "),source:"agenda-planning",agendaId:String(item.id)};
- const result=await supabaseClient.from("maintenance").insert({
-  qr_id:String(machine.qr_id),date:String(item.date),technicien:(typeof getUserDisplayName==="function"?getUserDisplayName():"SBI"),
-  type:"Planification livraison",travaux:JSON.stringify(payload),
-  created_by:typeof currentUser!=="undefined"?(currentUser?.id||null):null
- });
- if(result.error)throw result.error;
+ const selected=String(item.chassis||"").split(/[,;\n]+/).map(v=>v.trim()).filter(Boolean);
+ const resolved=selected.map(wanted=>machines.find(c=>[c.chassis,c.qr_id,c.serial_number,c.numero_chassis].some(v=>normalize(v)===normalize(wanted))));
+ if(resolved.some(machine=>!machine||!machine.qr_id))throw new Error("Un ou plusieurs chariots sélectionnés n’ont pas pu être associés à un QR ID.");
+ for(const machine of resolved){
+  const logicalId="agenda_"+String(item.id)+"_"+String(machine.qr_id);
+  const payload={id:logicalId,qr:String(machine.qr_id),date:String(item.date),time:String(item.time||""),driver:String(item.driver||""),destination:String(item.destination||""),note:[item.title,item.notes].filter(Boolean).join(" — "),source:"agenda-planning",agendaId:String(item.id)};
+  const result=await supabaseClient.from("maintenance").insert({qr_id:String(machine.qr_id),date:String(item.date),technicien:(typeof getUserDisplayName==="function"?getUserDisplayName():"SBI"),type:"Planification livraison",travaux:JSON.stringify(payload),created_by:typeof currentUser!=="undefined"?(currentUser?.id||null):null});
+  if(result.error)throw result.error;
+ }
 }
 async function syncExistingAgendaDeliveriesToPlanning(){
  if(DEMO||!items.length||!machines.length)return;
@@ -483,7 +481,7 @@ async function saveForm(e){
  e.preventDefault();if(saveBusy)return;clearAlert();
  const item=getFormItem();
  if(!item.date||!item.time||!item.title){showAlert("Veuillez renseigner le type, la date, l’intitulé et l’heure prévue.");return}
- if(item.kind==="livraison"&&!item.chassis){showAlert("Sélectionnez un chariot pour ajouter automatiquement cette livraison dans « Planning des livraisons ».");return}
+ if(item.kind==="livraison"&&!item.chassis){showAlert("Sélectionnez au moins un chariot pour ajouter automatiquement cette livraison dans « Planning des livraisons ».");return}
  if(item.kind==="preparation"){
   const dailyPreparationCount=items.filter(existing=>!existing.deleted&&existing.date===item.date&&existing.kind==="preparation"&&String(existing.id)!==String(editingId||"")).length;
   if(dailyPreparationCount>=6){showAlert("Limite atteinte : 6 préparations de chariots maximum le "+formatDate(item.date)+". Choisissez une autre date ou modifiez une préparation existante.");return}

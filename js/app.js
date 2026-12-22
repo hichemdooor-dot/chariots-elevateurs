@@ -2386,6 +2386,23 @@ function formatMaintenanceEvent(x,c){
   }
   return {title:'Modification du chariot — '+chassis,details:clean||'Modification enregistrée',icon:'✎',kind:'edit'};
 }
+function setDashboardNotificationBellState(unread,rows){
+ const bell=$('#dashboardNotificationBell'),badge=$('#notificationCount');
+ if(!bell)return;
+ const count=Math.max(0,Number(unread)||0);
+ bell.classList.toggle('has-unread',count>0);
+ bell.setAttribute('aria-label',count?('Notifications — '+count+' non lue(s)'):'Notifications — aucune notification non lue');
+ if(badge){badge.textContent=count>99?'99+':String(count);badge.hidden=count===0}
+ const previous=window.__SBI_PREVIOUS_UNREAD_IDS;
+ const current=(rows||[]).filter(x=>!isNotificationRead(x.id)).map(x=>String(x.id));
+ if(Array.isArray(previous)&&current.some(id=>!previous.includes(id))){
+  bell.classList.remove('has-new-notification');
+  void bell.offsetWidth;
+  bell.classList.add('has-new-notification');
+  window.setTimeout(()=>bell.classList.remove('has-new-notification'),1100);
+ }
+ window.__SBI_PREVIOUS_UNREAD_IDS=current;
+}
 async function loadDashboardNotifications(){
   let data=[];
   try{
@@ -2409,6 +2426,7 @@ async function loadDashboardNotifications(){
   window.__SBI_DASHBOARD_NOTIFICATION_ALL=allRows;
   window.__SBI_DASHBOARD_NOTIFICATIONS=rows;
   const unread=allRows.filter(x=>!isNotificationRead(x.id)).length;
+  setDashboardNotificationBellState(unread,allRows);
   const bell=$('#notificationCount'); if(bell) bell.textContent=unread>99?'99+':String(unread);
   const titleCount=$('#notificationCountTitle'); if(titleCount) titleCount.textContent=String(unread);
   const notificationsList=$('#notificationsList');
@@ -2501,6 +2519,7 @@ function updateNotificationUnreadCounters(){
   [...(window.__SBI_DASHBOARD_NOTIFICATION_ALL||window.__SBI_DASHBOARD_NOTIFICATIONS||[]),...(NOTIFICATIONS_PAGE_ROWS||[])].forEach(x=>{if(x?.id!=null)all.set(String(x.id),x)});
   const unread=[...all.values()].filter(x=>!isNotificationRead(x.id)).length;
   const value=unread>99?'99+':String(unread);
+  setDashboardNotificationBellState(unread,[...(window.__SBI_DASHBOARD_NOTIFICATION_ALL||[]),...(NOTIFICATIONS_PAGE_ROWS||[])]);
   const bell=$('#notificationCount');if(bell)bell.textContent=value;
   const title=$('#notificationCountTitle');if(title)title.textContent=String(unread);
 }

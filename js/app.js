@@ -2576,7 +2576,8 @@ function renderNotificationGroup(listEl,rows,isNew){
  box.innerHTML=rows.map(x=>{
   const c=CHARIOTS.find(v=>String(v.qr_id)===String(x.qr_id));
   const ev=notificationPagePresentation(x,c),time=x.created_at?relativeTime(x.created_at):'',actor=notificationActorName(x);
-  return '<article class="notification-page-row '+(isNew?'is-new':'is-old')+'"><div class="notification-page-icon" data-kind="'+esc(ev.kind)+'">'+notificationIconSvg(ev.kind)+'</div><div class="notification-page-body"><div class="notification-page-title">'+esc(ev.title)+' '+(isNew?'<span class="new-badge">Nouveau</span>':'')+'</div><div class="notification-page-meta">'+esc(ev.details||'')+(time?' · '+esc(time):'')+'</div><div class="notification-page-actor"><span>Catégorie :</span> '+esc(ev.category)+' · <span>Utilisateur :</span> '+esc(actor)+'</div></div><button class="view-chariot" type="button" onclick="markNotificationRead(\''+esc(x.id)+'\');location.href=\''+esc(ev.href)+'\'"><span>'+esc(ev.action)+'</span><span class="notification-arrow" aria-hidden="true">›</span></button></article>';
+  const categoryLabels={stock:'Stock',delivery:'Livraisons',preparation:'Préparation',maintenance:'Maintenance / SAV',agenda:'Agenda & Planning',users:'Utilisateurs',other:'Autres'};
+  return '<article class="notification-page-row '+(isNew?'is-new':'is-old')+'"><div class="notification-page-icon" data-kind="'+esc(ev.kind)+'">'+notificationIconSvg(ev.kind)+'</div><div class="notification-page-body"><div class="notification-page-title">'+esc(ev.title)+' '+(isNew?'<span class="new-badge">Nouveau</span>':'')+'</div><div class="notification-page-meta">'+esc(ev.details||'')+(time?' · '+esc(time):'')+'</div><div class="notification-page-actor"><span>Catégorie :</span> '+esc(categoryLabels[ev.category]||'Autres')+' · <span>Utilisateur :</span> '+esc(actor)+'</div></div><a class="view-chariot" href="'+esc(ev.href)+'" data-notification-id="'+esc(x.id)+'"><span>'+esc(ev.action)+'</span><span class="notification-arrow" aria-hidden="true">›</span></a></article>';
  }).join('');
 }
 function renderNotificationsPage(){
@@ -2601,6 +2602,8 @@ function markAllNotificationsRead(){
 async function notificationsPage(){
   if(!await session())return;
   renderConnectedUser();
+  const card=$('#notificationsCard');
+  if(card&&!card.dataset.readBound){card.dataset.readBound='1';card.addEventListener('click',event=>{const link=event.target.closest('[data-notification-id]');if(link)markNotificationRead(link.dataset.notificationId)})}
   const newBox=$('#newNotificationsList'),oldBox=$('#oldNotificationsList');
   if(newBox)newBox.innerHTML='<div class="dash-empty">Chargement...</div>';
   if(oldBox)oldBox.innerHTML='<div class="dash-empty">Chargement...</div>';

@@ -465,13 +465,14 @@ function initSiteGlobalSearch(){
 })();
 
 
-/* SBI shared page Retour button — placed in document flow above each page title */
+/* SBI shared page Retour button — shared across all authenticated app pages */
 function initSbiPageBackButton(){
   const page=location.pathname.split('/').pop()||'dashboard.html';
-  if(['index.html','maintenance.html','dashboard.html'].includes(page))return;
+  if(['index.html','maintenance.html'].includes(page))return;
 
   const title=document.querySelector('.content .page-title,main .page-title,.page-title,main h1,.content h1');
-  if(!title||!title.parentNode)return;
+  const host=title?.parentNode||document.querySelector('main,.content,.dash-main,.layout');
+  if(!host)return;
 
   if(!document.getElementById('sbiPageBackStyles')){
     const style=document.createElement('style');
@@ -485,15 +486,24 @@ function initSbiPageBackButton(){
       .filter(Boolean).map(value=>value.replace(/[←→↩︎]/g,'').trim());
     return labels.some(label=>/^retour(?:\s|$)/i.test(label));
   });
-  let button=existing||document.createElement('button');
-  button.classList.add('sbi-page-back');
-  if(!existing){
-    button.type='button';
-    button.setAttribute('aria-label','Retour au tableau de bord');
-    button.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/><path d="M20 12H9"/></svg><span>Retour</span>';
-    button.addEventListener('click',()=>{location.href='dashboard.html';});
+  if(existing){
+    existing.classList.add('sbi-page-back');
+    return;
   }
-  title.parentNode.insertBefore(button,title);
+
+  const button=document.createElement('button');
+  button.type='button';
+  button.className='sbi-page-back';
+  button.setAttribute('aria-label','Retour à la page précédente');
+  button.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/><path d="M20 12H9"/></svg><span>Retour</span>';
+  button.addEventListener('click',()=>{
+    let internalPreviousPage=false;
+    try{internalPreviousPage=!!document.referrer&&new URL(document.referrer).origin===location.origin}catch(_){}
+    if(internalPreviousPage&&history.length>1)history.back();
+    else location.href='dashboard.html';
+  });
+  if(title?.parentNode===host)host.insertBefore(button,title);
+  else host.insertBefore(button,host.firstChild);
 }
 document.addEventListener('DOMContentLoaded',()=>{
   // Use the exact dashboard hamburger drawer on every page.

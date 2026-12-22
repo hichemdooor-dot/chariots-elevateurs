@@ -38,7 +38,7 @@
         <div class="notifications-head-actions">
           <span id="notificationsPageCount" class="notifications-count">0</span>
           <button type="button" class="mark-all-read" id="markAllReadBtn" onclick="markAllNotificationsRead()">Marquer tout comme lu</button>
-          <a href="dashboard.html" class="back-link">← Tableau de bord</a>
+          <button type="button" class="back-link" onclick="if(document.referrer &amp;&amp; new URL(document.referrer).origin===location.origin){history.back()}else{location.href=\'dashboard.html\'}">← Retour</button>
         </div>
       </div>
       <section class="notification-filters" aria-label="Filtres des notifications">

@@ -2345,17 +2345,12 @@ function normalizeNotificationType(value){
 function isSbiNotificationEvent(x){
   const type=normalizeNotificationType(x?.type);
   const qr=normalizeNotificationType(x?.qr_id);
-  if(!x?.qr_id||qr==='system'||qr==='password-reset-request')return false;
+  if(!x?.qr_id||qr==='password-reset-request')return false;
   if(type.includes('connexion utilisateur')||type.includes('deconnexion utilisateur'))return false;
   if(type.includes('demande changement mot de passe')||type.includes('password'))return false;
-  if(type.includes('configuration chauffeurs')||type.includes('activite agenda'))return false;
-  const allowed=[
-    'creation chariot','modification chariot','suppression chariot','statut',
-    'livraison effectuee','planification livraison','annulation planification livraison',
-    'modification planification livraison','fiche commerciale / affectation',
-    'modification production','preparation livraison','pret a livrer'
-  ];
-  return allowed.includes(type);
+  if(type.includes('configuration chauffeurs'))return false;
+  if(qr==='system')return type==='agenda operationnelle';
+  return Boolean(type);
 }
 function formatMaintenanceEvent(x,c){
   const type=String(x?.type||'').trim();
@@ -2530,45 +2525,78 @@ function notificationIconSvg(kind){
   if(kind==='delete') return `<svg ${common}><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg>`;
   return `<svg ${common}><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg>`;
 }
+function notificationPageCategory(x){
+ const type=normalizeNotificationType(x?.type);
+ if(type==='agenda operationnelle')return 'agenda';
+ if(type.includes('livraison')||type.includes('delivery'))return 'delivery';
+ if(type.includes('preparation')||type.includes('pret a livrer'))return 'preparation';
+ if(type.includes('maintenance')||type.includes('sav')||type.includes('depannage')||type.includes('reparation'))return 'maintenance';
+ if(type.includes('utilisateur')||type.includes('user')||type.includes('compte'))return 'users';
+ if(type.includes('creation chariot')||type.includes('modification chariot')||type.includes('suppression chariot')||type==='statut'||type.includes('production')||type.includes('affectation'))return 'stock';
+ return 'other';
+}
+function notificationPagePresentation(x,c){
+ if(normalizeNotificationType(x?.type)==='agenda operationnelle'){
+  let p={};try{p=JSON.parse(String(x?.travaux||'{}'))||{}}catch(_){}
+  const kind=String(p.kind||'agenda').toLowerCase();
+  const labels={preparation:'Préparation',modification:'Modification',livraison:'Livraison',depannage:'Dépannage'};
+  const chassis=String(p.chassis||'').trim();
+  return {title:(labels[kind]||'Agenda')+(chassis?' — '+chassis:''),details:[p.title,p.client,p.date,p.time].filter(Boolean).join(' · ')||'Activité Agenda & Planning',kind:kind==='livraison'?'delivery':kind==='depannage'?'status':'edit',category:'agenda',href:'agenda-planning.html',action:'Voir l’agenda'};
+ }
+ const ev=formatMaintenanceEvent(x,c);
+ return {...ev,category:notificationPageCategory(x),href:x.qr_id&&ev.kind!=='delete'?'chariot.html?id='+encodeURIComponent(x.qr_id):'historique.html',action:ev.kind==='delete'?'Voir l’historique':'Voir le chariot'};
+}
+function notificationPageMatches(x){
+ const search=String($('#notificationSearch')?.value||'').trim().toLocaleLowerCase('fr');
+ const category=String($('#notificationCategory')?.value||'all');
+ const status=String($('#notificationReadFilter')?.value||'all');
+ const period=String($('#notificationDateFilter')?.value||'all');
+ const c=CHARIOTS.find(v=>String(v.qr_id)===String(x.qr_id));
+ const ev=notificationPagePresentation(x,c);
+ if(category!=='all'&&ev.category!==category)return false;
+ const read=isNotificationRead(x.id);
+ if(status==='unread'&&read||status==='read'&&!read)return false;
+ if(period!=='all'){
+  const stamp=new Date(x.created_at||x.date||0);
+  if(Number.isNaN(stamp.getTime()))return false;
+  const now=new Date();
+  if(period==='today'&&stamp.toDateString()!==now.toDateString())return false;
+  if(period==='week'){const start=new Date(now);start.setHours(0,0,0,0);start.setDate(start.getDate()-((start.getDay()+6)%7));if(stamp<start)return false;}
+  if(period==='month'&&(stamp.getMonth()!==now.getMonth()||stamp.getFullYear()!==now.getFullYear()))return false;
+ }
+ if(search){
+  const haystack=[ev.title,ev.details,x.type,x.qr_id,x.technicien,x.date,x.travaux,c?.chassis,c?.client,c?.engine,c?.capacity].join(' ').toLocaleLowerCase('fr');
+  if(!haystack.includes(search))return false;
+ }
+ return true;
+}
 function renderNotificationGroup(listEl,rows,isNew){
-  const box=$(listEl); if(!box)return;
-  if(!rows.length){
-    box.innerHTML='<div class="notification-group-empty">'+(isNew?'Aucune nouvelle notification.':'Aucune ancienne notification.')+'</div>';
-    return;
-  }
-  box.innerHTML=rows.map(x=>{
-    const c=CHARIOTS.find(v=>String(v.qr_id)===String(x.qr_id));
-    const ev=formatMaintenanceEvent(x,c);
-    const time=x.created_at?relativeTime(x.created_at):'';
-    const actor=notificationActorName(x);
-    const href=x.qr_id&&ev.kind!=='delete'?'chariot.html?id='+encodeURIComponent(x.qr_id):'historique.html';
-    return `<article class="notification-page-row ${isNew?'is-new':'is-old'}">
-      <div class="notification-page-icon" data-kind="${esc(ev.kind)}">${notificationIconSvg(ev.kind)}</div>
-      <div class="notification-page-body">
-        <div class="notification-page-title">${esc(ev.title)} ${isNew?'<span class="new-badge">Nouveau</span>':''}</div>
-        <div class="notification-page-meta">${esc(ev.details||'')}${time?' · '+esc(time):''}</div>
-        <div class="notification-page-actor"><span>Utilisateur :</span> ${esc(actor)}</div>
-      </div>
-      <button class="view-chariot" type="button" data-notification-id="${esc(x.id)}" onclick="markNotificationRead('${esc(x.id)}');location.href='${href}'"><span>${ev.kind==='delete'?'Voir l’historique':'Voir le chariot'}</span><span class="notification-arrow" aria-hidden="true">›</span></button>
-    </article>`;
-  }).join('');
+ const box=$(listEl);if(!box)return;
+ if(!rows.length){box.innerHTML='<div class="notification-group-empty">'+(isNew?'Aucune nouvelle notification pour ces filtres.':'Aucune ancienne notification pour ces filtres.')+'</div>';return;}
+ box.innerHTML=rows.map(x=>{
+  const c=CHARIOTS.find(v=>String(v.qr_id)===String(x.qr_id));
+  const ev=notificationPagePresentation(x,c),time=x.created_at?relativeTime(x.created_at):'',actor=notificationActorName(x);
+  return '<article class="notification-page-row '+(isNew?'is-new':'is-old')+'"><div class="notification-page-icon" data-kind="'+esc(ev.kind)+'">'+notificationIconSvg(ev.kind)+'</div><div class="notification-page-body"><div class="notification-page-title">'+esc(ev.title)+' '+(isNew?'<span class="new-badge">Nouveau</span>':'')+'</div><div class="notification-page-meta">'+esc(ev.details||'')+(time?' · '+esc(time):'')+'</div><div class="notification-page-actor"><span>Catégorie :</span> '+esc(ev.category)+' · <span>Utilisateur :</span> '+esc(actor)+'</div></div><button class="view-chariot" type="button" onclick="markNotificationRead(\''+esc(x.id)+'\');location.href=\''+esc(ev.href)+'\'"><span>'+esc(ev.action)+'</span><span class="notification-arrow" aria-hidden="true">›</span></button></article>';
+ }).join('');
 }
 function renderNotificationsPage(){
-  const unread=NOTIFICATIONS_PAGE_ROWS.filter(x=>!isNotificationRead(x.id));
-  const old=NOTIFICATIONS_PAGE_ROWS.filter(x=>isNotificationRead(x.id));
-  const pageCount=$('#notificationsPageCount'),newCount=$('#newNotificationsCount'),oldCount=$('#oldNotificationsCount'),markBtn=$('#markAllReadBtn');
-  if(pageCount)pageCount.textContent=unread.length>99?'99+':String(unread.length);
-  if(newCount)newCount.textContent=String(unread.length);
-  if(oldCount)oldCount.textContent=String(old.length);
-  if(markBtn){markBtn.disabled=unread.length===0;markBtn.classList.toggle('disabled',unread.length===0)}
-  renderNotificationGroup('#newNotificationsList',unread,true);
-  renderNotificationGroup('#oldNotificationsList',old,false);
-  const bell=$('#notificationCount');if(bell)bell.textContent=unread.length>99?'99+':String(unread.length);
+ const all=NOTIFICATIONS_PAGE_ROWS||[];
+ const filtered=all.filter(notificationPageMatches);
+ const unread=filtered.filter(x=>!isNotificationRead(x.id)),old=filtered.filter(x=>isNotificationRead(x.id));
+ const pageCount=$('#notificationsPageCount'),newCount=$('#newNotificationsCount'),oldCount=$('#oldNotificationsCount'),markBtn=$('#markAllReadBtn');
+ if(pageCount)pageCount.textContent=unread.length>99?'99+':String(unread.length);
+ if(newCount)newCount.textContent=String(unread.length);
+ if(oldCount)oldCount.textContent=String(old.length);
+ if(markBtn){markBtn.disabled=unread.length===0;markBtn.classList.toggle('disabled',unread.length===0)}
+ const total=$('#notificationFilterSummary');if(total)total.textContent=filtered.length+' résultat(s) · '+all.length+' notification(s) au total';
+ renderNotificationGroup('#newNotificationsList',unread,true);
+ renderNotificationGroup('#oldNotificationsList',old,false);
+ const bell=$('#notificationCount');if(bell)bell.textContent=all.filter(x=>!isNotificationRead(x.id)).length>99?'99+':String(all.filter(x=>!isNotificationRead(x.id)).length);
 }
 function markAllNotificationsRead(){
-  if(!NOTIFICATIONS_PAGE_ROWS.length)return;
-  NOTIFICATIONS_PAGE_ROWS.forEach(x=>markNotificationRead(x.id));
-  renderNotificationsPage();
+ const visible=(NOTIFICATIONS_PAGE_ROWS||[]).filter(notificationPageMatches);
+ visible.forEach(x=>markNotificationRead(x.id));
+ renderNotificationsPage();
 }
 async function notificationsPage(){
   if(!await session())return;
@@ -2618,6 +2646,7 @@ async function notificationsPage(){
       if(refreshQueued&&document.visibilityState==='visible'){refreshQueued=false;Promise.resolve().then(()=>refreshNotifications())}
     }
   }
+  ['notificationSearch','notificationCategory','notificationReadFilter','notificationDateFilter'].forEach(id=>{const el=$(id);if(el)el.addEventListener(id==='notificationSearch'?'input':'change',renderNotificationsPage)});
   await refreshNotifications();
   const realtimeChannel=startSbiRealtime(({table,payload})=>{
     if(table!=='maintenance'||document.visibilityState==='hidden')return;

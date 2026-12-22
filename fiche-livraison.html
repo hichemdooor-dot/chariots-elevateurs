@@ -354,7 +354,12 @@ atalist>
 <script>
 const CLIENT_NAMES_STORAGE_KEY='sbi-fiche-client-names-v1';
 let currentFicheAuditContext={qr_id:'',chassis_number:'',client_name:'',destination:''};
-let pendingPhysicalPrint=null,printDialogOpen=false;
+let pendingPhysicalPrint=null,printDialogOpen=false,pendingPhysicalPrintSaved=false;
+async function savePhysicalPrintHistory(payload){
+ const {error}=await supabaseClient.from('fiche_print_history').insert(payload);
+ if(error)throw error;
+ pendingPhysicalPrintSaved=true;
+}
 async function printDeliveryFiche(){
  const user=typeof currentUser!=='undefined'?currentUser:null;
  if(!user?.id){alert('Connexion requise : impression non lancée afin de conserver la traçabilité.');return;}
@@ -366,9 +371,15 @@ async function printDeliveryFiche(){
  const meta=user.user_metadata||{};
  const userName=String((typeof getUserDisplayName==='function'?getUserDisplayName():'')||meta.full_name||meta.name||meta.display_name||user.email||'Utilisateur').trim();
  pendingPhysicalPrint={user_id:user.id,user_email:user.email||null,user_name:userName,qr_id:qr,chassis_number:chassis||null,client_name:client||null,destination:destination||null,print_type:'fiche_livraison'};
- printDialogOpen=true;
- try{window.print();}
- catch(e){console.error('Ouverture impression impossible',e);printDialogOpen=false;pendingPhysicalPrint=null;alert('Impossible d’ouvrir la fenêtre d’impression.');}
+ printDialogOpen=true;pendingPhysicalPrintSaved=false;
+ try{
+  await savePhysicalPrintHistory(pendingPhysicalPrint);
+  window.print();
+ }catch(e){
+  console.error('Enregistrement ou ouverture impression impossible',e);
+  printDialogOpen=false;pendingPhysicalPrint=null;pendingPhysicalPrintSaved=false;
+  alert('Impossible d’enregistrer l’opération dans l’historique. Vérifiez la connexion puis réessayez.');
+ }
 }
 async function printDeliveryQrOnly(){
  const user=typeof currentUser!=='undefined'?currentUser:null;
@@ -380,10 +391,16 @@ async function printDeliveryQrOnly(){
  const meta=user.user_metadata||{};
  const userName=String((typeof getUserDisplayName==='function'?getUserDisplayName():'')||meta.full_name||meta.name||meta.display_name||user.email||'Utilisateur').trim();
  pendingPhysicalPrint={user_id:user.id,user_email:user.email||null,user_name:userName,qr_id:qr,chassis_number:String(currentFicheAuditContext.chassis_number||'').trim()||null,client_name:String(document.getElementById('mClient')?.value||currentFicheAuditContext.client_name||'').trim()||null,destination:String(currentFicheAuditContext.destination||'').trim()||null,print_type:'qr_code_reprint'};
- printDialogOpen=true;
+ printDialogOpen=true;pendingPhysicalPrintSaved=false;
  document.body.classList.add('qr-only-print');
- try{window.print();}
- catch(e){document.body.classList.remove('qr-only-print');console.error('Ouverture impression QR impossible',e);printDialogOpen=false;pendingPhysicalPrint=null;alert('Impossible d’ouvrir la fenêtre d’impression.');}
+ try{
+  await savePhysicalPrintHistory(pendingPhysicalPrint);
+  window.print();
+ }catch(e){
+  document.body.classList.remove('qr-only-print');console.error('Enregistrement ou ouverture impression QR impossible',e);
+  printDialogOpen=false;pendingPhysicalPrint=null;pendingPhysicalPrintSaved=false;
+  alert('Impossible d’enregistrer la réimpression QR dans l’historique. Vérifiez la connexion puis réessayez.');
+ }
 }
 function showPhysicalPrintConfirmation(){
  document.body.classList.remove('qr-only-print');
@@ -398,17 +415,16 @@ function showPhysicalPrintConfirmation(){
  if(modal){modal.hidden=false;document.getElementById('physicalPrintYes')?.focus();}
 }
 async function confirmPhysicalPrint(didPrint){
- const payload=pendingPhysicalPrint;
- if(!payload)return;
- pendingPhysicalPrint=null;
+ const wasSaved=pendingPhysicalPrintSaved;
+ pendingPhysicalPrint=null;pendingPhysicalPrintSaved=false;
  const modal=document.getElementById('physicalPrintConfirm');if(modal)modal.hidden=true;
- if(!didPrint)return;
- try{
-  const {error}=await supabaseClient.from('fiche_print_history').insert(payload);
-  if(error)throw error;
-  const status=document.getElementById('physicalPrintStatus');
-  if(status){status.textContent='Impression confirmée et enregistrée dans l’historique.';status.hidden=false;setTimeout(()=>{status.hidden=true;},5000);}
- }catch(e){console.error('Enregistrement confirmation impression impossible',e);alert('La confirmation n’a pas pu être enregistrée. Vérifiez votre connexion et les autorisations Supabase.');}
+ const status=document.getElementById('physicalPrintStatus');
+ if(status){
+  status.textContent=wasSaved
+   ?(didPrint?'Impression confirmée. Opération déjà enregistrée dans l’historique.':'Opération d’impression enregistrée dans l’historique (impression non confirmée).')
+   :'Opération non enregistrée dans l’historique.';
+  status.hidden=false;setTimeout(()=>{status.hidden=true;},5000);
+ }
 }
 document.getElementById('physicalPrintYes')?.addEventListener('click',()=>confirmPhysicalPrint(true));
 document.getElementById('physicalPrintNo')?.addEventListener('click',()=>confirmPhysicalPrint(false));

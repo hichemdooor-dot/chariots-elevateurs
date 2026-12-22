@@ -2342,6 +2342,20 @@ function eventDetails(x,payload){
 function normalizeNotificationType(value){
   return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
 }
+function isTechnicalNoiseNotification(x){
+  const payload=parseEventPayload(x?.travaux);
+  if(!payload||Array.isArray(payload)||typeof payload!=='object')return false;
+  const keys=Object.keys(payload).map(normalizeNotificationType);
+  if(!keys.length)return true;
+  const internalKeys=['options','updated_at','created_at','modified_at','last_modified','planned_delivery_date'];
+  if(!keys.every(key=>internalKeys.includes(key)))return false;
+  return keys.every(key=>{
+    const value=payload[key]??payload[Object.keys(payload).find(k=>normalizeNotificationType(k)===key)];
+    if(key==='options')return Array.isArray(value)&&value.length===0;
+    if(key==='planned_delivery_date')return value===''||value==null;
+    return value===''||value==null||Array.isArray(value)&&value.length===0;
+  });
+}
 function isSbiNotificationEvent(x){
   const type=normalizeNotificationType(x?.type);
   const qr=normalizeNotificationType(x?.qr_id);
@@ -2349,6 +2363,7 @@ function isSbiNotificationEvent(x){
   if(type.includes('connexion utilisateur')||type.includes('deconnexion utilisateur'))return false;
   if(type.includes('demande changement mot de passe')||type.includes('password'))return false;
   if(type.includes('configuration chauffeurs'))return false;
+  if(isTechnicalNoiseNotification(x))return false;
   if(qr==='system')return type==='agenda operationnelle';
   return Boolean(type);
 }
@@ -2358,6 +2373,7 @@ function formatMaintenanceEvent(x,c){
   const payload=parseEventPayload(x?.travaux);
   const chassis=String(c?chariotReference(c):x?.qr_id||'—');
   const clean=String(x?.travaux||'').trim();
+  const readableDetails=payload?(eventDetails(x,payload).join(' • ')||'Modification enregistrée'):clean;
   if(normalized==='planification livraison'){
     const parts=eventDetails(x,payload);
     return {title:'Livraison planifiée — '+chassis,details:parts.join(' • ')||'Planification enregistrée',icon:'▣',kind:'delivery'};
@@ -2384,7 +2400,7 @@ function formatMaintenanceEvent(x,c){
   if(normalized==='fiche commerciale / affectation'){
     return {title:'Affectation commerciale — '+chassis,details:clean||'Fiche commerciale enregistrée',icon:'◎',kind:'status'};
   }
-  return {title:'Modification du chariot — '+chassis,details:clean||'Modification enregistrée',icon:'✎',kind:'edit'};
+  return {title:'Modification du chariot — '+chassis,details:readableDetails||'Modification enregistrée',icon:'✎',kind:'edit'};
 }
 function setDashboardNotificationBellState(unread,rows){
  const bell=$('#dashboardNotificationBell'),badge=$('#notificationCount');

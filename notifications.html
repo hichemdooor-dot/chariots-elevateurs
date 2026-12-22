@@ -41,6 +41,13 @@
           <a href="dashboard.html" class="back-link">← Tableau de bord</a>
         </div>
       </div>
+      <section class="notification-filters" aria-label="Filtres des notifications">
+        <input id="notificationSearch" type="search" placeholder="Rechercher un châssis, client, utilisateur ou activité…" aria-label="Rechercher dans les notifications">
+        <select id="notificationCategory" aria-label="Catégorie"><option value="all">Toutes les catégories</option><option value="stock">Stock</option><option value="delivery">Livraisons</option><option value="preparation">Préparation</option><option value="maintenance">Maintenance / SAV</option><option value="agenda">Agenda &amp; Planning</option><option value="users">Utilisateurs</option><option value="other">Autres</option></select>
+        <select id="notificationReadFilter" aria-label="État de lecture"><option value="all">Lues et non lues</option><option value="unread">Non lues</option><option value="read">Lues</option></select>
+        <select id="notificationDateFilter" aria-label="Période"><option value="all">Toutes les dates</option><option value="today">Aujourd’hui</option><option value="week">Cette semaine</option><option value="month">Ce mois</option></select>
+        <p id="notificationFilterSummary" class="notification-filter-summary"></p>
+      </section>
       <div class="page-card" id="notificationsCard">
         <div class="notification-group notification-group-new">
           <div class="notification-group-head">
@@ -71,6 +78,13 @@
   <script src="js/shell.js?v=20261215-remove-retour-v1"></script>
   <script src="maintenance-config.js?v=6"></script>
   <script src="js/app.js?v=20261215-remove-retour-v1"></script>
+  <style>
+    .notification-filters{display:grid;grid-template-columns:minmax(240px,2fr) repeat(3,minmax(150px,1fr));gap:10px;margin:0 0 16px;padding:16px;border:1px solid #dbe5ef;border-radius:14px;background:#fff;box-shadow:0 5px 18px rgba(17,55,88,.05)}
+    .notification-filters input,.notification-filters select{width:100%;min-width:0;min-height:42px;padding:9px 12px;border:1px solid #d4dee8;border-radius:9px;background:#fff;color:#24435d;font:inherit}
+    .notification-filter-summary{grid-column:1/-1;margin:0;color:#718397;font-size:12px}
+    @media(max-width:760px){.notification-filters{grid-template-columns:1fr 1fr;padding:12px}.notification-filters input{grid-column:1/-1}}
+    @media(max-width:420px){.notification-filters{grid-template-columns:1fr}.notification-filters input{grid-column:auto}}
+  </style>
   <script>initPage(notificationsPage())</script>
 <script src="js/button-icons.js?v=68.0"></script><script src="js/search-suggestions.js?v=20261029-scroll-close"></script><script src="js/mobile-fiche-popup.js?v=67.43"></script></body>
 </html>

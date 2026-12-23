@@ -38,8 +38,8 @@
 /* Exact original production sheet: print-only A4 layout */
 .production-print-template{display:none;font-family:Arial,Helvetica,sans-serif;color:#111}
 .production-print-template table{width:100%;border-collapse:collapse;table-layout:fixed}
-.production-print-template th,.production-print-template td{border:1px solid #111;padding:1.2mm 1.5mm;font-size:8.2pt;line-height:1.05;vertical-align:middle}
-.production-print-template .ppt-title{background:#f2dfd8;text-align:center;font-size:14pt;font-weight:800;height:8mm}
+.production-print-template th,.production-print-template td{border:1px solid #111;padding:.75mm 1.1mm;font-size:7.4pt;line-height:1;vertical-align:middle}
+.production-print-template .ppt-title{background:#f2dfd8;text-align:center;font-size:12pt;font-weight:800;height:7mm}
 .production-print-template .ppt-label{font-weight:700;width:18%}
 .production-print-template .ppt-value{width:37%}
 .production-print-template .ppt-request{width:27%;font-weight:700;vertical-align:top}
@@ -49,11 +49,11 @@
 .production-print-template .ppt-task{width:39%}
 .production-print-template .ppt-state{width:32%}
 .production-print-template .ppt-by{width:22%}
-.production-print-template .ppt-taskrow td{height:4.25mm}
+.production-print-template .ppt-taskrow td{height:3.55mm}
 .production-print-template .ppt-signhead td{background:#f2dfd8;font-weight:700;text-align:center;height:5mm}
-.production-print-template .ppt-signblank td{height:24mm}
+.production-print-template .ppt-signblank td{height:17mm}
 @media print{
- @page{size:A4 portrait;margin:7mm}
+ @page{size:A4 portrait;margin:5mm}
  body{background:#fff!important}
  body.production-print .docs-wrap{display:block!important;max-width:none!important}
  body.production-print .docs-toolbar,body.production-print .docs-card{display:none!important}
@@ -154,20 +154,31 @@ const productionGroups=[
  ['cage c.poids','echappent verticale']
 ];
 function renderProductionPrint(p){
+ const isTests=type()==='tests';
  const val=(label)=>{const f=p.fields.find(x=>String(x[0]).toUpperCase()===label.toUpperCase());return f?f[1]:''};
- const meta=[['MODEL',val('MODEL')],['CHASSI No',val('CHASSI No')],['MOTEUR TYPE',val('MOTEUR TYPE')],['MOTEUR No',val('MOTEUR No')],['CONVERTUSSEUR',val('CONVERTISSEUR')||val('CONVERTUSSEUR')],['N°DE CONVERTISSEUR',val('N° DE CONVERTISSEUR')]];
- let html='<table><colgroup><col style="width:7%"><col style="width:30%"><col style="width:39%"><col style="width:24%"></colgroup><tr><td colspan="4" class="ppt-title">FICHE DE PRODUCTION</td></tr>';
- html+='<tr><td rowspan="6"></td><td class="ppt-label">MODEL</td><td class="ppt-value">'+esc(meta[0][1])+'</td><td rowspan="6" class="ppt-request">DEMANDE PAR:</td></tr>';
+ const meta=isTests
+  ?[['CHARIOT ELEVATEUR',val('CHARIOT ELEVATEUR')],['MODEL',val('MODEL')],['CHASSI No',val('CHASSI No')],['SERIE No',val('SERIE No')],['MOTEUR TYPE',val('MOTEUR TYPE')],['PAR',val('Par')]]
+  :[['MODEL',val('MODEL')],['CHASSI No',val('CHASSI No')],['MOTEUR TYPE',val('MOTEUR TYPE')],['MOTEUR No',val('MOTEUR No')],['CONVERTISSEUR',val('CONVERTISSEUR')],['N° DE CONVERTISSEUR',val('N° DE CONVERTISSEUR')]];
+ const title=isTests?'FICHE DE TESTS ET ESSAIS':'FICHE DE PRODUCTION';
+ const groups=isTests
+  ?[{name:'CONTRÔLES GÉNÉRAUX',rows:p.rows.filter(r=>!String(r.label).toUpperCase().startsWith('ESSAIS EN CHARGE'))},{name:'ESSAIS EN CHARGE',rows:p.rows.filter(r=>String(r.label).toUpperCase().startsWith('ESSAIS EN CHARGE'))}]
+  :productionGroups.map((g,i)=>({name:'',rows:g.map(label=>({label,state:''}))}));
+ let html='<table><colgroup><col style="width:7%"><col style="width:39%"><col style="width:32%"><col style="width:22%"></colgroup><tr><td colspan="4" class="ppt-title">'+title+'</td></tr>';
+ html+='<tr><td rowspan="6" class="ppt-num"></td><td class="ppt-label">'+esc(meta[0][0])+'</td><td class="ppt-value">'+esc(meta[0][1])+'</td><td rowspan="6" class="ppt-request">'+(isTests?'RÉALISÉ PAR :':'DEMANDE PAR :')+'</td></tr>';
  for(let i=1;i<meta.length;i++)html+='<tr><td class="ppt-label">'+esc(meta[i][0])+'</td><td>'+esc(meta[i][1])+'</td></tr>';
- html+='<tr><td></td><td colspan="3" class="ppt-date">Date :</td></tr><tr><td class="ppt-num">poste</td><td></td><td class="ppt-head">état</td><td class="ppt-head">par</td></tr>';
- productionGroups.forEach((group,gi)=>group.forEach((task,ri)=>{html+='<tr class="ppt-taskrow">';if(ri===0)html+='<td rowspan="'+group.length+'" class="ppt-num">'+(gi+1)+'</td>';html+='<td class="ppt-task">'+esc(task)+'</td><td class="ppt-state"></td>';if(ri===0)html+='<td rowspan="'+group.length+'" class="ppt-by"></td>';html+='</tr>'}));
- html+='<tr class="ppt-signhead"><td colspan="2">Chef ligne 1-8</td><td>chef de ligne 8-12</td><td>AGENT DE TEST</td></tr><tr class="ppt-signblank"><td colspan="2"></td><td></td><td></td></tr></table>';
+ html+='<tr><td class="ppt-num">N°</td><td class="ppt-head">ÉTAT / OBSERVATION</td><td class="ppt-head">PAR</td></tr>';
+ let n=0;
+ groups.forEach((group,gi)=>{
+  if(isTests&&group.rows.length){html+='<tr class="ppt-signhead"><td colspan="4">'+esc(group.name)+'</td></tr>';}
+  group.rows.forEach((row,ri)=>{n++;html+='<tr class="ppt-taskrow"><td class="ppt-num">'+n+'</td><td class="ppt-task">'+esc(row.label)+'</td><td class="ppt-state">'+esc(row.state||'')+'</td><td class="ppt-by"></td></tr>';});
+ });
+ const sig=p.signatures||[];
+ html+='<tr class="ppt-signhead"><td colspan="2">'+esc(sig[0]||'CHEF DE LIGNE')+'</td><td>'+esc(sig[1]||'DATE')+'</td><td>'+esc(sig[2]||'SIGNATURE')+'</td></tr><tr class="ppt-signblank"><td colspan="2"></td><td></td><td></td></tr></table>';
  document.getElementById('productionPrintTemplate').innerHTML=html;
 }
-
 function render(){
  const p=selected();if(!p)return;
- if(type()==='production')renderProductionPrint(p);else document.getElementById('productionPrintTemplate').innerHTML='';document.getElementById('profileName').value=p.name||'';
+ renderProductionPrint(p);document.getElementById('profileName').value=p.name||'';
  const title=type()==='production'?'FICHE DE PRODUCTION':'FICHE DE TESTS ET ESSAIS';
  document.getElementById('documentHeading').textContent=title;document.getElementById('printTitle').textContent=title;
  document.getElementById('metaFields').innerHTML=p.fields.map((f,i)=>'<div class="docs-field"><label>'+esc(f[0])+'</label><input data-field="'+i+'" value="'+esc(f[1])+'"></div>').join('');
@@ -181,7 +192,7 @@ document.getElementById('saveProfile').addEventListener('click',()=>{collect();s
 document.getElementById('newProfile').addEventListener('click',()=>{collect();const copy=JSON.parse(JSON.stringify(selected()));copy.id='profile-'+Date.now();copy.name='NOUVEAU MODÈLE';copy.fields=copy.fields.map(f=>[f[0],f[0]==='MOTEUR TYPE'?'':f[0]==='MODEL'?'':'']);copy.rows=copy.rows.map(r=>({label:r.label,state:''}));copy.signatureValues=(copy.signatureValues||copy.signatures.map(()=>'' )).map(()=> '');selectedList().push(copy);currentProfileId=copy.id;save();refreshSelect();document.getElementById('profileName').focus()});
 document.getElementById('addRow').addEventListener('click',()=>{collect();selected().rows.push({label:'Nouveau point de contrôle',state:''});render()});
 document.getElementById('checkRows').addEventListener('click',e=>{const p=selected();const up=e.target.dataset.up,down=e.target.dataset.down,del=e.target.dataset.delete;if(del!==undefined){collect();p.rows.splice(+del,1);render()}else if(up!==undefined||down!==undefined){collect();const i=+(up??down),j=up!==undefined?i-1:i+1;if(j>=0&&j<p.rows.length){[p.rows[i],p.rows[j]]=[p.rows[j],p.rows[i]];render()}}});
-document.getElementById('printDoc').addEventListener('click',()=>{collect();save();const exact=type()==='production';if(exact){renderProductionPrint(selected());document.body.classList.add('production-print')}window.print();if(exact)window.addEventListener('afterprint',()=>document.body.classList.remove('production-print'),{once:true})});
+document.getElementById('printDoc').addEventListener('click',()=>{collect();save();renderProductionPrint(selected());document.body.classList.add('production-print');window.print();window.addEventListener('afterprint',()=>document.body.classList.remove('production-print'),{once:true})});
 document.getElementById('profileName').addEventListener('change',()=>{collect();refreshSelect()});
 refreshSelect();
 if(typeof initPage==='function'){initPage(async function(){refreshSelect();});}

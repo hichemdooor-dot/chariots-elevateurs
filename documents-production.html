@@ -115,12 +115,27 @@ const defaults={
  tests:[{id:'standard-tests',name:'Fiche de tests et essais – Modèle standard',fields:[['CHARIOT ELEVATEUR',''],['MODEL',''],['CHASSI No',''],['SERIE No',''],['MOTEUR TYPE',''],['Par','']],rows:testRows.map(x=>({label:x,state:''})),signatures:['AGENT DES ESSAIS EN CHARGE','DATE','SIGNATURE'],signatureValues:['','','']}]
 };
 let profiles=load(),current=null;
-function load(){try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&Array.isArray(v.production)&&Array.isArray(v.tests))return v}catch(e){}return JSON.parse(JSON.stringify(defaults))}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(profiles));status('Modèle enregistré sur cet appareil.')}catch(e){status('Enregistrement impossible : espace local indisponible.',true)}}
+function normalizeProfile(p,base){
+ p=p&&typeof p==='object'?p:{};
+ const fields=Array.isArray(p.fields)?p.fields:JSON.parse(JSON.stringify(base.fields));
+ const rows=Array.isArray(p.rows)?p.rows:JSON.parse(JSON.stringify(base.rows));
+ const signatures=Array.isArray(p.signatures)?p.signatures:JSON.parse(JSON.stringify(base.signatures));
+ return {...base,...p,id:String(p.id||base.id+'-'+Math.random().toString(36).slice(2,7)),name:String(p.name||base.name),fields:fields.filter(Array.isArray).map((f,i)=>[String(f[0]??base.fields[i]?.[0]??'Champ'),String(f[1]??'')]),rows:rows.filter(r=>r&&typeof r==='object').map(r=>({label:String(r.label??''),state:String(r.state??'')})),signatures:signatures.map(String),signatureValues:Array.isArray(p.signatureValues)?p.signatureValues.map(v=>String(v??'')):signatures.map(()=> '')};
+}
+function load(){
+ let raw=null;
+ try{raw=localStorage.getItem(KEY);if(raw){const v=JSON.parse(raw);if(v&&typeof v==='object'){
+  const out={production:[],tests:[]};
+  ['production','tests'].forEach(k=>{const list=Array.isArray(v[k])?v[k]:[];out[k]=list.map((p,i)=>normalizeProfile(p,defaults[k][Math.min(i,defaults[k].length-1)]||defaults[k][0]));});
+  if(out.production.length||out.tests.length)return out;
+ }} }catch(e){console.warn('Lecture des modèles de production impossible; les données locales originales sont conservées.',e)}
+ return JSON.parse(JSON.stringify(defaults));
+}
+function save(){try{const previous=localStorage.getItem(KEY);if(previous)localStorage.setItem(KEY+'.backup',previous);localStorage.setItem(KEY,JSON.stringify(profiles));status('Modèle enregistré sur cet appareil.')}catch(e){status('Enregistrement impossible : espace local indisponible. Vos données locales existantes ne sont pas supprimées.',true)}}
 function status(s,bad){const e=document.getElementById('saveStatus');e.textContent=s;e.style.color=bad?'#b42318':'#526579'}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function type(){return document.getElementById('docType').value}
-function selectedList(){return profiles[type()]}
+function selectedList(){const k=type();if(!Array.isArray(profiles[k]))profiles[k]=[];return profiles[k]}
 function selected(){const list=selectedList();return list.find(p=>p.id===current)||list[0]||null}
 function refreshSelect(){const sel=document.getElementById('profileSelect'),list=selectedList();if(!list.length)list.push(...JSON.parse(JSON.stringify(defaults[type()])));if(!list.some(p=>p.id===current))current=list[0].id;sel.innerHTML=list.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');sel.value=current;render()}
 

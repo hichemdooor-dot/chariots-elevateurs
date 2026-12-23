@@ -114,7 +114,7 @@ const defaults={
  production:[{id:'cpcd30-xinchai',name:'CPCD30 – XINCHAI',fields:[['MODEL','CPCD30'],['CHASSI No',''],['MOTEUR TYPE','XINCHAI'],['MOTEUR No',''],['CONVERTISSEUR','XYQXD30'],['N° DE CONVERTISSEUR',''],['Date',''],['DEMANDE PAR','']],rows:productionRows.map(x=>({label:x,state:''})),signatures:['CHEF LIGNE 1-8','CHEF DE LIGNE 8-12','AGENT DE TEST'],signatureValues:['','','']}],
  tests:[{id:'standard-tests',name:'Fiche de tests et essais – Modèle standard',fields:[['CHARIOT ELEVATEUR',''],['MODEL',''],['CHASSI No',''],['SERIE No',''],['MOTEUR TYPE',''],['Par','']],rows:testRows.map(x=>({label:x,state:''})),signatures:['AGENT DES ESSAIS EN CHARGE','DATE','SIGNATURE'],signatureValues:['','','']}]
 };
-let profiles=load(),current=null;
+let profiles=load(),currentProfileId=null;
 function normalizeProfile(p,base){
  p=p&&typeof p==='object'?p:{};
  const fields=Array.isArray(p.fields)?p.fields:JSON.parse(JSON.stringify(base.fields));
@@ -136,8 +136,8 @@ function status(s,bad){const e=document.getElementById('saveStatus');e.textConte
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function type(){return document.getElementById('docType').value}
 function selectedList(){const k=type();if(!Array.isArray(profiles[k]))profiles[k]=[];return profiles[k]}
-function selected(){const list=selectedList();return list.find(p=>p.id===current)||list[0]||null}
-function refreshSelect(){const sel=document.getElementById('profileSelect'),list=selectedList();if(!list.length)list.push(...JSON.parse(JSON.stringify(defaults[type()])));if(!list.some(p=>p.id===current))current=list[0].id;sel.innerHTML=list.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');sel.value=current;render()}
+function selected(){const list=selectedList();return list.find(p=>p.id===currentProfileId)||list[0]||null}
+function refreshSelect(){const sel=document.getElementById('profileSelect'),list=selectedList();if(!list.length)list.push(...JSON.parse(JSON.stringify(defaults[type()])));if(!list.some(p=>p.id===currentProfileId))currentProfileId=list[0].id;sel.innerHTML=list.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');sel.value=currentProfileId;render()}
 
 const productionGroups=[
  ['Chaine cinematique','fixation châssis sur support','tuyaux de refroidissement','tuyaux de braquage'],
@@ -175,10 +175,10 @@ function render(){
  document.getElementById('signatureFields').innerHTML=p.signatures.map((v,i)=>'<div class="docs-field"><label>'+esc(v)+'</label><input data-sign="'+i+'" value="'+esc((p.signatureValues||[])[i]||'')+'" placeholder="Nom / date / signature"></div>').join('');
 }
 function collect(){const p=selected();if(!p)return;p.name=document.getElementById('profileName').value.trim()||p.name;document.querySelectorAll('[data-field]').forEach(e=>{p.fields[+e.dataset.field][1]=e.value});document.querySelectorAll('[data-row-label]').forEach(e=>{p.rows[+e.dataset.rowLabel].label=e.value});document.querySelectorAll('[data-row-state]').forEach(e=>{p.rows[+e.dataset.rowState].state=e.value});document.querySelectorAll('[data-sign]').forEach(e=>{p.signatureValues=p.signatureValues||p.signatures.map(()=> '');p.signatureValues[+e.dataset.sign]=e.value});}
-document.getElementById('docType').addEventListener('change',()=>{current=selectedList()[0]?.id||null;refreshSelect()});
-document.getElementById('profileSelect').addEventListener('change',e=>{collect();current=e.target.value;refreshSelect()});
+document.getElementById('docType').addEventListener('change',()=>{currentProfileId=selectedList()[0]?.id||null;refreshSelect()});
+document.getElementById('profileSelect').addEventListener('change',e=>{collect();currentProfileId=e.target.value;refreshSelect()});
 document.getElementById('saveProfile').addEventListener('click',()=>{collect();save();refreshSelect()});
-document.getElementById('newProfile').addEventListener('click',()=>{collect();const copy=JSON.parse(JSON.stringify(selected()));copy.id='profile-'+Date.now();copy.name='NOUVEAU MODÈLE';copy.fields=copy.fields.map(f=>[f[0],f[0]==='MOTEUR TYPE'?'':f[0]==='MODEL'?'':'']);copy.rows=copy.rows.map(r=>({label:r.label,state:''}));copy.signatureValues=(copy.signatureValues||copy.signatures.map(()=>'' )).map(()=> '');selectedList().push(copy);current=copy.id;save();refreshSelect();document.getElementById('profileName').focus()});
+document.getElementById('newProfile').addEventListener('click',()=>{collect();const copy=JSON.parse(JSON.stringify(selected()));copy.id='profile-'+Date.now();copy.name='NOUVEAU MODÈLE';copy.fields=copy.fields.map(f=>[f[0],f[0]==='MOTEUR TYPE'?'':f[0]==='MODEL'?'':'']);copy.rows=copy.rows.map(r=>({label:r.label,state:''}));copy.signatureValues=(copy.signatureValues||copy.signatures.map(()=>'' )).map(()=> '');selectedList().push(copy);currentProfileId=copy.id;save();refreshSelect();document.getElementById('profileName').focus()});
 document.getElementById('addRow').addEventListener('click',()=>{collect();selected().rows.push({label:'Nouveau point de contrôle',state:''});render()});
 document.getElementById('checkRows').addEventListener('click',e=>{const p=selected();const up=e.target.dataset.up,down=e.target.dataset.down,del=e.target.dataset.delete;if(del!==undefined){collect();p.rows.splice(+del,1);render()}else if(up!==undefined||down!==undefined){collect();const i=+(up??down),j=up!==undefined?i-1:i+1;if(j>=0&&j<p.rows.length){[p.rows[i],p.rows[j]]=[p.rows[j],p.rows[i]];render()}}});
 document.getElementById('printDoc').addEventListener('click',()=>{collect();save();const exact=type()==='production';if(exact){renderProductionPrint(selected());document.body.classList.add('production-print')}window.print();if(exact)window.addEventListener('afterprint',()=>document.body.classList.remove('production-print'),{once:true})});

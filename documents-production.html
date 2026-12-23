@@ -137,7 +137,7 @@ function renderProductionPrint(p){
  let html='<table><colgroup><col style="width:7%"><col style="width:30%"><col style="width:39%"><col style="width:24%"></colgroup><tr><td colspan="4" class="ppt-title">FICHE DE PRODUCTION</td></tr>';
  html+='<tr><td rowspan="6"></td><td class="ppt-label">MODEL</td><td class="ppt-value">'+esc(meta[0][1])+'</td><td rowspan="6" class="ppt-request">DEMANDE PAR:</td></tr>';
  for(let i=1;i<meta.length;i++)html+='<tr><td class="ppt-label">'+esc(meta[i][0])+'</td><td>'+esc(meta[i][1])+'</td></tr>';
- html+='<tr><td colspan="4" class="ppt-date">Date :</td></tr><tr><td class="ppt-num">poste</td><td colspan="2" class="ppt-head">état</td><td class="ppt-head">par</td></tr>';
+ html+='<tr><td></td><td colspan="3" class="ppt-date">Date :</td></tr><tr><td class="ppt-num">poste</td><td></td><td class="ppt-head">état</td><td class="ppt-head">par</td></tr>';
  productionGroups.forEach((group,gi)=>group.forEach((task,ri)=>{html+='<tr class="ppt-taskrow">';if(ri===0)html+='<td rowspan="'+group.length+'" class="ppt-num">'+(gi+1)+'</td>';html+='<td class="ppt-task">'+esc(task)+'</td><td class="ppt-state"></td>';if(ri===0)html+='<td rowspan="'+group.length+'" class="ppt-by"></td>';html+='</tr>'}));
  html+='<tr class="ppt-signhead"><td colspan="2">Chef ligne 1-8</td><td>chef de ligne 8-12</td><td>AGENT DE TEST</td></tr><tr class="ppt-signblank"><td colspan="2"></td><td></td><td></td></tr></table>';
  document.getElementById('productionPrintTemplate').innerHTML=html;

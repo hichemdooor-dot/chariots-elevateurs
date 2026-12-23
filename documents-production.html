@@ -85,7 +85,7 @@ function status(s,bad){const e=document.getElementById('saveStatus');e.textConte
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function type(){return document.getElementById('docType').value}
 function selectedList(){return profiles[type()]}
-function selected(){return current||selectedList()[0]}
+function selected(){const list=selectedList();return list.find(p=>p.id===current)||list[0]||null}
 function refreshSelect(){const sel=document.getElementById('profileSelect'),list=selectedList();if(!list.length)list.push(...JSON.parse(JSON.stringify(defaults[type()])));if(!list.some(p=>p.id===current))current=list[0].id;sel.innerHTML=list.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');sel.value=current;render()}
 function render(){
  const p=selected();if(!p)return;document.getElementById('profileName').value=p.name||'';

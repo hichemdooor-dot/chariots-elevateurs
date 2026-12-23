@@ -104,7 +104,8 @@ document.getElementById('addRow').addEventListener('click',()=>{collect();select
 document.getElementById('checkRows').addEventListener('click',e=>{const p=selected();const up=e.target.dataset.up,down=e.target.dataset.down,del=e.target.dataset.delete;if(del!==undefined){collect();p.rows.splice(+del,1);render()}else if(up!==undefined||down!==undefined){collect();const i=+(up??down),j=up!==undefined?i-1:i+1;if(j>=0&&j<p.rows.length){[p.rows[i],p.rows[j]]=[p.rows[j],p.rows[i]];render()}}});
 document.getElementById('printDoc').addEventListener('click',()=>{collect();save();window.print()});
 document.getElementById('profileName').addEventListener('change',()=>{collect();refreshSelect()});
-initPage(async function(){refreshSelect();});
+refreshSelect();
+if(typeof initPage==='function'){initPage(async function(){refreshSelect();});}
 })();
 </script>
 </body></html>

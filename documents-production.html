@@ -131,7 +131,7 @@ function load(){
  }} }catch(e){console.warn('Lecture des modèles de production impossible; les données locales originales sont conservées.',e)}
  return JSON.parse(JSON.stringify(defaults));
 }
-function save(){try{const previous=localStorage.getItem(KEY);if(previous)localStorage.setItem(KEY+'.backup',previous);localStorage.setItem(KEY,JSON.stringify(profiles));status('Modèle enregistré sur cet appareil.')}catch(e){status('Enregistrement impossible : espace local indisponible. Vos données locales existantes ne sont pas supprimées.',true)}}
+function save(){const data=JSON.stringify(profiles);let previous=null;try{previous=localStorage.getItem(KEY)}catch(e){status('Lecture du stockage local impossible. Vos données existantes sont conservées.',true);return}try{localStorage.setItem(KEY,data)}catch(e){status('Enregistrement impossible : stockage local plein ou bloqué. Vos données locales existantes ne sont pas supprimées.',true);return}if(previous!==null){try{localStorage.setItem(KEY+'.backup',previous)}catch(e){console.warn('Sauvegarde secondaire indisponible; la nouvelle version est bien enregistrée.',e)}}status('Modèle enregistré sur cet appareil.')}
 function status(s,bad){const e=document.getElementById('saveStatus');e.textContent=s;e.style.color=bad?'#b42318':'#526579'}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function type(){return document.getElementById('docType').value}

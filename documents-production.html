@@ -55,11 +55,11 @@
 @media print{
  @page{size:A4 portrait;margin:7mm}
  body{background:#fff!important}
- .docs-wrap{display:block!important;max-width:none!important}
- .docs-toolbar,.docs-card{display:none!important}
- .production-print-template{display:block!important;width:100%;height:auto}
- .production-print-template table{page-break-inside:avoid}
- .production-print-template tr{page-break-inside:avoid}
+ body.production-print .docs-wrap{display:block!important;max-width:none!important}
+ body.production-print .docs-toolbar,body.production-print .docs-card{display:none!important}
+ body.production-print .production-print-template{display:block!important;width:100%;height:auto}
+ body.production-print .production-print-template table{page-break-inside:avoid}
+ body.production-print .production-print-template tr{page-break-inside:avoid}
 }
 
 </style>
@@ -128,7 +128,7 @@ const productionGroups=[
  ['Capot','Capot radiateur','Siège',\"Vérins d'inclinaison\",\"Plaque d'accélérateur\",'planchier'],
  ['ailes','contre-poids','attelage'],
  ['fixation de mats'],
- ['etablier+necessaire+cahe'],
+ ['etablier+necessaire+cache'],
  ['cage c.poids','echappent verticale']
 ];
 function renderProductionPrint(p){
@@ -159,7 +159,7 @@ document.getElementById('saveProfile').addEventListener('click',()=>{collect();s
 document.getElementById('newProfile').addEventListener('click',()=>{collect();const copy=JSON.parse(JSON.stringify(selected()));copy.id='profile-'+Date.now();copy.name='NOUVEAU MODÈLE';copy.fields=copy.fields.map(f=>[f[0],f[0]==='MOTEUR TYPE'?'':f[0]==='MODEL'?'':'']);copy.rows=copy.rows.map(r=>({label:r.label,state:''}));copy.signatureValues=(copy.signatureValues||copy.signatures.map(()=>'' )).map(()=> '');selectedList().push(copy);current=copy.id;save();refreshSelect();document.getElementById('profileName').focus()});
 document.getElementById('addRow').addEventListener('click',()=>{collect();selected().rows.push({label:'Nouveau point de contrôle',state:''});render()});
 document.getElementById('checkRows').addEventListener('click',e=>{const p=selected();const up=e.target.dataset.up,down=e.target.dataset.down,del=e.target.dataset.delete;if(del!==undefined){collect();p.rows.splice(+del,1);render()}else if(up!==undefined||down!==undefined){collect();const i=+(up??down),j=up!==undefined?i-1:i+1;if(j>=0&&j<p.rows.length){[p.rows[i],p.rows[j]]=[p.rows[j],p.rows[i]];render()}}});
-document.getElementById('printDoc').addEventListener('click',()=>{collect();save();if(type()==='production')renderProductionPrint(selected());window.print()});
+document.getElementById('printDoc').addEventListener('click',()=>{collect();save();const exact=type()==='production';if(exact){renderProductionPrint(selected());document.body.classList.add('production-print')}window.print();if(exact)window.addEventListener('afterprint',()=>document.body.classList.remove('production-print'),{once:true})});
 document.getElementById('profileName').addEventListener('change',()=>{collect();refreshSelect()});
 refreshSelect();
 if(typeof initPage==='function'){initPage(async function(){refreshSelect();});}

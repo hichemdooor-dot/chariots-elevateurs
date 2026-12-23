@@ -158,27 +158,47 @@ function renderProductionPrint(p){
  const val=(label)=>{const f=p.fields.find(x=>String(x[0]).toUpperCase()===label.toUpperCase());return f?f[1]:''};
  const meta=isTests
   ?[['CHARIOT ELEVATEUR',val('CHARIOT ELEVATEUR')],['MODEL',val('MODEL')],['CHASSI No',val('CHASSI No')],['SERIE No',val('SERIE No')],['MOTEUR TYPE',val('MOTEUR TYPE')],['PAR',val('Par')]]
-  :[['MODEL',val('MODEL')],['CHASSI No',val('CHASSI No')],['MOTEUR TYPE',val('MOTEUR TYPE')],['MOTEUR No',val('MOTEUR No')],['CONVERTISSEUR',val('CONVERTISSEUR')],['N° DE CONVERTISSEUR',val('N° DE CONVERTISSEUR')],['DATE',val('Date')],['DEMANDE PAR',val('DEMANDE PAR')]];
+  :[['MODEL',val('MODEL')],['CHASSI No',val('CHASSI No')],['MOTEUR TYPE',val('MOTEUR TYPE')],['MOTEUR No',val('MOTEUR No')],['CONVERTISSEUR',val('CONVERTISSEUR')],['N° DE CONVERTISSEUR',val('N° DE CONVERTISSEUR')]];
  const title=isTests?'FICHE DE TESTS ET ESSAIS':'FICHE DE PRODUCTION';
- const groups=isTests
-  ?[{name:'CONTRÔLES GÉNÉRAUX',rows:p.rows.filter(r=>!String(r.label).toUpperCase().startsWith('ESSAIS EN CHARGE'))},{name:'ESSAIS EN CHARGE',rows:p.rows.filter(r=>String(r.label).toUpperCase().startsWith('ESSAIS EN CHARGE'))}]
-  :[{name:'',rows:p.rows}];
  let html='<table class="ppt-meta"><colgroup><col style="width:18%"><col style="width:32%"><col style="width:18%"><col style="width:32%"></colgroup><tr><td colspan="4" class="ppt-title">'+title+'</td></tr>';
- for(let i=0;i<meta.length;i+=2){
-  const x=meta[i],y=meta[i+1];
-  html+='<tr><td class="ppt-label">'+esc(x[0])+'</td><td class="ppt-value">'+esc(x[1])+'</td>';
-  if(y)html+='<td class="ppt-label">'+esc(y[0])+'</td><td class="ppt-value">'+esc(y[1])+'</td>';
-  else html+='<td colspan="2"></td>';
-  html+='</tr>';
+ if(isTests){
+  for(let i=0;i<meta.length;i+=2){
+   const x=meta[i],y=meta[i+1];
+   html+='<tr><td class="ppt-label">'+esc(x[0])+'</td><td class="ppt-value">'+esc(x[1])+'</td>';
+   if(y)html+='<td class="ppt-label">'+esc(y[0])+'</td><td class="ppt-value">'+esc(y[1])+'</td>';
+   else html+='<td colspan="2"></td>';
+   html+='</tr>';
+  }
+ }else{
+  const request=val('DEMANDE PAR');
+  const fields=meta;
+  html+='<tr><td class="ppt-label">'+esc(fields[0][0])+'</td><td class="ppt-value">'+esc(fields[0][1])+'</td><td class="ppt-label">DEMANDE PAR :</td><td rowspan="6" class="ppt-request">'+esc(request)+'</td></tr>';
+  for(let i=1;i<fields.length;i++)html+='<tr><td class="ppt-label">'+esc(fields[i][0])+'</td><td class="ppt-value">'+esc(fields[i][1])+'</td><td></td></tr>';
  }
- html+='</table><table class="ppt-check"><colgroup><col style="width:7%"><col style="width:39%"><col style="width:32%"><col style="width:22%"></colgroup><tr><td class="ppt-num">N°</td><td class="ppt-head">ÉLÉMENT / POINT DE CONTRÔLE</td><td class="ppt-head">ÉTAT / OBSERVATION</td><td class="ppt-head">PAR</td></tr>';
- let n=0;
- groups.forEach(group=>{
-  if(isTests&&group.rows.length)html+='<tr class="ppt-signhead"><td colspan="4">'+esc(group.name)+'</td></tr>';
-  group.rows.forEach(row=>{n++;html+='<tr class="ppt-taskrow"><td class="ppt-num">'+n+'</td><td class="ppt-task">'+esc(row.label)+'</td><td class="ppt-state">'+esc(row.state||'')+'</td><td class="ppt-by"></td></tr>';});
- });
+ html+='</table>';
+ if(isTests){
+  const groups=[{name:'CONTRÔLES GÉNÉRAUX',rows:p.rows.filter(r=>!String(r.label).toUpperCase().startsWith('ESSAIS EN CHARGE'))},{name:'ESSAIS EN CHARGE',rows:p.rows.filter(r=>String(r.label).toUpperCase().startsWith('ESSAIS EN CHARGE'))}];
+  html+='<table class="ppt-check"><colgroup><col style="width:7%"><col style="width:39%"><col style="width:32%"><col style="width:22%"></colgroup><tr><td class="ppt-num">N°</td><td class="ppt-head">ÉLÉMENT / POINT DE CONTRÔLE</td><td class="ppt-head">ÉTAT / OBSERVATION</td><td class="ppt-head">PAR</td></tr>';
+  let n=0;
+  groups.forEach(group=>{if(group.rows.length)html+='<tr class="ppt-signhead"><td colspan="4">'+esc(group.name)+'</td></tr>';group.rows.forEach(row=>{n++;html+='<tr class="ppt-taskrow"><td class="ppt-num">'+n+'</td><td class="ppt-task">'+esc(row.label)+'</td><td class="ppt-state">'+esc(row.state||'')+'</td><td class="ppt-by"></td></tr>';});});
+  html+='</table>';
+ }else{
+  const counts=productionGroups.map(g=>g.length);
+  let cursor=0,number=0;
+  html+='<table class="ppt-check"><colgroup><col style="width:7%"><col style="width:39%"><col style="width:32%"><col style="width:22%"></colgroup><tr><td class="ppt-num">POSTE</td><td colspan="3" class="ppt-date">DATE : '+esc(val('Date'))+'</td></tr><tr><td></td><td></td><td class="ppt-head">ÉTAT</td><td class="ppt-head">PAR</td></tr>';
+  counts.forEach((count,gi)=>{
+   const rows=p.rows.slice(cursor,cursor+count);cursor+=count;if(!rows.length)return;number++;
+   rows.forEach((row,ri)=>{html+='<tr class="ppt-taskrow">';
+    if(ri===0)html+='<td class="ppt-num" rowspan="'+rows.length+'">'+number+'</td>';
+    html+='<td class="ppt-task">'+esc(row.label)+'</td><td class="ppt-state">'+esc(row.state||'')+'</td>';
+    if(ri===0)html+='<td class="ppt-by" rowspan="'+rows.length+'"></td>';
+    html+='</tr>';});
+  });
+  if(cursor<p.rows.length){const extra=p.rows.slice(cursor);extra.forEach((row,ri)=>{html+='<tr class="ppt-taskrow">';if(ri===0)html+='<td class="ppt-num" rowspan="'+extra.length+'">'+(number+1)+'</td>';html+='<td class="ppt-task">'+esc(row.label)+'</td><td class="ppt-state">'+esc(row.state||'')+'</td>';if(ri===0)html+='<td class="ppt-by" rowspan="'+extra.length+'"></td>';html+='</tr>';});}
+  html+='</table>';
+ }
  const sig=p.signatures||[];
- html+='<tr class="ppt-signhead"><td colspan="2">'+esc(sig[0]||'CHEF DE LIGNE')+'</td><td>'+esc(sig[1]||'DATE')+'</td><td>'+esc(sig[2]||'SIGNATURE')+'</td></tr><tr class="ppt-signblank"><td colspan="2"></td><td></td><td></td></tr></table>';
+ html+='<table class="ppt-signatures"><colgroup><col style="width:33.333%"><col style="width:33.333%"><col style="width:33.333%"></colgroup><tr class="ppt-signhead"><td>'+esc(sig[0]||'CHEF DE LIGNE')+'</td><td>'+esc(sig[1]||'DATE')+'</td><td>'+esc(sig[2]||'SIGNATURE')+'</td></tr><tr class="ppt-signblank"><td></td><td></td><td></td></tr></table>';
  document.getElementById('productionPrintTemplate').innerHTML=html;
 }
 function render(){

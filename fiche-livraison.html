@@ -382,6 +382,9 @@ async function printDeliveryFiche(){
  try{
   await savePhysicalPrintHistory(pendingPhysicalPrint);
   prepareShowroomBatchPrint();
+  // setClientDisplay() reads the saved client logo asynchronously and clears the
+  // name element while it loads. Wait for it before opening the print dialog.
+  await setClientDisplay(client||'CLIENT');
   window.print();
  }catch(e){
   console.error('Enregistrement ou ouverture impression impossible',e);

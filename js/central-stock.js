@@ -112,6 +112,7 @@ async function centralStockPage(){
   location.href='nouveau-chariot.html?showroom='+encodeURIComponent(showroom.id);
  });
  $('sendShowroom').addEventListener('change',renderDispatchList);
+ $('modelSearch').addEventListener('input',renderDispatchList);
  $('printDispatchSlip').addEventListener('click',printShowroomDeliverySlip);
  $('dispatchMachines').addEventListener('click',e=>{
   if(e.target.closest('#toggleCustomModel')){$('customModelForm').hidden=!$('customModelForm').hidden;return}

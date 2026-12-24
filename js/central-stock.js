@@ -141,9 +141,33 @@ async function centralStockPage(){
   }
  });
  $('dispatchMachines').addEventListener('change',e=>{const input=e.target.closest('[data-model-qty]');if(!input)return;const key=decodeURIComponent(input.dataset.modelQty);let qty=Math.max(0,Math.min(999,Math.floor(Number(input.value)||0)));const rows=availableMachines().filter(c=>modelKey(c)===key),kept=rows.filter(c=>selected.has(String(c.qr_id)));if(qty<kept.length){qty=kept.length;msg('La quantité ne peut pas être inférieure au nombre de châssis déjà identifiés.',true)}if(qty)modelQuantities.set(key,qty);else modelQuantities.delete(key);renderDispatchList()});
- const addPhysicalChassis=()=>{const field=$('dispatchChassisInput');if(!field)return;const raw=norm(field.value);if(!raw)return;const all=availableMachines(),c=all.find(x=>norm(x.chassis)===raw||norm(x.qr_id)===raw);if(!c){msg('Châssis / QR ID introuvable dans le stock SBI disponible.',true);field.focus();return}const key=modelKey(c),required=Number(modelQuantities.get(key)||0);if(!required){msg('Ce modèle n’a pas été demandé à l’étape 1.',true);field.select();return}if(selected.has(String(c.qr_id))){msg('Ce chariot est déjà sélectionné.',true);field.select();return}const count=all.filter(x=>modelKey(x)===key&&selected.has(String(x.qr_id))).length;if(count>=required){msg('La quantité prévue pour ce modèle est déjà atteinte.',true);field.select();return}selected.add(String(c.qr_id));msg('Chariot identifié : '+(c.chassis||c.qr_id)+'.');renderDispatchList();$('dispatchChassisInput')?.focus()};
+ let scannerTimer=null;
+  const addPhysicalChassis=()=>{
+   if(scannerTimer){clearTimeout(scannerTimer);scannerTimer=null}
+   const field=$('dispatchChassisInput');if(!field)return;
+   const raw=String(field.value||'').trim();if(!raw)return;
+   let candidates=[raw];
+   try{const u=new URL(raw,location.href);for(const k of ['id','qr_id','qr','code','chassis']){const v=u.searchParams.get(k);if(v)candidates.unshift(v)}if(u.hash){const h=u.hash.replace(/^#/,'');const p=new URLSearchParams(h.includes('=')?h:'id='+h);for(const k of ['id','qr_id','qr','code','chassis']){const v=p.get(k);if(v)candidates.unshift(v)}}}catch(_){}
+   const clean=v=>norm(String(v||'').replace(/\\+/g,' ')).replace(/[^A-Z0-9]/g,'');
+   const keys=new Set(candidates.map(clean).filter(Boolean)),all=availableMachines();
+   const c=all.find(x=>keys.has(clean(x.qr_id))||keys.has(clean(x.chassis)));
+   if(!c){msg('Code lu, mais aucun chariot correspondant n’est disponible dans le stock central. Vérifiez le QR ID ou le N° de châssis.',true);field.select();field.focus();return}
+   const key=modelKey(c),required=Number(modelQuantities.get(key)||0);
+   if(!required){msg('Ce modèle n’a pas été demandé à l’étape 1.',true);field.select();return}
+   if(selected.has(String(c.qr_id))){msg('Ce chariot est déjà sélectionné.',true);field.select();return}
+   const count=all.filter(x=>modelKey(x)===key&&selected.has(String(x.qr_id))).length;
+   if(count>=required){msg('La quantité prévue pour ce modèle est déjà atteinte.',true);field.select();return}
+   selected.add(String(c.qr_id));msg('Chariot identifié : '+(c.chassis||c.qr_id)+'.');renderDispatchList();$('dispatchChassisInput')?.focus();
+  }
  $('dispatchMachines').addEventListener('click',e=>{if(e.target.closest('#addDispatchChassis')){addPhysicalChassis();return}const remove=e.target.closest('[data-remove-dispatch]');if(remove){selected.delete(String(remove.dataset.removeDispatch));renderDispatchList()}});
- $('dispatchMachines').addEventListener('keydown',e=>{if(e.target.id==='dispatchChassisInput'&&e.key==='Enter'){e.preventDefault();addPhysicalChassis()}});
+ $('dispatchMachines').addEventListener('input',e=>{
+   if(e.target.id!=='dispatchChassisInput')return;
+   if(scannerTimer)clearTimeout(scannerTimer);
+   const value=String(e.target.value||'').trim();
+   // Most USB/Bluetooth barcode scanners type into the field without sending Enter.
+   if(value.length>=5)scannerTimer=setTimeout(addPhysicalChassis,500);
+  });
+  $('dispatchMachines').addEventListener('keydown',e=>{if(e.target.id==='dispatchChassisInput'&&e.key==='Enter'){e.preventDefault();addPhysicalChassis()}});
  function printShowroomDeliverySlip(){
   const showroom=showrooms.find(s=>String(s.id)===String($('sendShowroom').value));
   const entries=[...modelQuantities.entries()].filter(([,qty])=>Number(qty)>0).map(([key,qty])=>{const c=CHARIOTS.find(x=>modelKey(x)===key)||customModels.find(x=>configModelKey(x)===key);return c?{engine:c.engine,capacity:c.capacity,mast_type:c.mast_type,lifting_height:c.lifting_height,qty:Number(qty)}:null}).filter(Boolean);

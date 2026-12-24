@@ -89,6 +89,8 @@ async function centralStockPage(){
   $('printDispatchSlip').disabled=!target||!$('sendShowroom').value;
   const options=items=>items.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('');
   $('dispatchMachines').innerHTML='<div class="cs-model-step"><h3>1. Créer les configurations à préparer</h3><p>Choisissez uniquement des caractéristiques autorisées. Une configuration est ajoutée seulement si elle existe réellement dans le stock SBI.</p><div class="cs-custom-tools"><button type="button" class="btn light" id="toggleCustomModel">＋ Créer une configuration</button></div><div id="customModelForm" class="cs-custom-form" hidden><label>Moteur / catégorie<select id="customEngine"><option value="">Choisir…</option>'+options(MODEL_ENGINES)+'</select></label><label>Capacité<select id="customCapacity"><option value="">Choisir…</option>'+options(MODEL_CAPACITIES)+'</select></label><label>Type de mât<select id="customMast"><option value="">Choisir…</option>'+options(MODEL_MASTS)+'</select></label><label>Hauteur<select id="customHeight"><option value="">Choisir…</option>'+options(MODEL_HEIGHTS)+'</select></label><div class="cs-custom-actions"><button type="button" class="btn primary" id="saveCustomModel">Ajouter cette configuration</button><button type="button" class="btn light" id="cancelCustomModel">Annuler</button></div></div><div class="cs-model-list">'+(modelHtml||'<div class="cs-empty-stock">Aucune configuration sélectionnée avec du stock disponible.</div>')+'</div><div class="cs-model-total">Total de fiches à imprimer : <strong>'+target+'</strong></div></div>'+step2;
+  // Bind the dynamically recreated scan button directly after each render.
+  const addButton=$('addDispatchChassis');if(addButton)addButton.addEventListener('click',addPhysicalChassis);
  }
  function showroomDetailRows(showroomId){
   return showroomStock.filter(x=>x.showroom_id===showroomId&&norm(x.status)==='EN STOCK').map(row=>{
@@ -145,7 +147,7 @@ async function centralStockPage(){
   const addPhysicalChassis=()=>{
    if(scannerTimer){clearTimeout(scannerTimer);scannerTimer=null}
    const field=$('dispatchChassisInput');if(!field)return;
-   const raw=String(field.value||'').trim();if(!raw)return;
+   const raw=String(field.value||'').trim();if(!raw){msg('Scannez un QR ID ou saisissez un numéro de châssis avant de cliquer sur Ajouter.',true);field.focus();return;}
    let candidates=[raw];
    try{const u=new URL(raw,location.href);for(const k of ['id','qr_id','qr','code','chassis']){const v=u.searchParams.get(k);if(v)candidates.unshift(v)}if(u.hash){const h=u.hash.replace(/^#/,'');const p=new URLSearchParams(h.includes('=')?h:'id='+h);for(const k of ['id','qr_id','qr','code','chassis']){const v=p.get(k);if(v)candidates.unshift(v)}}}catch(_){}
    const clean=v=>norm(String(v||'').replace(/\\+/g,' ')).replace(/[^A-Z0-9]/g,'');
@@ -159,7 +161,7 @@ async function centralStockPage(){
    if(count>=required){msg('La quantité prévue pour ce modèle est déjà atteinte.',true);field.select();return}
    selected.add(String(c.qr_id));msg('Chariot identifié : '+(c.chassis||c.qr_id)+'.');renderDispatchList();$('dispatchChassisInput')?.focus();
   }
- $('dispatchMachines').addEventListener('click',e=>{if(e.target.closest('#addDispatchChassis')){addPhysicalChassis();return}const remove=e.target.closest('[data-remove-dispatch]');if(remove){selected.delete(String(remove.dataset.removeDispatch));renderDispatchList()}});
+ $('dispatchMachines').addEventListener('click',e=>{const remove=e.target.closest('[data-remove-dispatch]');if(remove){selected.delete(String(remove.dataset.removeDispatch));renderDispatchList()}});
  $('dispatchMachines').addEventListener('input',e=>{
    if(e.target.id!=='dispatchChassisInput')return;
    if(scannerTimer)clearTimeout(scannerTimer);

@@ -7,11 +7,21 @@ async function centralStockPage(){
  const norm=v=>String(v??'').trim().toUpperCase();
  const today=()=>new Date().toLocaleDateString('en-CA');
  let showrooms=[],showroomStock=[],transfers=[],transferLines=[],selected=new Set(),modelQuantities=new Map(),editingShowroom=null;
- const LOCAL_MODELS_KEY='sbi_showroom_custom_models_v1';
+ const LOCAL_MODELS_KEY='sbi_showroom_custom_models_v2';
+ const MODEL_ENGINES=['XINCHAI','ISUZU','MITSUBISHI','ÉLECTRIQUE','YANMAR','CUMMINS','GPL','GERBEUR','TRANSPALETTE'];
+ const MODEL_CAPACITIES=['1.8T','2.5T','3T','3.5T','3.8T','5T','7T','10T','12T'];
+ const MODEL_MASTS=['DUPLEX','TRIPLEX'];
+ const MODEL_HEIGHTS=['3M','3.5M','4M','4.3M','4.5M','6M','18M'];
+ const modelEngine=v=>{const x=norm(v);return ['GERBEUR ÉLECTRIQUE','GERBEUR ELECTRIQUE','GERBEUR MAIN CENTRE'].includes(x)?'GERBEUR':x};
+ const modelCapacity=v=>{const x=norm(v).replace(/\s/g,'').replace(',','.');return x?(x.endsWith('T')?x:x+'T'):''};
+ const modelHeight=v=>{const x=norm(v).replace(/\s/g,'').replace(/M$/,'');return x?x+'M':''};
+ const modelMast=v=>norm(v).replace(/TIPLEX/g,'TRIPLEX');
+ const modelAllowed=c=>MODEL_ENGINES.includes(modelEngine(c.engine))&&MODEL_CAPACITIES.includes(modelCapacity(c.capacity))&&(!modelMast(c.mast_type)||MODEL_MASTS.includes(modelMast(c.mast_type)))&&(!modelHeight(c.lifting_height)||MODEL_HEIGHTS.includes(modelHeight(c.lifting_height)));
  let customModels=[];
  try{customModels=JSON.parse(localStorage.getItem(LOCAL_MODELS_KEY)||'[]');if(!Array.isArray(customModels))customModels=[]}catch(_){customModels=[]}
+ customModels=customModels.filter(c=>c&&MODEL_ENGINES.includes(modelEngine(c.engine))&&MODEL_CAPACITIES.includes(modelCapacity(c.capacity))&&MODEL_MASTS.includes(modelMast(c.mast_type))&&MODEL_HEIGHTS.includes(modelHeight(c.lifting_height)));
  function saveCustomModels(){try{localStorage.setItem(LOCAL_MODELS_KEY,JSON.stringify(customModels));return true}catch(e){msg('Enregistrement local impossible : '+e.message,true);return false}}
- function configModelKey(c){return [norm(c.engine)||'MOTEUR NON RENSEIGNÉ',norm(c.capacity)||'CAPACITÉ NON RENSEIGNÉE',norm(c.mast_type).replace(/TIPLEX/g,'TRIPLEX'),norm(c.lifting_height)].join(' | ')}
+ function configModelKey(c){return [modelEngine(c.engine),modelCapacity(c.capacity),modelMast(c.mast_type),modelHeight(c.lifting_height)].join(' | ')}
 
  const central=c=>String(c.status||'').toLowerCase()==='en stock'&&['STOCK1','STOCK2','FABRICATION','PRÉPARATION SORTIE','PREPARATION SORTIE'].includes(norm(c.stock))&&!String(c.client||'').trim();
  const dispatchEligible=c=>central(c);
@@ -59,25 +69,26 @@ async function centralStockPage(){
   $('sendShowroom').innerHTML=showrooms.filter(s=>s.active!==false).map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join('');
   renderShowrooms();renderDispatchList();renderTransfers();daily();
  }
- function modelKey(c){return [norm(c.engine)||'MOTEUR NON RENSEIGNÉ',norm(c.capacity)||'CAPACITÉ NON RENSEIGNÉE',norm(c.mast_type).replace(/TIPLEX/g,'TRIPLEX'),norm(c.lifting_height)].join(' | ')}
- function modelLabel(c){return [c.engine||'',c.capacity||'',String(c.mast_type||'').replace(/TIPLEX/gi,'TRIPLEX'),c.lifting_height||''].filter(Boolean).join(' ').replace(/\s+/g,' ').toUpperCase()}
+ function modelKey(c){return [modelEngine(c.engine)||'MOTEUR NON RENSEIGNÉ',modelCapacity(c.capacity)||'CAPACITÉ NON RENSEIGNÉE',modelMast(c.mast_type),modelHeight(c.lifting_height)].join(' | ')}
+ function modelLabel(c){return [modelEngine(c.engine),modelCapacity(c.capacity),modelMast(c.mast_type),modelHeight(c.lifting_height)].filter(Boolean).join(' ').replace(/\s+/g,' ').toUpperCase()}
  function renderDispatchList(){
   const all=availableMachines(),groups=new Map();
-  // Database models remain authoritative; user-created configurations are added locally.
-  CHARIOTS.forEach(c=>{if(!c.engine&&!c.capacity&&!c.mast_type&&!c.lifting_height)return;const key=modelKey(c);if(!groups.has(key))groups.set(key,{key,label:modelLabel(c),config:c,rows:[],custom:false});if(all.includes(c))groups.get(key).rows.push(c)});
-  customModels.forEach(c=>{const key=configModelKey(c);if(!groups.has(key))groups.set(key,{key,label:modelLabel(c),config:c,rows:[],custom:true})});
+  // Only configurations backed by actual SBI inventory are displayed.
+  CHARIOTS.forEach(c=>{if(!modelAllowed(c))return;const key=modelKey(c);if(!groups.has(key))groups.set(key,{key,label:modelLabel(c),config:c,rows:[]});if(all.includes(c))groups.get(key).rows.push(c)});
+  const configured=new Set(customModels.map(configModelKey));
   const search=norm($('modelSearch')?.value);
-  const models=[...groups.values()].filter(m=>!search||[m.label,m.config.engine,m.config.capacity,m.config.mast_type,m.config.lifting_height].some(v=>norm(v).includes(search))).sort((a,b)=>a.label.localeCompare(b.label,'fr'));
+  const models=[...groups.values()].filter(m=>(!configured.size||configured.has(m.key))&&m.rows.length>0&&(!search||[m.label,m.config.engine,m.config.capacity,m.config.mast_type,m.config.lifting_height].some(v=>norm(v).includes(search)))).sort((a,b)=>a.label.localeCompare(b.label,'fr'));
   const keys=new Set(models.map(m=>m.key));modelQuantities=new Map([...modelQuantities].filter(([k])=>keys.has(k)));
   selected=new Set([...selected].filter(q=>all.some(c=>String(c.qr_id)===String(q))));
   const target=[...modelQuantities.values()].reduce((n,v)=>n+v,0),picked=all.filter(c=>selected.has(String(c.qr_id)));
-  const modelHtml=models.map(m=>{const qty=Number(modelQuantities.get(m.key)||0);return '<div class="cs-model-row"><span><strong>'+esc(m.label)+'</strong><small>'+m.rows.length+' disponible(s) actuellement'+(m.custom?' · configuration locale':'')+'</small></span><label>Quantité <input type="number" min="0" max="99" step="1" value="'+qty+'" data-model-qty="'+encodeURIComponent(m.key)+'"></label></div>'}).join('');
-  const step2=target?'<div class="cs-pick-step"><h3>2. Identification physique des châssis</h3><p>Après impression et pose de la fiche sur chaque chariot, scannez le QR ID ou saisissez son numéro de châssis.</p><div class="cs-scan-row"><input id="dispatchChassisInput" type="search" autocomplete="off" placeholder="Scanner le QR ID ou saisir le N° de châssis"><button type="button" class="btn primary" id="addDispatchChassis">Ajouter</button></div><p class="cs-pick-progress">'+picked.length+' / '+target+' chariot(s) identifié(s)</p><div class="cs-picked-list">'+(picked.length?picked.map(c=>'<div class="cs-picked-row"><span><strong>'+esc(c.chassis||c.qr_id)+'</strong><small>'+esc(modelLabel(c))+' · QR: '+esc(c.qr_id)+'</small></span><button type="button" class="btn light" data-remove-dispatch="'+esc(c.qr_id)+'">Retirer</button></div>').join(''):'<div class="cs-empty-stock">Aucun châssis identifié pour le moment.</div>')+'</div></div>':'<div class="cs-pick-placeholder">Choisissez les modèles et les quantités pour préparer les fiches.</div>';
-  $('availableCount').textContent='Modèles affichés — '+models.length+' / '+groups.size;
+  const modelHtml=models.map(m=>{const qty=Number(modelQuantities.get(m.key)||0);return '<div class="cs-model-row"><span><strong>'+esc(m.label)+'</strong><small>'+m.rows.length+' chariot(s) réellement disponibles</small></span><label>Quantité <input type="number" min="0" max="'+m.rows.length+'" step="1" value="'+qty+'" data-model-qty="'+encodeURIComponent(m.key)+'"></label></div>'}).join('');
+  const step2=target?'<div class="cs-pick-step"><h3>2. Identification physique des châssis</h3><p>Après impression et pose de la fiche sur chaque chariot, scannez le QR ID ou saisissez son numéro de châssis.</p><div class="cs-scan-row"><input id="dispatchChassisInput" type="search" autocomplete="off" placeholder="Scanner le QR ID ou saisir le N° de châssis"><button type="button" class="btn primary" id="addDispatchChassis">Ajouter</button></div><p class="cs-pick-progress">'+picked.length+' / '+target+' chariot(s) identifié(s)</p><div class="cs-picked-list">'+(picked.length?picked.map(c=>'<div class="cs-picked-row"><span><strong>'+esc(c.chassis||c.qr_id)+'</strong><small>'+esc(modelLabel(c))+' · QR: '+esc(c.qr_id)+'</small></span><button type="button" class="btn light" data-remove-dispatch="'+esc(c.qr_id)+'">Retirer</button></div>').join(''):'<div class="cs-empty-stock">Aucun châssis identifié pour le moment.</div>')+'</div></div>':'<div class="cs-pick-placeholder">Créez une configuration pour afficher les modèles présents dans le stock SBI.</div>';
+  $('availableCount').textContent='Configurations disponibles — '+models.length;
   $('dispatchSelected').textContent=picked.length+' / '+target+' chariot(s) identifié(s)';
   $('dispatch').disabled=!target||picked.length!==target||!$('sendShowroom').value;
   $('printDispatchSlip').disabled=!target||!$('sendShowroom').value;
-  $('dispatchMachines').innerHTML='<div class="cs-model-step"><h3>1. Choisir les modèles et les quantités</h3><p>Modèles de la base SBI et configurations personnalisées enregistrées sur cet appareil.</p><div class="cs-custom-tools"><button type="button" class="btn light" id="toggleCustomModel">＋ Créer une configuration</button></div><div id="customModelForm" class="cs-custom-form" hidden><label>Moteur<input id="customEngine" maxlength="60" placeholder="Ex. XINCHAI"></label><label>Capacité<input id="customCapacity" maxlength="30" placeholder="Ex. 3.5T"></label><label>Type de mât<select id="customMast"><option value="">Non précisé</option><option value="DUPLEX">DUPLEX</option><option value="TRIPLEX">TRIPLEX</option></select></label><label>Hauteur de levée<input id="customHeight" maxlength="30" placeholder="Ex. 4.5M"></label><div class="cs-custom-actions"><button type="button" class="btn primary" id="saveCustomModel">Enregistrer la configuration</button><button type="button" class="btn light" id="cancelCustomModel">Annuler</button></div></div><div class="cs-model-list">'+(modelHtml||'<div class="cs-empty-stock">Aucun modèle enregistré dans la base.</div>')+'</div><div class="cs-model-total">Total de fiches à imprimer : <strong>'+target+'</strong></div></div>'+step2;
+  const options=items=>items.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('');
+  $('dispatchMachines').innerHTML='<div class="cs-model-step"><h3>1. Créer les configurations à préparer</h3><p>Choisissez uniquement des caractéristiques autorisées. Une configuration est ajoutée seulement si elle existe réellement dans le stock SBI.</p><div class="cs-custom-tools"><button type="button" class="btn light" id="toggleCustomModel">＋ Créer une configuration</button></div><div id="customModelForm" class="cs-custom-form" hidden><label>Moteur / catégorie<select id="customEngine"><option value="">Choisir…</option>'+options(MODEL_ENGINES)+'</select></label><label>Capacité<select id="customCapacity"><option value="">Choisir…</option>'+options(MODEL_CAPACITIES)+'</select></label><label>Type de mât<select id="customMast"><option value="">Choisir…</option>'+options(MODEL_MASTS)+'</select></label><label>Hauteur<select id="customHeight"><option value="">Choisir…</option>'+options(MODEL_HEIGHTS)+'</select></label><div class="cs-custom-actions"><button type="button" class="btn primary" id="saveCustomModel">Ajouter cette configuration</button><button type="button" class="btn light" id="cancelCustomModel">Annuler</button></div></div><div class="cs-model-list">'+(modelHtml||'<div class="cs-empty-stock">Aucune configuration sélectionnée avec du stock disponible.</div>')+'</div><div class="cs-model-total">Total de fiches à imprimer : <strong>'+target+'</strong></div></div>'+step2;
  }
  function showroomDetailRows(showroomId){
   return showroomStock.filter(x=>x.showroom_id===showroomId&&norm(x.status)==='EN STOCK').map(row=>{
@@ -118,13 +129,15 @@ async function centralStockPage(){
   if(e.target.closest('#toggleCustomModel')){$('customModelForm').hidden=!$('customModelForm').hidden;return}
   if(e.target.closest('#cancelCustomModel')){$('customModelForm').hidden=true;return}
   if(e.target.closest('#saveCustomModel')){
-   const config={engine:$('customEngine').value.trim().toUpperCase(),capacity:$('customCapacity').value.trim().toUpperCase(),mast_type:$('customMast').value,lifting_height:$('customHeight').value.trim().toUpperCase()};
-   if(!config.engine||!config.capacity){msg('Renseignez au minimum le moteur et la capacité.',true);return}
+   const config={engine:$('customEngine').value,capacity:$('customCapacity').value,mast_type:$('customMast').value,lifting_height:$('customHeight').value};
+   if(!config.engine||!config.capacity||!config.mast_type||!config.lifting_height){msg('Sélectionnez le moteur, la capacité, le type de mât et la hauteur.',true);return}
    const key=configModelKey(config);
-   if(CHARIOTS.some(c=>modelKey(c)===key)||customModels.some(c=>configModelKey(c)===key)){msg('Cette configuration existe déjà.',true);return}
+   const matching=CHARIOTS.filter(c=>modelAllowed(c)&&modelKey(c)===key&&availableMachines().some(a=>String(a.qr_id)===String(c.qr_id)));
+   if(!matching.length){msg('Aucun chariot correspondant à cette configuration dans le stock SBI disponible.',true);return}
+   if(customModels.some(c=>configModelKey(c)===key)){msg('Cette configuration est déjà ajoutée.',true);return}
    customModels.push(config);if(!saveCustomModels())return;
    $('customEngine').value='';$('customCapacity').value='';$('customMast').value='';$('customHeight').value='';$('customModelForm').hidden=true;
-   msg('Configuration enregistrée sur cet appareil.');renderDispatchList();return;
+   msg('Configuration ajoutée : '+matching.length+' chariot(s) disponibles.');renderDispatchList();return;
   }
  });
  $('dispatchMachines').addEventListener('change',e=>{const input=e.target.closest('[data-model-qty]');if(!input)return;const key=decodeURIComponent(input.dataset.modelQty),max=Number(input.max)||0;let qty=Math.max(0,Math.min(max,Math.floor(Number(input.value)||0)));const rows=availableMachines().filter(c=>modelKey(c)===key),kept=rows.filter(c=>selected.has(String(c.qr_id)));if(qty<kept.length){qty=kept.length;msg('La quantité ne peut pas être inférieure au nombre de châssis déjà identifiés.',true)}if(qty)modelQuantities.set(key,qty);else modelQuantities.delete(key);renderDispatchList()});

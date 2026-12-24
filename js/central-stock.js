@@ -67,7 +67,7 @@ async function centralStockPage(){
  function modelLabel(c){return [c.engine||'',c.capacity||'',String(c.mast_type||'').replace(/TIPLEX/gi,'TRIPLEX'),c.lifting_height||''].filter(Boolean).join(' ').replace(/\s+/g,' ').toUpperCase()}
  function renderDispatchList(){
   const all=availableMachines(),groups=new Map();
-  [...showroomModelCatalogue,...all].forEach(c=>{const key=modelKey(c);if(!groups.has(key))groups.set(key,{key,label:modelLabel(c),rows:[]});if(all.includes(c))groups.get(key).rows.push(c)});
+  [...showroomModelCatalogue,...CHARIOTS].forEach(c=>{const key=modelKey(c);if(!groups.has(key))groups.set(key,{key,label:modelLabel(c),rows:[]});if(all.includes(c))groups.get(key).rows.push(c)});
   const models=[...groups.values()].sort((a,b)=>a.label.localeCompare(b.label,'fr'));
   const keys=new Set(models.map(m=>m.key));modelQuantities=new Map([...modelQuantities].filter(([k])=>keys.has(k)));
   selected=new Set([...selected].filter(q=>all.some(c=>String(c.qr_id)===String(q))));
@@ -122,7 +122,7 @@ async function centralStockPage(){
   const showroom=showrooms.find(s=>String(s.id)===String($('sendShowroom').value));
   const entries=[...modelQuantities.entries()].filter(([,qty])=>Number(qty)>0).map(([key,qty])=>{const c=[...showroomModelCatalogue,...CHARIOTS].find(x=>modelKey(x)===key);return c?{engine:c.engine,capacity:c.capacity,mast_type:c.mast_type,lifting_height:c.lifting_height,qty:Number(qty)}:null}).filter(Boolean);
   if(!showroom||!entries.length){msg('Choisissez un showroom, des modèles et des quantités avant impression.',true);return}
-  const url='fiche-livraison.html?showroom_batch='+encodeURIComponent(JSON.stringify({showroom:showroom.name,address:showroom.address||'',phone:showroom.phone||'',entries}));
+  const url='fiche-livraison.html?v=20261224-showroom-batch-v1&showroom_batch='+encodeURIComponent(JSON.stringify({showroom:showroom.name,address:showroom.address||'',phone:showroom.phone||'',entries}));
   const popup=window.open(url,'_blank');
   if(!popup)msg('Autorisez les fenêtres pop-up pour ouvrir les fiches de livraison.',true);
  }

@@ -567,6 +567,13 @@ function applyShowroomBatchModel(sheet,machine,batch){
  put('capacity',fmtCapacity(machine.capacity)||machine.capacity);put('engine',machine.engine);
  put('mast',isSpecialHandlingModel(machine.engine)?formatFicheHeight(machine.lifting_height):mast);
  put('fork',machine.fork_dimension);put('equipmentType',machine.equipment_type?'TÉLESCOPIQUE':'—');put('color',machine.color);
+ const specs=sheet.querySelector('.specs');
+ if(specs){
+  const engine=String(machine.engine||'').trim().toLocaleUpperCase('fr'),transpalette=engine==='TRANSPALETTE',special=isSpecialHandlingModel(engine);
+  specs.classList.toggle('special-layout',special);specs.classList.toggle('transpalette-layout',transpalette);
+  specs.classList.toggle('telehandler-layout',!!machine.equipment_type);
+  const mastLabel=sheet.querySelector('#mastLabel');if(mastLabel)mastLabel.textContent=special?'HAUTEUR':machine.equipment_type?'HAUTEUR DE LEVAGE':'TYPE DE MÂT';
+ }
  const qr=sheet.querySelector('#deliveryQr');if(qr)qr.hidden=true;
 }
 function setupShowroomBatch(batch,machines){

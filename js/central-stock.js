@@ -82,18 +82,21 @@ async function centralStockPage(){
  function showroomDetailRows(showroomId){
   return showroomStock.filter(x=>x.showroom_id===showroomId&&norm(x.status)==='EN STOCK').map(row=>{
    const c=CHARIOTS.find(v=>String(v.qr_id)===String(row.qr_id))||{};
-   return {qr_id:row.qr_id,chassis:row.chassis||c.chassis||row.qr_id,engine:row.engine||c.engine||'—',capacity:row.capacity||c.capacity||'—',status:row.status||'En stock'};
+   return {qr_id:row.qr_id,chassis:row.chassis||c.chassis||row.qr_id,engine:row.engine||c.engine||'—',capacity:row.capacity||c.capacity||'—',mast_type:c.mast_type||'—',lifting_height:c.lifting_height||'—',status:row.status||'En stock'};
   });
  }
  function renderShowroomDetail(){
   const modal=$('showroomStockModal'),id=modal.dataset.showroomId,showroom=showrooms.find(x=>x.id===id);if(!showroom)return;
-  const all=showroomDetailRows(id),q=norm($('showroomStockSearch').value),engine=$('showroomStockEngine').value,capacity=$('showroomStockCapacity').value;
-  const rows=all.filter(x=>(!q||[x.chassis,x.qr_id,x.engine,x.capacity].some(v=>norm(v).includes(q)))&&(!engine||x.engine===engine)&&(!capacity||x.capacity===capacity));
+  const all=showroomDetailRows(id),q=norm($('showroomStockSearch').value),engine=$('showroomStockEngine').value,capacity=$('showroomStockCapacity').value,mast=$('showroomStockMast').value,height=$('showroomStockHeight').value;
+  const rows=all.filter(x=>(!q||[x.chassis,x.qr_id,x.engine,x.capacity,x.mast_type,x.lifting_height].some(v=>norm(v).includes(q)))&&(!engine||x.engine===engine)&&(!capacity||x.capacity===capacity)&&(!mast||x.mast_type===mast)&&(!height||x.lifting_height===height));
   $('showroomStockModalTitle').textContent=showroom.name+' — '+all.length+' chariot(s) en stock';
   $('showroomStockCount').textContent=rows.length+' / '+all.length+' chariot(s)';
-  $('showroomStockEngine').innerHTML='<option value="">Tous les moteurs</option>'+[...new Set(all.map(x=>x.engine).filter(x=>x&&x!=='—'))].sort().map(x=>'<option value="'+esc(x)+'" '+(engine===x?'selected':'')+'>'+esc(x)+'</option>').join('');
-  $('showroomStockCapacity').innerHTML='<option value="">Toutes les capacités</option>'+[...new Set(all.map(x=>x.capacity).filter(x=>x&&x!=='—'))].sort().map(x=>'<option value="'+esc(x)+'" '+(capacity===x?'selected':'')+'>'+esc(x)+'</option>').join('');
-  $('showroomStockRows').innerHTML=rows.length?'<div class="cs-table-wrap"><table class="cs-table"><thead><tr><th>N° châssis</th><th>Moteur</th><th>Capacité</th><th>Statut</th><th>Fiche</th></tr></thead><tbody>'+rows.map(x=>'<tr><td><b>'+esc(x.chassis)+'</b></td><td>'+esc(x.engine)+'</td><td>'+esc(x.capacity)+'</td><td>'+esc(x.status)+'</td><td><a class="btn light" href="chariot.html?id='+encodeURIComponent(x.qr_id)+'">Voir la fiche</a></td></tr>').join('')+'</tbody></table></div>':'<div class="cs-empty-stock">Aucun chariot ne correspond à ces filtres.</div>';
+  const fillFilter=(id,label,key,current)=>{const select=$(id);select.innerHTML='<option value="">'+label+'</option>'+[...new Set(all.map(x=>x[key]).filter(x=>x&&x!=='—'))].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true})).map(x=>'<option value="'+esc(x)+'" '+(current===x?'selected':'')+'>'+esc(x)+'</option>').join('');};
+  fillFilter('showroomStockEngine','Tous les moteurs','engine',engine);
+  fillFilter('showroomStockCapacity','Toutes les capacités','capacity',capacity);
+  fillFilter('showroomStockMast','Tous les types de mât','mast_type',mast);
+  fillFilter('showroomStockHeight','Toutes les hauteurs','lifting_height',height);
+  $('showroomStockRows').innerHTML=rows.length?'<div class="cs-table-wrap"><table class="cs-table"><thead><tr><th>N° châssis</th><th>Moteur</th><th>Capacité</th><th>Type de mât</th><th>Hauteur</th><th>QR ID</th><th>Actions</th></tr></thead><tbody>'+rows.map(x=>'<tr><td><b>'+esc(x.chassis)+'</b></td><td>'+esc(x.engine)+'</td><td>'+esc(x.capacity)+'</td><td>'+esc(x.mast_type)+'</td><td>'+esc(x.lifting_height)+'</td><td>'+esc(x.qr_id)+'</td><td><div class="cs-actions"><a class="btn light" href="chariot.html?id='+encodeURIComponent(x.qr_id)+'">Voir la fiche</a><a class="btn light" href="qr-codes.html?id='+encodeURIComponent(x.qr_id)+'">QR Code</a></div></td></tr>').join('')+'</tbody></table></div>':'<div class="cs-empty-stock">Aucun chariot ne correspond à ces filtres.</div>';
  }
  function renderShowrooms(){
   $('showroomList').innerHTML=showrooms.length?'<table class="cs-table"><thead><tr><th>Showroom</th><th>Adresse</th><th>Téléphone</th><th>Stock</th><th>Statut</th><th>Actions</th></tr></thead><tbody>'+showrooms.map(s=>'<tr><td><b>'+esc(s.name)+'</b></td><td>'+esc(s.address||'—')+'</td><td>'+esc(s.phone||'—')+'</td><td>'+showroomStock.filter(x=>x.showroom_id===s.id&&norm(x.status)==='EN STOCK').length+'</td><td>'+(s.active===false?'Inactif':'Actif')+'</td><td><div class="cs-actions"><button class="btn light" data-edit="'+esc(s.id)+'">Modifier</button><button class="btn light" data-toggle="'+esc(s.id)+'">'+(s.active===false?'Réactiver':'Désactiver')+'</button></div></td></tr>').join('')+'</tbody></table>':'Aucun showroom. Ajoutez le premier.';
@@ -157,7 +160,7 @@ async function centralStockPage(){
  $('stockByLocation').addEventListener('click',e=>{
   const card=e.target.closest('[data-open-showroom-stock]');if(!card)return;
   $('showroomStockModal').dataset.showroomId=card.dataset.openShowroomStock;
-  $('showroomStockSearch').value='';$('showroomStockEngine').value='';$('showroomStockCapacity').value='';
+  $('showroomStockSearch').value='';['showroomStockEngine','showroomStockCapacity','showroomStockMast','showroomStockHeight'].forEach(id=>$(id).value='');
   renderShowroomDetail();$('showroomStockModal').hidden=false;
   document.documentElement.classList.add('cs-modal-open');document.body.classList.add('cs-modal-open');
  });
@@ -165,7 +168,7 @@ async function centralStockPage(){
  $('showroomStockClose').addEventListener('click',closeShowroomStock);
  $('showroomStockModal').addEventListener('click',e=>{if(e.target===$('showroomStockModal'))closeShowroomStock()});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('showroomStockModal').hidden)closeShowroomStock()});
- ['showroomStockSearch','showroomStockEngine','showroomStockCapacity'].forEach(id=>$(id).addEventListener(id==='showroomStockSearch'?'input':'change',renderShowroomDetail));
+ ['showroomStockSearch','showroomStockEngine','showroomStockCapacity','showroomStockMast','showroomStockHeight'].forEach(id=>$(id).addEventListener(id==='showroomStockSearch'?'input':'change',renderShowroomDetail));
  $('addShowroom').addEventListener('click',()=>{editingShowroom=null;$('showroomForm').hidden=false;$('shName').value='';$('shAddress').value='';$('shPhone').value='';$('shName').focus()});
  $('cancelShowroom').addEventListener('click',()=>{$('showroomForm').hidden=true;editingShowroom=null});
  $('showroomList').addEventListener('click',async e=>{

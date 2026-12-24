@@ -6,7 +6,7 @@ async function centralStockPage(){
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const norm=v=>String(v??'').trim().toUpperCase();
  const today=()=>new Date().toLocaleDateString('en-CA');
- let showrooms=[],showroomStock=[],transfers=[],transferLines=[],requests=[],configCart=[],editingShowroom=null;
+ let showrooms=[],showroomStock=[],transfers=[],transferLines=[],requests=[],configCart=[],configDraft={engine:'',capacity:'',mast_type:'',lifting_height:''},editingShowroom=null;
  const cleanConfigValue=v=>String(v??'').trim().replace(/\s+/g,' ');
  const configKey=c=>['engine','capacity','mast_type','lifting_height'].map(k=>norm(cleanConfigValue(c[k]))).join('|');
  const central=c=>String(c.status||'').toLowerCase()==='en stock'&&['STOCK1','STOCK2','FABRICATION','PRÉPARATION SORTIE','PREPARATION SORTIE'].includes(norm(c.stock))&&!String(c.client||'').trim();
@@ -57,13 +57,15 @@ async function centralStockPage(){
   renderShowrooms();renderConfigurationForm();renderRequests();renderTransfers();daily();
  }
  function databaseOptions(field){
-  const seen=new Map();CHARIOTS.forEach(c=>{const value=cleanConfigValue(c[field]);if(value&&!seen.has(norm(value)))seen.set(norm(value),value)});
+  const order=['engine','capacity','mast_type','lifting_height'],fieldIndex=order.indexOf(field);
+  const rows=CHARIOTS.filter(c=>order.slice(0,fieldIndex).every(k=>!configDraft[k]||norm(cleanConfigValue(c[k]))===norm(cleanConfigValue(configDraft[k]))));
+  const seen=new Map();rows.forEach(c=>{const value=cleanConfigValue(c[field]);if(value&&!seen.has(norm(value)))seen.set(norm(value),value)});
   return [...seen.values()].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true,sensitivity:'base'}));
  }
  function matchingCentralCount(config){return availableMachines().filter(c=>['engine','capacity','mast_type','lifting_height'].every(k=>norm(cleanConfigValue(c[k]))===norm(cleanConfigValue(config[k])))).length}
  function renderConfigurationForm(){
   const fields=[['engine','Moteur'],['capacity','Capacité'],['mast_type','Type de mât'],['lifting_height','Hauteur']];
-  const selectHtml=fields.map(([field,label])=>'<label>'+label+'<select id="config_'+field+'" required><option value="">Choisir '+label.toLowerCase()+'…</option>'+databaseOptions(field).map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('')+'</select></label>').join('');
+  const selectHtml=fields.map(([field,label])=>'<label>'+label+'<select id="config_'+field+'" data-config-field="'+field+'" required><option value="">Choisir '+label.toLowerCase()+'…</option>'+databaseOptions(field).map(v=>'<option value="'+esc(v)+'" '+(norm(v)===norm(configDraft[field])?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label>').join('');
   const cartHtml=configCart.length?'<div class="cs-config-cart">'+configCart.map((c,i)=>'<div class="cs-config-cart-row"><div><strong>'+esc([c.engine,c.capacity,c.mast_type,c.lifting_height].join(' · '))+'</strong><small>Quantité demandée : '+c.quantity+' · Disponible au stock central : '+matchingCentralCount(c)+'</small></div><button type="button" class="btn light" data-remove-config="'+i+'">Retirer</button></div>').join('')+'</div>':'<div class="cs-pick-placeholder">Aucune configuration ajoutée. Choisissez les quatre caractéristiques et la quantité.</div>';
   $('dispatchMachines').innerHTML='<div class="cs-model-step"><h3>Configuration du transfert</h3><p>Les choix proviennent des configurations réellement présentes dans la base SBI. Les configurations restent visibles même avec un stock central disponible égal à zéro. Aucun châssis ne sera sélectionné ou affecté automatiquement.</p><div class="cs-config-fields">'+selectHtml+'<label>Quantité<input id="config_quantity" type="number" min="1" max="999" step="1" value="1" required></label><button type="button" class="btn light" id="addConfig">＋ Ajouter cette configuration</button></div><h3 style="margin-top:16px">Configurations du transfert</h3>'+cartHtml+'<div class="cs-model-total">Total demandé : <strong>'+configCart.reduce((n,c)=>n+Number(c.quantity||0),0)+' chariot(s)</strong></div></div>';
   const total=configCart.reduce((n,c)=>n+Number(c.quantity||0),0);
@@ -113,15 +115,23 @@ async function centralStockPage(){
   location.href='nouveau-chariot.html?showroom='+encodeURIComponent(showroom.id);
  });
  $('sendShowroom').addEventListener('change',renderConfigurationForm);
+ $('dispatchMachines').addEventListener('change',e=>{
+  const field=e.target.dataset.configField;if(!field)return;
+  const order=['engine','capacity','mast_type','lifting_height'],index=order.indexOf(field);
+  configDraft[field]=e.target.value;
+  order.slice(index+1).forEach(k=>configDraft[k]='');
+  renderConfigurationForm();
+ });
  $('dispatchMachines').addEventListener('click',e=>{
   const remove=e.target.closest('[data-remove-config]');
   if(remove){configCart.splice(Number(remove.dataset.removeConfig),1);renderConfigurationForm();return}
   if(e.target.closest('#addConfig')){
-   const config={engine:$('config_engine').value,capacity:$('config_capacity').value,mast_type:$('config_mast_type').value,lifting_height:$('config_lifting_height').value};
+   const config={...configDraft};
    const quantity=Math.max(1,Math.min(999,Math.floor(Number($('config_quantity').value)||0)));
    if(Object.values(config).some(v=>!v)){msg('Choisissez le moteur, la capacité, le type de mât et la hauteur.',true);return}
    const existing=configCart.find(c=>configKey(c)===configKey(config));
    if(existing)existing.quantity=Math.min(999,existing.quantity+quantity);else configCart.push({...config,quantity});
+   configDraft={engine:'',capacity:'',mast_type:'',lifting_height:''};
    renderConfigurationForm();msg('Configuration ajoutée. Vous pouvez en ajouter une autre.',false);
   }
  });

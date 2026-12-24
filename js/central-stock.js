@@ -80,15 +80,53 @@ async function centralStockPage(){
   $('dispatchSelected').textContent=configCart.length+' configuration(s) · '+total+' chariot(s) demandé(s)';
   $('dispatch').disabled=!configCart.length||!$('sendShowroom').value;
  }
+ function requestActive(status){return !/(annul|termin|livr|réception|reçu|complete|completed)/i.test(String(status||''))}
+ function requestAudit(r,action,previous){
+  const stamp=new Date().toLocaleString('fr-FR');
+  const line='['+stamp+' — '+userLabel()+'] '+action+' : '+previous;
+  return [r.notes,line].filter(Boolean).join('\n');
+ }
+ function requestConfig(r){try{return JSON.parse(r.requested_specifications||'{}')}catch(_){return {}}}
  function renderRequests(){
   const groups=new Map();requests.forEach(r=>{const key=r.request_source||r.id;if(!groups.has(key))groups.set(key,{rows:[],created_at:r.created_at,showroom_id:r.showroom_id,status:r.status});groups.get(key).rows.push(r)});
-  $('showroomRequests').innerHTML=groups.size?[...groups.values()].map(g=>{
-   const showroom=showrooms.find(s=>s.id===g.showroom_id);
-   const items=g.rows.map(r=>{let c={};try{c=JSON.parse(r.requested_specifications||'{}')}catch(_){}return '<li>'+esc([c.engine,c.capacity,c.mast_type,c.lifting_height].filter(Boolean).join(' · ')||r.requested_specifications||'Configuration non détaillée')+' — <b>'+Number(r.requested_quantity||0)+'</b></li>'}).join('');
+  $('showroomRequests').innerHTML=groups.size?[...groups.entries()].map(([key,g])=>{
+   const showroom=showrooms.find(s=>s.id===g.showroom_id),active=g.rows.some(r=>requestActive(r.status));
+   const rows=g.rows.map((r,index)=>{
+    const c=requestConfig(r),editable=requestActive(r.status);
+    const specs=['engine','capacity','mast_type','lifting_height'].map(k=>esc(c[k]||'')).join(' · ');
+    return '<div class="cs-request-line"><div><b>'+esc(specs||r.requested_specifications||'Configuration non détaillée')+'</b> — <b>'+Number(r.requested_quantity||0)+'</b> chariot(s) <span class="cs-request-muted">('+esc(r.status||'Nouvelle')+')</span></div>'+(editable?'<div class="cs-request-actions"><button type="button" class="btn light" data-edit-request-line="'+esc(r.id)+'">Modifier cette configuration</button><button type="button" class="btn light" data-cancel-request-line="'+esc(r.id)+'">Annuler cette configuration</button></div><form class="cs-request-edit" data-request-form="'+esc(r.id)+'" hidden><label>Moteur<input name="engine" value="'+esc(c.engine||'')+'" required></label><label>Capacité<input name="capacity" value="'+esc(c.capacity||'')+'" required></label><label>Type de mât<input name="mast_type" value="'+esc(c.mast_type||'')+'" required></label><label>Hauteur<input name="lifting_height" value="'+esc(c.lifting_height||'')+'" required></label><label>Quantité<input name="quantity" type="number" min="1" max="999" value="'+Number(r.requested_quantity||1)+'" required></label><div class="cs-request-edit-actions"><button class="btn primary" type="submit">Enregistrer</button><button class="btn light" type="button" data-close-request-form="'+esc(r.id)+'">Fermer</button></div></form>':'')+'</div>';
+   }).join('');
    const total=g.rows.reduce((n,r)=>n+Number(r.requested_quantity||0),0);
-   return '<article class="cs-request-card"><strong>'+esc(showroom?.name||'Showroom')+'</strong><small>Demande du '+esc(String(g.created_at||'').slice(0,10))+' · '+esc(g.status||'Nouvelle')+'</small><ul>'+items+'</ul><b>Total : '+total+' chariot(s)</b></article>';
+   return '<article class="cs-request-card" data-request-group="'+esc(key)+'"><strong>'+esc(showroom?.name||'Showroom')+'</strong><small>Demande du '+esc(String(g.created_at||'').slice(0,10))+' · '+esc(g.status||'Nouvelle')+'</small>'+rows+'<p><b>Total : '+total+' chariot(s)</b></p>'+(active?'<div class="cs-request-actions"><button type="button" class="btn light" data-edit-request-all="'+esc(key)+'">Modifier toute la demande</button><button type="button" class="btn light" data-cancel-request-all="'+esc(key)+'">Annuler toute la demande</button></div>':'<span class="cs-request-muted">Demande clôturée — conservée dans l’historique.</span>')+'</article>';
   }).join(''):'<div class="cs-empty-stock">Aucune demande de préparation enregistrée ou table showroom_requests non accessible.</div>';
  }
+ $('showroomRequests').addEventListener('click',async e=>{
+  const edit=e.target.closest('[data-edit-request-line]'),editAll=e.target.closest('[data-edit-request-all]'),close=e.target.closest('[data-close-request-form]'),cancel=e.target.closest('[data-cancel-request-line]'),cancelAll=e.target.closest('[data-cancel-request-all]');
+  if(close){const f=$('showroomRequests').querySelector('[data-request-form="'+CSS.escape(close.dataset.closeRequestForm)+'"]');if(f)f.hidden=true;return}
+  if(edit||editAll){
+   const group=editAll?requests.filter(r=>(r.request_source||r.id)===editAll.dataset.editRequestAll):[requests.find(r=>String(r.id)===edit.dataset.editRequestLine)].filter(Boolean);
+   group.forEach(r=>{const f=$('showroomRequests').querySelector('[data-request-form="'+CSS.escape(String(r.id))+'"]');if(f)f.hidden=false});return;
+  }
+  if(cancel||cancelAll){
+   const selected=cancel?requests.filter(r=>String(r.id)===cancel.dataset.cancelRequestLine):requests.filter(r=>(r.request_source||r.id)===cancelAll.dataset.cancelRequestAll);
+   const targets=selected.filter(r=>requestActive(r.status));if(!targets.length)return;
+   const label=cancel?'cette configuration':'toute cette demande';
+   if(!confirm('Annuler '+label+' ? Elle restera visible dans l’historique.'))return;
+   for(const r of targets){const {error}=await supabaseClient.from('showroom_requests').update({status:'Annulée',notes:requestAudit(r,'Annulation',JSON.stringify({status:r.status||'Nouvelle',quantity:r.requested_quantity,specifications:requestConfig(r)}))}).eq('id',r.id);if(error){msg('Annulation partielle/impossible : '+error.message,true);await load();return}}
+   msg(cancel?'Configuration annulée.':'Demande entièrement annulée.');await load();
+  }
+ });
+ $('showroomRequests').addEventListener('submit',async e=>{
+  const form=e.target.closest('form[data-request-form]');if(!form)return;e.preventDefault();
+  const r=requests.find(x=>String(x.id)===form.dataset.requestForm);if(!r||!requestActive(r.status)){msg('Cette demande n’est plus modifiable.',true);await load();return}
+  const fd=new FormData(form),config={engine:String(fd.get('engine')||'').trim(),capacity:String(fd.get('capacity')||'').trim(),mast_type:String(fd.get('mast_type')||'').trim(),lifting_height:String(fd.get('lifting_height')||'').trim()},quantity=Math.max(1,Math.min(999,Math.floor(Number(fd.get('quantity'))||0)));
+  if(Object.values(config).some(v=>!v)){msg('Tous les champs de configuration sont obligatoires.',true);return}
+  const previous=JSON.stringify({quantity:r.requested_quantity,specifications:requestConfig(r)});
+  const notes=requestAudit(r,'Modification',previous);
+  const {error}=await supabaseClient.from('showroom_requests').update({requested_quantity:quantity,requested_specifications:JSON.stringify(config),notes}).eq('id',r.id);
+  if(error){msg('Modification impossible : '+error.message,true);return}
+  msg('Configuration modifiée. La trace précédente est conservée dans les notes de la demande.');await load();
+ });
  function showroomDetailRows(showroomId){
   return showroomStock.filter(x=>x.showroom_id===showroomId&&norm(x.status)==='EN STOCK').map(row=>{
    const c=CHARIOTS.find(v=>String(v.qr_id)===String(row.qr_id))||{};

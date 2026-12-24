@@ -236,7 +236,12 @@ body{display:block!important;padding:0 18px 24px!important;background:#f3f6fa!im
 @media(max-width:900px){#manualScrollHint{right:12px;bottom:12px;min-height:46px;padding:0 14px;font-size:13px}}
 @media(prefers-reduced-motion:reduce){#manualScrollHint,#manualScrollHint .scroll-hint-arrow,#manualScrollHint .scroll-hint-copy{transition:none}}
 @media print{#manualScrollHint{display:none!important}}
-</style></style></head>
+</style>@media print{
+ body.showroom-batch-print .sheet-column{display:block!important;position:static!important;width:297mm!important;height:auto!important;min-height:0!important;max-width:297mm!important;overflow:visible!important;margin:0!important;padding:0!important}
+ body.showroom-batch-print .sheet-viewport{display:block!important;position:static!important;width:297mm!important;height:auto!important;min-height:0!important;aspect-ratio:auto!important;overflow:visible!important;margin:0!important;padding:0!important}
+ body.showroom-batch-print #sheet,body.showroom-batch-print .sheet.batch-sheet{display:flex!important;position:relative!important;left:auto!important;top:auto!important;inset:auto!important;transform:none!important;width:297mm!important;height:210mm!important;min-width:297mm!important;min-height:210mm!important;max-width:297mm!important;max-height:210mm!important;margin:0!important;padding:3mm 5mm!important;overflow:hidden!important;page-break-before:avoid!important;page-break-after:always!important;break-before:avoid-page!important;break-after:page!important}
+ body.showroom-batch-print .sheet.batch-sheet:last-child{page-break-after:auto!important;break-after:auto!important}
+}</style></head>
 <body>
 <div class="manual-layout">
 <section id="manualPanel" class="manual-panel manual-redesign">
@@ -374,6 +379,7 @@ async function printDeliveryFiche(){
  printDialogOpen=true;pendingPhysicalPrintSaved=false;
  try{
   await savePhysicalPrintHistory(pendingPhysicalPrint);
+  prepareShowroomBatchPrint();
   window.print();
  }catch(e){
   console.error('Enregistrement ou ouverture impression impossible',e);
@@ -551,10 +557,38 @@ function renderDeliveryQr(qrId){
  const center=document.createElement('span');center.id='deliveryQrIdCenter';center.textContent=id;center.setAttribute('aria-label','QR ID '+id);center.style.fontSize=id.length>12?'4px':id.length>9?'5px':'6px';box.appendChild(center);
  wrap.hidden=false;if(button)button.disabled=false;
 }
+let showroomBatchData=null;
+function applyShowroomBatchModel(sheet,model,batch){
+ const put=(id,value)=>{const el=sheet.querySelector('#'+id);if(el)el.textContent=String(value||'—').toLocaleUpperCase('fr')};
+ put('client',batch.showroom);put('destination',batch.address||batch.showroom);put('capacity',model.capacity);put('engine',model.engine);
+ put('mast',[model.mast_type,model.lifting_height].filter(Boolean).join(' ')||model.lifting_height);put('fork','—');put('equipmentType','—');put('color','—');
+ const qr=sheet.querySelector('#deliveryQr');if(qr)qr.hidden=true;
+}
+function setupShowroomBatch(batch){
+ if(!batch||!Array.isArray(batch.entries)||!batch.entries.length)return false;
+ showroomBatchData=batch;
+ const client=document.getElementById('mClient');if(client)client.value=batch.showroom||'';
+ const dest=document.getElementById('mDestinationCustom');if(dest){dest.value=batch.address||batch.showroom||'';dest.hidden=false;}
+ const select=document.getElementById('mDestination');if(select)select.value='__custom__';
+ const search=document.getElementById('mDestinationSearch');if(search)search.value=batch.address||batch.showroom||'';
+ currentFicheAuditContext={qr_id:'',chassis_number:'',client_name:String(batch.showroom||''),destination:String(batch.address||batch.showroom||'')};
+ const base=document.getElementById('sheet');if(base)applyShowroomBatchModel(base,batch.entries[0],batch);
+ document.getElementById('manualPanel')?.classList.add('open');document.title='Fiches de livraison — '+String(batch.showroom||'SHOWROOM');return true;
+}
+function prepareShowroomBatchPrint(){
+ if(!showroomBatchData)return;
+ const viewport=document.getElementById('sheetViewport'),base=document.getElementById('sheet');if(!viewport||!base)return;
+ viewport.querySelectorAll('.batch-sheet').forEach(el=>el.remove());
+ const pages=[];showroomBatchData.entries.forEach(model=>{for(let n=0;n<Number(model.qty||0);n++)pages.push(model)});if(!pages.length)return;
+ applyShowroomBatchModel(base,pages[0],showroomBatchData);
+ pages.slice(1).forEach(model=>{const clone=base.cloneNode(true);clone.removeAttribute('id');clone.classList.add('batch-sheet');applyShowroomBatchModel(clone,model,showroomBatchData);viewport.appendChild(clone)});
+ document.body.classList.add('showroom-batch-print');
+}
 async function loadDeliveryFiche(){
  try{
   const params=new URLSearchParams(location.search), qr=params.get('qr')||'';
   if(!qr){
+   const batchRaw=params.get('showroom_batch');if(batchRaw){try{if(setupShowroomBatch(JSON.parse(batchRaw))){fitFicheText();return}}catch(e){console.error('Préparation des fiches showroom impossible',e)}}
    document.getElementById('manualPanel').classList.add('open');
    document.getElementById('client').textContent='NOM DU CLIENT';
    document.getElementById('destination').textContent='DESTINATION';
@@ -664,6 +698,6 @@ function updateGerbeurHeightOption(){const engine=document.getElementById('mEngi
  document.addEventListener('click',e=>{if(!e.target.closest('.fiche-wilaya-picker')){list.hidden=true;input.setAttribute('aria-expanded','false')}});
  input.addEventListener('blur',()=>setTimeout(()=>{if(list.hidden)return;const current=select.value;if(!findWilayaFromSearch(input.value)&&!['Laisser vide','Saisie manuelle'].includes(input.value.trim()))syncDestinationSearch(current);list.hidden=true;input.setAttribute('aria-expanded','false')},120));
 })();
-document.getElementById('mDestination').addEventListener('change',()=>syncDestinationSearch(document.getElementById('mDestination').value));syncDestinationSearch(document.getElementById('mDestination').value);document.getElementById('mEngine').addEventListener('change',updateGerbeurHeightOption);updateGerbeurHeightOption();document.getElementById('mClientLogo').addEventListener('change',saveClientLogo);document.getElementById('mClient').addEventListener('change',()=>saveClientName(document.getElementById('mClient').value));document.getElementById('mClient').addEventListener('blur',()=>saveClientName(document.getElementById('mClient').value));refreshClientNameSuggestions();document.getElementById('removeClientLogo').addEventListener('click',async()=>{const name=document.getElementById('mClient').value.trim();if(!name){alert('Saisissez le nom du client.');return}try{await clientLogoDelete(clientLogoKey(name));try{localStorage.removeItem(clientLogoKey(name))}catch(e){}await setClientDisplay(name);document.getElementById('mClientLogo').value='';alert('Logo supprimé pour ce client dans ce navigateur.')}catch(e){console.error(e);alert('Impossible de supprimer le logo.')}});['sizeClient','sizeDestination','sizeStatus','sizeClientLogo'].forEach(id=>document.getElementById(id).addEventListener('input',fitFicheText));const showSoldStatus=document.getElementById('showSoldStatus');if(showSoldStatus){try{showSoldStatus.checked=localStorage.getItem('sbi:fiche:showSold')!=='false'}catch(e){}showSoldStatus.addEventListener('change',()=>{try{localStorage.setItem('sbi:fiche:showSold',String(showSoldStatus.checked))}catch(e){}fitFicheText();});}['mClient','mOptions','mDestinationCustom','mCapacityCustom','mMastCustom','mForkCustom'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('input',applyManualFiche);});document.getElementById('mEquipmentType').addEventListener('change',()=>{updateTelehandlerFicheOptions();applyManualFiche();});['mDestination','mCapacity','mEngine','mMast','mHeight','mFork','mColor'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('change',applyManualFiche);});['mDestination','mCapacity','mMast','mFork'].forEach(id=>{const el=document.getElementById(id);el.addEventListener('change',()=>{const custom=document.getElementById(id+'Custom');if(custom){custom.hidden=!(el.value==='Autre…'||el.value==='__custom__');if(!custom.hidden)custom.focus();}if(id==='mMast'){const height=document.getElementById('mHeight');if(height)height.hidden=false;}})});window.addEventListener('resize',()=>{fitFicheText();fitSheetOnScreen()});window.addEventListener('beforeprint',()=>{if(window.self!==window.top&&!document.body.classList.contains('qr-only-print'))document.body.classList.add('sbi-iframe-print');const sheet=document.getElementById('sheet');if(sheet)sheet.style.transform='none';['capacity','engine','mast','fork'].forEach(id=>{const el=document.getElementById(id);if(el)el.setAttribute('data-print-value',el.textContent.trim())});fitFicheText()});window.addEventListener('afterprint',()=>{document.body.classList.remove('sbi-iframe-print');fitSheetOnScreen()});initPage(loadDeliveryFiche());
+document.getElementById('mDestination').addEventListener('change',()=>syncDestinationSearch(document.getElementById('mDestination').value));syncDestinationSearch(document.getElementById('mDestination').value);document.getElementById('mEngine').addEventListener('change',updateGerbeurHeightOption);updateGerbeurHeightOption();document.getElementById('mClientLogo').addEventListener('change',saveClientLogo);document.getElementById('mClient').addEventListener('change',()=>saveClientName(document.getElementById('mClient').value));document.getElementById('mClient').addEventListener('blur',()=>saveClientName(document.getElementById('mClient').value));refreshClientNameSuggestions();document.getElementById('removeClientLogo').addEventListener('click',async()=>{const name=document.getElementById('mClient').value.trim();if(!name){alert('Saisissez le nom du client.');return}try{await clientLogoDelete(clientLogoKey(name));try{localStorage.removeItem(clientLogoKey(name))}catch(e){}await setClientDisplay(name);document.getElementById('mClientLogo').value='';alert('Logo supprimé pour ce client dans ce navigateur.')}catch(e){console.error(e);alert('Impossible de supprimer le logo.')}});['sizeClient','sizeDestination','sizeStatus','sizeClientLogo'].forEach(id=>document.getElementById(id).addEventListener('input',fitFicheText));const showSoldStatus=document.getElementById('showSoldStatus');if(showSoldStatus){try{showSoldStatus.checked=localStorage.getItem('sbi:fiche:showSold')!=='false'}catch(e){}showSoldStatus.addEventListener('change',()=>{try{localStorage.setItem('sbi:fiche:showSold',String(showSoldStatus.checked))}catch(e){}fitFicheText();});}['mClient','mOptions','mDestinationCustom','mCapacityCustom','mMastCustom','mForkCustom'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('input',applyManualFiche);});document.getElementById('mEquipmentType').addEventListener('change',()=>{updateTelehandlerFicheOptions();applyManualFiche();});['mDestination','mCapacity','mEngine','mMast','mHeight','mFork','mColor'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('change',applyManualFiche);});['mDestination','mCapacity','mMast','mFork'].forEach(id=>{const el=document.getElementById(id);el.addEventListener('change',()=>{const custom=document.getElementById(id+'Custom');if(custom){custom.hidden=!(el.value==='Autre…'||el.value==='__custom__');if(!custom.hidden)custom.focus();}if(id==='mMast'){const height=document.getElementById('mHeight');if(height)height.hidden=false;}})});window.addEventListener('resize',()=>{fitFicheText();fitSheetOnScreen()});window.addEventListener('beforeprint',()=>{if(window.self!==window.top&&!document.body.classList.contains('qr-only-print'))document.body.classList.add('sbi-iframe-print');const sheet=document.getElementById('sheet');if(sheet)sheet.style.transform='none';['capacity','engine','mast','fork'].forEach(id=>{const el=document.getElementById(id);if(el)el.setAttribute('data-print-value',el.textContent.trim())});fitFicheText()});window.addEventListener('afterprint',()=>{document.body.classList.remove('sbi-iframe-print','showroom-batch-print');document.querySelectorAll('.batch-sheet').forEach(el=>el.remove());fitSheetOnScreen()});initPage(loadDeliveryFiche());
 </script>
 <script src="js/button-icons.js?v=68.0" defer></script></body></html>

@@ -6,9 +6,9 @@ async function centralStockPage(){
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const norm=v=>String(v??'').trim().toUpperCase();
  const today=()=>new Date().toLocaleDateString('en-CA');
- let showrooms=[],showroomStock=[],transfers=[],transferLines=[],selected=new Set(),editingShowroom=null;
+ let showrooms=[],showroomStock=[],transfers=[],transferLines=[],selected=new Set(),modelQuantities=new Map(),editingShowroom=null;
  const central=c=>String(c.status||'').toLowerCase()==='en stock'&&['STOCK1','STOCK2','FABRICATION','PRÉPARATION SORTIE','PREPARATION SORTIE'].includes(norm(c.stock))&&!String(c.client||'').trim();
- const dispatchEligible=c=>String(c.status||'').toLowerCase()==='en stock'&&['STOCK1','PRÉPARATION SORTIE','PREPARATION SORTIE'].includes(norm(c.stock))&&norm(c.client).startsWith('SHOWROOM');
+ const dispatchEligible=c=>central(c);
  const userLabel=()=>typeof getUserDisplayName==='function'?getUserDisplayName():(currentUser?.email||'SBI');
  const msg=(value,error=false)=>{$('msg').textContent=value;$('msg').style.color=error?'#b42318':'#187345'};
  async function load(){
@@ -53,15 +53,19 @@ async function centralStockPage(){
   $('sendShowroom').innerHTML=showrooms.filter(s=>s.active!==false).map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join('');
   renderShowrooms();renderDispatchList();renderTransfers();daily();
  }
+ function modelKey(c){return [norm(c.engine)||'MOTEUR NON RENSEIGNÉ',norm(c.capacity)||'CAPACITÉ NON RENSEIGNÉE',norm(c.mast_type),norm(c.lifting_height)].join(' | ')}
+ function modelLabel(c){return [c.engine||'Moteur non renseigné',c.capacity||'Capacité non renseignée',c.mast_type,c.lifting_height].filter(Boolean).join(' · ')}
  function renderDispatchList(){
-  const all=availableMachines(),q=norm($('dispatchSearch').value);
-  const rows=all.filter(c=>!q||[c.chassis,c.qr_id,c.engine,c.capacity,c.engine_number].some(v=>norm(v).includes(q)));
-  const valid=new Set(all.map(c=>String(c.qr_id)));
-  selected=new Set([...selected].filter(qr=>valid.has(String(qr))));
-  $('availableCount').textContent=all.length+' chariot(s) disponible(s)';
-  $('dispatchSelected').textContent=selected.size+' chariot(s) sélectionné(s)';
-  $('dispatch').disabled=!selected.size||!$('sendShowroom').value;
-  $('dispatchMachines').innerHTML=rows.length?'<div class="cs-dispatch-list">'+rows.map(c=>'<div class="cs-dispatch-row"><label class="cs-dispatch-pick"><input type="checkbox" data-dispatch-qr="'+esc(c.qr_id)+'" '+(selected.has(String(c.qr_id))?'checked':'')+'><span class="cs-dispatch-info"><strong>'+esc(c.client||'Sans nom client')+'</strong><span class="cs-dispatch-chassis">N° châssis : '+esc(c.chassis||'—')+'</span><small>'+esc(c.engine||'—')+' · '+esc(c.capacity||'—')+' · '+esc(c.stock||'—')+' · QR: '+esc(c.qr_id)+'</small></span></label><a class="btn light cs-dispatch-edit" href="nouveau-chariot.html?id='+encodeURIComponent(c.qr_id)+'&from=showrooms">Modifier</a></div>').join('')+'</div>':'<div class="cs-empty-stock">Aucun chariot disponible ne correspond à la recherche.</div>';
+  const all=availableMachines(),groups=new Map();
+  all.forEach(c=>{const key=modelKey(c);if(!groups.has(key))groups.set(key,{key,label:modelLabel(c),rows:[]});groups.get(key).rows.push(c)});
+  const models=[...groups.values()].sort((a,b)=>a.label.localeCompare(b.label,'fr'));
+  const keys=new Set(models.map(m=>m.key));modelQuantities=new Map([...modelQuantities].filter(([k])=>keys.has(k)));
+  selected=new Set([...selected].filter(q=>all.some(c=>String(c.qr_id)===String(q))));
+  const target=[...modelQuantities.values()].reduce((n,v)=>n+v,0),picked=all.filter(c=>selected.has(String(c.qr_id)));
+  const modelHtml=models.length?models.map(m=>{const qty=Number(modelQuantities.get(m.key)||0);return '<div class="cs-model-row"><span><strong>'+esc(m.label)+'</strong><small>'+m.rows.length+' disponible(s)</small></span><label>Quantité <input type="number" min="0" max="'+m.rows.length+'" step="1" value="'+qty+'" data-model-qty="'+encodeURIComponent(m.key)+'"></label></div>'}).join(''):'<div class="cs-empty-stock">Aucun modèle disponible dans le stock central SBI.</div>';
+  const step2=target?'<div class="cs-pick-step"><h3>2. Sélection physique des châssis</h3><p>Choisissez les chariots dans le parc, puis scannez leur QR ID ou saisissez leur numéro de châssis.</p><div class="cs-scan-row"><input id="dispatchChassisInput" type="search" autocomplete="off" placeholder="Scanner le QR ID ou saisir le N° de châssis"><button type="button" class="btn primary" id="addDispatchChassis">Ajouter</button></div><p class="cs-pick-progress">'+picked.length+' / '+target+' chariot(s) identifié(s)</p><div class="cs-picked-list">'+(picked.length?picked.map(c=>'<div class="cs-picked-row"><span><strong>'+esc(c.chassis||c.qr_id)+'</strong><small>'+esc(modelLabel(c))+' · QR: '+esc(c.qr_id)+'</small></span><button type="button" class="btn light" data-remove-dispatch="'+esc(c.qr_id)+'">Retirer</button></div>').join(''):'<div class="cs-empty-stock">Aucun châssis sélectionné.</div>')+'</div></div>':'<div class="cs-pick-placeholder">Choisissez les modèles et les quantités pour commencer.</div>';
+  $('availableCount').textContent=all.length+' chariot(s) disponible(s)';$('dispatchSelected').textContent=picked.length+' / '+target+' chariot(s) identifié(s)';$('dispatch').disabled=!target||picked.length!==target||!$('sendShowroom').value;
+  $('dispatchMachines').innerHTML='<div class="cs-model-step"><h3>1. Choisir les modèles et les quantités</h3><p>Les numéros de châssis seront identifiés après le prélèvement physique.</p><div class="cs-model-list">'+modelHtml+'</div><div class="cs-model-total">Total à préparer : <strong>'+target+'</strong></div></div>'+step2;
  }
  function showroomDetailRows(showroomId){
   return showroomStock.filter(x=>x.showroom_id===showroomId&&norm(x.status)==='EN STOCK').map(row=>{
@@ -95,23 +99,21 @@ async function centralStockPage(){
   if(!showroom){msg('Sélectionnez un showroom actif.',true);return}
   location.href='nouveau-chariot.html?showroom='+encodeURIComponent(showroom.id);
  });
- $('dispatchSearch').addEventListener('input',renderDispatchList);
- $('sendShowroom').addEventListener('change',()=>{$('dispatch').disabled=!selected.size||!$('sendShowroom').value});
- $('dispatchMachines').addEventListener('change',e=>{
-  const input=e.target.closest('[data-dispatch-qr]');if(!input)return;
-  input.checked?selected.add(String(input.dataset.dispatchQr)):selected.delete(String(input.dataset.dispatchQr));
-  $('dispatchSelected').textContent=selected.size+' chariot(s) sélectionné(s)';
-  $('dispatch').disabled=!selected.size||!$('sendShowroom').value;
- });
+ $('sendShowroom').addEventListener('change',renderDispatchList);
+ $('dispatchMachines').addEventListener('change',e=>{const input=e.target.closest('[data-model-qty]');if(!input)return;const key=decodeURIComponent(input.dataset.modelQty),max=Number(input.max)||0,qty=Math.max(0,Math.min(max,Math.floor(Number(input.value)||0)));if(qty)modelQuantities.set(key,qty);else modelQuantities.delete(key);const rows=availableMachines().filter(c=>modelKey(c)===key),kept=rows.filter(c=>selected.has(String(c.qr_id)));if(kept.length>qty)kept.slice(qty).forEach(c=>selected.delete(String(c.qr_id)));renderDispatchList()});
+ const addPhysicalChassis=()=>{const field=$('dispatchChassisInput');if(!field)return;const raw=norm(field.value);if(!raw)return;const all=availableMachines(),c=all.find(x=>norm(x.chassis)===raw||norm(x.qr_id)===raw);if(!c){msg('Châssis / QR ID introuvable dans le stock SBI disponible.',true);field.focus();return}const key=modelKey(c),required=Number(modelQuantities.get(key)||0);if(!required){msg('Ce modèle n’a pas été demandé à l’étape 1.',true);field.select();return}if(selected.has(String(c.qr_id))){msg('Ce chariot est déjà sélectionné.',true);field.select();return}const count=all.filter(x=>modelKey(x)===key&&selected.has(String(x.qr_id))).length;if(count>=required){msg('La quantité prévue pour ce modèle est déjà atteinte.',true);field.select();return}selected.add(String(c.qr_id));msg('Chariot identifié : '+(c.chassis||c.qr_id)+'.');renderDispatchList();$('dispatchChassisInput')?.focus()};
+ $('dispatchMachines').addEventListener('click',e=>{if(e.target.closest('#addDispatchChassis')){addPhysicalChassis();return}const remove=e.target.closest('[data-remove-dispatch]');if(remove){selected.delete(String(remove.dataset.removeDispatch));renderDispatchList()}});
+ $('dispatchMachines').addEventListener('keydown',e=>{if(e.target.id==='dispatchChassisInput'&&e.key==='Enter'){e.preventDefault();addPhysicalChassis()}});
  $('dispatch').addEventListener('click',async()=>{
-  if(!selected.size||!$('sendShowroom').value)return;
+  const target=[...modelQuantities.values()].reduce((n,v)=>n+v,0);
+  if(!target||selected.size!==target||!$('sendShowroom').value){msg('Identifiez exactement le nombre de chariots demandé avant de créer le transfert.',true);return}
   const showroom=showrooms.find(s=>s.id===$('sendShowroom').value);if(!showroom)return;
   if(!confirm('Envoyer '+selected.size+' chariot(s) vers '+showroom.name+' ?'))return;
   const button=$('dispatch');button.disabled=true;button.textContent='Création du transfert…';
   try{
    const {error}=await supabaseClient.rpc('create_showroom_transfer',{p_showroom_id:showroom.id,p_qr_ids:[...selected],p_created_by_name:userLabel(),p_notes:$('dispatchNotes').value.trim()||null});
    if(error)throw error;
-   selected.clear();$('dispatchNotes').value='';$('dispatchSearch').value='';
+   selected.clear();modelQuantities.clear();$('dispatchNotes').value='';
    msg('Transfert créé. Les chariots sont maintenant en transit vers '+showroom.name+'.');
    await loadChariots();await load();
   }catch(e){msg('Échec du transfert : '+e.message,true)}

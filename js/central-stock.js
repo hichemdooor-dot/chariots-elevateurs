@@ -6,36 +6,23 @@ async function centralStockPage(){
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const norm=v=>String(v??'').trim().toUpperCase();
  const today=()=>new Date().toLocaleDateString('en-CA');
- let showrooms=[],showroomStock=[],transfers=[],transferLines=[],selected=new Set(),modelQuantities=new Map(),editingShowroom=null;
- const LOCAL_MODELS_KEY='sbi_showroom_custom_models_v2';
- const MODEL_ENGINES=['XINCHAI','ISUZU','MITSUBISHI','ÉLECTRIQUE','YANMAR','CUMMINS','GPL','GERBEUR','TRANSPALETTE'];
- const MODEL_CAPACITIES=['1.8T','2.5T','3T','3.5T','3.8T','5T','7T','10T','12T'];
- const MODEL_MASTS=['DUPLEX','TRIPLEX'];
- const MODEL_HEIGHTS=['3M','3.5M','4M','4.3M','4.5M','6M','18M'];
- const modelEngine=v=>{const x=norm(v);return ['GERBEUR ÉLECTRIQUE','GERBEUR ELECTRIQUE','GERBEUR MAIN CENTRE'].includes(x)?'GERBEUR':x};
- const modelCapacity=v=>{const x=norm(v).replace(/\s/g,'').replace(',','.');return x?(x.endsWith('T')?x:x+'T'):''};
- const modelHeight=v=>{const x=norm(v).replace(/\s/g,'').replace(/M$/,'');return x?x+'M':''};
- const modelMast=v=>norm(v).replace(/TIPLEX/g,'TRIPLEX');
- const modelAllowed=c=>MODEL_ENGINES.includes(modelEngine(c.engine))&&MODEL_CAPACITIES.includes(modelCapacity(c.capacity))&&(!modelMast(c.mast_type)||MODEL_MASTS.includes(modelMast(c.mast_type)))&&(!modelHeight(c.lifting_height)||MODEL_HEIGHTS.includes(modelHeight(c.lifting_height)));
- let customModels=[];
- try{customModels=JSON.parse(localStorage.getItem(LOCAL_MODELS_KEY)||'[]');if(!Array.isArray(customModels))customModels=[]}catch(_){customModels=[]}
- customModels=customModels.filter(c=>c&&MODEL_ENGINES.includes(modelEngine(c.engine))&&MODEL_CAPACITIES.includes(modelCapacity(c.capacity))&&MODEL_MASTS.includes(modelMast(c.mast_type))&&MODEL_HEIGHTS.includes(modelHeight(c.lifting_height)));
- function saveCustomModels(){try{localStorage.setItem(LOCAL_MODELS_KEY,JSON.stringify(customModels));return true}catch(e){msg('Enregistrement local impossible : '+e.message,true);return false}}
- function configModelKey(c){return [modelEngine(c.engine),modelCapacity(c.capacity),modelMast(c.mast_type),modelHeight(c.lifting_height)].join(' | ')}
-
+ let showrooms=[],showroomStock=[],transfers=[],transferLines=[],requests=[],configCart=[],editingShowroom=null;
+ const cleanConfigValue=v=>String(v??'').trim().replace(/\s+/g,' ');
+ const configKey=c=>['engine','capacity','mast_type','lifting_height'].map(k=>norm(cleanConfigValue(c[k]))).join('|');
  const central=c=>String(c.status||'').toLowerCase()==='en stock'&&['STOCK1','STOCK2','FABRICATION','PRÉPARATION SORTIE','PREPARATION SORTIE'].includes(norm(c.stock))&&!String(c.client||'').trim();
  const dispatchEligible=c=>central(c);
  const userLabel=()=>typeof getUserDisplayName==='function'?getUserDisplayName():(currentUser?.email||'SBI');
  const msg=(value,error=false)=>{$('msg').textContent=value;$('msg').style.color=error?'#b42318':'#187345'};
  async function load(){
-  const [s,ss,t,l]=await Promise.all([
+  const [s,ss,t,l,rq]=await Promise.all([
    supabaseClient.from('showrooms').select('*').order('name'),
    supabaseClient.from('showroom_stock').select('*'),
    supabaseClient.from('showroom_transfers').select('*').order('dispatched_at',{ascending:false}),
-   supabaseClient.from('showroom_transfer_lines').select('*')
+   supabaseClient.from('showroom_transfer_lines').select('*'),
+   supabaseClient.from('showroom_requests').select('*').order('created_at',{ascending:false})
   ]);
-  for(const x of [s,ss,t,l])if(x.error)throw x.error;
-  showrooms=s.data||[];showroomStock=ss.data||[];transfers=t.data||[];transferLines=l.data||[];
+  for(const x of [s,ss,t,l,rq])if(x.error)throw x.error;
+  showrooms=s.data||[];showroomStock=ss.data||[];transfers=t.data||[];transferLines=l.data||[];requests=rq.data||[];
   render();
  }
  function pendingQrIds(){
@@ -67,31 +54,31 @@ async function centralStockPage(){
    return x.id?'<button type="button" class="cs-stock-item cs-stock-showroom" data-open-showroom-stock="'+esc(x.id)+'">'+content+'</button>':'<div class="cs-stock-item cs-stock-central">'+content+'</div>';
   }).join('');
   $('sendShowroom').innerHTML=showrooms.filter(s=>s.active!==false).map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join('');
-  renderShowrooms();renderDispatchList();renderTransfers();daily();
+  renderShowrooms();renderConfigurationForm();renderRequests();renderTransfers();daily();
  }
- function modelKey(c){return [modelEngine(c.engine)||'MOTEUR NON RENSEIGNÉ',modelCapacity(c.capacity)||'CAPACITÉ NON RENSEIGNÉE',modelMast(c.mast_type),modelHeight(c.lifting_height)].join(' | ')}
- function modelLabel(c){return [modelEngine(c.engine),modelCapacity(c.capacity),modelMast(c.mast_type),modelHeight(c.lifting_height)].filter(Boolean).join(' ').replace(/\s+/g,' ').toUpperCase()}
- function renderDispatchList(){
-  const all=availableMachines(),groups=new Map();
-  // Show every real configuration found in the database, including models with zero available stock.
-  CHARIOTS.forEach(c=>{if(!modelAllowed(c))return;const key=modelKey(c);if(!groups.has(key))groups.set(key,{key,label:modelLabel(c),config:c,rows:[]});if(all.some(a=>String(a.qr_id)===String(c.qr_id)))groups.get(key).rows.push(c)});
-  const configured=new Set(customModels.map(configModelKey));
-  const search=norm($('modelSearch')?.value);
-  const models=[...groups.values()].filter(m=>(!configured.size||configured.has(m.key))&&(!search||[m.label,m.config.engine,m.config.capacity,m.config.mast_type,m.config.lifting_height].some(v=>norm(v).includes(search)))).sort((a,b)=>a.label.localeCompare(b.label,'fr'));
-  const keys=new Set(models.map(m=>m.key));modelQuantities=new Map([...modelQuantities].filter(([k])=>keys.has(k)));
-  // Automatically allocate the requested quantity from matching available central-stock machines.
-  selected.clear();
-  for(const [key,qty] of modelQuantities){let remaining=Number(qty)||0;for(const c of all){if(remaining<=0)break;if(modelKey(c)===key){selected.add(String(c.qr_id));remaining--}}}
-  const target=[...modelQuantities.values()].reduce((n,v)=>n+v,0),picked=all.filter(c=>selected.has(String(c.qr_id)));
-  const modelHtml=models.map(m=>{const qty=Number(modelQuantities.get(m.key)||0);return '<div class="cs-model-row"><span><strong>'+esc(m.label)+'</strong><small>'+m.rows.length+' chariot(s) réellement disponibles</small></span><label>Quantité <input type="number" min="0" max="999" step="1" value="'+qty+'" data-model-qty="'+encodeURIComponent(m.key)+'"></label></div>'}).join('');
-  const shortage=models.filter(m=>Number(modelQuantities.get(m.key)||0)>m.rows.length).map(m=>m.label+' : '+m.rows.length+' disponible(s)');
-  const step2=target?'<div class="cs-pick-step"><p>'+picked.length+' / '+target+' chariot(s) sélectionné(s) automatiquement depuis le stock SBI.</p>'+(shortage.length?'<p class="cs-stock-warning">Stock insuffisant — '+shortage.map(esc).join(' ; ')+'</p>':'')+'</div>':'<div class="cs-pick-placeholder">Choisissez les modèles et les quantités souhaitées.</div>';
-  $('availableCount').textContent='Configurations disponibles — '+models.length;
-  $('dispatchSelected').textContent=picked.length+' / '+target+' chariot(s) identifié(s)';
-  $('dispatch').disabled=!target||picked.length!==target||!$('sendShowroom').value;
-  $('printDispatchSlip').disabled=!target||picked.length!==target||!$('sendShowroom').value;
-  const options=items=>items.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('');
-  $('dispatchMachines').innerHTML='<div class="cs-model-step"><h3>1. Créer les configurations à préparer</h3><p>Choisissez uniquement des caractéristiques autorisées. Une configuration est ajoutée seulement si elle existe réellement dans le stock SBI.</p><div class="cs-custom-tools"><button type="button" class="btn light" id="toggleCustomModel">＋ Créer une configuration</button></div><div id="customModelForm" class="cs-custom-form" hidden><label>Moteur / catégorie<select id="customEngine"><option value="">Choisir…</option>'+options(MODEL_ENGINES)+'</select></label><label>Capacité<select id="customCapacity"><option value="">Choisir…</option>'+options(MODEL_CAPACITIES)+'</select></label><label>Type de mât<select id="customMast"><option value="">Choisir…</option>'+options(MODEL_MASTS)+'</select></label><label>Hauteur<select id="customHeight"><option value="">Choisir…</option>'+options(MODEL_HEIGHTS)+'</select></label><div class="cs-custom-actions"><button type="button" class="btn primary" id="saveCustomModel">Ajouter cette configuration</button><button type="button" class="btn light" id="cancelCustomModel">Annuler</button></div></div><div class="cs-model-list">'+(modelHtml||'<div class="cs-empty-stock">Aucune configuration sélectionnée avec du stock disponible.</div>')+'</div><div class="cs-model-total">Total de fiches à imprimer : <strong>'+target+'</strong></div></div>'+step2;
+ function databaseOptions(field){
+  const seen=new Map();CHARIOTS.forEach(c=>{const value=cleanConfigValue(c[field]);if(value&&!seen.has(norm(value)))seen.set(norm(value),value)});
+  return [...seen.values()].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true,sensitivity:'base'}));
+ }
+ function matchingCentralCount(config){return availableMachines().filter(c=>['engine','capacity','mast_type','lifting_height'].every(k=>norm(cleanConfigValue(c[k]))===norm(cleanConfigValue(config[k])))).length}
+ function renderConfigurationForm(){
+  const fields=[['engine','Moteur'],['capacity','Capacité'],['mast_type','Type de mât'],['lifting_height','Hauteur']];
+  const selectHtml=fields.map(([field,label])=>'<label>'+label+'<select id="config_'+field+'" required><option value="">Choisir '+label.toLowerCase()+'…</option>'+databaseOptions(field).map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('')+'</select></label>').join('');
+  const cartHtml=configCart.length?'<div class="cs-config-cart">'+configCart.map((c,i)=>'<div class="cs-config-cart-row"><div><strong>'+esc([c.engine,c.capacity,c.mast_type,c.lifting_height].join(' · '))+'</strong><small>Quantité demandée : '+c.quantity+' · Disponible au stock central : '+matchingCentralCount(c)+'</small></div><button type="button" class="btn light" data-remove-config="'+i+'">Retirer</button></div>').join('')+'</div>':'<div class="cs-pick-placeholder">Aucune configuration ajoutée. Choisissez les quatre caractéristiques et la quantité.</div>';
+  $('dispatchMachines').innerHTML='<div class="cs-model-step"><h3>Configuration du transfert</h3><p>Les choix proviennent des configurations réellement présentes dans la base SBI. Les configurations restent visibles même avec un stock central disponible égal à zéro. Aucun châssis ne sera sélectionné ou affecté automatiquement.</p><div class="cs-config-fields">'+selectHtml+'<label>Quantité<input id="config_quantity" type="number" min="1" max="999" step="1" value="1" required></label><button type="button" class="btn light" id="addConfig">＋ Ajouter cette configuration</button></div><h3 style="margin-top:16px">Configurations du transfert</h3>'+cartHtml+'<div class="cs-model-total">Total demandé : <strong>'+configCart.reduce((n,c)=>n+Number(c.quantity||0),0)+' chariot(s)</strong></div></div>';
+  const total=configCart.reduce((n,c)=>n+Number(c.quantity||0),0);
+  $('availableCount').textContent=databaseOptions('engine').length+' moteur(s) enregistré(s) dans la base';
+  $('dispatchSelected').textContent=configCart.length+' configuration(s) · '+total+' chariot(s) demandé(s)';
+  $('dispatch').disabled=!configCart.length||!$('sendShowroom').value;
+ }
+ function renderRequests(){
+  const groups=new Map();requests.forEach(r=>{const key=r.request_source||r.id;if(!groups.has(key))groups.set(key,{rows:[],created_at:r.created_at,showroom_id:r.showroom_id,status:r.status});groups.get(key).rows.push(r)});
+  $('showroomRequests').innerHTML=groups.size?[...groups.values()].map(g=>{
+   const showroom=showrooms.find(s=>s.id===g.showroom_id);
+   const items=g.rows.map(r=>{let c={};try{c=JSON.parse(r.requested_specifications||'{}')}catch(_){}return '<li>'+esc([c.engine,c.capacity,c.mast_type,c.lifting_height].filter(Boolean).join(' · ')||r.requested_specifications||'Configuration non détaillée')+' — <b>'+Number(r.requested_quantity||0)+'</b></li>'}).join('');
+   const total=g.rows.reduce((n,r)=>n+Number(r.requested_quantity||0),0);
+   return '<article class="cs-request-card"><strong>'+esc(showroom?.name||'Showroom')+'</strong><small>Demande du '+esc(String(g.created_at||'').slice(0,10))+' · '+esc(g.status||'Nouvelle')+'</small><ul>'+items+'</ul><b>Total : '+total+' chariot(s)</b></article>';
+  }).join(''):'<div class="cs-empty-stock">Aucune demande de préparation enregistrée.</div>';
  }
  function showroomDetailRows(showroomId){
   return showroomStock.filter(x=>x.showroom_id===showroomId&&norm(x.status)==='EN STOCK').map(row=>{
@@ -125,48 +112,32 @@ async function centralStockPage(){
   if(!showroom){msg('Sélectionnez un showroom actif.',true);return}
   location.href='nouveau-chariot.html?showroom='+encodeURIComponent(showroom.id);
  });
- $('sendShowroom').addEventListener('change',renderDispatchList);
- $('modelSearch').addEventListener('input',renderDispatchList);
- $('printDispatchSlip').addEventListener('click',printShowroomDeliverySlip);
+ $('sendShowroom').addEventListener('change',renderConfigurationForm);
  $('dispatchMachines').addEventListener('click',e=>{
-  if(e.target.closest('#toggleCustomModel')){$('customModelForm').hidden=!$('customModelForm').hidden;return}
-  if(e.target.closest('#cancelCustomModel')){$('customModelForm').hidden=true;return}
-  if(e.target.closest('#saveCustomModel')){
-   const config={engine:$('customEngine').value,capacity:$('customCapacity').value,mast_type:$('customMast').value,lifting_height:$('customHeight').value};
-   if(!config.engine||!config.capacity||!config.mast_type||!config.lifting_height){msg('Sélectionnez le moteur, la capacité, le type de mât et la hauteur.',true);return}
-   const key=configModelKey(config);
-   const matching=CHARIOTS.filter(c=>modelAllowed(c)&&modelKey(c)===key);
-   if(!matching.length){msg('Cette configuration ne correspond à aucun modèle enregistré dans la base SBI.',true);return}
-   if(customModels.some(c=>configModelKey(c)===key)){msg('Cette configuration est déjà ajoutée.',true);return}
-   customModels.push(config);if(!saveCustomModels())return;
-   $('customEngine').value='';$('customCapacity').value='';$('customMast').value='';$('customHeight').value='';$('customModelForm').hidden=true;
-   const availableCount=matching.filter(c=>availableMachines().some(a=>String(a.qr_id)===String(c.qr_id))).length;msg('Configuration ajoutée : '+availableCount+' chariot(s) disponibles.');renderDispatchList();return;
+  const remove=e.target.closest('[data-remove-config]');
+  if(remove){configCart.splice(Number(remove.dataset.removeConfig),1);renderConfigurationForm();return}
+  if(e.target.closest('#addConfig')){
+   const config={engine:$('config_engine').value,capacity:$('config_capacity').value,mast_type:$('config_mast_type').value,lifting_height:$('config_lifting_height').value};
+   const quantity=Math.max(1,Math.min(999,Math.floor(Number($('config_quantity').value)||0)));
+   if(Object.values(config).some(v=>!v)){msg('Choisissez le moteur, la capacité, le type de mât et la hauteur.',true);return}
+   const existing=configCart.find(c=>configKey(c)===configKey(config));
+   if(existing)existing.quantity=Math.min(999,existing.quantity+quantity);else configCart.push({...config,quantity});
+   renderConfigurationForm();msg('Configuration ajoutée. Vous pouvez en ajouter une autre.',false);
   }
  });
- $('dispatchMachines').addEventListener('change',e=>{const input=e.target.closest('[data-model-qty]');if(!input)return;const key=decodeURIComponent(input.dataset.modelQty);const qty=Math.max(0,Math.min(999,Math.floor(Number(input.value)||0)));if(qty)modelQuantities.set(key,qty);else modelQuantities.delete(key);renderDispatchList()});
- function printShowroomDeliverySlip(){
-  const showroom=showrooms.find(s=>String(s.id)===String($('sendShowroom').value));
-  const target=[...modelQuantities.values()].reduce((n,v)=>n+Number(v||0),0);
-  const machines=availableMachines().filter(c=>selected.has(String(c.qr_id)));
-  if(!showroom||!target||machines.length!==target){msg('Le stock disponible ne permet pas de sélectionner automatiquement toute la quantité demandée.',true);return}
-  const url='fiche-livraison.html?v=20261224-showroom-chariot-data-v1&showroom_batch='+encodeURIComponent(JSON.stringify({showroom:showroom.name,address:showroom.address||'',phone:showroom.phone||'',qr_ids:machines.map(c=>String(c.qr_id))}));
-  const popup=window.open(url,'_blank');
-  if(!popup)msg('Autorisez les fenêtres pop-up pour ouvrir les fiches de livraison.',true);
- }
  $('dispatch').addEventListener('click',async()=>{
-  const target=[...modelQuantities.values()].reduce((n,v)=>n+v,0);
-  if(!target||selected.size!==target||!$('sendShowroom').value){msg('Le stock disponible ne permet pas de sélectionner automatiquement toute la quantité demandée.',true);return}
-  const showroom=showrooms.find(s=>s.id===$('sendShowroom').value);if(!showroom)return;
-  if(!confirm('Envoyer '+selected.size+' chariot(s) vers '+showroom.name+' ?'))return;
-  const button=$('dispatch');button.disabled=true;button.textContent='Création du transfert…';
+  const showroom=showrooms.find(s=>String(s.id)===$('sendShowroom').value&&s.active!==false);
+  if(!showroom||!configCart.length){msg('Choisissez un showroom actif et au moins une configuration.',true);return}
+  const total=configCart.reduce((n,c)=>n+Number(c.quantity||0),0);
+  if(!confirm('Enregistrer une demande de préparation de '+total+' chariot(s) pour '+showroom.name+' ? Aucun châssis ne sera réservé ni déplacé à cette étape.'))return;
+  const button=$('dispatch');button.disabled=true;button.textContent='Enregistrement…';
+  const batch='CONFIG-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,7).toUpperCase();
   try{
-   const {error}=await supabaseClient.rpc('create_showroom_transfer',{p_showroom_id:showroom.id,p_qr_ids:[...selected],p_created_by_name:userLabel(),p_notes:$('dispatchNotes').value.trim()||null});
-   if(error)throw error;
-   selected.clear();modelQuantities.clear();$('dispatchNotes').value='';
-   msg('Transfert créé. Les chariots sont maintenant en transit vers '+showroom.name+'.');
-   await loadChariots();await load();
-  }catch(e){msg('Échec du transfert : '+e.message,true)}
-  finally{button.textContent='Créer le transfert';renderDispatchList()}
+   const payload=configCart.map(c=>({showroom_id:showroom.id,requested_quantity:c.quantity,requested_specifications:JSON.stringify({engine:c.engine,capacity:c.capacity,mast_type:c.mast_type,lifting_height:c.lifting_height}),notes:$('dispatchNotes').value.trim()||null,status:'Nouvelle',created_by:currentUser.id,created_by_name:userLabel(),request_source:batch}));
+   const {error}=await supabaseClient.from('showroom_requests').insert(payload);if(error)throw error;
+   configCart=[];$('dispatchNotes').value='';msg('Demande de préparation enregistrée. Aucun chariot individuel n’a été sélectionné ou déplacé.',false);await load();
+  }catch(e){msg('Enregistrement impossible : '+(e.message||e),true)}
+  finally{button.textContent='Enregistrer la demande';renderConfigurationForm()}
  });
  $('stockByLocation').addEventListener('click',e=>{
   const card=e.target.closest('[data-open-showroom-stock]');if(!card)return;

@@ -563,7 +563,7 @@ let showroomBatchData=null;
 function applyShowroomBatchModel(sheet,model,batch){
  const put=(id,value)=>{const el=sheet.querySelector('#'+id);if(el)el.textContent=String(value||'—').toLocaleUpperCase('fr')};
  put('client',batch.showroom);put('destination',batch.address||batch.showroom);put('capacity',model.capacity);put('engine',model.engine);
- put('mast',[model.mast_type,model.lifting_height].filter(Boolean).join(' ')||model.lifting_height);put('fork','—');put('equipmentType','—');put('color','—');
+ put('mast',[model.mast_type,model.lifting_height].filter(Boolean).join(' ')||model.lifting_height);put('fork',model.fork_dimension||model.fork||model.fork_length);put('equipmentType','—');put('color','—');
  const qr=sheet.querySelector('#deliveryQr');if(qr)qr.hidden=true;
 }
 function setupShowroomBatch(batch){

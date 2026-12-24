@@ -11,7 +11,7 @@ async function centralStockPage(){
  let customModels=[];
  try{customModels=JSON.parse(localStorage.getItem(LOCAL_MODELS_KEY)||'[]');if(!Array.isArray(customModels))customModels=[]}catch(_){customModels=[]}
  function saveCustomModels(){try{localStorage.setItem(LOCAL_MODELS_KEY,JSON.stringify(customModels));return true}catch(e){msg('Enregistrement local impossible : '+e.message,true);return false}}
- function configModelKey(c){return [norm(c.engine)||'MOTEUR NON RENSEIGNÉ',norm(c.capacity)||'CAPACITÉ NON RENSEIGNÉE',norm(c.mast_type).replace(/TIPLEX/g,'TRIPLEX'),norm(c.lifting_height)].join(' | ')}
+ function configModelKey(c){return [norm(c.engine)||'MOTEUR NON RENSEIGNÉ',norm(c.capacity)||'CAPACITÉ NON RENSEIGNÉE',norm(c.mast_type).replace(/TIPLEX/g,'TRIPLEX'),norm(c.lifting_height),norm(c.fork_dimension)].join(' | ')}
 
  const central=c=>String(c.status||'').toLowerCase()==='en stock'&&['STOCK1','STOCK2','FABRICATION','PRÉPARATION SORTIE','PREPARATION SORTIE'].includes(norm(c.stock))&&!String(c.client||'').trim();
  const dispatchEligible=c=>central(c);
@@ -59,8 +59,8 @@ async function centralStockPage(){
   $('sendShowroom').innerHTML=showrooms.filter(s=>s.active!==false).map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join('');
   renderShowrooms();renderDispatchList();renderTransfers();daily();
  }
- function modelKey(c){return [norm(c.engine)||'MOTEUR NON RENSEIGNÉ',norm(c.capacity)||'CAPACITÉ NON RENSEIGNÉE',norm(c.mast_type).replace(/TIPLEX/g,'TRIPLEX'),norm(c.lifting_height)].join(' | ')}
- function modelLabel(c){return [c.engine||'',c.capacity||'',String(c.mast_type||'').replace(/TIPLEX/gi,'TRIPLEX'),c.lifting_height||''].filter(Boolean).join(' ').replace(/\s+/g,' ').toUpperCase()}
+ function modelKey(c){return [norm(c.engine)||'MOTEUR NON RENSEIGNÉ',norm(c.capacity)||'CAPACITÉ NON RENSEIGNÉE',norm(c.mast_type).replace(/TIPLEX/g,'TRIPLEX'),norm(c.lifting_height),norm(c.fork_dimension)].join(' | ')}
+ function modelLabel(c){return [c.engine||'',c.capacity||'',String(c.mast_type||'').replace(/TIPLEX/gi,'TRIPLEX'),c.lifting_height||'',c.fork_dimension||''].filter(Boolean).join(' ').replace(/\s+/g,' ').toUpperCase()}
  function renderDispatchList(){
   const all=availableMachines(),groups=new Map();
   // Database models remain authoritative; user-created configurations are added locally.
@@ -76,7 +76,7 @@ async function centralStockPage(){
   $('dispatchSelected').textContent=picked.length+' / '+target+' chariot(s) identifié(s)';
   $('dispatch').disabled=!target||picked.length!==target||!$('sendShowroom').value;
   $('printDispatchSlip').disabled=!target||!$('sendShowroom').value;
-  $('dispatchMachines').innerHTML='<div class="cs-model-step"><h3>1. Choisir les modèles et les quantités</h3><p>Modèles de la base SBI et configurations personnalisées enregistrées sur cet appareil.</p><div class="cs-custom-tools"><button type="button" class="btn light" id="toggleCustomModel">＋ Créer une configuration</button></div><div id="customModelForm" class="cs-custom-form" hidden><label>Moteur<input id="customEngine" maxlength="60" placeholder="Ex. XINCHAI"></label><label>Capacité<input id="customCapacity" maxlength="30" placeholder="Ex. 3.5T"></label><label>Type de mât<select id="customMast"><option value="">Non précisé</option><option value="DUPLEX">DUPLEX</option><option value="TRIPLEX">TRIPLEX</option></select></label><label>Hauteur de levée<input id="customHeight" maxlength="30" placeholder="Ex. 4.5M"></label><div class="cs-custom-actions"><button type="button" class="btn primary" id="saveCustomModel">Enregistrer la configuration</button><button type="button" class="btn light" id="cancelCustomModel">Annuler</button></div></div><div class="cs-model-list">'+(modelHtml||'<div class="cs-empty-stock">Aucun modèle enregistré dans la base.</div>')+'</div><div class="cs-model-total">Total de fiches à imprimer : <strong>'+target+'</strong></div></div>'+step2;
+  $('dispatchMachines').innerHTML='<div class="cs-model-step"><h3>1. Choisir les modèles et les quantités</h3><p>Modèles de la base SBI et configurations personnalisées enregistrées sur cet appareil.</p><div class="cs-custom-tools"><button type="button" class="btn light" id="toggleCustomModel">＋ Créer une configuration</button></div><div id="customModelForm" class="cs-custom-form" hidden><label>Moteur<input id="customEngine" maxlength="60" placeholder="Ex. XINCHAI"></label><label>Capacité<input id="customCapacity" maxlength="30" placeholder="Ex. 3.5T"></label><label>Type de mât<select id="customMast"><option value="">Non précisé</option><option value="DUPLEX">DUPLEX</option><option value="TRIPLEX">TRIPLEX</option></select></label><label>Hauteur de levée<input id="customHeight" maxlength="30" placeholder="Ex. 4.5M"></label><label>Dimension des fourches<input id="customFork" maxlength="30" placeholder="Ex. 1,2 m"></label><div class="cs-custom-actions"><button type="button" class="btn primary" id="saveCustomModel">Enregistrer la configuration</button><button type="button" class="btn light" id="cancelCustomModel">Annuler</button></div></div><div class="cs-model-list">'+(modelHtml||'<div class="cs-empty-stock">Aucun modèle enregistré dans la base.</div>')+'</div><div class="cs-model-total">Total de fiches à imprimer : <strong>'+target+'</strong></div></div>'+step2;
  }
  function showroomDetailRows(showroomId){
   return showroomStock.filter(x=>x.showroom_id===showroomId&&norm(x.status)==='EN STOCK').map(row=>{
@@ -116,12 +116,12 @@ async function centralStockPage(){
   if(e.target.closest('#toggleCustomModel')){$('customModelForm').hidden=!$('customModelForm').hidden;return}
   if(e.target.closest('#cancelCustomModel')){$('customModelForm').hidden=true;return}
   if(e.target.closest('#saveCustomModel')){
-   const config={engine:$('customEngine').value.trim().toUpperCase(),capacity:$('customCapacity').value.trim().toUpperCase(),mast_type:$('customMast').value,lifting_height:$('customHeight').value.trim().toUpperCase()};
+   const config={engine:$('customEngine').value.trim().toUpperCase(),capacity:$('customCapacity').value.trim().toUpperCase(),mast_type:$('customMast').value,lifting_height:$('customHeight').value.trim().toUpperCase(),fork_dimension:$('customFork').value.trim().toUpperCase()};
    if(!config.engine||!config.capacity){msg('Renseignez au minimum le moteur et la capacité.',true);return}
    const key=configModelKey(config);
    if(CHARIOTS.some(c=>modelKey(c)===key)||customModels.some(c=>configModelKey(c)===key)){msg('Cette configuration existe déjà.',true);return}
    customModels.push(config);if(!saveCustomModels())return;
-   $('customEngine').value='';$('customCapacity').value='';$('customMast').value='';$('customHeight').value='';$('customModelForm').hidden=true;
+   $('customEngine').value='';$('customCapacity').value='';$('customMast').value='';$('customHeight').value='';$('customFork').value='';$('customModelForm').hidden=true;
    msg('Configuration enregistrée sur cet appareil.');renderDispatchList();return;
   }
  });
@@ -131,9 +131,9 @@ async function centralStockPage(){
  $('dispatchMachines').addEventListener('keydown',e=>{if(e.target.id==='dispatchChassisInput'&&e.key==='Enter'){e.preventDefault();addPhysicalChassis()}});
  function printShowroomDeliverySlip(){
   const showroom=showrooms.find(s=>String(s.id)===String($('sendShowroom').value));
-  const entries=[...modelQuantities.entries()].filter(([,qty])=>Number(qty)>0).map(([key,qty])=>{const c=CHARIOTS.find(x=>modelKey(x)===key)||customModels.find(x=>configModelKey(x)===key);return c?{engine:c.engine,capacity:c.capacity,mast_type:c.mast_type,lifting_height:c.lifting_height,qty:Number(qty)}:null}).filter(Boolean);
+  const entries=[...modelQuantities.entries()].filter(([,qty])=>Number(qty)>0).map(([key,qty])=>{const c=CHARIOTS.find(x=>modelKey(x)===key)||customModels.find(x=>configModelKey(x)===key);return c?{engine:c.engine,capacity:c.capacity,mast_type:c.mast_type,lifting_height:c.lifting_height,fork_dimension:c.fork_dimension,qty:Number(qty)}:null}).filter(Boolean);
   if(!showroom||!entries.length){msg('Choisissez un showroom, des modèles et des quantités avant impression.',true);return}
-  const url='fiche-livraison.html?v=20261224-showroom-batch-css-fix-v3&showroom_batch='+encodeURIComponent(JSON.stringify({showroom:showroom.name,address:showroom.address||'',phone:showroom.phone||'',entries}));
+  const url='fiche-livraison.html?v=20261224-showroom-specs-fix-v1&showroom_batch='+encodeURIComponent(JSON.stringify({showroom:showroom.name,address:showroom.address||'',phone:showroom.phone||'',entries}));
   const popup=window.open(url,'_blank');
   if(!popup)msg('Autorisez les fenêtres pop-up pour ouvrir les fiches de livraison.',true);
  }

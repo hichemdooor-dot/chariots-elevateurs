@@ -6,7 +6,7 @@ async function centralStockPage(){
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const norm=v=>String(v??'').trim().toUpperCase();
  const today=()=>new Date().toLocaleDateString('en-CA');
- let showrooms=[],showroomStock=[],transfers=[],transferLines=[],requests=[],configCart=[],configDraft={engine:'',capacity:'',mast_type:'',lifting_height:''},editingShowroom=null;
+ let showrooms=[],showroomStock=[],transfers=[],transferLines=[],requests=[],savedConfigurations=[],configCart=[],configDraft={engine:'',capacity:'',mast_type:'',lifting_height:''},editingShowroom=null;
  const cleanConfigValue=v=>String(v??'').trim().replace(/\s+/g,' ');
  const configKey=c=>['engine','capacity','mast_type','lifting_height'].map(k=>norm(cleanConfigValue(c[k]))).join('|');
  const central=c=>String(c.status||'').toLowerCase()==='en stock'&&['STOCK1','STOCK2','FABRICATION','PRÉPARATION SORTIE','PREPARATION SORTIE'].includes(norm(c.stock))&&!String(c.client||'').trim();
@@ -14,14 +14,15 @@ async function centralStockPage(){
  const userLabel=()=>typeof getUserDisplayName==='function'?getUserDisplayName():(currentUser?.email||'SBI');
  const msg=(value,error=false)=>{$('msg').textContent=value;$('msg').style.color=error?'#b42318':'#187345'};
  async function load(){
-  const [s,ss,t,l]=await Promise.all([
+  const [s,ss,t,l,cfg]=await Promise.all([
    supabaseClient.from('showrooms').select('*').order('name'),
    supabaseClient.from('showroom_stock').select('*'),
    supabaseClient.from('showroom_transfers').select('*').order('dispatched_at',{ascending:false}),
-   supabaseClient.from('showroom_transfer_lines').select('*')
+   supabaseClient.from('showroom_transfer_lines').select('*'),
+   supabaseClient.from('showroom_model_configurations').select('*').eq('active',true).order('engine').order('capacity').order('mast_type').order('lifting_height')
   ]);
-  for(const x of [s,ss,t,l])if(x.error)throw x.error;
-  showrooms=s.data||[];showroomStock=ss.data||[];transfers=t.data||[];transferLines=l.data||[];
+  for(const x of [s,ss,t,l,cfg])if(x.error)throw x.error;
+  showrooms=s.data||[];showroomStock=ss.data||[];transfers=t.data||[];transferLines=l.data||[];savedConfigurations=cfg.data||[];
   try{
    const rq=await supabaseClient.from('showroom_requests').select('*').order('created_at',{ascending:false});
    if(rq.error)throw rq.error;
@@ -65,7 +66,7 @@ async function centralStockPage(){
  }
  function databaseOptions(field){
   const order=['engine','capacity','mast_type','lifting_height'],fieldIndex=order.indexOf(field);
-  const rows=CHARIOTS.filter(c=>order.slice(0,fieldIndex).every(k=>!configDraft[k]||norm(cleanConfigValue(c[k]))===norm(cleanConfigValue(configDraft[k]))));
+  const rows=[...CHARIOTS,...savedConfigurations].filter(c=>order.slice(0,fieldIndex).every(k=>!configDraft[k]||norm(cleanConfigValue(c[k]))===norm(cleanConfigValue(configDraft[k]))));
   const seen=new Map();rows.forEach(c=>{const value=cleanConfigValue(c[field]);if(value&&!seen.has(norm(value)))seen.set(norm(value),value)});
   return [...seen.values()].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true,sensitivity:'base'}));
  }
@@ -74,7 +75,7 @@ async function centralStockPage(){
   const fields=[['engine','Moteur'],['capacity','Capacité'],['mast_type','Type de mât'],['lifting_height','Hauteur']];
   const selectHtml=fields.map(([field,label])=>'<label>'+label+'<select id="config_'+field+'" data-config-field="'+field+'" required><option value="">Choisir '+label.toLowerCase()+'…</option>'+databaseOptions(field).map(v=>'<option value="'+esc(v)+'" '+(norm(v)===norm(configDraft[field])?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label>').join('');
   const cartHtml=configCart.length?'<div class="cs-config-cart">'+configCart.map((c,i)=>'<div class="cs-config-cart-row"><div><strong>'+esc([c.engine,c.capacity,c.mast_type,c.lifting_height].join(' · '))+'</strong><small>Quantité demandée : '+c.quantity+' · Disponible au stock central : '+matchingCentralCount(c)+'</small></div><button type="button" class="btn light" data-remove-config="'+i+'">Retirer</button></div>').join('')+'</div>':'<div class="cs-pick-placeholder">Aucune configuration ajoutée. Choisissez les quatre caractéristiques et la quantité.</div>';
-  $('dispatchMachines').innerHTML='<div class="cs-model-step"><h3>Configuration du transfert</h3><p>Les choix proviennent des configurations réellement présentes dans la base SBI. Les configurations restent visibles même avec un stock central disponible égal à zéro. Aucun châssis ne sera sélectionné ou affecté automatiquement.</p><div class="cs-config-fields">'+selectHtml+'<label>Quantité<input id="config_quantity" type="number" min="1" max="999" step="1" value="1" required></label><button type="button" class="btn light" id="addConfig">＋ Ajouter cette configuration</button></div><h3 style="margin-top:16px">Configurations du transfert</h3>'+cartHtml+'<div class="cs-model-total">Total demandé : <strong>'+configCart.reduce((n,c)=>n+Number(c.quantity||0),0)+' chariot(s)</strong></div></div>';
+  $('dispatchMachines').innerHTML='<div class="cs-model-step"><h3>Configuration du transfert</h3><p>Les choix proviennent des caractéristiques réelles de SBI et des configurations enregistrées dans Supabase. Les configurations restent visibles même avec un stock central égal à zéro. Aucun châssis ne sera sélectionné ou affecté automatiquement.</p><div class="cs-config-fields">'+selectHtml+'<label>Quantité<input id="config_quantity" type="number" min="1" max="999" step="1" value="1" required></label><button type="button" class="btn light" id="addConfig">＋ Ajouter cette configuration</button></div><h3 style="margin-top:16px">Configurations du transfert</h3>'+cartHtml+'<div class="cs-model-total">Total demandé : <strong>'+configCart.reduce((n,c)=>n+Number(c.quantity||0),0)+' chariot(s)</strong></div></div>';
   const total=configCart.reduce((n,c)=>n+Number(c.quantity||0),0);
   $('availableCount').textContent=databaseOptions('engine').length+' moteur(s) enregistré(s) dans la base';
   $('dispatchSelected').textContent=configCart.length+' configuration(s) · '+total+' chariot(s) demandé(s)';
@@ -112,8 +113,10 @@ async function centralStockPage(){
    const targets=selected.filter(r=>requestActive(r.status));if(!targets.length)return;
    const label=cancel?'cette configuration':'toute cette demande';
    if(!confirm('Annuler '+label+' ? Elle restera visible dans l’historique.'))return;
-   for(const r of targets){const {error}=await supabaseClient.from('showroom_requests').update({status:'Annulée',notes:requestAudit(r,'Annulation',JSON.stringify({status:r.status||'Nouvelle',quantity:r.requested_quantity,specifications:requestConfig(r)}))}).eq('id',r.id);if(error){msg('Annulation partielle/impossible : '+error.message,true);await load();return}}
-   msg(cancel?'Configuration annulée.':'Demande entièrement annulée.');await load();
+   const first=targets[0];
+   const {data,error}=await supabaseClient.rpc('cancel_showroom_request_group',{p_request_source:cancel?null:(first.request_source||null),p_request_id:first.id,p_actor:userLabel()});
+   if(error){msg('Annulation impossible : '+error.message,true);return}
+   msg(cancel?'Configuration annulée.':'Demande entièrement annulée ('+Number(data||0)+' configuration(s)).');await load();
   }
  });
  $('showroomRequests').addEventListener('submit',async e=>{
@@ -121,11 +124,9 @@ async function centralStockPage(){
   const r=requests.find(x=>String(x.id)===form.dataset.requestForm);if(!r||!requestActive(r.status)){msg('Cette demande n’est plus modifiable.',true);await load();return}
   const fd=new FormData(form),config={engine:String(fd.get('engine')||'').trim(),capacity:String(fd.get('capacity')||'').trim(),mast_type:String(fd.get('mast_type')||'').trim(),lifting_height:String(fd.get('lifting_height')||'').trim()},quantity=Math.max(1,Math.min(999,Math.floor(Number(fd.get('quantity'))||0)));
   if(Object.values(config).some(v=>!v)){msg('Tous les champs de configuration sont obligatoires.',true);return}
-  const previous=JSON.stringify({quantity:r.requested_quantity,specifications:requestConfig(r)});
-  const notes=requestAudit(r,'Modification',previous);
-  const {error}=await supabaseClient.from('showroom_requests').update({requested_quantity:quantity,requested_specifications:JSON.stringify(config),notes}).eq('id',r.id);
+  const {error}=await supabaseClient.rpc('update_showroom_request',{p_request_id:r.id,p_quantity:quantity,p_specifications:config,p_actor:userLabel()});
   if(error){msg('Modification impossible : '+error.message,true);return}
-  msg('Configuration modifiée. La trace précédente est conservée dans les notes de la demande.');await load();
+  msg('Configuration modifiée. La modification est conservée dans l’historique.');await load();
  });
  function showroomDetailRows(showroomId){
   return showroomStock.filter(x=>x.showroom_id===showroomId&&norm(x.status)==='EN STOCK').map(row=>{
@@ -167,13 +168,16 @@ async function centralStockPage(){
   order.slice(index+1).forEach(k=>configDraft[k]='');
   renderConfigurationForm();
  });
- $('dispatchMachines').addEventListener('click',e=>{
+ $('dispatchMachines').addEventListener('click',async e=>{
   const remove=e.target.closest('[data-remove-config]');
   if(remove){configCart.splice(Number(remove.dataset.removeConfig),1);renderConfigurationForm();return}
   if(e.target.closest('#addConfig')){
    const config={...configDraft};
    const quantity=Math.max(1,Math.min(999,Math.floor(Number($('config_quantity').value)||0)));
    if(Object.values(config).some(v=>!v)){msg('Choisissez le moteur, la capacité, le type de mât et la hauteur.',true);return}
+   const {error:saveError}=await supabaseClient.from('showroom_model_configurations').upsert({engine:config.engine,capacity:config.capacity,mast_type:config.mast_type,lifting_height:config.lifting_height,active:true,created_by:currentUser.id,created_by_name:userLabel(),updated_at:new Date().toISOString()},{onConflict:'engine,capacity,mast_type,lifting_height',ignoreDuplicates:true});
+   if(saveError){msg('Impossible d’enregistrer la configuration dans Supabase : '+saveError.message,true);return}
+   if(!savedConfigurations.some(c=>configKey(c)===configKey(config)))savedConfigurations.push({...config,active:true});
    const existing=configCart.find(c=>configKey(c)===configKey(config));
    if(existing)existing.quantity=Math.min(999,existing.quantity+quantity);else configCart.push({...config,quantity});
    configDraft={engine:'',capacity:'',mast_type:'',lifting_height:''};

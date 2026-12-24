@@ -98,15 +98,29 @@ async function centralStockPage(){
     return '<div class="cs-request-line"><div><b>'+esc(specs||r.requested_specifications||'Configuration non détaillée')+'</b> — <b>'+Number(r.requested_quantity||0)+'</b> chariot(s) <span class="cs-request-muted">('+esc(r.status||'Nouvelle')+')</span></div>'+(editable?'<div class="cs-request-actions"><button type="button" class="btn light" data-edit-request-line="'+esc(r.id)+'">Modifier cette configuration</button><button type="button" class="btn light" data-cancel-request-line="'+esc(r.id)+'">Annuler cette configuration</button></div><form class="cs-request-edit" data-request-form="'+esc(r.id)+'" hidden><label>Moteur<input name="engine" value="'+esc(c.engine||'')+'" required></label><label>Capacité<input name="capacity" value="'+esc(c.capacity||'')+'" required></label><label>Type de mât<input name="mast_type" value="'+esc(c.mast_type||'')+'" required></label><label>Hauteur<input name="lifting_height" value="'+esc(c.lifting_height||'')+'" required></label><label>Quantité<input name="quantity" type="number" min="1" max="999" value="'+Number(r.requested_quantity||1)+'" required></label><div class="cs-request-edit-actions"><button class="btn primary" type="submit">Enregistrer</button><button class="btn light" type="button" data-close-request-form="'+esc(r.id)+'">Fermer</button></div></form>':'')+'</div>';
    }).join('');
    const total=g.rows.reduce((n,r)=>n+Number(r.requested_quantity||0),0);
-   return '<article class="cs-request-card" data-request-group="'+esc(key)+'"><strong>'+esc(showroom?.name||'Showroom')+'</strong><small>Demande du '+esc(String(g.created_at||'').slice(0,10))+' · '+esc(g.status||'Nouvelle')+'</small>'+rows+'<p><b>Total : '+total+' chariot(s)</b></p>'+(active?'<div class="cs-request-actions"><button type="button" class="btn light" data-edit-request-all="'+esc(key)+'">Modifier toute la demande</button><button type="button" class="btn light" data-cancel-request-all="'+esc(key)+'">Annuler toute la demande</button></div>':'<span class="cs-request-muted">Demande clôturée — conservée dans l’historique.</span>')+'</article>';
+   return '<article class="cs-request-card" data-request-group="'+esc(key)+'"><strong>'+esc(showroom?.name||'Showroom')+'</strong><small>Demande du '+esc(String(g.created_at||'').slice(0,10))+' · '+esc(g.status||'Nouvelle')+'</small>'+rows+'<div class="cs-request-actions" data-request-bulk-actions="'+esc(key)+'" hidden><button type="button" class="btn primary" data-save-request-all="'+esc(key)+'">Enregistrer toutes les modifications</button></div><p><b>Total : '+total+' chariot(s)</b></p>'+(active?'<div class="cs-request-actions"><button type="button" class="btn light" data-edit-request-all="'+esc(key)+'">Modifier toute la demande</button><button type="button" class="btn light" data-cancel-request-all="'+esc(key)+'">Annuler toute la demande</button></div>':'<span class="cs-request-muted">Demande clôturée — conservée dans l’historique.</span>')+'</article>';
   }).join(''):'<div class="cs-empty-stock">Aucune demande de préparation enregistrée ou table showroom_requests non accessible.</div>';
  }
  $('showroomRequests').addEventListener('click',async e=>{
-  const edit=e.target.closest('[data-edit-request-line]'),editAll=e.target.closest('[data-edit-request-all]'),close=e.target.closest('[data-close-request-form]'),cancel=e.target.closest('[data-cancel-request-line]'),cancelAll=e.target.closest('[data-cancel-request-all]');
+  const edit=e.target.closest('[data-edit-request-line]'),editAll=e.target.closest('[data-edit-request-all]'),close=e.target.closest('[data-close-request-form]'),cancel=e.target.closest('[data-cancel-request-line]'),cancelAll=e.target.closest('[data-cancel-request-all]'),saveAll=e.target.closest('[data-save-request-all]');
+  if(saveAll){
+   const key=saveAll.dataset.saveRequestAll,article=$('showroomRequests').querySelector('[data-request-group="'+CSS.escape(key)+'"]');
+   const group=requests.filter(r=>(r.request_source||r.id)===key),forms=article?[...article.querySelectorAll('form[data-request-form]')].filter(f=>!f.hidden):[];
+   if(!forms.length){msg('Aucune configuration à enregistrer.',true);return}
+   const updates=forms.map(form=>{const fd=new FormData(form);return {id:form.dataset.requestForm,quantity:Number(fd.get('quantity')),specifications:{engine:String(fd.get('engine')||'').trim(),capacity:String(fd.get('capacity')||'').trim(),mast_type:String(fd.get('mast_type')||'').trim(),lifting_height:String(fd.get('lifting_height')||'').trim()}}});
+   if(updates.some(x=>!x.id||!Number.isInteger(x.quantity)||x.quantity<1||Object.values(x.specifications).some(v=>!v))){msg('Vérifiez les caractéristiques et quantités de chaque configuration.',true);return}
+   const first=group[0];if(!first)return;
+   saveAll.disabled=true;saveAll.textContent='Enregistrement…';
+   const {data,error}=await supabaseClient.rpc('update_showroom_request_group',{p_request_source:first.request_source||null,p_request_id:first.id,p_updates:updates,p_actor:userLabel()});
+   if(error){msg('Modification de la demande impossible : '+error.message,true);saveAll.disabled=false;saveAll.textContent='Enregistrer toutes les modifications';return}
+   msg('Demande modifiée : '+Number(data||0)+' configuration(s) enregistrée(s) en une seule opération.');await load();return;
+  }
   if(close){const f=$('showroomRequests').querySelector('[data-request-form="'+CSS.escape(close.dataset.closeRequestForm)+'"]');if(f)f.hidden=true;return}
   if(edit||editAll){
    const group=editAll?requests.filter(r=>(r.request_source||r.id)===editAll.dataset.editRequestAll):[requests.find(r=>String(r.id)===edit.dataset.editRequestLine)].filter(Boolean);
-   group.forEach(r=>{const f=$('showroomRequests').querySelector('[data-request-form="'+CSS.escape(String(r.id))+'"]');if(f)f.hidden=false});return;
+   group.forEach(r=>{const f=$('showroomRequests').querySelector('[data-request-form="'+CSS.escape(String(r.id))+'"]');if(f)f.hidden=false});
+   if(editAll){const bulk=$('showroomRequests').querySelector('[data-request-bulk-actions="'+CSS.escape(editAll.dataset.editRequestAll)+'"]');if(bulk)bulk.hidden=false}
+   return;
   }
   if(cancel||cancelAll){
    const selected=cancel?requests.filter(r=>String(r.id)===cancel.dataset.cancelRequestLine):requests.filter(r=>(r.request_source||r.id)===cancelAll.dataset.cancelRequestAll);

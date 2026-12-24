@@ -114,7 +114,7 @@ async function centralStockPage(){
   const showroom=showrooms.find(s=>String(s.id)===String($('sendShowroom').value));
   const entries=[...modelQuantities.entries()].filter(([,qty])=>Number(qty)>0).map(([key,qty])=>{const c=CHARIOTS.find(x=>modelKey(x)===key);return c?{engine:c.engine,capacity:c.capacity,mast_type:c.mast_type,lifting_height:c.lifting_height,qty:Number(qty)}:null}).filter(Boolean);
   if(!showroom||!entries.length){msg('Choisissez un showroom, des modèles et des quantités avant impression.',true);return}
-  const url='fiche-livraison.html?v=20261224-showroom-batch-db-v2&showroom_batch='+encodeURIComponent(JSON.stringify({showroom:showroom.name,address:showroom.address||'',phone:showroom.phone||'',entries}));
+  const url='fiche-livraison.html?v=20261224-showroom-batch-css-fix-v3&showroom_batch='+encodeURIComponent(JSON.stringify({showroom:showroom.name,address:showroom.address||'',phone:showroom.phone||'',entries}));
   const popup=window.open(url,'_blank');
   if(!popup)msg('Autorisez les fenêtres pop-up pour ouvrir les fiches de livraison.',true);
  }

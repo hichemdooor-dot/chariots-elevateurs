@@ -54,7 +54,7 @@ async function centralStockPage(){
   renderShowrooms();renderDispatchList();renderTransfers();daily();
  }
  function modelKey(c){return [norm(c.engine)||'MOTEUR NON RENSEIGNÉ',norm(c.capacity)||'CAPACITÉ NON RENSEIGNÉE',norm(c.mast_type).replace(/TIPLEX/g,'TRIPLEX'),norm(c.lifting_height)].join(' | ')}
- function modelLabel(c){const mast=String(c.mast_type||'').toUpperCase().replace(/TIPLEX/g,'TRIPLEX');return [c.engine||'Moteur non renseigné',c.capacity,mast,c.lifting_height].filter(Boolean).join(' ').replace(/\\s+/g,' ').toUpperCase()}
+ function modelLabel(c){const mast=String(c.mast_type||'').toUpperCase().replace(/TIPLEX/g,'TRIPLEX');return [c.engine||'Moteur non renseigné',c.capacity,mast,c.lifting_height].filter(Boolean).join(' ').replace(/\s+/g,' ').toUpperCase()}
  function renderDispatchList(){
   const all=availableMachines(),groups=new Map();
   all.forEach(c=>{const key=modelKey(c);if(!groups.has(key))groups.set(key,{key,label:modelLabel(c),rows:[]});groups.get(key).rows.push(c)});

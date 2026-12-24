@@ -14,15 +14,22 @@ async function centralStockPage(){
  const userLabel=()=>typeof getUserDisplayName==='function'?getUserDisplayName():(currentUser?.email||'SBI');
  const msg=(value,error=false)=>{$('msg').textContent=value;$('msg').style.color=error?'#b42318':'#187345'};
  async function load(){
-  const [s,ss,t,l,rq]=await Promise.all([
+  const [s,ss,t,l]=await Promise.all([
    supabaseClient.from('showrooms').select('*').order('name'),
    supabaseClient.from('showroom_stock').select('*'),
    supabaseClient.from('showroom_transfers').select('*').order('dispatched_at',{ascending:false}),
-   supabaseClient.from('showroom_transfer_lines').select('*'),
-   supabaseClient.from('showroom_requests').select('*').order('created_at',{ascending:false})
+   supabaseClient.from('showroom_transfer_lines').select('*')
   ]);
-  for(const x of [s,ss,t,l,rq])if(x.error)throw x.error;
-  showrooms=s.data||[];showroomStock=ss.data||[];transfers=t.data||[];transferLines=l.data||[];requests=rq.data||[];
+  for(const x of [s,ss,t,l])if(x.error)throw x.error;
+  showrooms=s.data||[];showroomStock=ss.data||[];transfers=t.data||[];transferLines=l.data||[];
+  try{
+   const rq=await supabaseClient.from('showroom_requests').select('*').order('created_at',{ascending:false});
+   if(rq.error)throw rq.error;
+   requests=rq.data||[];
+  }catch(requestError){
+   requests=[];
+   console.warn('Demandes de préparation indisponibles. Vérifiez la table showroom_requests et ses politiques RLS.',requestError);
+  }
   render();
  }
  function pendingQrIds(){
@@ -80,7 +87,7 @@ async function centralStockPage(){
    const items=g.rows.map(r=>{let c={};try{c=JSON.parse(r.requested_specifications||'{}')}catch(_){}return '<li>'+esc([c.engine,c.capacity,c.mast_type,c.lifting_height].filter(Boolean).join(' · ')||r.requested_specifications||'Configuration non détaillée')+' — <b>'+Number(r.requested_quantity||0)+'</b></li>'}).join('');
    const total=g.rows.reduce((n,r)=>n+Number(r.requested_quantity||0),0);
    return '<article class="cs-request-card"><strong>'+esc(showroom?.name||'Showroom')+'</strong><small>Demande du '+esc(String(g.created_at||'').slice(0,10))+' · '+esc(g.status||'Nouvelle')+'</small><ul>'+items+'</ul><b>Total : '+total+' chariot(s)</b></article>';
-  }).join(''):'<div class="cs-empty-stock">Aucune demande de préparation enregistrée.</div>';
+  }).join(''):'<div class="cs-empty-stock">Aucune demande de préparation enregistrée ou table showroom_requests non accessible.</div>';
  }
  function showroomDetailRows(showroomId){
   return showroomStock.filter(x=>x.showroom_id===showroomId&&norm(x.status)==='EN STOCK').map(row=>{

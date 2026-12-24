@@ -560,37 +560,58 @@ function renderDeliveryQr(qrId){
  wrap.hidden=false;if(button)button.disabled=false;
 }
 let showroomBatchData=null;
-function applyShowroomBatchModel(sheet,model,batch){
+function applyShowroomBatchModel(sheet,machine,batch){
  const put=(id,value)=>{const el=sheet.querySelector('#'+id);if(el)el.textContent=String(value||'—').toLocaleUpperCase('fr')};
- put('client',batch.showroom);put('destination',batch.address||batch.showroom);put('capacity',model.capacity);put('engine',model.engine);
- put('mast',[model.mast_type,model.lifting_height].filter(Boolean).join(' ')||model.lifting_height);put('fork','—');put('equipmentType','—');put('color','—');
+ const mast=[machine.mast_type,machine.lifting_height?formatFicheHeight(machine.lifting_height):''].filter(Boolean).join(' ');
+ put('client',batch.showroom);put('destination',batch.address||batch.showroom);
+ put('capacity',fmtCapacity(machine.capacity)||machine.capacity);put('engine',machine.engine);
+ put('mast',isSpecialHandlingModel(machine.engine)?formatFicheHeight(machine.lifting_height):mast);
+ put('fork',machine.fork_dimension);put('equipmentType',machine.equipment_type?'TÉLESCOPIQUE':'—');put('color',machine.color);
  const qr=sheet.querySelector('#deliveryQr');if(qr)qr.hidden=true;
 }
-function setupShowroomBatch(batch){
- if(!batch||!Array.isArray(batch.entries)||!batch.entries.length)return false;
- showroomBatchData=batch;
- const client=document.getElementById('mClient');if(client)client.value=batch.showroom||'';
+function setupShowroomBatch(batch,machines){
+ if(!batch||!Array.isArray(machines)||!machines.length)return false;
+ showroomBatchData={...batch,machines};
+ const first=machines[0],set=(id,value)=>{const el=document.getElementById(id);if(!el)return;const v=String(value??'').trim();if(el.tagName==='SELECT'&&v&&!Array.from(el.options).some(o=>o.value===v))el.add(new Option(v,v));el.value=v;};
+ set('mEquipmentType',first.equipment_type?'CHARIOT TÉLESCOPIQUE':'');
+ set('mClient',batch.showroom||'');set('mDestination','__custom__');
  const dest=document.getElementById('mDestinationCustom');if(dest){dest.value=batch.address||batch.showroom||'';dest.hidden=false;}
- const select=document.getElementById('mDestination');if(select)select.value='__custom__';
  const search=document.getElementById('mDestinationSearch');if(search)search.value=batch.address||batch.showroom||'';
- currentFicheAuditContext={qr_id:'',chassis_number:'',client_name:String(batch.showroom||''),destination:String(batch.address||batch.showroom||'')};
- const base=document.getElementById('sheet');if(base)applyShowroomBatchModel(base,batch.entries[0],batch);
- document.getElementById('manualPanel')?.classList.add('open');document.title='Fiches de livraison — '+String(batch.showroom||'SHOWROOM');return true;
+ set('mCapacity',fmtCapacity(first.capacity)||first.capacity);set('mEngine',first.engine);set('mMast',first.mast_type);set('mHeight',formatFicheHeight(first.lifting_height));
+ const forkValue=String(first.fork_dimension||'').trim(),forkParts=forkValue.match(/^(.*?)\s*\(longueur\)\s*·\s*(.*?)\s*\(écartement\)$/i);
+ set('mFork',forkParts?forkParts[1].trim():forkValue.replace(/\s*\((?:longueur|écartement)\)\s*$/i,'').trim());
+ set('mColor',first.color);
+ currentFicheAuditContext={qr_id:String(first.qr_id||''),chassis_number:String(first.chassis||first.chassis_number||''),client_name:String(batch.showroom||''),destination:String(batch.address||batch.showroom||'')};
+ const base=document.getElementById('sheet');if(base)applyShowroomBatchModel(base,first,batch);
+ document.getElementById('manualPanel')?.classList.add('open');
+ const editorTitle=document.querySelector('#manualPanel h2');if(editorTitle)editorTitle.textContent='Modifier les informations de la première fiche';
+ updateTelehandlerFicheOptions();updateGerbeurHeightOption();applyManualFiche();
+ document.title='Fiches de livraison — '+String(batch.showroom||'SHOWROOM');return true;
 }
 function prepareShowroomBatchPrint(){
  if(!showroomBatchData)return;
  const viewport=document.getElementById('sheetViewport'),base=document.getElementById('sheet');if(!viewport||!base)return;
  viewport.querySelectorAll('.batch-sheet').forEach(el=>el.remove());
- const pages=[];showroomBatchData.entries.forEach(model=>{for(let n=0;n<Number(model.qty||0);n++)pages.push(model)});if(!pages.length)return;
- applyShowroomBatchModel(base,pages[0],showroomBatchData);
- pages.slice(1).forEach(model=>{const clone=base.cloneNode(true);clone.removeAttribute('id');clone.classList.add('batch-sheet');applyShowroomBatchModel(clone,model,showroomBatchData);viewport.appendChild(clone)});
+ const pages=showroomBatchData.machines||[];if(!pages.length)return;
+ applyManualFiche();
+ pages.slice(1).forEach(machine=>{const clone=base.cloneNode(true);clone.removeAttribute('id');clone.classList.add('batch-sheet');applyShowroomBatchModel(clone,machine,showroomBatchData);viewport.appendChild(clone)});
  document.body.classList.add('showroom-batch-print');
 }
 async function loadDeliveryFiche(){
  try{
   const params=new URLSearchParams(location.search), qr=params.get('qr')||'';
   if(!qr){
-   const batchRaw=params.get('showroom_batch');if(batchRaw){try{if(setupShowroomBatch(JSON.parse(batchRaw))){fitFicheText();return}}catch(e){console.error('Préparation des fiches showroom impossible',e)}}
+   const batchRaw=params.get('showroom_batch');if(batchRaw){try{
+    const batch=JSON.parse(batchRaw);
+    if(Array.isArray(batch.qr_ids)&&batch.qr_ids.length){
+     if(!await session())return;
+     await loadChariots();
+     try{await loadDeliveryPlans({migrateLocal:false})}catch(e){console.warn('Planification non disponible',e)}
+     const machines=batch.qr_ids.map(id=>CHARIOTS.find(c=>String(c.qr_id)===String(id))).filter(Boolean);
+     if(machines.length!==batch.qr_ids.length)throw new Error('Un ou plusieurs chariots sélectionnés sont introuvables dans la base SBI.');
+     if(setupShowroomBatch(batch,machines)){fitFicheText();return}
+    }else if(setupShowroomBatch(batch,batch.entries)){fitFicheText();return}
+   }catch(e){console.error('Préparation des fiches showroom impossible',e);document.getElementById('sheet').innerHTML='<div class="error">Impossible de charger les chariots sélectionnés. Revenez au stock central et réessayez.</div>';return}}
    document.getElementById('manualPanel').classList.add('open');
    document.getElementById('client').textContent='NOM DU CLIENT';
    document.getElementById('destination').textContent='DESTINATION';

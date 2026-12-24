@@ -53,32 +53,24 @@ async function centralStockPage(){
   $('sendShowroom').innerHTML=showrooms.filter(s=>s.active!==false).map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join('');
   renderShowrooms();renderDispatchList();renderTransfers();daily();
  }
- const showroomModelCatalogue=[
- ['XINCHAI','2.5T','DUPLEX','3M'],['XINCHAI','2.5T','DUPLEX','4M'],['XINCHAI','2.5T','DUPLEX','6M'],['XINCHAI','2.5T','TRIPLEX','4.5M'],['XINCHAI','2.5T','TRIPLEX','6M'],
- ['XINCHAI','3T','DUPLEX','3M'],['XINCHAI','3T','DUPLEX','4M'],['XINCHAI','3T','DUPLEX','6M'],['XINCHAI','3T','TRIPLEX','4.5M'],['XINCHAI','3T','TRIPLEX','6M'],
- ['XINCHAI','3.5T','DUPLEX','3M'],['XINCHAI','3.5T','DUPLEX','4M'],['XINCHAI','3.5T','DUPLEX','6M'],['XINCHAI','3.5T','TRIPLEX','4.5M'],['XINCHAI','3.5T','TRIPLEX','6M'],
- ['XINCHAI','3.8T','','3M'],['XINCHAI','3.8T','','4.3M'],['XINCHAI','5T','DUPLEX','3M'],['XINCHAI','5T','DUPLEX','4M'],['XINCHAI','5T','TRIPLEX','4.5M'],['XINCHAI','5T','TRIPLEX','6M'],
- ['XINCHAI','7T','DUPLEX','3M'],['XINCHAI','7T','TRIPLEX','4.5M'],['XINCHAI','10T','DUPLEX','3M'],['XINCHAI','10T','TRIPLEX','4.5M'],['XINCHAI','12T','DUPLEX','3M'],['XINCHAI','12T','TRIPLEX','4.5M'],
- ['ISUZU','2.5T','DUPLEX','3M'],['ISUZU','2.5T','DUPLEX','4M'],['ISUZU','2.5T','TRIPLEX','4.5M'],['ISUZU','3T','DUPLEX','3M'],['ISUZU','3T','TRIPLEX','4.5M'],['ISUZU','3.5T','DUPLEX','3M'],['ISUZU','3.5T','TRIPLEX','4.5M'],
- ['MITSUBISHI','2.5T','','3M'],['MITSUBISHI','2.5T','','4.3M'],['MITSUBISHI','3T','','3M'],['MITSUBISHI','3T','','4.3M'],['MITSUBISHI','3.5T','','3M'],['MITSUBISHI','3.5T','','4.3M'],
- ['GPL','3T','DUPLEX','3M'],['GPL','3T','TRIPLEX','4.5M'],['YANMAR','2.5T','DUPLEX','3M'],['YANMAR','3T','DUPLEX','3M'],['CUMMINS','4T','','18M']
- ].map(([engine,capacity,mast_type,lifting_height])=>({engine,capacity,mast_type,lifting_height}));
  function modelKey(c){return [norm(c.engine)||'MOTEUR NON RENSEIGNÉ',norm(c.capacity)||'CAPACITÉ NON RENSEIGNÉE',norm(c.mast_type).replace(/TIPLEX/g,'TRIPLEX'),norm(c.lifting_height)].join(' | ')}
  function modelLabel(c){return [c.engine||'',c.capacity||'',String(c.mast_type||'').replace(/TIPLEX/gi,'TRIPLEX'),c.lifting_height||''].filter(Boolean).join(' ').replace(/\s+/g,' ').toUpperCase()}
  function renderDispatchList(){
   const all=availableMachines(),groups=new Map();
-  [...showroomModelCatalogue,...CHARIOTS].forEach(c=>{const key=modelKey(c);if(!groups.has(key))groups.set(key,{key,label:modelLabel(c),rows:[]});if(all.includes(c))groups.get(key).rows.push(c)});
+  // Catalogue is built only from actual forklift rows loaded from the SBI database.
+  // Do not add guessed/default model combinations here.
+  CHARIOTS.forEach(c=>{if(!c.engine&&!c.capacity&&!c.mast_type&&!c.lifting_height)return;const key=modelKey(c);if(!groups.has(key))groups.set(key,{key,label:modelLabel(c),rows:[]});if(all.includes(c))groups.get(key).rows.push(c)});
   const models=[...groups.values()].sort((a,b)=>a.label.localeCompare(b.label,'fr'));
   const keys=new Set(models.map(m=>m.key));modelQuantities=new Map([...modelQuantities].filter(([k])=>keys.has(k)));
   selected=new Set([...selected].filter(q=>all.some(c=>String(c.qr_id)===String(q))));
   const target=[...modelQuantities.values()].reduce((n,v)=>n+v,0),picked=all.filter(c=>selected.has(String(c.qr_id)));
   const modelHtml=models.map(m=>{const qty=Number(modelQuantities.get(m.key)||0);return '<div class="cs-model-row"><span><strong>'+esc(m.label)+'</strong><small>'+m.rows.length+' disponible(s) actuellement</small></span><label>Quantité <input type="number" min="0" max="99" step="1" value="'+qty+'" data-model-qty="'+encodeURIComponent(m.key)+'"></label></div>'}).join('');
   const step2=target?'<div class="cs-pick-step"><h3>2. Identification physique des châssis</h3><p>Après impression et pose de la fiche sur chaque chariot, scannez le QR ID ou saisissez son numéro de châssis.</p><div class="cs-scan-row"><input id="dispatchChassisInput" type="search" autocomplete="off" placeholder="Scanner le QR ID ou saisir le N° de châssis"><button type="button" class="btn primary" id="addDispatchChassis">Ajouter</button></div><p class="cs-pick-progress">'+picked.length+' / '+target+' chariot(s) identifié(s)</p><div class="cs-picked-list">'+(picked.length?picked.map(c=>'<div class="cs-picked-row"><span><strong>'+esc(c.chassis||c.qr_id)+'</strong><small>'+esc(modelLabel(c))+' · QR: '+esc(c.qr_id)+'</small></span><button type="button" class="btn light" data-remove-dispatch="'+esc(c.qr_id)+'">Retirer</button></div>').join(''):'<div class="cs-empty-stock">Aucun châssis identifié pour le moment.</div>')+'</div></div>':'<div class="cs-pick-placeholder">Choisissez les modèles et les quantités pour préparer les fiches.</div>';
-  $('availableCount').textContent='Catalogue complet — '+models.length+' modèles';
+  $('availableCount').textContent='Modèles de votre base — '+models.length;
   $('dispatchSelected').textContent=picked.length+' / '+target+' chariot(s) identifié(s)';
   $('dispatch').disabled=!target||picked.length!==target||!$('sendShowroom').value;
   $('printDispatchSlip').disabled=!target||!$('sendShowroom').value;
-  $('dispatchMachines').innerHTML='<div class="cs-model-step"><h3>1. Choisir les modèles et les quantités</h3><p>Catalogue complet, y compris les modèles actuellement à zéro en stock. Vous pouvez imprimer les fiches avant de choisir les châssis.</p><div class="cs-model-list">'+modelHtml+'</div><div class="cs-model-total">Total de fiches à imprimer : <strong>'+target+'</strong></div></div>'+step2;
+  $('dispatchMachines').innerHTML='<div class="cs-model-step"><h3>1. Choisir les modèles et les quantités</h3><p>Uniquement les modèles réellement enregistrés dans votre base SBI, même si leur stock actuel est à zéro.</p><div class="cs-model-list">'+(modelHtml||'<div class="cs-empty-stock">Aucun modèle enregistré dans la base.</div>')+'</div><div class="cs-model-total">Total de fiches à imprimer : <strong>'+target+'</strong></div></div>'+step2;
  }
  function showroomDetailRows(showroomId){
   return showroomStock.filter(x=>x.showroom_id===showroomId&&norm(x.status)==='EN STOCK').map(row=>{
@@ -120,9 +112,9 @@ async function centralStockPage(){
  $('dispatchMachines').addEventListener('keydown',e=>{if(e.target.id==='dispatchChassisInput'&&e.key==='Enter'){e.preventDefault();addPhysicalChassis()}});
  function printShowroomDeliverySlip(){
   const showroom=showrooms.find(s=>String(s.id)===String($('sendShowroom').value));
-  const entries=[...modelQuantities.entries()].filter(([,qty])=>Number(qty)>0).map(([key,qty])=>{const c=[...showroomModelCatalogue,...CHARIOTS].find(x=>modelKey(x)===key);return c?{engine:c.engine,capacity:c.capacity,mast_type:c.mast_type,lifting_height:c.lifting_height,qty:Number(qty)}:null}).filter(Boolean);
+  const entries=[...modelQuantities.entries()].filter(([,qty])=>Number(qty)>0).map(([key,qty])=>{const c=CHARIOTS.find(x=>modelKey(x)===key);return c?{engine:c.engine,capacity:c.capacity,mast_type:c.mast_type,lifting_height:c.lifting_height,qty:Number(qty)}:null}).filter(Boolean);
   if(!showroom||!entries.length){msg('Choisissez un showroom, des modèles et des quantités avant impression.',true);return}
-  const url='fiche-livraison.html?v=20261224-showroom-batch-v1&showroom_batch='+encodeURIComponent(JSON.stringify({showroom:showroom.name,address:showroom.address||'',phone:showroom.phone||'',entries}));
+  const url='fiche-livraison.html?v=20261224-showroom-batch-db-v2&showroom_batch='+encodeURIComponent(JSON.stringify({showroom:showroom.name,address:showroom.address||'',phone:showroom.phone||'',entries}));
   const popup=window.open(url,'_blank');
   if(!popup)msg('Autorisez les fenêtres pop-up pour ouvrir les fiches de livraison.',true);
  }

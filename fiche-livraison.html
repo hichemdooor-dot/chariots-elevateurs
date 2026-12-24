@@ -123,6 +123,13 @@
 .delivery-qr{position:absolute;right:2mm;top:50%;transform:translateY(-50%);display:block;width:24mm;height:24mm;background:#fff;z-index:3}
 .delivery-qr[hidden]{display:none!important}
 #deliveryQrCode{position:relative!important;width:24mm!important;height:24mm!important;overflow:hidden!important;background:#fff!important}#deliveryQrCode canvas{display:none!important}#deliveryQrCode img{position:absolute!important;inset:0!important;display:block!important;width:24mm!important;height:24mm!important;margin:0!important;padding:0!important;background:#fff!important;object-fit:contain!important}#deliveryQrIdCenter{position:absolute;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;max-width:24%;min-width:18%;min-height:10%;padding:0 1px;border:1px solid #d8dee8;border-radius:2px;background:#fff;color:#102f55;font:700 5px/1 Arial,sans-serif;letter-spacing:-.15px;white-space:nowrap;overflow:hidden;text-overflow:clip;box-shadow:0 0 0 1px #fff}
+
+@media print{
+ body.showroom-batch-print .sheet-column{display:block!important;position:static!important;width:297mm!important;height:auto!important;min-height:0!important;max-width:297mm!important;overflow:visible!important;margin:0!important;padding:0!important}
+ body.showroom-batch-print .sheet-viewport{display:block!important;position:static!important;width:297mm!important;height:auto!important;min-height:0!important;aspect-ratio:auto!important;overflow:visible!important;margin:0!important;padding:0!important}
+ body.showroom-batch-print #sheet,body.showroom-batch-print .sheet.batch-sheet{display:flex!important;position:relative!important;left:auto!important;top:auto!important;inset:auto!important;transform:none!important;width:297mm!important;height:210mm!important;min-width:297mm!important;min-height:210mm!important;max-width:297mm!important;max-height:210mm!important;margin:0!important;padding:3mm 5mm!important;overflow:hidden!important;page-break-before:avoid!important;page-break-after:always!important;break-before:avoid-page!important;break-after:page!important}
+ body.showroom-batch-print .sheet.batch-sheet:last-child{page-break-after:auto!important;break-after:auto!important}
+}
 </style>
 <style id="manual-redesign-styles">
 /* Manual delivery-sheet editor — structured full-width design */
@@ -236,12 +243,7 @@ body{display:block!important;padding:0 18px 24px!important;background:#f3f6fa!im
 @media(max-width:900px){#manualScrollHint{right:12px;bottom:12px;min-height:46px;padding:0 14px;font-size:13px}}
 @media(prefers-reduced-motion:reduce){#manualScrollHint,#manualScrollHint .scroll-hint-arrow,#manualScrollHint .scroll-hint-copy{transition:none}}
 @media print{#manualScrollHint{display:none!important}}
-</style>@media print{
- body.showroom-batch-print .sheet-column{display:block!important;position:static!important;width:297mm!important;height:auto!important;min-height:0!important;max-width:297mm!important;overflow:visible!important;margin:0!important;padding:0!important}
- body.showroom-batch-print .sheet-viewport{display:block!important;position:static!important;width:297mm!important;height:auto!important;min-height:0!important;aspect-ratio:auto!important;overflow:visible!important;margin:0!important;padding:0!important}
- body.showroom-batch-print #sheet,body.showroom-batch-print .sheet.batch-sheet{display:flex!important;position:relative!important;left:auto!important;top:auto!important;inset:auto!important;transform:none!important;width:297mm!important;height:210mm!important;min-width:297mm!important;min-height:210mm!important;max-width:297mm!important;max-height:210mm!important;margin:0!important;padding:3mm 5mm!important;overflow:hidden!important;page-break-before:avoid!important;page-break-after:always!important;break-before:avoid-page!important;break-after:page!important}
- body.showroom-batch-print .sheet.batch-sheet:last-child{page-break-after:auto!important;break-after:auto!important}
-}</style></head>
+</style></head>
 <body>
 <div class="manual-layout">
 <section id="manualPanel" class="manual-panel manual-redesign">

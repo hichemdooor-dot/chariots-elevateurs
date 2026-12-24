@@ -66,13 +66,14 @@ async function centralStockPage(){
   // Database models remain authoritative; user-created configurations are added locally.
   CHARIOTS.forEach(c=>{if(!c.engine&&!c.capacity&&!c.mast_type&&!c.lifting_height)return;const key=modelKey(c);if(!groups.has(key))groups.set(key,{key,label:modelLabel(c),config:c,rows:[],custom:false});if(all.includes(c))groups.get(key).rows.push(c)});
   customModels.forEach(c=>{const key=configModelKey(c);if(!groups.has(key))groups.set(key,{key,label:modelLabel(c),config:c,rows:[],custom:true})});
-  const models=[...groups.values()].sort((a,b)=>a.label.localeCompare(b.label,'fr'));
+  const search=norm($('modelSearch')?.value);
+  const models=[...groups.values()].filter(m=>!search||[m.label,m.config.engine,m.config.capacity,m.config.mast_type,m.config.lifting_height].some(v=>norm(v).includes(search))).sort((a,b)=>a.label.localeCompare(b.label,'fr'));
   const keys=new Set(models.map(m=>m.key));modelQuantities=new Map([...modelQuantities].filter(([k])=>keys.has(k)));
   selected=new Set([...selected].filter(q=>all.some(c=>String(c.qr_id)===String(q))));
   const target=[...modelQuantities.values()].reduce((n,v)=>n+v,0),picked=all.filter(c=>selected.has(String(c.qr_id)));
   const modelHtml=models.map(m=>{const qty=Number(modelQuantities.get(m.key)||0);return '<div class="cs-model-row"><span><strong>'+esc(m.label)+'</strong><small>'+m.rows.length+' disponible(s) actuellement'+(m.custom?' · configuration locale':'')+'</small></span><label>Quantité <input type="number" min="0" max="99" step="1" value="'+qty+'" data-model-qty="'+encodeURIComponent(m.key)+'"></label></div>'}).join('');
   const step2=target?'<div class="cs-pick-step"><h3>2. Identification physique des châssis</h3><p>Après impression et pose de la fiche sur chaque chariot, scannez le QR ID ou saisissez son numéro de châssis.</p><div class="cs-scan-row"><input id="dispatchChassisInput" type="search" autocomplete="off" placeholder="Scanner le QR ID ou saisir le N° de châssis"><button type="button" class="btn primary" id="addDispatchChassis">Ajouter</button></div><p class="cs-pick-progress">'+picked.length+' / '+target+' chariot(s) identifié(s)</p><div class="cs-picked-list">'+(picked.length?picked.map(c=>'<div class="cs-picked-row"><span><strong>'+esc(c.chassis||c.qr_id)+'</strong><small>'+esc(modelLabel(c))+' · QR: '+esc(c.qr_id)+'</small></span><button type="button" class="btn light" data-remove-dispatch="'+esc(c.qr_id)+'">Retirer</button></div>').join(''):'<div class="cs-empty-stock">Aucun châssis identifié pour le moment.</div>')+'</div></div>':'<div class="cs-pick-placeholder">Choisissez les modèles et les quantités pour préparer les fiches.</div>';
-  $('availableCount').textContent='Modèles de votre base — '+models.length;
+  $('availableCount').textContent='Modèles affichés — '+models.length+' / '+groups.size;
   $('dispatchSelected').textContent=picked.length+' / '+target+' chariot(s) identifié(s)';
   $('dispatch').disabled=!target||picked.length!==target||!$('sendShowroom').value;
   $('printDispatchSlip').disabled=!target||!$('sendShowroom').value;
@@ -111,6 +112,7 @@ async function centralStockPage(){
   location.href='nouveau-chariot.html?showroom='+encodeURIComponent(showroom.id);
  });
  $('sendShowroom').addEventListener('change',renderDispatchList);
+ $('modelSearch').addEventListener('input',renderDispatchList);
  $('printDispatchSlip').addEventListener('click',printShowroomDeliverySlip);
  $('dispatchMachines').addEventListener('click',e=>{
   if(e.target.closest('#toggleCustomModel')){$('customModelForm').hidden=!$('customModelForm').hidden;return}

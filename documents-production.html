@@ -18,7 +18,7 @@
 @media(max-width:850px){.docs-toolbar,.docs-meta{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.docs-toolbar,.docs-meta{grid-template-columns:1fr}.docs-card,.docs-toolbar{padding:12px}.docs-checklist{font-size:12px}.docs-checklist th,.docs-checklist td{padding:5px}.docs-checklist td:first-child{width:52%}}
 @media print{
- @page{size:A4 portrait;margin:10mm}
+
  body{background:#fff!important;color:#111!important}.top,.side,.overlay,footer,.page-head,.docs-toolbar,.docs-no-print,.docs-status,#licenseGate{display:none!important}
  .layout,.content{display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;min-height:0!important}
  .docs-wrap{max-width:none}.docs-card{border:0;box-shadow:none;border-radius:0;padding:0;margin:0}
@@ -52,23 +52,24 @@
 .production-print-template .ppt-taskrow td{height:3.55mm}
 .production-print-template .ppt-signhead td{background:#f2dfd8;font-weight:700;text-align:center;height:5mm}
 .production-print-template .ppt-signblank td{height:23mm}
+#productionPrintTemplate{display:none!important}
+body.production-print #productionPrintTemplate{
+ display:block!important;position:fixed!important;left:-300mm;top:0;
+ width:198mm!important;height:285mm!important;overflow:hidden!important;
+ padding:0!important;margin:0!important;border:0!important;background:white!important
+}
+#productionPrintTemplate .paper-content{position:absolute;top:0;left:0;width:100%;transform-origin:top left}
+#productionPrintTemplate table{width:100%!important;min-width:0!important;margin:0!important;border-radius:0!important;box-shadow:none!important}
+#productionPrintTemplate td{white-space:normal!important;overflow-wrap:anywhere;letter-spacing:normal}
 @media print{
  @page{size:A4 portrait;margin:5mm}
- body{background:#fff!important}
- body.production-print .docs-wrap{display:block!important;max-width:none!important}
- body.production-print .docs-toolbar,body.production-print .docs-card{display:none!important}
- body.production-print *{visibility:hidden!important}
- body.production-print .production-print-template,
- body.production-print .production-print-template *{visibility:visible!important}
- body.production-print .production-print-template{display:block!important;position:absolute!important;left:0!important;top:0!important;width:100%!important;height:auto!important;margin:0!important;padding:0!important}
- body.production-print .docs-wrap{display:block!important;max-width:none!important;margin:0!important;padding:0!important}
- body.production-print .docs-toolbar,body.production-print .docs-card{display:none!important}
- body.production-print .top,body.production-print .side,body.production-print .overlay,body.production-print footer,body.production-print .page-head,body.production-print #licenseGate{display:none!important}
- body.production-print .layout,body.production-print .content{display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;min-height:0!important}
- body.production-print .production-print-template table{page-break-inside:avoid}
- body.production-print .production-print-template tr{page-break-inside:avoid}
+ html:has(body.production-print),body.production-print{
+  display:block!important;width:auto!important;height:auto!important;min-height:0!important;
+  margin:0!important;padding:0!important;background:white!important;border:0!important
+ }
+ body.production-print>:not(#productionPrintTemplate),body.production-print::before,body.production-print::after{display:none!important}
+ body.production-print #productionPrintTemplate{position:relative!important;left:0;margin:0 auto!important}
 }
-
 .docs-checklist.production-edit{table-layout:fixed}
 .docs-checklist.production-edit tr>td{width:auto;white-space:normal}
 .production-edit td input{box-sizing:border-box}
@@ -376,13 +377,28 @@ document.getElementById('saveProfile').addEventListener('click',()=>{collect();s
 document.getElementById('newProfile').addEventListener('click',()=>{collect();const copy=JSON.parse(JSON.stringify(selected()));copy.id='profile-'+Date.now();copy.name='NOUVEAU MODÈLE';copy.fields=copy.fields.map(f=>[f[0],f[0]==='MOTEUR TYPE'?'':f[0]==='MODEL'?'':'']);copy.rows=copy.rows.map(r=>({label:r.label,state:''}));copy.operators=[];copy.signatureValues=(copy.signatureValues||copy.signatures.map(()=>'' )).map(()=> '');selectedList().push(copy);currentProfileId=copy.id;save();refreshSelect();document.getElementById('profileName').focus()});
 document.getElementById('addRow').addEventListener('click',()=>{collect();selected().rows.push({label:'Nouveau point de contrôle',state:''});render()});
 document.getElementById('checkRows').addEventListener('click',e=>{const p=selected();const up=e.target.dataset.up,down=e.target.dataset.down,del=e.target.dataset.delete;if(del!==undefined){collect();p.rows.splice(+del,1);render()}else if(up!==undefined||down!==undefined){collect();const i=+(up??down),j=up!==undefined?i-1:i+1;if(j>=0&&j<p.rows.length){[p.rows[i],p.rows[j]]=[p.rows[j],p.rows[i]];render()}}});
-window.addEventListener('beforeprint',()=>{
- if(type()!=='tests'||!editedProfile)return;
- collect();renderProductionPrint(editedProfile);
+function preparePrint(){
+ if(!editedProfile)return;
+ collect();
+ const page=document.getElementById('productionPrintTemplate');
+ document.body.appendChild(page);
+ renderProductionPrint(editedProfile);
+ const content=document.createElement('div');
+ content.className='paper-content';
+ content.append(...page.childNodes);
+ page.appendChild(content);
  document.body.classList.add('production-print');
-});
+ // Measure after wrapping text, including custom rows and signatures.
+ const scale=Math.min(1,(page.clientHeight-3)/content.scrollHeight,(page.clientWidth-1)/content.scrollWidth);
+ content.style.transform='scale('+scale+')';
+ content.style.left=((page.clientWidth-content.scrollWidth*scale)/2)+'px';
+}
+window.addEventListener('beforeprint',preparePrint);
 window.addEventListener('afterprint',()=>document.body.classList.remove('production-print'));
-document.getElementById('printDoc').addEventListener('click',()=>{collect();save();renderProductionPrint(selected());document.body.classList.add('production-print');window.print()});
+document.getElementById('printDoc').addEventListener('click',()=>{
+ if(!editedProfile)return;
+ collect();save();window.print();
+});
 document.getElementById('profileName').addEventListener('change',()=>{collect();refreshSelect()});
 const panel=document.querySelector('.docs-wrap');
 panel.inert=true;

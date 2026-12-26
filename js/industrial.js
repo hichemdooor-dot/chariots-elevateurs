@@ -17,10 +17,29 @@
     document.documentElement.classList.toggle('ip-dark',dark);
     theme.setAttribute('aria-pressed',String(dark));
   }
-  apply(localStorage.getItem('sbi-industrial-theme')==='dark');
+  const themeKey='sbi-industrial-theme';
+  function restoreTheme(){
+    let choice;
+    try { choice=localStorage.getItem(themeKey); } catch {}
+    if(!choice) {
+      try { choice=sessionStorage.getItem(themeKey); } catch {}
+    }
+    if(choice==='light'||choice==='dark') apply(choice==='dark');
+    else if(!theme.hasAttribute('aria-pressed')) apply(false);
+  }
+  restoreTheme();
+  window.addEventListener('pageshow',restoreTheme);
+  window.addEventListener('storage',event=>{
+    if(event.key===themeKey) restoreTheme();
+  });
   theme.onclick=()=>{
-    apply(!document.documentElement.classList.contains('ip-dark'));
-    localStorage.setItem('sbi-industrial-theme',theme.getAttribute('aria-pressed')==='true'?'dark':'light');
+    const dark=!document.documentElement.classList.contains('ip-dark');
+    apply(dark);
+    const choice=dark?'dark':'light';
+    try { localStorage.setItem(themeKey,choice); }
+    catch {
+      try { sessionStorage.setItem(themeKey,choice); } catch {}
+    }
   };
   const dialog=document.querySelector('#ipReader'),video=dialog.querySelector('video'),hint=dialog.querySelector('p');
   let session=0;

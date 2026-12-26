@@ -18,7 +18,7 @@ body.industrial{--ink:#10111c;--paper:#fff;--line:#d8dadd;--base:#efefef;--fire:
 .ip-summary{display:grid;grid-template-columns:1.83fr 1fr;gap:16px;margin-bottom:20px}
 .ip-summary>a{border-radius:12px;overflow:hidden;text-decoration:none;min-width:0;container-type:inline-size}
 .ip-hero{aspect-ratio:2.31;align-self:center;display:flex;flex-direction:column;justify-content:space-evenly;background:#091c2d;position:relative;color:#fff!important}
-.ip-hero:before{content:"";position:absolute;inset:0 0 0 34%;background:url(../assets/industrial.webp) 53.3% 32.95% / 294% 283% no-repeat;mask-image:linear-gradient(90deg,transparent,#000 17%)}
+.ip-hero:before{content:"";position:absolute;inset:0 0 0 20%;background:url(../assets/hangcha.jpg) left 57% / auto 121% no-repeat;mask-image:linear-gradient(90deg,transparent 4%,#000 40%)}
 .ip-hero span{margin-left:4.5%;padding-left:3.5%;border-left:.8cqw solid #ff6900;font-size:4.5cqw;font-weight:800;line-height:1;z-index:1}
 .ip-hero strong{display:block;font-size:14cqw;letter-spacing:-.05em;color:white}
 .ip-hero u{margin-left:5%;font-size:2.65cqw;text-underline-offset:5px;z-index:1}

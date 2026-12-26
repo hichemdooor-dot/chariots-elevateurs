@@ -185,7 +185,7 @@
 <footer>Agenda opérationnel SBI · Données enregistrées dans l’application · © 2026 BENOUATAS INDUSTRIE</footer>
 <script src="js/shell.js?v=20261215-remove-retour-v1"></script>
 <script src="maintenance-config.js?v=agenda-20261028-v6"></script>
-<script src="js/app.js?v=20261215-remove-retour-v1"></script>
+<script src="js/app.js?v=20261226-phase1"></script>
 <script>
 (function(){
 "use strict";
@@ -269,8 +269,10 @@ function populateChariotOptions(){
  const reserved=new Set(items.filter(item=>!item.deleted&&item.status!=="Annulée"&&item.date).flatMap(item=>String(item.chassis||"").split(/[,;\\n]+/).map(v=>v.trim().toLocaleLowerCase("fr")).filter(Boolean)));
  const current=items.find(item=>String(item.id)===String(editingId||""));
  if(current?.chassis)String(current.chassis).split(/[,;\\n]+/).forEach(v=>reserved.delete(v.trim().toLocaleLowerCase("fr")));
- const matches=machines.map(c=>({c,key:String(c.chassis||c.qr_id||c.serial_number||"").trim()})).filter(x=>x.key&&!isDelivered(x.c)&&(!reserved.has(x.key.toLocaleLowerCase("fr"))||selectedChariots.some(v=>v.toLocaleLowerCase("fr")===x.key.toLocaleLowerCase("fr")))&&!seen.has(x.key)&&seen.add(x.key)).filter(x=>!q||[x.key,x.c.client,x.c.capacity,x.c.engine,x.c.qr_id,x.c.serial_number].some(v=>String(v||"").toLocaleLowerCase("fr").includes(q))).slice(0,100);
- box.innerHTML=matches.length?matches.map(({c,key})=>'<button type="button" class="agenda-chariot-option" role="option" aria-selected="'+selectedChariots.some(v=>v.toLocaleLowerCase("fr")===key.toLocaleLowerCase("fr"))+'" data-chariot-value="'+safe(key)+'"><strong>'+(selectedChariots.some(v=>v.toLocaleLowerCase("fr")===key.toLocaleLowerCase("fr"))?"✓ ":"＋ ")+safe(key)+'</strong><span>'+safe([c.client,c.capacity,c.engine].filter(Boolean).join(" · ")||"Chariot SBI")+'</span></button>').join(""):'<div class="agenda-chariot-empty">'+(q?"Aucun chariot correspondant.":"Tapez un numéro de châssis pour afficher les résultats.")+'</div>';
+ const counts=new Map();
+ for(const c of machines)if(c.chassis&&!isDelivered(c))counts.set(c.chassis,(counts.get(c.chassis)||0)+1);
+ const matches=machines.map(c=>({c,key:String(counts.get(c.chassis)>1?c.qr_id:c.chassis||c.qr_id||c.serial_number||"").trim()})).filter(x=>x.key&&!isDelivered(x.c)&&(!reserved.has(x.key.toLocaleLowerCase("fr"))||selectedChariots.some(v=>v.toLocaleLowerCase("fr")===x.key.toLocaleLowerCase("fr")))&&!seen.has(x.key)&&seen.add(x.key)).filter(x=>!q||[x.key,x.c.chassis,x.c.client,x.c.capacity,x.c.engine,x.c.qr_id,x.c.serial_number].some(v=>String(v||"").toLocaleLowerCase("fr").includes(q))).slice(0,100);
+ box.innerHTML=matches.length?matches.map(({c,key})=>'<button type="button" class="agenda-chariot-option" role="option" aria-selected="'+selectedChariots.some(v=>v.toLocaleLowerCase("fr")===key.toLocaleLowerCase("fr"))+'" data-chariot-value="'+safe(key)+'"><strong>'+(selectedChariots.some(v=>v.toLocaleLowerCase("fr")===key.toLocaleLowerCase("fr"))?"✓ ":"＋ ")+safe(key)+'</strong><span>'+safe([key!==c.chassis?c.chassis:"",c.client,c.capacity,c.engine].filter(Boolean).join(" · ")||"Chariot SBI")+'</span></button>').join(""):'<div class="agenda-chariot-empty">'+(q?"Aucun chariot correspondant.":"Tapez un numéro de châssis pour afficher les résultats.")+'</div>';
  box.hidden=false;$("agendaChariot").setAttribute("aria-expanded","true");
 }
 function renderSelectedChariots(){
@@ -371,60 +373,44 @@ async function persist(item){
  }
  const payload={...item,createdBy:item.createdBy||(typeof currentUser!=="undefined"?(currentUser?.id||null):null),createdByName:item.createdByName||(typeof getUserDisplayName==="function"?getUserDisplayName():"Utilisateur")};
  const row={qr_id:"SYSTEM",date:item.date,technicien:(typeof getUserDisplayName==="function"?getUserDisplayName():"SBI"),type:TYPE,travaux:JSON.stringify(payload),created_by:typeof currentUser!=="undefined"?(currentUser?.id||null):null};
- const result=await supabaseClient.from("maintenance").insert(row);
+ const result=await writeAgendaEvent(item,row);
  if(result.error)throw result.error;
  sharedLoadError="";
  const idx=items.findIndex(i=>i.id===item.id);
  if(idx>=0)items[idx]=item;else items.push(item);
- if(item.kind==="livraison")await syncAgendaDeliveryToPlanning(item);
 }
-async function syncAgendaDeliveryToPlanning(item){
- const normalize=value=>String(value||"").trim().toLocaleLowerCase("fr");
- const selected=String(item.chassis||"").split(/[,;\n]+/).map(v=>v.trim()).filter(Boolean);
- const resolved=selected.map(wanted=>machines.find(c=>[c.chassis,c.qr_id,c.serial_number,c.numero_chassis].some(v=>normalize(v)===normalize(wanted))));
- if(resolved.some(machine=>!machine||!machine.qr_id))throw new Error("Un ou plusieurs chariots sélectionnés n’ont pas pu être associés à un QR ID.");
- for(const machine of resolved){
-  const logicalId="agenda_"+String(item.id)+"_"+String(machine.qr_id);
-  const payload={id:logicalId,qr:String(machine.qr_id),date:String(item.date),time:String(item.time||""),driver:String(item.driver||""),destination:String(item.destination||""),note:[item.title,item.notes].filter(Boolean).join(" — "),source:"agenda-planning",agendaId:String(item.id)};
-  const result=await supabaseClient.from("maintenance").insert({qr_id:String(machine.qr_id),date:String(item.date),technicien:(typeof getUserDisplayName==="function"?getUserDisplayName():"SBI"),type:"Planification livraison",travaux:JSON.stringify(payload),created_by:typeof currentUser!=="undefined"?(currentUser?.id||null):null});
-  if(result.error)throw result.error;
+// Only explicit saves and removals can change the shared delivery journal.
+// Submit the activity and its delivery events together so validation cannot leave a partial activity.
+async function writeAgendaEvent(item,row){
+ const prior=items.find(i=>i.id===item.id);
+ if(item.kind!=="livraison"&&prior?.kind!=="livraison")return supabaseClient.from("maintenance").insert(row);
+ const agendaId=String(item.id), prefix="agenda_"+agendaId;
+ const plans=await loadDeliveryPlans();
+ const linked=plans.filter(p=>String(p.agendaId||"")===agendaId||p.id===prefix||p.id===prefix+"_"+p.qr);
+ const events=[row], keep=new Set();
+ if(!item.deleted&&item.kind==="livraison"&&item.status!=="Annulée"){
+   const normalize=v=>String(v||"").trim().toLocaleLowerCase("fr");
+   const selected=String(item.chassis||"").split(/[,;\n]+/).map(normalize).filter(Boolean);
+   if(!selected.length)throw new Error("Sélectionnez un chariot.");
+   for(const wanted of selected){
+     const matches=machines.filter(c=>!isDelivered(c)&&[c.chassis,c.qr_id,c.serial_number,c.numero_chassis].some(v=>normalize(v)===wanted));
+     if(matches.length!==1||!matches[0].qr_id)throw new Error("Châssis indisponible ou ambigu. Vérifiez le QR ID.");
+     const qr=String(matches[0].qr_id);
+     if(plans.some(p=>p.qr===qr&&!linked.includes(p)))throw new Error("Ce chariot est déjà planifié.");
+     const id=linked.find(p=>p.qr===qr)?.id||prefix+"_"+qr;
+     if(keep.has(id))continue;
+     keep.add(id);
+     const payload={id,qr,date:item.date,time:item.time||"",driver:item.driver||"",destination:item.destination||"",note:[item.title,item.notes].filter(Boolean).join(" — "),source:"agenda-planning",agendaId};
+     events.push({...row,qr_id:qr,type:"Planification livraison",travaux:JSON.stringify(payload)});
+   }
  }
-}
-async function syncExistingAgendaDeliveriesToPlanning(){
- if(DEMO||!items.length||!machines.length)return;
- const pending=items.filter(item=>item.kind==="livraison"&&item.chassis&&item.date);
- if(!pending.length)return;
- const {data,error}=await supabaseClient.from("maintenance").select("type,travaux").in("type",["Planification livraison","Annulation planification livraison"]).limit(1000);
- if(error)throw error;
- const existingById=new Map();
- for(const row of data||[]){
-  try{
-   const p=JSON.parse(String(row.travaux||"{}"));
-   if(!p.id)continue;
-   if(String(row.type)==="Annulation planification livraison")existingById.delete(String(p.id));
-   else if(p.qr)existingById.set(String(p.id),{qr:String(p.qr),date:String(p.date||"")});
-  }catch(_){}
+ for(const plan of linked){
+   if(!keep.has(plan.id))events.push({...row,qr_id:plan.qr,type:"Annulation planification livraison",travaux:JSON.stringify(plan)});
  }
- const existingIds=new Set(existingById.keys());
- const existingQrDates=new Set(Array.from(existingById.values()).map(p=>p.qr+"|"+p.date));
- for(const item of pending){
-  const logicalId="agenda_"+String(item.id);
-  if(existingIds.has(logicalId))continue;
-  const wanted=String(item.chassis||"").trim().toLocaleLowerCase("fr");
-  const normalize=value=>String(value||"").trim().toLocaleLowerCase("fr");
-  const machine=machines.find(c=>[c.chassis,c.qr_id,c.serial_number,c.numero_chassis].some(v=>normalize(v)===wanted));
-  if(!machine||!machine.qr_id){console.warn("Agenda : chariot introuvable pour synchronisation de livraison",item.chassis);continue}
-  const qr=String(machine.qr_id),date=String(item.date);
-  if(existingQrDates.has(qr+"|"+date))continue;
-  const payload={id:logicalId,qr,date,time:String(item.time||""),driver:String(item.driver||""),destination:String(item.destination||""),note:[item.title,item.notes].filter(Boolean).join(" — "),source:"agenda-planning",agendaId:String(item.id)};
-  const result=await supabaseClient.from("maintenance").insert({qr_id:qr,date,technicien:(typeof getUserDisplayName==="function"?getUserDisplayName():"SBI"),type:"Planification livraison",travaux:JSON.stringify(payload),created_by:typeof currentUser!=="undefined"?(currentUser?.id||null):null});
-  if(result.error)throw result.error;
-  existingIds.add(logicalId);existingQrDates.add(qr+"|"+date);
- }
+ return supabaseClient.from("maintenance").insert(events);
 }
 async function loadShared(){
- const {data,error}=await supabaseClient.from("maintenance").select("id,qr_id,date,technicien,type,travaux,created_at,created_by").eq("type",TYPE).order("created_at",{ascending:true}).limit(1500);
- if(error)throw error;
+ const data=await readSbiScheduleEvents([TYPE]);
  sharedLoadError="";
  const map=new Map();
  (data||[]).forEach(row=>{try{const p=JSON.parse(String(row.travaux||"{}"));if(!p.id)return;const stamp=String(row.created_at||p.updatedAt||"");const prev=map.get(String(p.id));if(!prev||stamp>=prev._stamp)map.set(String(p.id),{...p,createdBy:p.createdBy||row.created_by||null,createdByName:p.createdByName||row.technicien||"",_stamp:stamp})}catch(e){}});
@@ -478,7 +464,7 @@ async function deleteCurrentActivity(){
   else{
    const tombstone={...item,createdBy:item.createdBy||currentUser.id,deleted:true,updatedAt:new Date().toISOString()};
    const row={qr_id:"SYSTEM",date:item.date,technicien:(typeof getUserDisplayName==="function"?getUserDisplayName():"SBI"),type:TYPE,travaux:JSON.stringify(tombstone),created_by:typeof currentUser!=="undefined"?(currentUser?.id||null):null};
-   const result=await supabaseClient.from("maintenance").insert(row);if(result.error)throw result.error;
+   const result=await writeAgendaEvent(tombstone,row);if(result.error)throw result.error;
    items=items.filter(i=>i.id!==editingId);
   }
   closeForm();render();showToast(DEMO?"Activité supprimée de l’aperçu.":"Activité supprimée de l’agenda partagé.");
@@ -530,7 +516,7 @@ async function page(){
  if(!await session())return;
  try{await loadChariots();machines=Array.isArray(CHARIOTS)?CHARIOTS:[]}catch(err){machines=[];console.warn("Liste des chariots indisponible dans Agenda",err)}
  try{await loadShared()}catch(err){sharedLoadError=typeof friendlySupabaseError==="function"?friendlySupabaseError(err):(err?.message||String(err));items=[];}
- try{await syncExistingAgendaDeliveriesToPlanning()}catch(err){console.warn("Synchronisation des livraisons existantes de l’agenda impossible",err)}
+ // Opening the agenda must never resubmit a cancelled delivery.
  await loadAgendaDrivers();
  bind();render();
  subscribeAgendaRealtime();

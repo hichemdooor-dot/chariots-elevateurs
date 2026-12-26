@@ -1287,6 +1287,29 @@ async function transitionChariotStatus(qrId,nextStatus,reason='',options={}){
 function isSbiHandlingEquipment(value){return ['GERBEUR ÉLECTRIQUE','GERBEUR MAIN CENTRE','TRANSPALETTE'].includes(String(value||'').trim().toLocaleUpperCase('fr'));}
 const SBI_STANDARD_ENGINE_CAPACITY_CHOICES=Object.freeze({'3T':['ISUZU','XINCHAI','GPL'],'3.8T':['MITSUBISHI','XINCHAI','ÉLECTRIQUE'],'5T':['MITSUBISHI'],'3.5T (TT)':['YANMAR'],'7T':['ISUZU']});
 function normalizeSbiChassis(value){const chassis=String(value||'').trim().toLocaleUpperCase('fr');if(!chassis||chassis==='G')return '';return chassis.startsWith('G')?chassis:'G'+chassis;}
+function sbiMachineKey(c){
+  const engine=norm(c?.engine);
+  if(isSbiHandlingEquipment(c?.engine)){
+    const serial=norm(c.serial_number);
+    return serial ? JSON.stringify(['serial',serial]) : '';
+  }
+  const chassis=norm(normalizeSbiChassis(c?.chassis));
+  return chassis && engine ? JSON.stringify(['forklift',chassis,engine]) : '';
+}
+function findSbiDuplicate(candidate,original,inventory=CHARIOTS){
+  const key=sbiMachineKey(candidate);
+  // Existing historical collisions must not block unrelated edits.
+  if(!key || (original && key===sbiMachineKey(original)))return null;
+  const serialOnly=isSbiHandlingEquipment(candidate.engine);
+  return inventory.find(c=>(!original || String(c.qr_id)!==String(original.qr_id)) &&
+    (serialOnly ? norm(c.serial_number)===norm(candidate.serial_number) : sbiMachineKey(c)===key));
+}
+// Recheck identities on save. Never fall back to cached data for this check.
+async function readSbiMachineIdentities(){
+  return readSbiPages((first)=>supabaseClient.from('chariots')
+    .select('qr_id,chassis,engine,serial_number',first?{count:'exact'}:{})
+    .order('qr_id',{ascending:true}));
+}
 function chariotReference(c){return isSbiHandlingEquipment(c?.engine)?(String(c?.serial_number||'').trim()||String(c?.qr_id||'—')):(String(c?.chassis||'').trim()||String(c?.qr_id||'—'))}
 function setupEquipmentTypeFields(){
   const form=document.getElementById('chariotForm');if(!form)return;
@@ -1426,15 +1449,38 @@ function parseDeliveryEvent(row){
   try{
     const payload=JSON.parse(String(row?.travaux||'{}'));
     if(!payload||!payload.qr)return null;
-    return {id:String(payload.id||row.id),qr:String(payload.qr),date:String(payload.date||row.date||''),time:String(payload.time||''),driver:String(payload.driver||''),destination:String(payload.destination||''),note:String(payload.note||''),created_at:row.created_at||'',created_by:row.created_by||null};
+    return {source:payload.source,agendaId:payload.agendaId,id:String(payload.id||row.id),qr:String(payload.qr),date:String(payload.date||row.date||''),time:String(payload.time||''),driver:String(payload.driver||''),destination:String(payload.destination||''),note:String(payload.note||''),created_at:row.created_at||'',created_by:row.created_by||null};
   }catch(e){
     return null;
   }
 }
-async function loadDeliveryPlans({migrateLocal=false}={}){
-  const localBefore=readCachedDeliveryPlans();
-  const {data,error}=await supabaseClient.from('maintenance').select('id,qr_id,date,technicien,type,travaux,created_at,created_by').in('type',DELIVERY_PLAN_TYPES).order('created_at',{ascending:true}).limit(1000);
-  if(error)throw error;
+// Read a stable, chronological event stream, even when the API caps each page.
+async function readSbiScheduleEvents(types){
+  return readSbiPages(first=>supabaseClient.from('maintenance')
+    .select('id,qr_id,date,technicien,type,travaux,created_at,created_by',first?{count:'exact'}:{})
+    .in('type',types).order('created_at',{ascending:true}).order('id',{ascending:true}));
+}
+async function readSbiPages(makeQuery){
+  const rows=[];
+  const size=1000;
+  let total;
+  do{
+    const start=rows.length;
+    const query=makeQuery(start===0).range(start,start+size-1);
+    const {data,error,count}=await withTimeout(query,10000);
+    if(error)throw error;
+    if(start===0)total=count;
+    if(!data?.length){
+      if(start<total)throw new Error('Lecture incomplète. Réessayez.');
+      break;
+    }
+    rows.push(...data);
+  }while(total==null || rows.length<total);
+  return rows;
+}
+async function loadDeliveryPlans(){
+  // Browser cache is only a fallback for reads. Never replay it into the shared journal.
+  const data=await readSbiScheduleEvents(DELIVERY_PLAN_TYPES);
   const map=new Map();
   for(const row of data||[]){
     const payload=parseDeliveryEvent(row);
@@ -1447,25 +1493,7 @@ async function loadDeliveryPlans({migrateLocal=false}={}){
   }
   DELIVERY_PLANS=[...map.values()].filter(p=>p.date&&p.qr);
   cacheDeliveryPlans(DELIVERY_PLANS);
-  if(migrateLocal){
-    const local=localBefore;
-    const remoteQrs=new Set(DELIVERY_PLANS.map(p=>String(p.qr)));
-    const missing=local.filter(p=>p&&p.qr&&p.date&&!remoteQrs.has(String(p.qr)));
-    for(const p of missing){
-      const logicalId=String(p.id||('dp_'+Date.now()+'_'+Math.random().toString(36).slice(2,8)));
-      const {error:insertError}=await supabaseClient.from('maintenance').insert({qr_id:p.qr,date:p.date,technicien:getUserDisplayName(),type:'Planification livraison',travaux:JSON.stringify({id:logicalId,qr:String(p.qr),date:String(p.date),time:String(p.time||''),driver:String(p.driver||''),destination:String(p.destination||''),note:String(p.note||'')}),created_by:currentUser?.id||null});
-      if(insertError)console.warn('Migration planning non enregistrée',insertError);
-    }
-    if(missing.length){
-      const refreshed=await supabaseClient.from('maintenance').select('id,qr_id,date,technicien,type,travaux,created_at,created_by').in('type',DELIVERY_PLAN_TYPES).order('created_at',{ascending:true}).limit(1000);
-      if(!refreshed.error){
-        const remap=new Map();
-        for(const row of refreshed.data||[]){const payload=parseDeliveryEvent(row);if(!payload)continue;if(String(row.type)==='Annulation planification livraison')remap.delete(payload.id);else remap.set(payload.id,payload)}
-        DELIVERY_PLANS=[...remap.values()].filter(p=>p.date&&p.qr);
-        cacheDeliveryPlans(DELIVERY_PLANS);
-      }
-    }
-  }
+
   return DELIVERY_PLANS;
 }
 function formatPlannedDate(iso){if(!iso)return '—';try{return parseLocalDate(iso).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric'})}catch(e){return iso}}
@@ -2025,10 +2053,10 @@ function toastCardUpdate(id,status){
 }
 initInteractiveCards();
 function dashboardChassisCreateActionHTML(value){
-  const chassis=String(value||'').trim().toUpperCase();
-  if(chassis.length<3||!/^G6[A-Z0-9-]+$/.test(chassis))return '';
-  if(!(typeof isAdmin==='function'&&isAdmin()))return '';
-  const exists=(Array.isArray(CHARIOTS)?CHARIOTS:[]).some(c=>String(c?.chassis||'').trim().toUpperCase()===chassis);
+  const raw=String(value||'').trim().toUpperCase();
+  if(!/^(?:G)?[0-9][A-Z0-9-]{2,}$/.test(raw) || !isAdmin())return '';
+  const chassis=normalizeSbiChassis(raw);
+  const exists=CHARIOTS.some(c=>normalizeSbiChassis(c.chassis)===chassis);
   const note=exists
     ? 'Ce numéro existe déjà. Le contrôle châssis + moteur reste appliqué.'
     : 'Numéro non trouvé : il sera prérempli dans le formulaire.';
@@ -3388,7 +3416,7 @@ function saveReadinessDetails(qrId,plan,details){
   const next={date:details.date||previous.date,time:details.time||previous.time,driver:details.driver||previous.driver,destination:details.destination||previous.destination};
   const changed=['date','time','driver','destination'].some(k=>next[k]!==previous[k]);
   if(!changed)return Promise.resolve(true);
-  const payload={id:String(plan.id),qr:String(qrId),date:String(next.date||''),time:String(next.time||''),driver:String(next.driver||''),destination:String(next.destination||''),note:String(plan.note||'')};
+  const payload={source:plan.source,agendaId:plan.agendaId,id:String(plan.id),qr:String(qrId),date:String(next.date||''),time:String(next.time||''),driver:String(next.driver||''),destination:String(next.destination||''),note:String(plan.note||'')};
   return supabaseClient.from('maintenance').insert({qr_id:qrId,date:next.date||localDateISO(new Date()),technicien:getUserDisplayName(),type:'Planification livraison',travaux:JSON.stringify(payload),created_by:currentUser?.id||null}).then(({error})=>{
     if(error)throw error;
     DELIVERY_PLANS=DELIVERY_PLANS.map(p=>String(p.id)===String(plan.id)?{...p,...payload}:p);
@@ -3973,7 +4001,7 @@ async function newPage(){
     clientField.addEventListener('change',forceClientUpper);
   }
 
-  // N° châssis : préfixe automatique G6, supprimable par l'utilisateur.
+  // Préfixe G pour les châssis.
   setupChassisPrefix(old);
 
   // N° moteur : préfixe automatique selon le type de moteur.
@@ -4016,7 +4044,7 @@ function setupChassisPrefix(old){
   const field=document.querySelector('[name="chassis"]');
   if(!field)return;
   if(field.dataset.chassisPrefixReady==='1')return;
-  const prefix='G6';
+  const prefix='G';
   field.dataset.chassisPrefixReady='1';
   field.dataset.chassisPrefix=prefix;
   const normalize=()=>{
@@ -4192,7 +4220,7 @@ function showDuplicatePopup(duplicate, fields){
       <button type="button" class="sbi-duplicate-modal-close" aria-label="Fermer">×</button>
     </div>
     <div class="sbi-duplicate-modal-body">
-      <p>Le chariot avec le châssis <strong>${esc(chassis)}</strong>, le moteur <strong>${esc(engine)}</strong> et la même capacité existe déjà.</p>
+      <p>Le chariot avec le châssis <strong>${esc(chassis)}</strong> et le moteur <strong>${esc(engine)}</strong> existe déjà.</p>
       <div class="sbi-duplicate-modal-ref">Référence existante : <strong>${esc(qr)}</strong></div>
     </div>
     <div class="sbi-duplicate-modal-actions"><button type="button" class="btn" data-duplicate-ok>OK</button></div>
@@ -4212,8 +4240,7 @@ function setupLiveDuplicateGuard(old){
   let lastDuplicate=false;
   const check=()=>{
     const chassis=norm(normalizeSbiChassis(fields.chassis?.value)),engine=norm(fields.engine?.value);
-    const capacity=norm(String(form.querySelector('[name="capacity"]')?.value||'').replace(/\s*T\s*$/i,''));
-    const duplicate=!!chassis&&!!engine&&!!capacity&&(CHARIOTS||[]).find(c=>norm(c?.chassis)===chassis&&norm(c?.engine)===engine&&norm(String(c?.capacity||'').replace(/\s*T\s*$/i,''))===capacity&&String(c?.qr_id)!==String(old?.qr_id||''));
+    const duplicate=findSbiDuplicate({chassis,engine},old);
     if(duplicate){
       const key=[chassis,engine,String(duplicate.qr_id||'')].join('|');
       if(!lastDuplicate||key!==lastPopupKey){
@@ -4264,7 +4291,7 @@ function updateSaveButtonState(){
  const allowMissing=!!document.getElementById('allowMissingIdentifiers')?.checked,editing=new URLSearchParams(location.search).has('id');
  const required=['engine','capacity'];if(!special){required.push('color','fork_dimension','tire_type');if(!allowMissing)required.push('chassis');}else{if(!allowMissing)required.push('serial_number');if(!trans)required.push('lifting_height');}
  if(allowMissing&&!editing)required.push('client');
- const ok=required.every(k=>{const value=String(document.querySelector(`[name="${k}"]`)?.value||'').trim();return k==='chassis'?value.toUpperCase()!==''&&value.toUpperCase()!=='G6':!!value});$('#saveBtn')?.classList.toggle('save-ready',ok);
+ const ok=required.every(k=>{const value=String(document.querySelector(`[name="${k}"]`)?.value||'').trim();return k==='chassis'?!!normalizeSbiChassis(value):!!value});$('#saveBtn')?.classList.toggle('save-ready',ok);
 }
 let SBI_CHARIOT_SAVE_PENDING=false;
 async function saveChariot(){
@@ -4425,8 +4452,12 @@ async function saveChariotRecord(){
     else if(['4.3m','4.5m','6m'].includes(heightRule))p.mast_type='TRIPLEX';
   }
   delete p.status_display;
-  const capacityKey=value=>norm(String(value??'').replace(/\s*T\s*$/i,''));
-  const duplicate=special?(String(p.serial_number||'').trim()?CHARIOTS.find(c=>norm(c.serial_number)===norm(p.serial_number)&&String(c.qr_id)!==String(oldId)):null):(String(p.chassis||'').trim()?CHARIOTS.find(c=>norm(c.chassis)===norm(p.chassis)&&norm(c.engine)===norm(p.engine)&&capacityKey(c.capacity)===capacityKey(p.capacity)&&String(c.qr_id)!==String(oldId)):null);
+  let duplicate;
+  if(sbiMachineKey(p) && (!old || sbiMachineKey(old)!==sbiMachineKey(p))){
+    const inventory=await readSbiMachineIdentities();
+    const original=oldId?inventory.find(c=>String(c.qr_id)===String(oldId)):null;
+    duplicate=findSbiDuplicate(p,original,inventory);
+  }
   if(duplicate){if(special){alert('Ce numéro de série existe déjà sur le chariot '+chariotReference(duplicate)+'.');return}showDuplicatePopup(duplicate,{chassis:{value:p.chassis},engine:{value:p.engine},capacity:{value:p.capacity}});return}
   p.updated_at=new Date().toISOString();
   // Keep the date when editing other fields, but clear it when a delivered
@@ -4933,7 +4964,7 @@ async function initPage(pageTask){if(!(await enforceMaintenance()))return;if(!(a
 async function deliveryPlanningPage(){
   if(!await session())return;
   await loadChariots();
-  try{await loadDeliveryPlans({migrateLocal:true})}catch(e){
+  try{await loadDeliveryPlans()}catch(e){
     DELIVERY_PLANS=readCachedDeliveryPlans();
     if(!DELIVERY_PLANS.length)alert('Impossible de charger le planning partagé : '+friendlySupabaseError(e));
   }
@@ -5184,7 +5215,7 @@ async function deliveryPlanningPage(){
     overlay.querySelectorAll('[data-move-date]').forEach(btn=>btn.addEventListener('click',async()=>{const date=btn.dataset.moveDate;if(!date||date===currentDate){close();return}close();await movePlanToDate(id,date)}));
     setTimeout(()=>overlay.querySelector(`[data-move-date="${CSS.escape(currentDate)}"]`)?.focus(),20);
   }
-  async function movePlanToDate(id,newDate){if(!requireAdmin())return;const p=plans.find(x=>String(x.id)===String(id));if(!p||!newDate||String(p.date)===String(newDate))return;planningLocalMutationUntil=Date.now()+4000;const c=getMachine(p.qr);const payload={id:String(p.id),qr:String(p.qr),date:String(newDate),time:String(p.time||''),driver:String(p.driver||''),destination:String(p.destination||''),note:String(p.note||'')};const oldDate=String(p.date||'');const label=c?.chassis||p.qr;if(!confirm(`Déplacer la livraison ${label} du ${formatLong(oldDate)} au ${formatLong(newDate)} ?`))return;const now=new Date().toISOString();const {error}=await supabaseClient.from('maintenance').insert({qr_id:p.qr,date:newDate,technicien:getUserDisplayName(),type:'Planification livraison',travaux:JSON.stringify(payload),created_by:currentUser?.id||null});if(error){alert('Erreur : '+friendlySupabaseError(error));return}try{await supabaseClient.from('maintenance').insert({qr_id:p.qr,date:newDate,technicien:getUserDisplayName(),type:'Modification planification livraison',travaux:`Date : ${oldDate||'—'} → ${newDate}`,created_by:currentUser?.id||null})}catch(e){console.warn('Historique déplacement non enregistré',e)}try{await loadDeliveryPlans()}catch(e){}syncPlans(DELIVERY_PLANS);selectedDate=newDate;weekStart=startOfWeek(parseDate(newDate));renderWeek();renderList();toastPlanning(`Livraison ${label} déplacée au ${formatLong(newDate)}`)}
+  async function movePlanToDate(id,newDate){if(!requireAdmin())return;const p=plans.find(x=>String(x.id)===String(id));if(!p||!newDate||String(p.date)===String(newDate))return;planningLocalMutationUntil=Date.now()+4000;const c=getMachine(p.qr);const payload={source:p.source,agendaId:p.agendaId,id:String(p.id),qr:String(p.qr),date:String(newDate),time:String(p.time||''),driver:String(p.driver||''),destination:String(p.destination||''),note:String(p.note||'')};const oldDate=String(p.date||'');const label=c?.chassis||p.qr;if(!confirm(`Déplacer la livraison ${label} du ${formatLong(oldDate)} au ${formatLong(newDate)} ?`))return;const now=new Date().toISOString();const {error}=await supabaseClient.from('maintenance').insert({qr_id:p.qr,date:newDate,technicien:getUserDisplayName(),type:'Planification livraison',travaux:JSON.stringify(payload),created_by:currentUser?.id||null});if(error){alert('Erreur : '+friendlySupabaseError(error));return}try{await supabaseClient.from('maintenance').insert({qr_id:p.qr,date:newDate,technicien:getUserDisplayName(),type:'Modification planification livraison',travaux:`Date : ${oldDate||'—'} → ${newDate}`,created_by:currentUser?.id||null})}catch(e){console.warn('Historique déplacement non enregistré',e)}try{await loadDeliveryPlans()}catch(e){}syncPlans(DELIVERY_PLANS);selectedDate=newDate;weekStart=startOfWeek(parseDate(newDate));renderWeek();renderList();toastPlanning(`Livraison ${label} déplacée au ${formatLong(newDate)}`)}
   async function deliverPlanned(qr,id){if(!requireAdminForDelivery())return;const c=getMachine(qr);if(!c)return alert('Chariot introuvable.');if(isDelivered(c))return;const plan=plans.find(x=>String(x.id)===String(id))||getDeliveryPlan(qr);const details=await openDeliveryConfirmation(c,plan);if(!details)return;const now=new Date(),deliveryDate=String(details.date||'').trim()||localISODateGlobal(now);const ok=await transitionChariotStatus(qr,'Livré','Workflow livraison',{deliveryDate,allowDirectDelivery:true});if(!ok)return;try{await saveDeliveryConfirmationToStock(qr,plan,details);plans=[...DELIVERY_PLANS]}catch(e){console.warn('Entrée du planning après livraison non enregistrée',e);alert('La livraison est confirmée, mais son ajout au « Planning des livraisons » n’a pas pu être enregistré. Vérifiez la connexion puis actualisez le planning.')}cacheDeliveryPlans(plans);renderWeek();renderList()}
   function fillDeliverySuggestions(){const drivers=[...new Set(plans.map(p=>String(p.driver||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));const destinations=[...new Set(plans.map(p=>String(p.destination||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));if(els.driverOptions)els.driverOptions.innerHTML=drivers.map(v=>`<option value="${esc(v)}"></option>`).join('');if(els.destinationOptions)els.destinationOptions.innerHTML=destinations.map(v=>`<option value="${esc(v)}"></option>`).join('')}
   await loadDeliveryDrivers();
@@ -5323,8 +5354,7 @@ async function deliveryPlanningPage(){
       if(edit&&previous?.source==='agenda-planning'&&previous.agendaId){
         // Update the Agenda's own logical record as well, so both pages stay in sync.
         try{
-          const {data:agendaRows,error:agendaReadError}=await supabaseClient.from('maintenance').select('date,technicien,type,travaux,created_by').eq('type','Agenda opérationnelle').order('created_at',{ascending:true}).limit(1500);
-          if(agendaReadError)throw agendaReadError;
+          const agendaRows=await readSbiScheduleEvents(['Agenda opérationnelle']);
           const matching=(agendaRows||[]).map(row=>{try{return {row,item:JSON.parse(String(row.travaux||'{}'))}}catch(_){return null}}).filter(Boolean).filter(x=>String(x.item.id)===String(previous.agendaId)).pop();
           if(matching){
             const agendaItem={...matching.item,date:String(date),time:String(time||''),driver:String(driver||''),destination:String(destination||''),notes:String(note||'')};
@@ -5436,42 +5466,12 @@ async function deliveryPlanningPage(){
 
 async function renderUpcomingDeliveriesFromPlanning(){
   const today=localISODateGlobal(new Date());
-  let planRows=[];
-  let cancelRows=[];
-  let serverLoaded=false;
-
+  let plans;
   try{
-    const [plannedRes,cancelRes]=await Promise.all([
-      withTimeout(supabaseClient.from('maintenance').select('id,qr_id,date,type,travaux,created_at,created_by').eq('type','Planification livraison').order('created_at',{ascending:true}).limit(1000),7000),
-      withTimeout(supabaseClient.from('maintenance').select('id,qr_id,date,type,travaux,created_at,created_by').eq('type','Annulation planification livraison').order('created_at',{ascending:true}).limit(1000),7000)
-    ]);
-    if(plannedRes?.error)throw plannedRes.error;
-    if(cancelRes?.error)throw cancelRes.error;
-    planRows=plannedRes.data||[];
-    cancelRows=cancelRes.data||[];
-    serverLoaded=true;
-  }catch(e){
-    console.warn('Lecture planning direct impossible',e);
-  }
-
-  const cancelled=new Set();
-  for(const row of cancelRows){
-    const payload=parseDeliveryEvent(row);
-    if(payload?.id)cancelled.add(String(payload.id));
-  }
-
-  let plans=[];
-  for(const row of planRows){
-    const payload=parseDeliveryEvent(row);
-    if(!payload||!payload.qr||!payload.date||cancelled.has(String(payload.id)))continue;
-    plans.push(payload);
-  }
-
-  if(!serverLoaded){
-    const cached=readCachedDeliveryPlans();
-    plans=Array.isArray(cached)?cached.filter(p=>p&&p.qr&&p.date):[];
-  }else{
-    cacheDeliveryPlans(plans);
+    plans=await loadDeliveryPlans();
+  }catch(error){
+    console.warn('Lecture du planning impossible',error);
+    plans=readCachedDeliveryPlans().filter(p=>p?.qr&&p.date);
   }
 
   const getMachine=(qr)=>CHARIOTS.find(x=>String(x.qr_id)===String(qr));
@@ -5608,7 +5608,7 @@ async function globalSearchPage(){
     const value=String(query||'').trim().toUpperCase();
     if(!looksLikeChassisQuery(value))return '';
     if(!isAdmin())return '<div class="global-search-empty global-create-permission">Pour créer un chariot avec ce numéro de châssis, connectez-vous avec un compte administrateur.</div>';
-    const exists=CHARIOTS.some(c=>norm(c?.chassis)===norm(value));
+    const exists=CHARIOTS.some(c=>normalizeSbiChassis(c.chassis)===normalizeSbiChassis(value));
     const intro=exists
       ? 'Ce numéro de châssis est déjà utilisé. Vous pouvez créer un autre chariot avec ce numéro si le moteur est différent.'
       : 'Aucun châssis correspondant n’a été trouvé. Le numéro sera prérempli dans le formulaire.';

@@ -80,6 +80,20 @@
 .production-grid .production-task td{height:4.55mm}
 .production-print-template .production-grid .production-head td{height:5mm;text-align:center;font-weight:700;background:#bfbfbf;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 .production-grid .production-sign td{height:19mm;text-align:center}
+.test-hidden,.test-sheet thead[hidden]{display:none!important}
+.docs-checklist.test-sheet{table-layout:fixed}
+.docs-checklist.test-sheet tr>td{width:auto;white-space:normal;overflow-wrap:anywhere}
+.test-sheet input{box-sizing:border-box}
+.test-sheet .docs-row-actions{margin-top:3px;flex-wrap:wrap}
+.test-sheet .test-machine,.test-sheet .test-group,.test-sheet .test-sign{text-align:center}
+.test-sheet .test-machine input{max-width:45%}
+.test-sheet .test-band td,.test-sheet .test-control td{background:#e5e8eb;font-weight:700}
+.test-sheet .test-band td,.test-sheet .test-group,.test-sheet .test-machine td{text-align:center}
+.production-print-template .test-sheet td{box-sizing:border-box;height:4.65mm;padding:.25mm .8mm;font:9pt/1.06 Arial,sans-serif;color:#111;border:1px solid #222;white-space:normal;overflow-wrap:anywhere}
+.production-print-template .test-sheet .test-band td,.production-print-template .test-sheet .test-control td{background:#ddd!important;font-weight:bold;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.production-print-template .test-sheet .test-band:first-child td{height:8mm;font-size:11pt}
+.production-print-template .test-sheet .test-control td{height:10mm}
+.production-print-template .test-sheet .test-sign td{height:43mm;text-align:center}
 </style>
 <link rel="stylesheet" href="css/industrial.css"><script defer src="js/industrial.js"></script></head>
 <body>
@@ -240,36 +254,62 @@ function operatorValue(p,i,spans){
  const values=(p.operators||[]).slice(i,i+spans.get(i)).filter(Boolean);
  return [...new Set(values)].join(' / ');
 }
-function renderProductionPrint(p){
- const isTests=type()==='tests';
- const val=(label)=>{const f=p.fields.find(x=>String(x[0]).toUpperCase()===label.toUpperCase());return f?f[1]:''};
- const meta=isTests
-  ?[['CHARIOT ELEVATEUR',val('CHARIOT ELEVATEUR')],['MODEL',val('MODEL')],['CHASSI No',val('CHASSI No')],['SERIE No',val('SERIE No')],['MOTEUR TYPE',val('MOTEUR TYPE')],['PAR',val('Par')]]
-  :[['MODEL',val('MODEL')],['CHASSI No',val('CHASSI No')],['MOTEUR TYPE',val('MOTEUR TYPE')],['MOTEUR No',val('MOTEUR No')],['CONVERTISSEUR',val('CONVERTISSEUR')],['N° DE CONVERTISSEUR',val('N° DE CONVERTISSEUR')]];
- const title=isTests?'FICHE DE TESTS ET ESSAIS':'FICHE DE PRODUCTION';
- let html='<table class="ppt-meta"><colgroup><col style="width:18%"><col style="width:32%"><col style="width:18%"><col style="width:32%"></colgroup><tr><td colspan="4" class="ppt-title">'+title+'</td></tr>';
- if(isTests){
-  for(let i=0;i<meta.length;i+=2){
-   const x=meta[i],y=meta[i+1];
-   html+='<tr><td class="ppt-label">'+esc(x[0])+'</td><td class="ppt-value">'+esc(x[1])+'</td>';
-   if(y)html+='<td class="ppt-label">'+esc(y[0])+'</td><td class="ppt-value">'+esc(y[1])+'</td>';
-   else html+='<td colspan="2"></td>';
-   html+='</tr>';
+const testColumns='<colgroup><col style="width:29%"><col style="width:32%"><col style="width:39%"></colgroup>';
+function testSheet(p,edit){
+ function value(attr,i,v,label,prefix=''){
+  return edit?'<input aria-label="'+esc(label)+'" data-'+attr+'="'+i+'" data-prefix="'+esc(prefix)+'" value="'+esc(v??'')+'">':esc(v??'');
+ }
+ const field=i=>value('field',i,p.fields[i][1],p.fields[i][0]);
+ let html='<tr class="test-band"><td colspan="3">ESSAIS ET TESTS</td></tr>';
+ let agent='';
+ p.fields.forEach(([label,v],i)=>{
+  if(/^par$/i.test(label))agent=field(i);
+  else if(/^chariot .levateur$/i.test(label))html+='<tr class="test-machine"><td colspan="3">CHARIOT ÉLÉVATEUR '+(edit?field(i):esc(v))+'</td></tr>';
+  else html+='<tr><td><b>'+esc(label)+'</b></td><td colspan="2">'+field(i)+'</td></tr>';
+ });
+ html+='<tr class="test-control"><td colspan="2">Poste de contrôle, essais et tests</td><td>Par : '+(agent||'................................................')+'</td></tr>';
+ let charge=false;
+ const parts=p.rows.map(r=>{
+  const prefix=r.label.match(/^(?:(?:Niveau des fluides|Freins)\s*:\s*|ESSAIS EN CHARGE\s*[—–:-]\s*)/i)?.[0]||'';
+  return {prefix,group:prefix.split(':')[0].trim().toLowerCase(),label:r.label.slice(prefix.length)};
+ });
+ p.rows.forEach((r,i)=>{
+  const {prefix,group,label}=parts[i];
+  if(!charge&&/^essais en charge/i.test(prefix)){
+   charge=true;
+   html+='<tr class="test-band"><td colspan="3">ESSAIS EN CHARGE</td></tr>';
   }
- }else{
+  const grouped=group==='niveau des fluides'||group==='freins';
+  html+='<tr>';
+  if(grouped&&parts[i-1]?.group!==group){
+   let span=1;
+   while(parts[i+span]?.group===group)span++;
+   html+='<td class="test-group" rowspan="'+span+'">'+esc(prefix.trim())+'</td>';
+  }
+  html+=(grouped?'<td>':'<td colspan="2">')+value('row-label',i,label,'Contrôle '+(i+1),prefix);
+  if(edit)html+='<div class="docs-row-actions docs-no-print"><button type="button" data-up="'+i+'" title="Monter">↑</button><button type="button" data-down="'+i+'" title="Descendre">↓</button><button type="button" data-delete="'+i+'" title="Supprimer">×</button></div>';
+  html+='</td><td>'+value('row-state',i,r.state,'Résultat '+(i+1))+'</td></tr>';
+ });
+ html+='<tr class="test-band">'+p.signatures.map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>';
+ return html+'<tr class="test-sign">'+p.signatures.map((x,i)=>'<td dir="auto">'+value('sign',i,p.signatureValues?.[i],x)+'</td>').join('')+'</tr>';
+}
+function renderProductionPrint(p){
+ if(type()==='tests'){
+  document.getElementById('productionPrintTemplate').innerHTML='<table class="test-sheet">'+testColumns+testSheet(p,false)+'</table>';
+  return;
+ }
+ const val=(label)=>{const f=p.fields.find(x=>String(x[0]).toUpperCase()===label.toUpperCase());return f?f[1]:''};
+ const meta=[['MODEL',val('MODEL')],['CHASSI No',val('CHASSI No')],['MOTEUR TYPE',val('MOTEUR TYPE')],['MOTEUR No',val('MOTEUR No')],['CONVERTISSEUR',val('CONVERTISSEUR')],['N° DE CONVERTISSEUR',val('N° DE CONVERTISSEUR')]];
+ const title='FICHE DE PRODUCTION';
+ let html='<table class="ppt-meta"><colgroup><col style="width:18%"><col style="width:32%"><col style="width:18%"><col style="width:32%"></colgroup><tr><td colspan="4" class="ppt-title">'+title+'</td></tr>';
+ {
   const request=val('DEMANDE PAR');
   const fields=meta;
   html+='<tr><td class="ppt-label">'+esc(fields[0][0])+'</td><td class="ppt-value">'+esc(fields[0][1])+'</td><td class="ppt-label">DEMANDE PAR :</td><td rowspan="6" class="ppt-request">'+esc(request)+'</td></tr>';
   for(let i=1;i<fields.length;i++)html+='<tr><td class="ppt-label">'+esc(fields[i][0])+'</td><td class="ppt-value">'+esc(fields[i][1])+'</td><td></td></tr>';
  }
  html+='</table>';
- if(isTests){
-  const groups=[{name:'CONTRÔLES GÉNÉRAUX',rows:p.rows.filter(r=>!String(r.label).toUpperCase().startsWith('ESSAIS EN CHARGE'))},{name:'ESSAIS EN CHARGE',rows:p.rows.filter(r=>String(r.label).toUpperCase().startsWith('ESSAIS EN CHARGE'))}];
-  html+='<table class="ppt-check"><colgroup><col style="width:7%"><col style="width:39%"><col style="width:32%"><col style="width:22%"></colgroup><tr><td class="ppt-num">N°</td><td class="ppt-head">ÉLÉMENT / POINT DE CONTRÔLE</td><td class="ppt-head">ÉTAT / OBSERVATION</td><td class="ppt-head">PAR</td></tr>';
-  let n=0;
-  groups.forEach(group=>{if(group.rows.length)html+='<tr class="ppt-signhead"><td colspan="4">'+esc(group.name)+'</td></tr>';group.rows.forEach(row=>{n++;html+='<tr class="ppt-taskrow"><td class="ppt-num">'+n+'</td><td class="ppt-task">'+esc(row.label)+'</td><td class="ppt-state">'+esc(row.state||'')+'</td><td class="ppt-by"></td></tr>';});});
-  html+='</table>';
- }else{
+ {
   const spans=productionSpans(p.rows);
   html+='<table class="production-grid">'+productionColumns+'<tr><td colspan="3" class="ppt-date">DATE : '+esc(val('Date'))+'</td></tr>';
   p.rows.forEach((row,i)=>{
@@ -280,17 +320,30 @@ function renderProductionPrint(p){
   html+='<tr class="production-head">'+p.signatures.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>';
   html+='<tr class="production-sign">'+p.signatures.map((_,i)=>'<td>'+esc(p.signatureValues?.[i]||'')+'</td>').join('')+'</tr></table>';
  }
- if(isTests){
- const sig=p.signatures||[];
- html+='<table class="ppt-signatures"><colgroup><col style="width:33.333%"><col style="width:33.333%"><col style="width:33.333%"></colgroup><tr class="ppt-signhead"><td>'+esc(sig[0]||'CHEF DE LIGNE')+'</td><td>'+esc(sig[1]||'DATE')+'</td><td>'+esc(sig[2]||'SIGNATURE')+'</td></tr><tr class="ppt-signblank"><td></td><td></td><td></td></tr></table>';
- }
  document.getElementById('productionPrintTemplate').innerHTML=html;
 }
+let editedProfile;
 function render(){
  const p=selected();if(!p)return;
+ editedProfile=p;
  renderProductionPrint(p);document.getElementById('profileName').value=p.name||'';
- const title=type()==='production'?'FICHE DE PRODUCTION':'FICHE DE TESTS ET ESSAIS';
+ const title=type()==='production'?'FICHE DE PRODUCTION':'ESSAIS ET TESTS';
  document.getElementById('documentHeading').textContent=title;document.getElementById('printTitle').textContent=title;
+ const checks=document.getElementById('checkRows'),grid=checks.closest('table'),tests=type()==='tests';
+ grid.classList.toggle('test-sheet',tests);
+ grid.tHead.hidden=tests;
+ for(const id of ['metaFields','signatureFields','printTitle']){
+  const node=document.getElementById(id);
+  node.classList.toggle('test-hidden',tests);
+  if(tests&&id!=='printTitle')node.replaceChildren();
+ }
+ if(tests){
+  grid.classList.remove('production-edit');
+  grid.querySelector('colgroup')?.remove();
+  grid.insertAdjacentHTML('afterbegin',testColumns);
+  checks.innerHTML=testSheet(p,true);
+  return;
+ }
  document.getElementById('metaFields').innerHTML=p.fields.map((f,i)=>'<div class="docs-field"><label>'+esc(f[0])+'</label><input data-field="'+i+'" value="'+esc(f[1])+'"></div>').join('');
  document.getElementById('checkRows').innerHTML=p.rows.map((r,i)=>'<tr><td><input aria-label="Point de contrôle" data-row-label="'+i+'" value="'+esc(r.label)+'"></td><td><input aria-label="État ou observation" data-row-state="'+i+'" value="'+esc(r.state)+'" placeholder="À compléter"></td><td class="docs-no-print"><div class="docs-row-actions"><button type="button" data-up="'+i+'" title="Monter">↑</button><button type="button" data-down="'+i+'" title="Descendre">↓</button><button type="button" data-delete="'+i+'" title="Supprimer">×</button></div></td></tr>').join('');
  const body=document.getElementById('checkRows'),table=body.closest('table');
@@ -316,14 +369,20 @@ function render(){
  }
  document.getElementById('signatureFields').innerHTML=p.signatures.map((v,i)=>'<div class="docs-field"><label>'+esc(v)+'</label><input data-sign="'+i+'" value="'+esc((p.signatureValues||[])[i]||'')+'" placeholder="Nom / date / signature"></div>').join('');
 }
-function collect(){const p=selected();if(!p)return;p.name=document.getElementById('profileName').value.trim()||p.name;document.querySelectorAll('[data-field]').forEach(e=>{p.fields[+e.dataset.field][1]=e.value});document.querySelectorAll('[data-row-label]').forEach(e=>{p.rows[+e.dataset.rowLabel].label=e.value});document.querySelectorAll('[data-row-state]').forEach(e=>{p.rows[+e.dataset.rowState].state=e.value});document.querySelectorAll('[data-operator]').forEach(e=>{p.operators??=[];const i=+e.dataset.operator;p.operators[i]=e.value;for(let j=1;j<e.closest('td').rowSpan;j++)p.operators[i+j]=''});document.querySelectorAll('[data-sign]').forEach(e=>{p.signatureValues=p.signatureValues||p.signatures.map(()=> '');p.signatureValues[+e.dataset.sign]=e.value});}
-document.getElementById('docType').addEventListener('change',()=>{currentProfileId=selectedList()[0]?.id||null;refreshSelect()});
+function collect(){const p=editedProfile;if(!p)return;p.name=document.getElementById('profileName').value.trim()||p.name;document.querySelectorAll('[data-field]').forEach(e=>{p.fields[+e.dataset.field][1]=e.value});document.querySelectorAll('[data-row-label]').forEach(e=>{p.rows[+e.dataset.rowLabel].label=(e.dataset.prefix||"")+e.value});document.querySelectorAll('[data-row-state]').forEach(e=>{p.rows[+e.dataset.rowState].state=e.value});document.querySelectorAll('[data-operator]').forEach(e=>{p.operators??=[];const i=+e.dataset.operator;p.operators[i]=e.value;for(let j=1;j<e.closest('td').rowSpan;j++)p.operators[i+j]=''});document.querySelectorAll('[data-sign]').forEach(e=>{p.signatureValues=p.signatureValues||p.signatures.map(()=> '');p.signatureValues[+e.dataset.sign]=e.value});}
+document.getElementById('docType').addEventListener('change',()=>{collect();currentProfileId=selectedList()[0]?.id||null;refreshSelect()});
 document.getElementById('profileSelect').addEventListener('change',e=>{collect();currentProfileId=e.target.value;refreshSelect()});
 document.getElementById('saveProfile').addEventListener('click',()=>{collect();save();refreshSelect()});
 document.getElementById('newProfile').addEventListener('click',()=>{collect();const copy=JSON.parse(JSON.stringify(selected()));copy.id='profile-'+Date.now();copy.name='NOUVEAU MODÈLE';copy.fields=copy.fields.map(f=>[f[0],f[0]==='MOTEUR TYPE'?'':f[0]==='MODEL'?'':'']);copy.rows=copy.rows.map(r=>({label:r.label,state:''}));copy.operators=[];copy.signatureValues=(copy.signatureValues||copy.signatures.map(()=>'' )).map(()=> '');selectedList().push(copy);currentProfileId=copy.id;save();refreshSelect();document.getElementById('profileName').focus()});
 document.getElementById('addRow').addEventListener('click',()=>{collect();selected().rows.push({label:'Nouveau point de contrôle',state:''});render()});
 document.getElementById('checkRows').addEventListener('click',e=>{const p=selected();const up=e.target.dataset.up,down=e.target.dataset.down,del=e.target.dataset.delete;if(del!==undefined){collect();p.rows.splice(+del,1);render()}else if(up!==undefined||down!==undefined){collect();const i=+(up??down),j=up!==undefined?i-1:i+1;if(j>=0&&j<p.rows.length){[p.rows[i],p.rows[j]]=[p.rows[j],p.rows[i]];render()}}});
-document.getElementById('printDoc').addEventListener('click',()=>{collect();save();renderProductionPrint(selected());document.body.classList.add('production-print');window.print();window.addEventListener('afterprint',()=>document.body.classList.remove('production-print'),{once:true})});
+window.addEventListener('beforeprint',()=>{
+ if(type()!=='tests'||!editedProfile)return;
+ collect();renderProductionPrint(editedProfile);
+ document.body.classList.add('production-print');
+});
+window.addEventListener('afterprint',()=>document.body.classList.remove('production-print'));
+document.getElementById('printDoc').addEventListener('click',()=>{collect();save();renderProductionPrint(selected());document.body.classList.add('production-print');window.print()});
 document.getElementById('profileName').addEventListener('change',()=>{collect();refreshSelect()});
 const panel=document.querySelector('.docs-wrap');
 panel.inert=true;

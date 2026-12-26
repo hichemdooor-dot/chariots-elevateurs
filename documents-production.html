@@ -114,7 +114,7 @@ const defaults={
  production:[{id:'cpcd30-xinchai',name:'CPCD30 – XINCHAI',fields:[['MODEL','CPCD30'],['CHASSI No',''],['MOTEUR TYPE','XINCHAI'],['MOTEUR No',''],['CONVERTISSEUR','XYQXD30'],['N° DE CONVERTISSEUR',''],['Date',''],['DEMANDE PAR','']],rows:productionRows.map(x=>({label:x,state:''})),signatures:['CHEF LIGNE 1-8','CHEF DE LIGNE 8-12','AGENT DE TEST'],signatureValues:['','','']}],
  tests:[{id:'standard-tests',name:'Fiche de tests et essais – Modèle standard',fields:[['CHARIOT ELEVATEUR',''],['MODEL',''],['CHASSI No',''],['SERIE No',''],['MOTEUR TYPE',''],['Par','']],rows:testRows.map(x=>({label:x,state:''})),signatures:['AGENT DES ESSAIS EN CHARGE','DATE','SIGNATURE'],signatureValues:['','','']}]
 };
-let profiles=load(),currentProfileId=null;
+let profiles,currentProfileId=null,db,legacy,readError=false,revision=0;
 function normalizeProfile(p,base){
  p=p&&typeof p==='object'?p:{};
  const fields=Array.isArray(p.fields)?p.fields:JSON.parse(JSON.stringify(base.fields));
@@ -122,16 +122,75 @@ function normalizeProfile(p,base){
  const signatures=Array.isArray(p.signatures)?p.signatures:JSON.parse(JSON.stringify(base.signatures));
  return {...base,...p,id:String(p.id||base.id+'-'+Math.random().toString(36).slice(2,7)),name:String(p.name||base.name),fields:fields.filter(Array.isArray).map((f,i)=>[String(f[0]??base.fields[i]?.[0]??'Champ'),String(f[1]??'')]),rows:rows.filter(r=>r&&typeof r==='object').map(r=>({label:String(r.label??''),state:String(r.state??'')})),signatures:signatures.map(String),signatureValues:Array.isArray(p.signatureValues)?p.signatureValues.map(v=>String(v??'')):signatures.map(()=> '')};
 }
-function load(){
- let raw=null;
- try{raw=localStorage.getItem(KEY);if(raw){const v=JSON.parse(raw);if(v&&typeof v==='object'){
-  const out={production:[],tests:[]};
-  ['production','tests'].forEach(k=>{const list=Array.isArray(v[k])?v[k]:[];out[k]=list.map((p,i)=>normalizeProfile(p,defaults[k][Math.min(i,defaults[k].length-1)]||defaults[k][0]));});
-  if(out.production.length||out.tests.length)return out;
- }} }catch(e){console.warn('Lecture des modèles de production impossible; les données locales originales sont conservées.',e)}
+function openStore(){
+ return new Promise((resolve,reject)=>{
+  const request=indexedDB.open(KEY,1);
+  request.onupgradeneeded=()=>request.result.createObjectStore('models');
+  request.onerror=request.onblocked=()=>reject( new Error('Base indisponible'));
+  request.onsuccess=()=>resolve(request.result);
+ });
+}
+function readModels(){
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction('models');
+  const request=tx.objectStore('models').get(KEY);
+  tx.oncomplete=()=>resolve(request.result);
+  tx.onabort=()=>reject(tx.error);
+ });
+}
+async function load(){
+ try{
+  let raw;
+  try{db=await openStore()}catch(e){console.warn(e)}
+  if(db)raw=await readModels();
+  if(raw===undefined){
+   try{legacy=localStorage.getItem(KEY)}catch(e){if(!db)throw e}
+   raw=legacy;
+  }
+  if(raw!=null){
+   const v=JSON.parse(raw);
+   const out={production:[],tests:[]};
+   for(const k of Object.keys(out)){
+    if(!Array.isArray(v[k]))throw new Error('Format invalide');
+    out[k]=v[k].map((p,i)=>normalizeProfile(p,defaults[k][Math.min(i,defaults[k].length-1)]||defaults[k][0]));
+   }
+   if(out.production.length||out.tests.length)return out;
+   throw new Error('Modèles vides');
+  }
+ }catch(e){
+  readError=true;
+  status('Lecture impossible. Enregistrement désactivé pour protéger les modèles existants. Vous pouvez imprimer en PDF.',true);
+ }
  return JSON.parse(JSON.stringify(defaults));
 }
-function save(){const data=JSON.stringify(profiles);let previous=null;try{previous=localStorage.getItem(KEY)}catch(e){status('Lecture du stockage local impossible. Vos données existantes sont conservées.',true);return}try{localStorage.setItem(KEY,data)}catch(e){status('Enregistrement impossible : stockage local plein ou bloqué. Vos données locales existantes ne sont pas supprimées.',true);return}if(previous!==null){try{localStorage.setItem(KEY+'.backup',previous)}catch(e){console.warn('Sauvegarde secondaire indisponible; la nouvelle version est bien enregistrée.',e)}}status('Modèle enregistré sur cet appareil.')}
+async function save(){
+ if(readError)return;
+ const id=++revision,data=JSON.stringify(profiles);
+ status('Enregistrement en cours…');
+ try{
+  if(db){
+   await new Promise((resolve,reject)=>{
+    const tx=db.transaction('models','readwrite');
+    const store=tx.objectStore('models');
+    tx.oncomplete=()=>resolve();
+    tx.onabort=()=>reject(tx.error);
+    const previous=store.get(KEY);
+    previous.onsuccess=()=>{
+     const backup=previous.result??legacy;
+     if(backup!=null)store.put(backup,KEY+'.backup');
+     store.put(data,KEY);
+    };
+   });
+  }else{
+   const previous=localStorage.getItem(KEY);
+   localStorage.setItem(KEY,data);
+   if(previous!==null)try{localStorage.setItem(KEY+'.backup',previous)}catch(e){console.warn(e)}
+  }
+  if(id===revision)status('Modèle enregistré sur cet appareil.');
+ }catch(e){
+  if(id===revision)status('Échec de l’enregistrement. Gardez cette page ouverte et imprimez le document en PDF pour conserver votre saisie.',true);
+ }
+}
 function status(s,bad){const e=document.getElementById('saveStatus');e.textContent=s;e.style.color=bad?'#b42318':'#526579'}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function type(){return document.getElementById('docType').value}
@@ -219,8 +278,14 @@ document.getElementById('addRow').addEventListener('click',()=>{collect();select
 document.getElementById('checkRows').addEventListener('click',e=>{const p=selected();const up=e.target.dataset.up,down=e.target.dataset.down,del=e.target.dataset.delete;if(del!==undefined){collect();p.rows.splice(+del,1);render()}else if(up!==undefined||down!==undefined){collect();const i=+(up??down),j=up!==undefined?i-1:i+1;if(j>=0&&j<p.rows.length){[p.rows[i],p.rows[j]]=[p.rows[j],p.rows[i]];render()}}});
 document.getElementById('printDoc').addEventListener('click',()=>{collect();save();renderProductionPrint(selected());document.body.classList.add('production-print');window.print();window.addEventListener('afterprint',()=>document.body.classList.remove('production-print'),{once:true})});
 document.getElementById('profileName').addEventListener('change',()=>{collect();refreshSelect()});
-refreshSelect();
-if(typeof initPage==='function'){initPage(async function(){refreshSelect();});}
+const panel=document.querySelector('.docs-wrap');
+panel.inert=true;
+load().then(data=>{
+ profiles=data;
+ refreshSelect();
+ panel.inert=false;
+});
+if(typeof initPage==='function')initPage(async function(){});
 })();
 </script>
 </body></html>

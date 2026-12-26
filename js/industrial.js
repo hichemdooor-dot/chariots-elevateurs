@@ -160,3 +160,31 @@ function mountIndustrialHeader(){
 }
 if(document.readyState!=='complete'&&!document.querySelector('.dash-menu'))document.addEventListener('DOMContentLoaded',mountIndustrialHeader);
 else mountIndustrialHeader();
+
+// Decorate the existing menu without replacing links or permission-controlled groups.
+function styleIndustrialMenu(){
+  const forklift='M2 17v-6h8V5H5v6m5-6 4 8v4M2 17h1m4 0h4m4 0h2V3m2 3v13h4 M7 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0m8 0a2 2 0 1 1-4 0 2 2 0 1 1 4 0';
+  const factory='M2 21V10l6-3v4l6-4v4l3-1 1-7h3l1 18H2Zm4-5h1m4 0h1m4 0h1';
+  const truck='M2 17V5h13v12H8m7-9h4l3 5v4h-2m-5 0h1M8 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0m12 0a2 2 0 1 1-4 0 2 2 0 1 1 4 0M16 13h6';
+  const tools='M14 6a5 5 0 0 0-1 5L3 19l2 2 9-9a5 5 0 0 0 7-6l-3 3-3-3 3-3a5 5 0 0 0-4 3ZM3 3l4 2 1 2-1 1-2-1-2-4Zm5 5 2 2m4 5 5 6 2-2-5-5';
+  const grid='M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z';
+  const boxes='M3 12h18v9H3zM12 12v9M7 12V4h10v8m-5-8v3m-5 5v3m10-3v3';
+  const groups={pilotage:grid,parc:forklift,commercial:factory,livraisons:truck,sav:tools,
+    administration:'M12 2 3 6v5c0 5 5 9 9 11 4-2 9-6 9-11V6zM8 12l3 3 5-6'};
+  const links={dashboard:grid,chariots:forklift,stock:boxes,'gestion-stock-showrooms':'M2 10 12 3l10 7M4 9v12h16V9M8 21v-9h8v9M8 16h8',
+    'modification-production':factory,'retours-clients':tools,livres:truck,
+    'documents-production':'M5 2h9l6 6v14H5zM14 2v6h6M9 13h7m-7 4h7'};
+  for(const menu of document.querySelectorAll('.dash-menu')){
+    for(const group of menu.querySelectorAll('[data-nav-group]')){
+      const button=group.querySelector('.nav-group-toggle'),path=groups[group.dataset.navGroup];
+      if(!button||!path||button.querySelector('.ip-group-icon'))continue;
+      button.insertAdjacentHTML('afterbegin','<svg class="ip-group-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65"><path d="'+path+'"/></svg>');
+    }
+    for(const link of menu.querySelectorAll('a[href]')){
+      const icon=link.querySelector('.nav-svg'),path=links[link.getAttribute('href').replace(/\.html$/,'')];
+      if(icon&&path)icon.innerHTML='<path d="'+path+'"/>';
+    }
+  }
+}
+if(document.readyState!=='complete'&&!document.querySelector('.dash-menu'))document.addEventListener('DOMContentLoaded',styleIndustrialMenu);
+else styleIndustrialMenu();

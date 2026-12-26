@@ -167,3 +167,44 @@ body.industrial{--ink:#10111c;--paper:#fff;--line:#d8dadd;--base:#efefef;--fire:
 .industrial .dash-menu .nav-group-items a>span{min-width:0!important;white-space:normal!important;overflow-wrap:anywhere}
 }
 }
+
+/* SBI palette for the original grouped navigation, including the mobile drawer. */
+@layer industrial {
+@media screen {
+.industrial :is(.dash-sidebar,.side,.dash-nav,.dash-menu,.mobile-drawer-title){
+  background:#091b29!important;color:#f7fafc!important;border-color:#294252!important;
+  scrollbar-width:thin;scrollbar-color:#385568 #091b29
+}
+.industrial .dash-menu :is(.nav-group,.nav-group-items){background:transparent!important;border-color:#294252!important}
+.industrial .dash-menu :is(.nav-group-toggle,a){
+  background:transparent!important;color:#f4f8fb!important;box-shadow:none!important;
+  border:0!important;border-radius:8px!important;gap:10px!important;
+  text-transform:none!important;letter-spacing:normal!important
+}
+.industrial .dash-menu .nav-group-toggle{
+  align-items:center!important;padding:9px 10px!important;min-height:46px!important;
+  font:600 15px/1.25 Arial,sans-serif!important;text-align:left!important
+}
+.industrial .dash-menu .nav-group-label{
+  color:inherit!important;font:inherit!important;letter-spacing:normal!important;
+  white-space:normal!important;text-transform:none!important;flex:1!important;min-width:0!important
+}
+.industrial .dash-menu :is(.ip-group-icon,.nav-svg,.nav-group-chevron){
+  color:inherit!important;stroke:currentColor!important;flex:none!important
+}
+.industrial .dash-menu .ip-group-icon{width:22px!important;height:22px!important}
+.industrial .dash-menu .nav-group-chevron{width:14px!important;height:14px!important;margin-left:auto!important}
+.industrial .dash-menu .nav-svg{width:20px!important;height:20px!important;stroke-width:1.65!important}
+.industrial .dash-menu a>span{color:inherit!important}
+.industrial .dash-menu :is(.nav-group-toggle,a):is(:hover,:focus-visible),
+.industrial .dash-menu .nav-group.is-open>.nav-group-toggle{background:#162f41!important;color:white!important}
+.industrial .dash-menu .nav-group.is-open .ip-group-icon,
+.industrial .dash-menu :is(a:hover,a:focus-visible) .nav-svg{color:#ff7926!important}
+.industrial .dash-menu a.active{
+  background:#263f52!important;color:white!important;box-shadow:inset 5px 0 #ff6500!important
+}
+.industrial .dash-menu :is(a,.nav-group-toggle):focus-visible{outline:2px solid #ff7926!important;outline-offset:-2px}
+.industrial .dash-menu .nav-separator{background:#385568!important}
+}
+}
+@layer industrial {@media screen {.industrial .mobile-drawer-title-text{color:#f7fafc!important}}}

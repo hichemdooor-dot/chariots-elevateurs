@@ -112,7 +112,7 @@ body.production-print #productionPrintTemplate{
 <section class="production-print-template" id="productionPrintTemplate" aria-hidden="true"></section>
 <section class="docs-card">
 <div class="docs-heading"><h2 id="documentHeading">FICHE DE PRODUCTION</h2><div class="docs-actions docs-no-print"><button class="btn light" id="addRow" type="button">+ Ajouter une ligne</button><button class="btn" id="printDoc" type="button">Imprimer la fiche</button></div></div>
-<div class="docs-note docs-no-print" id="storageNote">Les modifications du modèle sont enregistrées sur cet appareil et ce navigateur. Aucun changement n'est effectué dans les données du parc.</div>
+<div class="docs-note docs-no-print" id="storageNote">Modèles partagés dans Supabase. Les originaux de ce navigateur sont conservés.</div>
 <div class="docs-print-title" id="printTitle">FICHE DE PRODUCTION</div>
 <div class="docs-meta" id="metaFields"></div>
 <table class="docs-checklist"><thead><tr><th>ÉLÉMENT / POINT DE CONTRÔLE</th><th>ÉTAT / OBSERVATION</th><th class="docs-no-print">ACTIONS</th></tr></thead><tbody id="checkRows"></tbody></table>
@@ -140,7 +140,7 @@ const defaults={
  production:[{id:'cpcd30-xinchai',name:'CPCD30 – XINCHAI',fields:[['MODEL','CPCD30'],['CHASSI No',''],['MOTEUR TYPE','XINCHAI'],['MOTEUR No',''],['CONVERTISSEUR','XYQXD30'],['N° DE CONVERTISSEUR',''],['Date',''],['DEMANDE PAR','']],rows:productionRows.map(x=>({label:x,state:''})),signatures:['CHEF LIGNE 1-8','CHEF DE LIGNE 8-12','AGENT DE TEST'],signatureValues:['','','']}],
  tests:[{id:'standard-tests',name:'Fiche de tests et essais – Modèle standard',fields:[['CHARIOT ELEVATEUR',''],['MODEL',''],['CHASSI No',''],['SERIE No',''],['MOTEUR TYPE',''],['Par','']],rows:testRows.map(x=>({label:x,state:''})),signatures:['AGENT DES ESSAIS EN CHARGE','DATE','SIGNATURE'],signatureValues:['','','']}]
 };
-let profiles,currentProfileId=null,db,legacy,readError=false,revision=0;
+let profiles,currentProfileId=null,db;
 function normalizeProfile(p,base){
  p=p&&typeof p==='object'?p:{};
  const fields=Array.isArray(p.fields)?p.fields:JSON.parse(JSON.stringify(base.fields));
@@ -156,68 +156,148 @@ function openStore(){
   request.onsuccess=()=>resolve(request.result);
  });
 }
-function readModels(){
+const kinds=['production','tests'];
+const clone=x=>JSON.parse(JSON.stringify(x));
+const empty=()=>({production:[],tests:[]});
+const normalize=data=>{
+ const out=empty();
+ for(const k of kinds){
+  if(!Array.isArray(data[k]))throw Error('Format inconnu');
+  out[k]=data[k].map(p=>normalizeProfile(p,defaults[k][0]));
+ }
+ return out;
+};
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+let conflict=false;
+let owner,cacheKey,base,busy=false,dirty=false,storageWarning=false,failedWrite=false;
+const pending=new Map(),sources=new Map();
+function local(key,action='get',value){
+ if(!db)return Promise.resolve(action==='get'?localStorage.getItem(key):action==='keys'?Object.keys(localStorage):action==='put'?localStorage.setItem(key,value):localStorage.removeItem(key));
  return new Promise((resolve,reject)=>{
-  const tx=db.transaction('models');
-  const request=tx.objectStore('models').get(KEY);
-  tx.oncomplete=()=>resolve(request.result);
+  const tx=db.transaction('models',['get','keys'].includes(action)?'readonly':'readwrite');
+  const store=tx.objectStore('models');
+  const req=action==='keys'?store.getAllKeys():action==='put'?store.put(value,key):store[action](key);
+  tx.oncomplete=()=>resolve(req.result);
   tx.onabort=()=>reject(tx.error);
  });
 }
-async function load(){
- try{
-  let raw;
-  try{db=await openStore()}catch(e){console.warn(e)}
-  if(db)raw=await readModels();
-  if(raw===undefined){
-   try{legacy=localStorage.getItem(KEY)}catch(e){if(!db)throw e}
-   raw=legacy;
-  }
-  if(raw!=null){
-   const v=JSON.parse(raw);
-   const out={production:[],tests:[]};
-   for(const k of Object.keys(out)){
-    if(!Array.isArray(v[k]))throw new Error('Format invalide');
-    out[k]=v[k].map((p,i)=>normalizeProfile(p,defaults[k][Math.min(i,defaults[k].length-1)]||defaults[k][0]));
-   }
-   if(out.production.length||out.tests.length)return out;
-   throw new Error('Modèles vides');
-  }
- }catch(e){
-  readError=true;
-  status('Lecture impossible. Enregistrement désactivé pour protéger les modèles existants. Vous pouvez imprimer en PDF.',true);
- }
- return JSON.parse(JSON.stringify(defaults));
+async function fingerprint(raw){
+ const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw));
+ return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
 }
-async function save(){
- if(readError)return;
- const id=++revision,data=JSON.stringify(profiles);
- status('Enregistrement en cours…');
- try{
-  if(db){
-   await new Promise((resolve,reject)=>{
-    const tx=db.transaction('models','readwrite');
-    const store=tx.objectStore('models');
-    tx.oncomplete=()=>resolve();
-    tx.onabort=()=>reject(tx.error);
-    const previous=store.get(KEY);
-    previous.onsuccess=()=>{
-     const backup=previous.result??legacy;
-     if(backup!=null)store.put(backup,KEY+'.backup');
-     store.put(data,KEY);
-    };
-   });
-  }else{
-   const previous=localStorage.getItem(KEY);
-   localStorage.setItem(KEY,data);
-   if(previous!==null)try{localStorage.setItem(KEY+'.backup',previous)}catch(e){console.warn(e)}
+async function readBrowser(){
+ try{db=await openStore()}catch{storageWarning=true}
+ for(const key of [KEY,KEY+'.backup']){
+  for(const source of db?['idb','legacy']:['legacy']){
+   try{
+    const raw=source==='idb'?await local(key):localStorage.getItem(key);
+    if(raw==null)continue;
+    const hash=await fingerprint(raw);
+    if(sources.has(hash))continue;
+    const entry={raw};
+    sources.set(hash,entry);
+    if(key===KEY)entry.models=normalize(JSON.parse(raw));
+   }catch{storageWarning=true}
   }
-  if(id===revision)status('Modèle enregistré sur cet appareil.');
- }catch(e){
-  if(id===revision)status('Échec de l’enregistrement. Gardez cette page ouverte et imprimez le document en PDF pour conserver votre saisie.',true);
+ }
+ try{
+  const cached=await local(cacheKey);
+  if(cached)base=normalize(JSON.parse(cached));
+  for(const key of await local(null,'keys')){
+   if(String(key).startsWith(cacheKey+'.pending.'))pending.set(key,JSON.parse(await local(key)));
+  }
+ }catch{storageWarning=true}
+ base=base||empty();
+ profiles=clone(base);
+ for(const entry of sources.values())if(entry.models&&!profiles.production.length&&!profiles.tests.length)profiles=clone(entry.models);
+ if(!base.production.length&&!base.tests.length)base=clone(profiles);
+ for(const job of pending.values())merge(profiles,job.models,job.base);
+ for(const k of kinds)if(!profiles[k].length)profiles[k]=normalize(defaults)[k];
+}
+function merge(target,models,previous=empty()){
+ for(const k of kinds)for(const item of models[k]){
+  const before=previous[k].find(p=>p.id===item.id);
+  if(same(before,item))continue;
+  const list=target[k],idx=list.findIndex(p=>p.id===item.id);
+  if(idx<0){list.push(clone(item));continue}
+  if(same(list[idx],item))continue;
+  if(before&&same(list[idx],before)){list[idx]=clone(item);continue}
+  // Preserve both versions when another browser edited the same model.
+  const copy=clone(item);
+  conflict=true;
+  copy.id=crypto.randomUUID();
+  copy.name+=' · copie '+copy.id.slice(0,6);
+  list.push(copy);
  }
 }
-function status(s,bad){const e=document.getElementById('saveStatus');e.textContent=s;e.style.color=bad?'#b42318':'#526579'}
+async function cloud(){
+ const session=(await supabaseClient.auth.getSession()).data.session;
+ if(session?.user.id!==owner)throw Error('Session expirée');
+ for(const [hash,entry] of sources){
+  if(entry.archived)continue;
+  const {error}=await supabaseClient.from('sbi_document_imports').insert({fingerprint:hash,original:entry.raw});
+  if(error&&error.code!=='23505')throw error;
+  entry.archived=true;
+ }
+ for(let retry=0;retry<5;retry++){
+  const {data,error}=await supabaseClient.from('sbi_document_versions').select('revision,payload').order('revision',{ascending:false}).limit(1);
+  if(error)throw error;
+  const latest=data[0],out=latest?normalize(latest.payload):empty();
+  const imported=new Set(latest?.payload.imported||[]);
+  let changed=!latest;
+  for(const [hash,entry] of sources){
+   if(!entry.models||imported.has(hash))continue;
+   merge(out,entry.models);
+   imported.add(hash);changed=true;
+  }
+  for(const [key,job] of pending){
+   const token=key.split('.').pop();
+   if(imported.has(token))continue;
+   merge(out,job.models,job.base);
+   imported.add(token);changed=true;
+  }
+  for(const k of kinds)if(!out[k].length)out[k]=normalize(defaults)[k];
+  if(changed){
+   const write=await supabaseClient.from('sbi_document_versions').insert({revision:(latest?.revision||0)+1,payload:{...out,imported:[...imported]}}).select('revision').single();
+   if(write.error?.code==='23505')continue;
+   if(write.error||!write.data)throw write.error||Error('Écriture non confirmée');
+  }
+  return out;
+ }
+ throw Error('Conflit de versions');
+}
+async function sync(edit=false){
+ if(busy||!owner||(!edit&&dirty))return;
+ busy=true;panel.inert=true;
+ status('Synchronisation avec Supabase…');
+ try{
+  if(edit&&(pending.size||!same(base,profiles))){
+   const key=cacheKey+'.pending.'+crypto.randomUUID();
+   const job={base:clone([...pending.values()].at(-1)?.models||base),models:clone(profiles)};
+   pending.set(key,job);
+   try{await local(key,'put',JSON.stringify(job))}catch{failedWrite=true}
+   dirty=false;
+  }
+  dirty=false;
+  const result=await cloud();
+  base=clone(result);
+  profiles=result;
+  try{
+   await local(cacheKey,'put',JSON.stringify(result));
+   for(const key of pending.keys())await local(key,'delete');
+  }catch{storageWarning=true}
+  pending.clear();failedWrite=false;
+  status(storageWarning?'Supabase à jour. Stockage local partiellement inaccessible, vérifiez les modèles importés.':conflict?'Synchronisé avec Supabase. Versions différentes conservées sous « copie » dans la liste des modèles.':'Synchronisé avec Supabase · '+result.production.length+' production · '+result.tests.length+' essais',storageWarning);
+  conflict=false;
+ }catch(e){
+  console.warn('Synchronisation des fiches impossible',e?.code||e?.message);
+  status(failedWrite?'Échec local et distant. Gardez cette page ouverte et réessayez.':pending.size?'Enregistré localement. Synchronisation Supabase en attente.':'Supabase indisponible. Import non confirmé. Réessayez avec Enregistrer.',true);
+ }finally{
+  busy=false;panel.inert=false;refreshSelect();
+ }
+}
+function save(){return sync(true)}
+function status(s,bad){const e=document.getElementById('saveStatus');document.getElementById('storageNote').textContent=s;e.textContent=s;e.style.color=bad?'#b42318':'#526579'}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function type(){return document.getElementById('docType').value}
 function selectedList(){const k=type();if(!Array.isArray(profiles[k]))profiles[k]=[];return profiles[k]}
@@ -402,12 +482,23 @@ document.getElementById('printDoc').addEventListener('click',()=>{
 document.getElementById('profileName').addEventListener('change',()=>{collect();refreshSelect()});
 const panel=document.querySelector('.docs-wrap');
 panel.inert=true;
-load().then(data=>{
- profiles=data;
- refreshSelect();
- panel.inert=false;
-});
-if(typeof initPage==='function')initPage(async function(){});
+panel.addEventListener('input',e=>{if(e.target.matches('input,textarea'))dirty=true});
+panel.addEventListener('click',e=>{if(e.target.closest('#addRow,[data-up],[data-down],[data-delete]'))dirty=true},true);
+window.addEventListener('beforeunload',e=>{if(failedWrite||dirty||busy&&pending.size){e.preventDefault();e.returnValue=''}});
+async function startDocuments(){
+ const session=(await supabaseClient.auth.getSession()).data.session;
+ if(!session)return;
+ owner=session.user.id;
+ cacheKey=KEY+'.cloud.'+owner;
+ status('Vérification des modèles locaux et de Supabase…');
+ await readBrowser();
+ await sync();
+ const retry=()=>{if(!document.hidden&&!dirty&&!busy)sync()};
+ window.addEventListener('online',retry);
+ document.addEventListener('visibilitychange',retry);
+ setInterval(()=>{if(pending.size||!panel.contains(document.activeElement))retry()},60000);
+}
+if(typeof initPage==='function')initPage(startDocuments).catch(()=>status('Connexion indisponible. Rechargez la page après connexion.',true));
 })();
 </script>
 </body></html>

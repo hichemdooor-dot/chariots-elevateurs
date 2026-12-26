@@ -240,3 +240,49 @@ body.industrial{--ink:#10111c;--paper:#fff;--line:#d8dadd;--base:#efefef;--fire:
   }
 }
 }
+
+@layer industrial {
+@media screen {
+  /* Fleet and secondary lists inject their own light palette after sign-in. */
+  .ip-dark .industrial :is(.sbi-fleet-toolbar,.sbi-fleet-directory-card,.sbi-filter-content,
+    .sbi-fleet-secondary-filter-panel,.sbi-fleet-summary,.sbi-fleet-menu,.sbi-row-menu-panel,
+    main [class$="-table-wrap"],main [class*="-table-wrap "],main table) {
+    background:var(--paper)!important;
+    border-color:var(--line)!important;
+    color:var(--ink)!important;
+  }
+  .ip-dark .industrial :is(.sbi-fleet-toolbar-top-label strong,.sbi-fleet-column-title,
+    .sbi-fleet-summary #count,.sbi-fleet-summary strong,main td > strong,main td > b,.sbi-fleet-engine) {
+    color:var(--ink)!important;
+  }
+  .ip-dark .industrial :is(.sbi-fleet-toolbar-top-label span,.sbi-fleet-summary span:not(.badge),main td > small) {
+    color:var(--muted-dark)!important;
+  }
+  .ip-dark .industrial main td :is(.chariot-table-chassis a,.mobile-fiche-popup-link,a[href*="chariot.html?"]):not(.btn,.sbi-fleet-row-button) {
+    background:transparent!important;
+    color:#92d5ff!important;
+  }
+  .ip-dark .industrial main td a:hover { text-decoration:underline }
+  .ip-dark .industrial :is(.sbi-fleet-tool-button,.sbi-fleet-row-button,.sbi-row-menu>summary,
+    .sbi-fleet-menu button,.sbi-row-menu-panel button:not(.sbi-row-menu-delete,.danger),.sbi-row-menu-panel a,.sbi-fleet-count-pill) {
+    background:#203e54!important;
+    border-color:#526f84!important;
+    color:var(--ink)!important;
+  }
+  .ip-dark .industrial :is(.sbi-fleet-tool-button,.sbi-fleet-row-button,.sbi-row-menu>summary,
+    .sbi-fleet-menu button,.sbi-row-menu-panel button:not(.sbi-row-menu-delete,.danger),.sbi-row-menu-panel a):is(:hover,:focus-visible,[aria-expanded=true]) {
+    background:#305971!important;
+  }
+  .ip-dark .industrial .sbi-fleet-table {
+    width:100%!important;
+    min-width:100%!important;
+    max-width:none!important;
+    table-layout:auto!important;
+  }
+  .ip-dark .industrial .sbi-fleet-table [data-fleet-column="actions"] {
+    width:260px!important;
+    min-width:260px!important;
+    max-width:none!important;
+  }
+}
+}

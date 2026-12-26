@@ -65,9 +65,10 @@
   document.querySelectorAll('[data-scan]').forEach(b=>b.onclick=scan);
 })();
 
-// Mirror the existing permission classes and keep the full grouped menu below.
+// Move existing links to preserve permissions, handlers and a single active route.
 function mountIndustrialLinks(){
   for(const menu of document.querySelectorAll('.dash-sidebar .dash-menu,.side.desktop .dash-menu')){
+    if(menu.querySelector('.ip-links'))continue;
     const shortcuts=document.createElement('div');
     shortcuts.className='ip-links';
     for(const [path,label] of [
@@ -78,16 +79,32 @@ function mountIndustrialLinks(){
     ]){
       const source=menu.querySelector('a[href="'+path+'.html"]');
       if(!source&&path!=='qr-codes')continue;
-      const link=source?source.cloneNode(true):document.createElement('a');
+      const link=source||document.createElement('a');
       if(!source){
         link.href='qr-codes.html';
         link.append(document.querySelector('.ip-tools svg').cloneNode(true),document.createElement('span'));
       }
+      link.title=link.querySelector('span').textContent||label;
       link.querySelector('span').textContent=label;
-      if(location.pathname.endsWith('/'+path+'.html'))link.setAttribute('aria-current','page');
+      if(location.pathname.endsWith('/'+path+'.html')){
+        link.classList.add('active');
+        link.setAttribute('aria-current','page');
+      }
       shortcuts.append(link);
     }
-    menu.prepend(shortcuts);
+    const extra=document.createElement('details');
+    extra.className='ip-extra';
+    extra.innerHTML='<summary title="Autres outils">Autres outils</summary>';
+    for(const group of menu.querySelectorAll('.nav-group')){
+      // Administration remains directly accessible, even when the other tools are collapsed.
+      if(group.dataset.navGroup==='administration')continue;
+      for(const link of group.querySelectorAll('a')){
+        if(link.classList.contains('active'))extra.open=true;
+        extra.append(link);
+      }
+      group.remove();
+    }
+    menu.prepend(shortcuts,extra);
   }
 }
 if(document.readyState!=='complete'&&!document.querySelector('.dash-menu'))document.addEventListener('DOMContentLoaded',mountIndustrialLinks);

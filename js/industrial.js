@@ -63,7 +63,7 @@ const sbiQr = (() => {
   tools.innerHTML='<button aria-label="Scanner un QR" data-scan>'+qr+'</button><button aria-label="Mode sombre" id="ipTheme">◐</button>';
   const actions=header.querySelector('.header-actions,.user-menu-wrap,.avatar');
   header.insertBefore(tools,actions?.parentElement===header?actions:null);
-  document.body.insertAdjacentHTML('beforeend',`<nav class="ip-mobile" aria-label="Accès rapide"><a href="dashboard.html">Accueil</a><a href="chariots.html">Parc</a><button data-scan aria-label="Scanner un QR">${qr}</button><a href="agenda-planning.html">Agenda</a><button id="ipMenu">Menu</button></nav>
+  document.body.insertAdjacentHTML('beforeend',`<nav class="ip-mobile" aria-label="Accès rapide"><a href="dashboard.html">Accueil</a><a href="chariots.html">Parc</a><button data-scan aria-label="Scanner un QR">${qr}</button><a href="agenda-planning.html">Planning</a><button id="ipMenu">Plus</button></nav>
   <dialog id="ipReader"><form method="dialog"><button>Fermer</button></form><h2>Scanner un code QR</h2><video muted playsinline></video><p role="status"></p>
   <form action="recherche.html"><input name="q" required placeholder="Châssis, série ou client" aria-label="Recherche manuelle"><button>Rechercher</button></form></dialog>`);
   document.querySelector('#ipMenu').onclick=()=>toggleMenu();
@@ -308,7 +308,7 @@ function styleIndustrialMenu(){
   const tools='M14 6a5 5 0 0 0-1 5L3 19l2 2 9-9a5 5 0 0 0 7-6l-3 3-3-3 3-3a5 5 0 0 0-4 3ZM3 3l4 2 1 2-1 1-2-1-2-4Zm5 5 2 2m4 5 5 6 2-2-5-5';
   const grid='M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z';
   const boxes='M3 12h18v9H3zM12 12v9M7 12V4h10v8m-5-8v3m-5 5v3m10-3v3';
-  const groups={pilotage:grid,parc:forklift,commercial:factory,livraisons:truck,sav:tools,
+  const groups={pilotage:grid,stock:boxes,documents:grid,parc:forklift,commercial:factory,livraisons:truck,sav:tools,
     administration:'M12 2 3 6v5c0 5 5 9 9 11 4-2 9-6 9-11V6zM8 12l3 3 5-6'};
   const links={dashboard:grid,chariots:forklift,stock:boxes,'gestion-stock-showrooms':'M2 10 12 3l10 7M4 9v12h16V9M8 21v-9h8v9M8 16h8',
     'modification-production':factory,'retours-clients':tools,livres:truck,

@@ -29,36 +29,32 @@ function menuHTML(){
     <div class="nav-group-items" id="nav-items-${id}">${items}</div>
   </section>`;
   return `<div class="nav dash-menu">
-    ${group('pilotage','Pilotage',link('dashboard.html','Tableau de bord','<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>')+
-      link('recherche.html','Recherche globale','<circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/>')+
-      link('controle-informations.html','Contrôle des fiches','<path d="M8 3h8l4 4v14H4V3z"/><path d="M8 11h8M8 15h8M8 7h3"/>'))}
-    ${group('parc','Parc & stock',
-      link('chariots.html','Tous les chariots','<path d="M3 16l2-7h10l5 4v3"/><path d="M5 16h14"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/><path d="M15 9V5h3v5"/>')+
-      link('stock.html','Chariots en stock','<path d="M4 7h16v13H4z"/><path d="M8 7V4h8v3M8 11h8M8 15h5"/>')+
-      link('demande-fourches.html','Demande de fourches','<path d="M5 3v18M5 8h13v4H5M18 8v4M18 12v8M15 20h6"/>')+
-      link('transfert-parcs.html','Transfert entre les parcs','<path d="M4 7h13l-3-3M20 17H7l3 3M17 7l3 3-3 3M7 17l-3-3 3-3"/>')+
+    ${group('pilotage','Accueil',
+      link('dashboard.html','Tableau de bord','<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'))}
+    ${group('parc','Parc',
+      link('chariots.html','Tous les engins','<path d="M3 16l2-7h10l5 4v3"/><path d="M5 16h14"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/><path d="M15 9V5h3v5"/>')+
+      link('controle-informations.html','Contrôle des fiches','<path d="M8 3h8l4 4v14H4V3z"/><path d="M8 11h8M8 15h8M8 7h3"/>')+
+      link('affectation.html','Affectation commerciale','<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M16 11h6"/>'))}
+    ${group('stock','Stock',
       link('gestion-stock-showrooms.html','Stock central & showrooms','<path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M9 9h.01M15 9h.01"/>')+
-      link('inventaire-stock.html','Inventaire du stock','<path d="M5 4h14v16H5z"/><path d="m8 11 2 2 5-5M8 17h8"/>')+
-      link('nouveau-chariot.html','Nouveau chariot','<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>','admin-only-nav hidden'))}
-    ${group('commercial','Commercial & production',
-      link('affectation.html','Affectation commerciale','<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M16 11h6"/>')+
+      link('transfert-parcs.html','Transfert entre les parcs','<path d="M4 7h13l-3-3M20 17H7l3 3M17 7l3 3-3 3M7 17l-3-3 3-3"/>')+
+      link('inventaire-stock.html','Inventaire du stock','<path d="M5 4h14v16H5z"/><path d="m8 11 2 2 5-5M8 17h8"/>'))}
+    ${group('commercial','Production',
       link('modification-production.html','Modification production','<path d="M4 7h16v10H4z"/><path d="M8 17v3M16 17v3M7 4h10M9 8l2 2 4-4"/>','admin-only-nav hidden')+
+      link('demande-fourches.html','Demande de fourches','<path d="M5 3v18M5 8h13v4H5M18 8v4M18 12v8M15 20h6"/>')+
       link('documents-production.html','Fiches de production & essais','<path d="M7 3h8l4 4v14H5V3z"/><path d="M15 3v5h4M8 12h8M8 16h8"/>'))}
-    ${group('livraisons','Livraisons',
-
-
+    ${group('livraisons','Planning',
+      link('agenda-planning.html','Agenda','<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M7 2v4M17 2v4M3 9h18M8 13h3M8 17h5"/>')+
+      link('preparation-livraison.html','Préparation','<path d="M5 3h14v18H5zM8 12l3 3 5-6"/>')+
+      link('planning-livraisons.html','Livraisons','<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M7 2v4M17 2v4M3 9h18"/><path d="M8 13h2M12 13h2M16 13h0M8 17h2M12 17h2"/>'))}
+    ${group('documents','Documents',
       link('fiche-livraison.html','Fiche de livraison','<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v5h4M9 12h7M9 16h7"/>')+
-      link('historique-impressions.html','Historique des impressions','<path d="M6 3h12v5H6z"/><path d="M6 17H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/><path d="M8 17h8"/>','admin-only-nav hidden')+
-      link('planning-livraisons.html','Planning des livraisons','<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M7 2v4M17 2v4M3 9h18"/><path d="M8 13h2M12 13h2M16 13h0M8 17h2M12 17h2"/>')+
-
-            link('livres.html','Chariots livrés','<path d="M4 5h12v14H4z"/><path d="M8 8h5M8 12h5M8 16h3"/><path d="M16 8h4v11h-4"/>'))}
-    ${link('agenda-planning.html','Agenda & Planning','<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M7 2v4M17 2v4M3 9h18M8 13h3M8 17h5"/>')}
-    ${group('sav','SAV & retours',
+      link('historique-impressions.html','Historique des impressions','<path d="M6 3h12v5H6z"/><path d="M6 17H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/><path d="M8 17h8"/>','admin-only-nav hidden'))}
+    ${group('sav','SAV',
       link('retours-clients.html','Pannes & retours clients','<path d="M3 12h4l3 8 4-16 3 8h4"/><circle cx="12" cy="12" r="10"/>'))}
     ${group('administration','Administration',
       link('gestion.html','Gestion utilisateurs','<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-5 6-5s6 1.7 6 5"/><path d="M17 11a3 3 0 1 0 0-6M17 15c2.4 0 4 1.5 4 4"/>','admin-only-nav hidden')+
-      link('licence.html','Paramètres','<path d="M12 3l2.2 1.5 2.7-.1.8 2.6 2.2 1.6-1 2.5.5 2.7-2.5 1.1-.9 2.5-2.7-.2L12 21l-2.3-1.6-2.7.2-.9-2.5-2.5-1.1.5-2.7-1-2.5L5.3 8.6l.8-2.6 2.7.1L12 3z"/><circle cx="12" cy="12" r="3"/>','admin-only-nav hidden')+
-      link('profile.html','Mon profil','<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.2 3.6-7 8-7s8 2.8 8 7"/>'))}
+      link('licence.html','Paramètres','<path d="M12 3l2.2 1.5 2.7-.1.8 2.6 2.2 1.6-1 2.5.5 2.7-2.5 1.1-.9 2.5-2.7-.2L12 21l-2.3-1.6-2.7.2-.9-2.5-2.5-1.1.5-2.7-1-2.5L5.3 8.6l.8-2.6 2.7.1L12 3z"/><circle cx="12" cy="12" r="3"/>','admin-only-nav hidden'))}
     <div class="nav-separator"></div>
     ${link('#','Déconnexion','<path d="M9 5H4v14h5M13 8l4 4-4 4M17 12H8"/>','logout-link')}
   </div>`;
@@ -814,3 +810,46 @@ document.addEventListener('DOMContentLoaded',()=>{
     });
   }).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['target']});
 })();
+
+document.addEventListener('DOMContentLoaded',()=>{
+  const style=document.createElement('style');
+  style.textContent=`
+  .nav-group[hidden],.dash-menu .nav-group:not(:has(a:not(.hidden))){display:none!important}
+  .sx-tabs{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 15px;align-items:center}
+  .sx-tabs :is(a,button,select),.sx-panel button{background:transparent;color:inherit;border:1px solid #8495aa66;border-radius:10px;padding:9px 13px;font-family:inherit;font-weight:600;font-size:13px;text-decoration:none;cursor:pointer;max-width:100%}
+  .sx-tabs [aria-current=page],.sx-tabs [aria-pressed=true]{background:#1956ba!important;color:white!important}
+  .sx-panel,#sxMetrics a{display:block;border:1px solid #8495aa50;border-radius:15px;padding:16px;margin-bottom:14px;color:inherit;overflow-wrap:anywhere;background:rgba(140,163,190,.055)}
+  .sx-panel .ip-stock{max-width:400px;container-type:inline-size;padding:14px;margin-top:12px}
+  .sx-panel summary{cursor:pointer;font-weight:650}
+  .sx-panel :is(li,p){margin:9px 0;line-height:1.45}
+  .sx-panel a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+  .sx-panel table{width:100%;text-align:left;margin-top:12px;font-size:13px}
+  .sx-panel :is(th,td){padding:7px 3px;border-bottom:1px solid #8495aa44}
+  #sxMetrics{display:grid;gap:10px;grid-template-columns:repeat(6,minmax(0,1fr))}
+  #sxMetrics a{font-size:13px;font-weight:600;text-decoration:none;padding:13px}
+  #sxMetrics b{display:block;font-size:26px;margin-top:6px}
+  #sxMetrics a:first-child{background:#164ca2;color:white}
+  #sxMetrics a:hover,.sx-tabs a:hover{border-color:#4087ea}
+  .sx-panel ol{padding-left:19px}
+  .sx-panel li::marker{color:#488ae9}
+  .sx-panel input{max-width:100%}
+  @media(max-width:1150px){#sxMetrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media(max-width:600px){#sxMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}#sxMetrics a{margin-bottom:0}#sxMetrics{margin-bottom:12px}}
+  @media print{.sx-tabs,.sx-files{display:none!important}}`;
+  document.head.append(style);
+  const page=location.pathname.split('/').pop();
+  const families=[['livraisons','Planning'],['stock','Stock']];
+  for(const [key,label] of families){
+    const links=[...document.querySelectorAll('[data-nav-group="'+key+'"] a')];
+    if(!links.some(a=>a.getAttribute('href')===page))continue;
+    const tabs=document.createElement('nav');tabs.className='sx-tabs';tabs.setAttribute('aria-label',label);
+    for(const href of new Set(links.map(a=>a.getAttribute('href')))){
+      const a=document.createElement('a');a.href=href;
+      a.textContent=links.find(x=>x.getAttribute('href')===href).textContent.trim();
+      if(href===page)a.setAttribute('aria-current','page');
+      tabs.append(a);
+    }
+    document.querySelector('main.content')?.prepend(tabs);
+  }
+});
+

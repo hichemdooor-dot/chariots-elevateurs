@@ -979,7 +979,7 @@ function renderConnectedUser(){
   if($('#userTopAvatar'))$('#userTopAvatar').textContent=String(name).trim().charAt(0).toUpperCase()||'U';
   document.querySelectorAll('.admin-only-nav,.admin-only-presence,.admin-only-action').forEach(el=>el.classList.toggle('hidden',!admin));
   document.querySelectorAll('#userMenuAdmin').forEach(el=>el.classList.toggle('hidden',!admin));
-  // Regular users see only Mon profil inside Administration.
+  document.querySelectorAll('[data-nav-group=administration]').forEach(g=>g.hidden=!admin);
   document.querySelectorAll('[data-nav-group="administration"]').forEach(group=>{
     group.querySelectorAll('a[href="profile.html"]').forEach(el=>el.classList.remove('hidden'));
     group.querySelectorAll('a[href="gestion.html"],a[href="licence.html"]').forEach(el=>el.classList.toggle('hidden',!admin));
@@ -2262,7 +2262,9 @@ async function dashboardPage(){
   if($('#plannedKpi'))$('#plannedKpi').textContent=0;
   renderDashboardLatest();
 
+  if(!dataLoadError){sbiShortcuts();sbiOverview();sbiLoadAgenda()}
   if(dataLoadError){
+    for(const id of ['sxMetrics','sxTasks','sxMonths'])if(document.getElementById(id))document.getElementById(id).textContent='Données indisponibles';
     const msg='Erreur de chargement des chariots : '+friendlySupabaseError(dataLoadError);
     if($('#latestRows'))$('#latestRows').innerHTML=`<tr><td colspan="5" class="dash-empty">${esc(msg)}</td></tr>`;
     if($('#activityList'))$('#activityList').innerHTML='<div class="dash-empty">Données indisponibles.</div>';
@@ -2294,6 +2296,7 @@ async function dashboardPage(){
     const remoteUserId=String(payload?.new?.created_by||payload?.old?.created_by||'');
     const isRemote=!currentUser?.id||!remoteUserId||remoteUserId!==String(currentUser.id);
     if(table==='maintenance'){
+      if([payload?.new?.type,payload?.old?.type].includes('Agenda opérationnelle')||event==='DELETE')sbiLoadAgenda();
       try{await loadDashboardNotifications();}
       catch(e){console.warn('Actualisation notifications dashboard',e)}
       try{await renderUpcomingDeliveriesFromPlanning();renderDashboardWatch()}
@@ -2316,6 +2319,7 @@ async function dashboardPage(){
         if($('#stock'))$('#stock').textContent=CHARIOTS.filter(isStock).length;
         if($('#delivered'))$('#delivered').textContent=CHARIOTS.filter(isDelivered).length;
         renderDashboardLatest();
+        sbiOverview();
       }catch(e){console.warn('Actualisation chariots dashboard',e)}
     }
   },['maintenance','chariots']);
@@ -3229,6 +3233,7 @@ async function chariotsPage(){
     const sf=$('#statusFilter')?.value||'';
     const location=stockFilter?.value||'';
     if(sf==='stock')rows=rows.filter(isStock);
+    if(sf==='month')rows=rows.filter(c=>isDelivered(c)&&String(c.delivery_date||'').startsWith(localISODateGlobal().slice(0,7)));
     if(sf==='delivered')rows=rows.filter(isDelivered);
     if(sf==='reserved')rows=rows.filter(c=>normalizeStatus(c.status)==='reserve');
     if(sf==='modification')rows=rows.filter(c=>normalizeStatus(c.status)==='modification production');
@@ -3285,6 +3290,7 @@ async function chariotsPage(){
     currentPage=1;
     render();
   };
+  sbiFleetQuickFilters();
   render();
   // Reveal the page only after the FleetPro toolbar and first table render exist.
   document.documentElement.classList.remove('sbi-fleet-preload');
@@ -3826,6 +3832,7 @@ async function detailPage(){
     }
   }
   showChariotObservationPopup(current);
+  sbiMachinePanel(current);
 
   const historyToggle=document.getElementById('historyToggle');
   const historyBox=$('#history');
@@ -5466,14 +5473,15 @@ async function deliveryPlanningPage(){
 
 async function renderUpcomingDeliveriesFromPlanning(){
   const today=localISODateGlobal(new Date());
-  let plans;
+  let plans,offline=false;
   try{
     plans=await loadDeliveryPlans();
   }catch(error){
-    console.warn('Lecture du planning impossible',error);
+    offline=true; console.warn('Lecture du planning impossible',error);
     plans=readCachedDeliveryPlans().filter(p=>p?.qr&&p.date);
   }
 
+  sbiOverview(plans,offline);
   const getMachine=(qr)=>CHARIOTS.find(x=>String(x.qr_id)===String(qr));
   const upcoming=plans
     .filter(p=>String(p.date)>=today&&!isDelivered(getMachine(p.qr)))
@@ -5658,4 +5666,194 @@ async function globalSearchPage(){
 }
 
 
+
+
+function sbiFleetQuickFilters(){
+  const select=$('#statusFilter'),bar=$('#sbiFleetToolbar');
+  if(!bar||!select||$('#sxQuick'))return;
+  select.add(new Option('Livrés ce mois','month'));
+  const choice=new URLSearchParams(location.search).get('vue');
+  if(choice&&[...select.options].some(o=>o.value===choice))select.value=choice;
+  const tabs=document.createElement('div');tabs.id='sxQuick';tabs.className='sx-tabs';
+  const sync=()=>{for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.value===select.value))};
+  for(const [value,label] of [['','Tous'],['stock','En stock'],['reserved','Réservés'],['preparation','Préparation'],['ready','Prêts'],['delivered','Livrés']]){
+    const b=document.createElement('button');b.type='button';b.textContent=label;b.value=value;
+    b.onclick=()=>{select.value=value;select.dispatchEvent(new Event('change',{bubbles:true}))};tabs.append(b);
+  }
+  bar.after(tabs);sync();select.addEventListener('change',sync);$('#clearFilters')?.addEventListener('click',sync);
+}
+function sbiShortcuts(){
+  const box=$('#sbiShortcuts');
+  if(!box||!currentUser?.id)return;
+  const key='sbi:favorites:'+currentUser.id;
+  const allowed=new Map();
+  for(const a of document.querySelectorAll('.dash-menu .nav-group a:not(.hidden)')){
+    const href=a.getAttribute('href');
+    if(href!=='dashboard.html'&&(!a.classList.contains('admin-only-nav')||isAdmin()))allowed.set(href,a.textContent.trim());
+  }
+  let saved=[];
+  try{saved=JSON.parse(localStorage.getItem(key)||'[]').filter(x=>allowed.has(x))}catch{}
+  const save=()=>{try{localStorage.setItem(key,JSON.stringify(saved));draw()}catch{alert('Enregistrement local indisponible')}};
+  function draw(){
+    box.replaceChildren();
+    for(const href of saved){
+      const a=document.createElement('a');a.href=href;a.textContent='★ '+allowed.get(href);box.append(a);
+    }
+    const menu=document.createElement('select');menu.setAttribute('aria-label','Modifier les favoris sur cet appareil');
+    menu.add(new Option('☆ Mes favoris',''));
+    for(const [href,label] of allowed)menu.add(new Option((saved.includes(href)?'Retirer · ':'Ajouter · ')+label,href));
+    menu.onchange=()=>{const h=menu.value;if(!h)return;saved=saved.includes(h)?saved.filter(x=>x!==h):[...saved,h];save()};
+    box.append(menu);
+  }
+  draw();
+}
+async function sbiLoadAgenda(){
+  const version=++sbiOverview.request;
+  try{
+    const rows=await readSbiScheduleEvents(['Agenda opérationnelle']);
+    if(version!==sbiOverview.request)return;
+    const items=new Map();
+    for(const row of rows){
+      const p=parseEventPayload(row.travaux);
+      if(p?.id)items.set(String(p.id),p);
+    }
+    sbiOverview.agenda=[...items.values()].filter(p=>p.date&&p.kind&&!p.deleted&&!['Annulée','Reportée'].includes(p.status));
+  }catch{sbiOverview.agenda=null}
+  sbiOverview();
+}
+sbiOverview.request=0;
+function sbiOverview(plans,offline){
+  const root=$('#sxMetrics');if(!root)return;
+  if(plans){sbiOverview.plans=plans;sbiOverview.offline=offline}
+  const today=localISODateGlobal(),month=today.slice(0,7);
+  const delivered=CHARIOTS.filter(isDelivered);
+  const counts=status=>CHARIOTS.filter(c=>normalizeStatus(c.status)===status).length;
+  const done=m=>delivered.filter(c=>String(c.delivery_date||'').startsWith(m)).length;
+  const metrics=[['Parc total','',CHARIOTS.length],['Disponibles','stock',CHARIOTS.filter(isStock).length],['Réservés','reserved',counts('reserve')],['En préparation','preparation',counts('preparation livraison')],['Prêts à livrer','ready',counts('pret a livrer')],['Livrés ce mois','month',done(month)]];
+  root.innerHTML=metrics.map(([label,view,n])=>`<a href="chariots.html?vue=${view}">${label}<b>${n}</b></a>`).join('');
+  const agenda=sbiOverview.agenda;
+  const months=Array.from({length:6},(_,i)=>new Date(+today.slice(0,4),+today.slice(5,7)-1-i,1));
+  $('#sxMonths').innerHTML='<table><thead><tr><th>Mois</th><th>Ajouts</th><th>Modif. production planifiées</th><th>Livrés</th></tr></thead><tbody>'+months.map(d=>{
+    const m=localISODateGlobal(d).slice(0,7);
+    const created=CHARIOTS.filter(c=>c.created_at&&localISODateGlobal(new Date(c.created_at)).startsWith(m)).length;
+    const production=agenda?.filter(p=>p.kind==='modification'&&String(p.date).startsWith(m)).length??'—';
+    return '<tr><td>'+d.toLocaleDateString('fr-FR',{month:'short',year:'numeric'})+'</td><td>'+created+'</td><td>'+production+'</td><td>'+done(m)+'</td></tr>';
+  }).join('')+'</tbody></table>';
+  const fleet=new Map(CHARIOTS.map(c=>[String(c.qr_id),c]));
+  const open=(sbiOverview.plans||[]).filter(p=>fleet.has(String(p.qr))&&!isDelivered(fleet.get(String(p.qr)))&&p.date<=today)
+    .sort((a,b)=>String(a.date+a.time).localeCompare(String(b.date+b.time)));
+  const late=open.filter(p=>p.date<today);
+  const fields=['chassis','serial_number','engine_number','engine','client','capacity','lifting_height','mast_type','fork_dimension','tire_type','color','status'];
+  const missing=CHARIOTS.filter(c=>fields.some(k=>!(k==='client'&&normalizeStatus(c.status)==='en stock')&&['','—','-','–','n/a','na','null','undefined','aucun','none'].includes(String(c[k]??'').trim().toLowerCase()))).length;
+  const tasks=agenda?.filter(p=>p.date===today&&p.status!=='Prêt / Terminé'&&!open.some(o=>o.agendaId&&String(o.agendaId)===String(p.id)))||[];
+  const delivery=p=>`<li><a href="chariot.html?id=${encodeURIComponent(p.qr)}">${esc(p.date===today?p.time||'Aujourd’hui':formatPlannedDate(p.date))} · ${esc(chariotReference(fleet.get(String(p.qr))))}</a></li>`;
+  $('#sxTasks').innerHTML=`<strong>Aujourd’hui</strong> · <a href="agenda-planning.html">Agenda</a> · <a href="planning-livraisons.html">Livraisons</a>
+    <p>${sbiOverview.plans?open.length-late.length+' livraison(s) aujourd’hui':'Lecture du planning…'} ${sbiOverview.offline?'(hors ligne, données en cache)':''} · <a href="controle-informations.html">${missing} fiche(s) incomplète(s)</a></p>
+    ${late.length?'<details><summary>⚠ '+late.length+' livraison(s) en retard</summary><ol>'+late.map(delivery).join('')+'</ol></details>':''}
+    <ol>${open.filter(p=>p.date===today).map(delivery).join('')}${tasks.map(t=>'<li><a href="agenda-planning.html">'+esc([t.time,t.title||t.kind,t.chassis].filter(Boolean).join(' · '))+'</a></li>').join('')}</ol>
+    ${agenda===null?'Agenda indisponible':''}`;
+}
+
+
+function sbiMachinePanel(c){
+  const history=$('#historyToggle')?.closest('.card');
+  if(!history||!c.id||$('#sxMachine'))return;
+  const panel=document.createElement('section');panel.id='sxMachine';panel.className='sx-files';
+  panel.innerHTML='<details class="sx-panel"><summary>Parcours de l’engin</summary><div></div></details><details class="sx-panel"><summary>Photos et documents</summary><div></div></details>';
+  history.before(panel);
+  const [timeline,files]=panel.querySelectorAll('details');
+  const load=(el,fn)=>el.ontoggle=async()=>{
+    if(!el.open)return;
+    const box=el.querySelector('div');box.textContent='Chargement…';
+    try{await fn(box)}catch{box.textContent='Lecture impossible. Fermez puis rouvrez pour réessayer.'}
+  };
+  const folder=String(c.id);
+  const bucket=supabaseClient.storage.from('sbi-machines');
+  async function list(){
+    const rows=[];
+    for(;;){
+      const {data,error}=await bucket.list(folder,{limit:100,offset:rows.length,sortBy:{column:'name',order:'desc'}});
+      if(error)throw error;
+      rows.push(...data);if(data.length<100)return rows;
+    }
+  }
+  load(files,async box=>{
+    const rows=await list();
+    box.textContent='';
+    if(isAdmin()){
+      const input=document.createElement('input');input.type='file';input.accept='image/jpeg,image/png,image/webp,application/pdf';
+      input.setAttribute('aria-label','Joindre un fichier');
+      const msg=document.createElement('p');msg.textContent='JPG, PNG, WebP ou PDF · 5 Mo maximum';
+      box.append(msg,input);
+      input.onchange=async()=>{
+        const file=input.files[0];if(!file)return;
+        const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','application/pdf':'pdf'}[file.type];
+        if(!ext||!file.size||file.size>5242880){msg.textContent='Format ou taille non accepté (5 Mo maximum).';return}
+        const label=file.name.replace(/\.[^.]*$/,'').normalize('NFKD').replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,75)||'document';
+        input.disabled=true;msg.textContent='Envoi…';
+        try{
+          const {error}=await bucket.upload(folder+'/'+Date.now()+'-'+crypto.randomUUID()+'-'+label+'.'+ext,file,{upsert:false});
+          if(error)throw error;
+          await files.ontoggle();
+        }catch{input.disabled=false;msg.textContent='Envoi impossible. Vérifiez vos droits et la connexion.'}
+      };
+    }
+    const ul=document.createElement('ul');box.append(ul);
+    if(!rows.length)ul.textContent='Aucune pièce jointe.';
+    for(const row of rows){
+      const li=document.createElement('li'),b=document.createElement('button');b.type='button';
+      b.textContent='↓ '+row.name.replace(/^\d+-[0-9a-f-]{36}-/,'');
+      b.onclick=async()=>{
+        b.disabled=true;
+        try{
+          const {data,error}=await bucket.download(folder+'/'+row.name);if(error)throw error;
+          const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=b.textContent.slice(2);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+        }catch{alert('Téléchargement impossible')}finally{b.disabled=false}
+      };
+      li.append(b);ul.append(li);
+    }
+  });
+  load(timeline,async box=>{
+    const [logs,edits,docs]=await Promise.all([
+      readSbiPages(first=>supabaseClient.from('maintenance').select('id,type,date,travaux,technicien,created_at,qr_id',first?{count:'exact'}:{}).eq('qr_id',c.qr_id).order('id')),
+      readSbiPages(first=>supabaseClient.from('sbi_machine_events').select('*',first?{count:'exact'}:{}).eq('machine',c.id).order('id',{ascending:false})),
+      list().catch(()=>null)
+    ]);
+    const labels={color:'Couleur',observations:'Observations',tire_type:'Pneus',fork_dimension:'Fourches',mast_type:'Mât',lifting_height:'Hauteur'};
+    const events=[{at:c.created_at,title:'Création de la fiche',note:chariotReference(c)}];
+    if(c.delivery_date&&isDelivered(c))events.push({at:c.delivery_date,title:'Livraison effective'});
+    for(const r of logs){
+      const ev=formatMaintenanceEvent(r,c);
+      events.push({at:r.created_at||r.date,title:ev.title,note:[r.technicien,ev.details].filter(Boolean).join(' · ')});
+    }
+    for(const r of docs||[])events.push({at:r.created_at,title:'Pièce jointe',note:r.name.replace(/^\d+-[0-9a-f-]{36}-/,'')});
+    for(const e of edits){
+      const fields=Object.keys(e.after_values);
+      const note=fields.map(k=>(labels[k]||k)+' : '+(e.before_values[k]??'—')+' → '+(e.after_values[k]??'—')).join(' · ');
+      events.push({at:e.created_at,title:e.reversed_event?'Annulation #'+e.reversed_event:'Modification #'+e.id,note,
+        undo:isAdmin()&&e===edits[0]&&!e.reversed_event&&fields.every(k=>Object.hasOwn(labels,k))?e.id:null});
+    }
+    box.textContent=docs?'':'Pièces jointes indisponibles';
+    const ol=document.createElement('ol');box.append(ol);
+    for(const e of events.sort((a,b)=>Date.parse(b.at)-Date.parse(a.at))){
+      const li=document.createElement('li'),title=document.createElement('strong');
+      title.textContent=(e.at?new Date(e.at).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}):'—')+' · '+e.title;
+      li.append(title);if(e.note)li.append(document.createElement('br'),String(e.note));
+      if(e.undo){
+        const b=document.createElement('button');b.type='button';b.textContent='Annuler cette modification';
+        b.onclick=async()=>{
+          if(!confirm('Rétablir les valeurs précédentes ?\n'+e.note))return;
+          b.disabled=true;
+          try{
+            const {error}=await supabaseClient.rpc('sbi_undo_machine',{p_machine:c.id,p_event:e.undo});
+            if(error)throw error;
+            location.reload();
+          }catch{alert('Annulation impossible. Actualisez la fiche pour vérifier la dernière modification.');b.disabled=false}
+        };
+        li.append(document.createElement('br'),b);
+      }
+      ol.append(li);
+    }
+  });
+}
 

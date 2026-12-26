@@ -12,7 +12,7 @@ const SBIShowroomState=(()=>{
    const valid=machine&&showroom&&/^STOCK SHOWROOM /.test(norm(machine.stock))&&location(machine.stock)===location(showroom.name);
    const status=machine?machine.status:'Fiche absente';
    const present=!!valid&&['EN STOCK','RESERVE','PREPARATION LIVRAISON','PRET A LIVRER'].includes(norm(status));
-   const active=present&&norm(status)==='EN STOCK'&&!String(machine.client||'').trim();
+   const active=present&&norm(status)==='EN STOCK'&&(!norm(machine.client)||norm(machine.client)===norm(showroom.name));
    return {...row,chassis:machine?.chassis||row.chassis||row.qr_id,engine:machine?.engine||row.engine,capacity:machine?.capacity||row.capacity,status,present,active,issue:!machine?'Fiche absente':(!valid?(['SORTI DU SHOWROOM','EN TRANSIT','LIVRE'].includes(norm(row.status))?'':'Emplacement différent'):(!present&&norm(status)!=='LIVRE'?'Statut à vérifier':''))};
   });
  }

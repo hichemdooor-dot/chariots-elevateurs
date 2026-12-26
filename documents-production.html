@@ -69,6 +69,17 @@
  body.production-print .production-print-template tr{page-break-inside:avoid}
 }
 
+.docs-checklist.production-edit{table-layout:fixed}
+.docs-checklist.production-edit tr>td{width:auto;white-space:normal}
+.production-edit td input{box-sizing:border-box}
+.production-edit .docs-row-actions{margin-top:3px;flex-wrap:wrap}
+.docs-signatures.production-fields{grid-template-columns:37% 24.5% 38.5%;gap:0;margin-top:0}
+.production-fields .docs-field{min-width:0;padding:6px;border:1px solid #cbd5df}
+.production-fields input{width:100%;min-width:0;box-sizing:border-box}
+.production-print-template .production-grid td{box-sizing:border-box;padding:.35mm 1mm;overflow-wrap:anywhere;white-space:normal;color:#111;background:white;border:1px solid #111}
+.production-grid .production-task td{height:4.55mm}
+.production-print-template .production-grid .production-head td{height:5mm;text-align:center;font-weight:700;background:#bfbfbf;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.production-grid .production-sign td{height:19mm;text-align:center}
 </style>
 <link rel="stylesheet" href="css/industrial.css"><script defer src="js/industrial.js"></script></head>
 <body>
@@ -105,7 +116,7 @@
 'use strict';
 const KEY='sbi-production-document-profiles-v1';
 const productionRows=[
-'Chaine cinématique','fixation chassis sur support','tuyaux de refroidissement','tuyaux de braquage','Distributeur+leviers de commande','huile de transmission','Huile de pont moteur','huile hydraulique','huile du moteur','echappement inferieur','radiateur','bouteille eau','masque avant','distributeur','tuyau hydraulique','tuyau reservoir-pompe','tuyau reservoir-distributeur','fixation tuyaux braquage-boitier','installation electricité','klaxon AV/AR','batterie-roulis- negative chassis','levier de commande','Ensemble pédales','tuyaux gasoile','support batterie-batterie','boite visible','tuyau de frein','essieux arriere','couvre table de bord','roues','Capot','Capot radiateur','Siège',"Vérins d'inclinaison","Plaque d'accélérateur",'planchier','ailes','contre-poids','attelage','fixation de mats','etablier+necessaire+cache','cage c,poids','echappent verticale'
+'Chaine cinématique','fixation chassis sur support','tuyaux de refroidissement','tuyaux de braquage','Distributeur+leviers de commande','huile de transmission','Huile de pont moteur','huile hydraulique','huile du moteur','echappement inferieur','radiateur','bouteille eau','tuyaux de refroidissement','masque avant','distributeur','tuyau hydraulique','tuyau reservoir-pompe','tuyau reservoir-distributeur','fixation tuyaux braquage-boitier','installation electricité','klaxon AV/AR','batterie-roulis- negative chassis','levier de commande','Ensemble pédales','tuyaux gasoile','support batterie-batterie','boite visible','tuyau de frein','essieux arriere','couvre table de bord','roues','Capot','Capot radiateur','Siège',"Vérins d'inclinaison","Plaque d'accélérateur",'planchier','ailes','contre-poids','attelage','fixation de mats','etablier+necessaire+cache','cage c,poids','echappent verticale'
 ];
 const testRows=[
 'Pneus, roues (écrous de roues desserrés, pression)','Niveau des fluides : huile de freins','Niveau des fluides : huile de transmission','Niveau des fluides : huile hydraulique','Niveau des fluides : huile du moteur','Niveau des fluides : huile du pont moteur','Niveau des fluides : liquide de refroidissement','Système hydraulique (réservoir hydraulique, flexibles, pompe)','Bouteille de GPL fixée solidement (si applicable)','Batteries (bornes)','Courroies (tension)','Soudures (fissures)','Fourches (bon état, même hauteur, alignement, appareillées, etc.)','Autocollants, avertissements et plaque signalétique','Toit de protection',"Moyens d'accès (marches, porte)",'Ceinture de sécurité','des rétroviseurs','Freins : de service avant et arrière','Freins : de stationnement',"Système d'éclairage, feux de position",'Témoins lumineux et instruments de lecture','Klaxon, avertisseur sonore de marche arrière','Essai à vide de toutes les commandes','Volant de direction (répond bien, moins de ¼ de tour de jeu, etc.)','Commandes hydrauliques répondent bien',"Systèmes d'élévation et d'inclinaison",'Direction (tous les modes)','Transmission, direction et gamme de vitesse','ESSAIS EN CHARGE — Prise de la charge','ESSAIS EN CHARGE — Descente','ESSAIS EN CHARGE — Fonctionnement du tablier','ESSAIS EN CHARGE — Inclinaison avant / Arrière','ESSAIS EN CHARGE — Déplacement avant / Arrière','ESSAIS EN CHARGE — Freinage en charge','ESSAIS EN CHARGE — Frein à main en charge','Graissage','Lavage'
@@ -120,7 +131,7 @@ function normalizeProfile(p,base){
  const fields=Array.isArray(p.fields)?p.fields:JSON.parse(JSON.stringify(base.fields));
  const rows=Array.isArray(p.rows)?p.rows:JSON.parse(JSON.stringify(base.rows));
  const signatures=Array.isArray(p.signatures)?p.signatures:JSON.parse(JSON.stringify(base.signatures));
- return {...base,...p,id:String(p.id||base.id+'-'+Math.random().toString(36).slice(2,7)),name:String(p.name||base.name),fields:fields.filter(Array.isArray).map((f,i)=>[String(f[0]??base.fields[i]?.[0]??'Champ'),String(f[1]??'')]),rows:rows.filter(r=>r&&typeof r==='object').map(r=>({label:String(r.label??''),state:String(r.state??'')})),signatures:signatures.map(String),signatureValues:Array.isArray(p.signatureValues)?p.signatureValues.map(v=>String(v??'')):signatures.map(()=> '')};
+ return {...base,...p,id:String(p.id||base.id+'-'+Math.random().toString(36).slice(2,7)),name:String(p.name||base.name),fields:fields.filter(Array.isArray).map((f,i)=>[String(f[0]??base.fields[i]?.[0]??'Champ'),String(f[1]??'')]),rows:rows.filter(r=>r&&typeof r==='object').map(r=>({label:String(r.label??''),state:String(r.state??'')})),signatures:signatures.map(String),operators:Array.isArray(p.operators)?p.operators.map(x=>String(x??'')):[],signatureValues:Array.isArray(p.signatureValues)?p.signatureValues.map(v=>String(v??'')):signatures.map(()=> '')};
 }
 function openStore(){
  return new Promise((resolve,reject)=>{
@@ -198,20 +209,20 @@ function selectedList(){const k=type();if(!Array.isArray(profiles[k]))profiles[k
 function selected(){const list=selectedList();return list.find(p=>p.id===currentProfileId)||list[0]||null}
 function refreshSelect(){const sel=document.getElementById('profileSelect'),list=selectedList();if(!list.length)list.push(...JSON.parse(JSON.stringify(defaults[type()])));if(!list.some(p=>p.id===currentProfileId))currentProfileId=list[0].id;sel.innerHTML=list.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');sel.value=currentProfileId;render()}
 
-const productionGroups=[
- ['Chaine cinematique','fixation châssis sur support','tuyaux de refroidissement','tuyaux de braquage'],
- ['Distributeur+leviers de commande','huile de transmission','Huile de pont moteur','huile hydraulique','huile du moteur'],
- ['echappement inferieur','radiateur','bouteille eau','tuyeaux de refroidissement'],
- ['masque avant','distributeur','tuyeau hydraulique','tuyeau reservoir-pompe','tuyeau reservoir-distributeur','fixation tuyaux braquage-boitier'],
- ['installation electricité','claxon AV/AR','batterie-roulis- negative chassis'],
- ['levier de commande','Ensemble pédales','tuyeaux gasoile','support batterie-batterie','boite visible','tuyeau de frein'],
- ['essieux arriere','couvre table deboard','roues'],
- ['Capot','Capot radiateur','Siège',"Vérins d'inclinaison","Plaque d'accélérateur",'planchier'],
- ['ailes','contre-poids','attelage'],
- ['fixation de mats'],
- ['etablier+necessaire+cache'],
- ['cage c.poids','echappent verticale']
-];
+const productionColumns='<colgroup><col style="width:37%"><col style="width:24.5%"><col style="width:38.5%"></colgroup>';
+function productionSpans(rows){
+ // Older sheets have no second cooling hose check after "bouteille eau".
+ const legacy=rows[12]?.label==='masque avant';
+ const spans=new Map();
+ let start=0;
+ for(const size of [1,8,legacy?3:4,6,3,6,3,6,3,1,1,2]){
+  if(start>=rows.length)break;
+  spans.set(start,Math.min(size,rows.length-start));
+  start+=size;
+ }
+ if(start<rows.length)spans.set(start,rows.length-start);
+ return spans;
+}
 function renderProductionPrint(p){
  const isTests=type()==='tests';
  const val=(label)=>{const f=p.fields.find(x=>String(x[0]).toUpperCase()===label.toUpperCase());return f?f[1]:''};
@@ -242,22 +253,20 @@ function renderProductionPrint(p){
   groups.forEach(group=>{if(group.rows.length)html+='<tr class="ppt-signhead"><td colspan="4">'+esc(group.name)+'</td></tr>';group.rows.forEach(row=>{n++;html+='<tr class="ppt-taskrow"><td class="ppt-num">'+n+'</td><td class="ppt-task">'+esc(row.label)+'</td><td class="ppt-state">'+esc(row.state||'')+'</td><td class="ppt-by"></td></tr>';});});
   html+='</table>';
  }else{
-  const counts=productionGroups.map(g=>g.length);
-  let cursor=0,number=0;
-  html+='<table class="ppt-check"><colgroup><col style="width:7%"><col style="width:39%"><col style="width:32%"><col style="width:22%"></colgroup><tr><td class="ppt-num">POSTE</td><td colspan="3" class="ppt-date">DATE : '+esc(val('Date'))+'</td></tr><tr><td></td><td></td><td class="ppt-head">ÉTAT</td><td class="ppt-head">PAR</td></tr>';
-  counts.forEach((count,gi)=>{
-   const rows=p.rows.slice(cursor,cursor+count);cursor+=count;if(!rows.length)return;number++;
-   rows.forEach((row,ri)=>{html+='<tr class="ppt-taskrow">';
-    if(ri===0)html+='<td class="ppt-num" rowspan="'+rows.length+'">'+number+'</td>';
-    html+='<td class="ppt-task">'+esc(row.label)+'</td><td class="ppt-state">'+esc(row.state||'')+'</td>';
-    if(ri===0)html+='<td class="ppt-by" rowspan="'+rows.length+'"></td>';
-    html+='</tr>';});
+  const spans=productionSpans(p.rows);
+  html+='<table class="production-grid">'+productionColumns+'<tr><td colspan="3" class="ppt-date">DATE : '+esc(val('Date'))+'</td></tr>';
+  p.rows.forEach((row,i)=>{
+   html+='<tr class="production-task"><td>'+esc(row.label)+'</td><td>'+esc(row.state)+'</td>';
+   if(spans.has(i))html+='<td rowspan="'+spans.get(i)+'">'+esc(p.operators?.[i]||'')+'</td>';
+   html+='</tr>';
   });
-  if(cursor<p.rows.length){const extra=p.rows.slice(cursor);extra.forEach((row,ri)=>{html+='<tr class="ppt-taskrow">';if(ri===0)html+='<td class="ppt-num" rowspan="'+extra.length+'">'+(number+1)+'</td>';html+='<td class="ppt-task">'+esc(row.label)+'</td><td class="ppt-state">'+esc(row.state||'')+'</td>';if(ri===0)html+='<td class="ppt-by" rowspan="'+extra.length+'"></td>';html+='</tr>';});}
-  html+='</table>';
+  html+='<tr class="production-head">'+p.signatures.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>';
+  html+='<tr class="production-sign">'+p.signatures.map((_,i)=>'<td>'+esc(p.signatureValues?.[i]||'')+'</td>').join('')+'</tr></table>';
  }
+ if(isTests){
  const sig=p.signatures||[];
  html+='<table class="ppt-signatures"><colgroup><col style="width:33.333%"><col style="width:33.333%"><col style="width:33.333%"></colgroup><tr class="ppt-signhead"><td>'+esc(sig[0]||'CHEF DE LIGNE')+'</td><td>'+esc(sig[1]||'DATE')+'</td><td>'+esc(sig[2]||'SIGNATURE')+'</td></tr><tr class="ppt-signblank"><td></td><td></td><td></td></tr></table>';
+ }
  document.getElementById('productionPrintTemplate').innerHTML=html;
 }
 function render(){
@@ -267,13 +276,34 @@ function render(){
  document.getElementById('documentHeading').textContent=title;document.getElementById('printTitle').textContent=title;
  document.getElementById('metaFields').innerHTML=p.fields.map((f,i)=>'<div class="docs-field"><label>'+esc(f[0])+'</label><input data-field="'+i+'" value="'+esc(f[1])+'"></div>').join('');
  document.getElementById('checkRows').innerHTML=p.rows.map((r,i)=>'<tr><td><input aria-label="Point de contrôle" data-row-label="'+i+'" value="'+esc(r.label)+'"></td><td><input aria-label="État ou observation" data-row-state="'+i+'" value="'+esc(r.state)+'" placeholder="À compléter"></td><td class="docs-no-print"><div class="docs-row-actions"><button type="button" data-up="'+i+'" title="Monter">↑</button><button type="button" data-down="'+i+'" title="Descendre">↓</button><button type="button" data-delete="'+i+'" title="Supprimer">×</button></div></td></tr>').join('');
+ const body=document.getElementById('checkRows'),table=body.closest('table');
+ const production=type()==='production';
+ table.classList.toggle('production-edit',production);
+ table.querySelector('colgroup')?.remove();
+ const last=table.tHead.rows[0].cells[2];
+ last.textContent=production?'PAR':'ACTIONS';
+ last.classList.toggle('docs-no-print',!production);
+ document.getElementById('signatureFields').classList.toggle('production-fields',production);
+ if(production){
+  table.insertAdjacentHTML('afterbegin',productionColumns);
+  const spans=productionSpans(p.rows);
+  Array.from(body.rows).forEach((tr,i)=>{
+   tr.cells[0].append(tr.cells[2].firstElementChild);
+   tr.deleteCell(2);
+   if(spans.has(i)){
+    const cell=tr.insertCell();
+    cell.rowSpan=spans.get(i);
+    cell.innerHTML='<input aria-label="Par, ligne '+(i+1)+'" data-operator="'+i+'" value="'+esc(p.operators?.[i]||'')+'">';
+   }
+  });
+ }
  document.getElementById('signatureFields').innerHTML=p.signatures.map((v,i)=>'<div class="docs-field"><label>'+esc(v)+'</label><input data-sign="'+i+'" value="'+esc((p.signatureValues||[])[i]||'')+'" placeholder="Nom / date / signature"></div>').join('');
 }
-function collect(){const p=selected();if(!p)return;p.name=document.getElementById('profileName').value.trim()||p.name;document.querySelectorAll('[data-field]').forEach(e=>{p.fields[+e.dataset.field][1]=e.value});document.querySelectorAll('[data-row-label]').forEach(e=>{p.rows[+e.dataset.rowLabel].label=e.value});document.querySelectorAll('[data-row-state]').forEach(e=>{p.rows[+e.dataset.rowState].state=e.value});document.querySelectorAll('[data-sign]').forEach(e=>{p.signatureValues=p.signatureValues||p.signatures.map(()=> '');p.signatureValues[+e.dataset.sign]=e.value});}
+function collect(){const p=selected();if(!p)return;p.name=document.getElementById('profileName').value.trim()||p.name;document.querySelectorAll('[data-field]').forEach(e=>{p.fields[+e.dataset.field][1]=e.value});document.querySelectorAll('[data-row-label]').forEach(e=>{p.rows[+e.dataset.rowLabel].label=e.value});document.querySelectorAll('[data-row-state]').forEach(e=>{p.rows[+e.dataset.rowState].state=e.value});document.querySelectorAll('[data-operator]').forEach(e=>{p.operators??=[];p.operators[+e.dataset.operator]=e.value});document.querySelectorAll('[data-sign]').forEach(e=>{p.signatureValues=p.signatureValues||p.signatures.map(()=> '');p.signatureValues[+e.dataset.sign]=e.value});}
 document.getElementById('docType').addEventListener('change',()=>{currentProfileId=selectedList()[0]?.id||null;refreshSelect()});
 document.getElementById('profileSelect').addEventListener('change',e=>{collect();currentProfileId=e.target.value;refreshSelect()});
 document.getElementById('saveProfile').addEventListener('click',()=>{collect();save();refreshSelect()});
-document.getElementById('newProfile').addEventListener('click',()=>{collect();const copy=JSON.parse(JSON.stringify(selected()));copy.id='profile-'+Date.now();copy.name='NOUVEAU MODÈLE';copy.fields=copy.fields.map(f=>[f[0],f[0]==='MOTEUR TYPE'?'':f[0]==='MODEL'?'':'']);copy.rows=copy.rows.map(r=>({label:r.label,state:''}));copy.signatureValues=(copy.signatureValues||copy.signatures.map(()=>'' )).map(()=> '');selectedList().push(copy);currentProfileId=copy.id;save();refreshSelect();document.getElementById('profileName').focus()});
+document.getElementById('newProfile').addEventListener('click',()=>{collect();const copy=JSON.parse(JSON.stringify(selected()));copy.id='profile-'+Date.now();copy.name='NOUVEAU MODÈLE';copy.fields=copy.fields.map(f=>[f[0],f[0]==='MOTEUR TYPE'?'':f[0]==='MODEL'?'':'']);copy.rows=copy.rows.map(r=>({label:r.label,state:''}));copy.operators=[];copy.signatureValues=(copy.signatureValues||copy.signatures.map(()=>'' )).map(()=> '');selectedList().push(copy);currentProfileId=copy.id;save();refreshSelect();document.getElementById('profileName').focus()});
 document.getElementById('addRow').addEventListener('click',()=>{collect();selected().rows.push({label:'Nouveau point de contrôle',state:''});render()});
 document.getElementById('checkRows').addEventListener('click',e=>{const p=selected();const up=e.target.dataset.up,down=e.target.dataset.down,del=e.target.dataset.delete;if(del!==undefined){collect();p.rows.splice(+del,1);render()}else if(up!==undefined||down!==undefined){collect();const i=+(up??down),j=up!==undefined?i-1:i+1;if(j>=0&&j<p.rows.length){[p.rows[i],p.rows[j]]=[p.rows[j],p.rows[i]];render()}}});
 document.getElementById('printDoc').addEventListener('click',()=>{collect();save();renderProductionPrint(selected());document.body.classList.add('production-print');window.print();window.addEventListener('afterprint',()=>document.body.classList.remove('production-print'),{once:true})});

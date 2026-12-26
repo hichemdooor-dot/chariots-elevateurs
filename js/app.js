@@ -351,7 +351,7 @@ async function verifyLicense(options={}){
       }
       l=validateLicenseData(l);
       licenseValid=true;
-      cacheLicense(l);
+      cacheLicense(l);sbiSnapshot();
       if(info)info.innerHTML=`<div><b>Entreprise :</b> ${esc(l.company_name||'—')}</div><div><b>Statut :</b> <span style="color:#16803e;font-weight:800">Active</span></div><div><b>Expiration :</b> ${esc(l.expiration_date||'Sans expiration')}</div>`;
       hideGate();
       return true;
@@ -523,7 +523,7 @@ async function forgotPassword(){
   }finally{if(btn)btn.disabled=false}
 }
 
-async function logout(){try{if(currentUser)await logUserConnection('Déconnexion')}catch(e){}await supabaseClient.auth.signOut();location.href='index.html'}
+async function logout(){try{localStorage.removeItem('sbi:offline:'+currentUser?.id)}catch{}try{if(currentUser)await logUserConnection('Déconnexion')}catch(e){}await supabaseClient.auth.signOut();location.href='index.html'}
 async function restoreLoginSession(){
   await syncMaintenanceConfig();
   const path=location.pathname;
@@ -600,7 +600,7 @@ function ensureSbiExtraOptionsStyles(){
 const CHARIOT_SELECT_FIELDS='*';
 function hydrateCachedChariots(){
   try{
-    const cached=JSON.parse(localStorage.getItem('sbi_chariots_cache_v2')||localStorage.getItem('sbi_chariots_cache_v1')||'null');
+    const cached=JSON.parse(localStorage.getItem('sbi:fleet:'+currentUser?.id)||'null');
     if(!Array.isArray(cached?.rows))return false;
     CHARIOTS=cached.rows;
     return true;
@@ -616,7 +616,7 @@ async function loadChariots(){
     );
     const {data,error}=result||{};
     if(error)throw error;
-    CHARIOTS=Array.isArray(data)?data:[];
+    sbiSnapshot.live=Date.now();CHARIOTS=Array.isArray(data)?data:[];
     // Newest first. Prefer the same ordering semantics as the original app,
     // while still using timestamps when present.
     CHARIOTS.sort((a,b)=>{
@@ -625,7 +625,7 @@ async function loadChariots(){
       if(Number.isFinite(da)&&Number.isFinite(db)&&db!==da)return db-da;
       return Number(b.id||0)-Number(a.id||0);
     });
-    try{localStorage.setItem('sbi_chariots_cache_v2',JSON.stringify({savedAt:Date.now(),rows:CHARIOTS}))}catch(_){ }
+    try{localStorage.setItem('sbi:fleet:'+currentUser?.id,JSON.stringify({savedAt:Date.now(),rows:CHARIOTS}))}catch(_){ }
     return CHARIOTS;
   }catch(primaryError){
     // Only use a fallback when the original query actually fails.
@@ -633,20 +633,20 @@ async function loadChariots(){
       const result=await withTimeout(supabaseClient.from('chariots').select('*'),10000);
       const {data,error}=result||{};
       if(error)throw error;
-      CHARIOTS=Array.isArray(data)?data:[];
+      sbiSnapshot.live=Date.now();CHARIOTS=Array.isArray(data)?data:[];
       CHARIOTS.sort((a,b)=>{
         const da=new Date(a.updated_at||a.created_at||0).getTime();
         const db=new Date(b.created_at||b.updated_at||0).getTime();
         if(Number.isFinite(da)&&Number.isFinite(db)&&db!==da)return db-da;
         return Number(b.id||0)-Number(a.id||0);
       });
-      try{localStorage.setItem('sbi_chariots_cache_v2',JSON.stringify({savedAt:Date.now(),rows:CHARIOTS}))}catch(_){ }
+      try{localStorage.setItem('sbi:fleet:'+currentUser?.id,JSON.stringify({savedAt:Date.now(),rows:CHARIOTS}))}catch(_){ }
       return CHARIOTS;
     }catch(fallbackError){
       // Do not silently convert a connection/permission error into a fake 0.
       try{
-        const cached=JSON.parse(localStorage.getItem('sbi_chariots_cache_v2')||localStorage.getItem('sbi_chariots_cache_v1')||'null');
-        if(Array.isArray(cached?.rows)&&cached.rows.length){CHARIOTS=cached.rows;return CHARIOTS}
+        const cached=JSON.parse(localStorage.getItem('sbi:fleet:'+currentUser?.id)||'null');
+        if(Array.isArray(cached?.rows)&&cached.rows.length){sbiSnapshot.live=0;CHARIOTS=cached.rows;return CHARIOTS}
       }catch(_){ }
       throw fallbackError||primaryError;
     }
@@ -1443,8 +1443,8 @@ async function markReadyToDeliver(qrId){
   if(ok)location.reload();
 }
 function getDeliveryPlan(qrId){return DELIVERY_PLANS.find(p=>String(p.qr)===String(qrId))||null}
-function readCachedDeliveryPlans(){try{const raw=localStorage.getItem(DELIVERY_PLAN_KEY);const plans=raw?JSON.parse(raw):[];return Array.isArray(plans)?plans:[]}catch(e){return []}}
-function cacheDeliveryPlans(plans){try{localStorage.setItem(DELIVERY_PLAN_KEY,JSON.stringify(plans||[]))}catch(e){}}
+function readCachedDeliveryPlans(){try{const raw=localStorage.getItem(DELIVERY_PLAN_KEY+currentUser?.id);const plans=raw?JSON.parse(raw):[];return Array.isArray(plans)?plans:[]}catch(e){return []}}
+function cacheDeliveryPlans(plans){try{localStorage.setItem(DELIVERY_PLAN_KEY+currentUser?.id,JSON.stringify(plans||[]))}catch(e){}}
 function parseDeliveryEvent(row){
   try{
     const payload=JSON.parse(String(row?.travaux||'{}'));
@@ -1930,7 +1930,7 @@ async function deleteChariotFromList(id){
   // chariotsPage() hydrates this cache first, so leaving the old row here
   // would make the deleted chariot reappear immediately after the refresh.
   CHARIOTS=CHARIOTS.filter(row=>String(row.qr_id)!==String(id));
-  try{localStorage.setItem('sbi_chariots_cache_v2',JSON.stringify({savedAt:Date.now(),rows:CHARIOTS}))}catch(_){}
+  try{localStorage.setItem('sbi:fleet:'+currentUser?.id,JSON.stringify({savedAt:Date.now(),rows:CHARIOTS}))}catch(_){}
   toastCardUpdate(identity,'supprimé');
   await chariotsPage();
   return true;
@@ -2236,7 +2236,7 @@ async function dashboardPage(){
   if(!await session())return;
   // Initialize dashboard search before any data-loading path can return early.
   initDashboardGlobalSearch();
-  renderConnectedUser();
+  renderConnectedUser();await sbiStartSync();
   if($('#dashDate'))$('#dashDate').textContent=new Date().toLocaleString('fr-FR',{weekday:'long',day:'2-digit',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'});
 
   // Render the last locally cached fleet snapshot immediately while Supabase refreshes it.
@@ -2272,6 +2272,7 @@ async function dashboardPage(){
     return;
   }
 
+  const activity=loadDashboardNotifications().catch(()=>{if($('#activityList'))$('#activityList').textContent='Activité indisponible'});
   // Load the dashboard delivery preview directly from the shared Planning
   // source; do not wait for the full planning-page loader or local migration.
   try{
@@ -2285,7 +2286,7 @@ async function dashboardPage(){
     if($('#dashboardUpcomingTimeline'))$('#dashboardUpcomingTimeline').innerHTML='<div class="dash-empty">Impossible de charger les livraisons prévues.</div>';
   }
 
-  try{await loadDashboardNotifications()}catch(e){
+  try{await activity}catch(e){
     console.warn('Activité dashboard',e);
     if($('#activityList'))$('#activityList').innerHTML='<div class="dash-empty">Aucune activité récente.</div>';
   }
@@ -5725,6 +5726,8 @@ sbiOverview.request=0;
 function sbiOverview(plans,offline){
   const root=$('#sxMetrics');if(!root)return;
   if(plans){sbiOverview.plans=plans;sbiOverview.offline=offline}
+  sbiRemind();
+  if(plans||sbiSnapshot.live!==sbiSnapshot.last){sbiSnapshot();sbiSnapshot.last=sbiSnapshot.live}
   const today=localISODateGlobal(),month=today.slice(0,7);
   const delivered=CHARIOTS.filter(isDelivered);
   const counts=status=>CHARIOTS.filter(c=>normalizeStatus(c.status)===status).length;
@@ -5857,3 +5860,95 @@ function sbiMachinePanel(c){
   });
 }
 
+
+function sbiSnapshot(){
+ if(!$('#sxMetrics')||!currentUser||!sbiOverview.plans||sbiOverview.offline||!sbiSnapshot.live)return;
+ try{
+  const uid=currentUser.id,license=getCachedLicense();
+  validateLicenseData(license);
+  const checked=JSON.parse(localStorage.getItem('sbi-license-check-v1')).checkedAt;
+  const until=Math.min(checked+3600000,license.expiration_date?Date.parse(license.expiration_date+'T23:59:59'):Infinity);
+  const dates=new Map();
+  for(const p of sbiOverview.plans){
+   const k=String(p.qr);
+   dates.set(k,[...(dates.get(k)||[]),p.date+' '+(p.time||'')]);
+  }
+  const admin=isAdmin(),rows=CHARIOTS.map(c=>({id:c.id,qr:c.qr_id,stamp:c.updated_at,base:admin?c.observations:null,
+   label:[c.chassis,c.serial_number,c.qr_id,c.status,c.stock,...(isDelivered(c)?[]:dates.get(String(c.qr_id))||[])].filter(Boolean).join(' · ')}));
+  localStorage.setItem('sbi:offline:'+uid,JSON.stringify({rows,admin,until,at:sbiSnapshot.live}));
+  const hint=$('#sxOffline');if(hint)hint.textContent='Parc hors ligne · '+new Date(sbiSnapshot.live).toLocaleTimeString('fr-FR');
+ }catch{}
+}
+async function sbiSendNotes(){
+ const uid=currentUser?.id;
+ if(!uid||!isAdmin()||!navigator.onLine||sbiSendNotes.busy)return;
+ const prefix='sbi:note:'+uid+':',keys=Object.keys(localStorage).filter(k=>k.startsWith(prefix));
+ if(!keys.length)return;
+ sbiSendNotes.busy=true;
+ try{
+  const {data:ok,error}=await supabaseClient.rpc('is_sbi_admin');
+  if(error||ok!==true||!await verifyLicense({wait:true}))return;
+  for(const key of keys){
+   const raw=localStorage.getItem(key);if(!raw)continue;
+   const n=JSON.parse(raw);
+   if(currentUser?.id!==uid||key!==prefix+n.id||!n.text||n.text.length>500)continue;
+   const next=[n.base,n.text].filter(Boolean).join('\n');
+   const match=q=>q.eq('id',n.id).eq('qr_id',n.qr);
+   let q=match(supabaseClient.from('chariots').update({observations:next,updated_at:new Date().toISOString()}));
+   q=n.stamp?q.eq('updated_at',n.stamp):q.is('updated_at',null);
+   q=n.base==null?q.is('observations',null):q.eq('observations',n.base);
+   const res=await q.select('id');
+   if(res.error)continue;
+   if(!res.data?.length){
+    const check=await match(supabaseClient.from('chariots').select('observations')).maybeSingle();
+    if(check.error||check.data?.observations!==next)continue;
+   }
+   if(localStorage.getItem(key)===raw)localStorage.removeItem(key);
+  }
+ }catch(e){console.warn('Synchronisation différée',e)}
+ finally{
+  sbiSendNotes.busy=false;
+  const box=$('#sxPending');if(box){
+   box.replaceChildren();
+   for(const key of keys){
+    const n=JSON.parse(localStorage.getItem(key)||'null');if(!n)continue;
+    const row=document.createElement('p'),a=document.createElement('a'),b=document.createElement('button');
+    a.href='chariot.html?id='+encodeURIComponent(n.qr);a.textContent=n.qr;
+    b.textContent='Retirer de la file';b.onclick=()=>{if(confirm('Retirer cette observation locale non synchronisée ?')){localStorage.removeItem(key);row.remove()}};
+    row.append('En attente · Vérifiez la fiche ',a,' · '+n.text+' ',b);box.append(row);
+   }
+  }
+ }
+}
+function sbiRemind(){
+ const box=$('#sxReminder');if(!box)return;
+ const today=localISODateGlobal(),now=new Date(),mins=now.getHours()*60+now.getMinutes();
+ const soon=p=>{
+  const [h,m]=String(p.time||'').split(':').map(Number);
+  return p.date===today&&h*60+m>=mins&&h*60+m<=mins+60;
+ };
+ const active=new Map(CHARIOTS.filter(c=>!isDelivered(c)).map(c=>[String(c.qr_id),c]));
+ const alerts=(sbiOverview.plans||[]).filter(p=>soon(p)&&active.has(String(p.qr))).map(p=>p.time+' · Livraison · '+chariotReference(active.get(String(p.qr))));
+ for(const t of sbiOverview.agenda||[])if(t.kind==='preparation'&&soon(t)&&t.status!=='Prêt / Terminé')alerts.push(t.time+' · Préparation · '+(t.title||t.chassis||''));
+ const message=alerts.length?'Dans les 60 prochaines minutes · '+alerts.join(' / '):'';
+ if(box.textContent!==message)box.textContent=message;
+ box.hidden=!message;
+}
+function sbiStartSync(){
+ if(!$('#sxMetrics')||sbiStartSync.ready)return;
+ sbiStartSync.ready=true;
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('./service-worker.js').catch(()=>{});
+ const refresh=async()=>{
+  if(!navigator.onLine||document.hidden||sbiStartSync.running)return;
+  sbiStartSync.running=true;
+  try{
+   await sbiSendNotes();
+   await loadChariots();renderDashboardLatest();
+   await Promise.all([renderUpcomingDeliveriesFromPlanning(),sbiLoadAgenda()]);
+  }catch(e){console.warn('Actualisation différée',e)}finally{sbiStartSync.running=false}
+ };
+ window.addEventListener('online',refresh);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-(sbiSnapshot.live||0)>60000)refresh()});
+ setInterval(()=>{sbiRemind();if(Date.now()-(sbiSnapshot.live||0)>300000||$('#sxPending')?.childElementCount)refresh()},60000);
+ return sbiSendNotes().catch(()=>{});
+}

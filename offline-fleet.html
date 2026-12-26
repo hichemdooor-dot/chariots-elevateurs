@@ -1,0 +1,48 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SBI · Hors ligne</title>
+<style>body{font:16px system-ui;margin:auto;max-width:760px;padding:20px;color:#183454;background:#f4f7fc}input,button,a{font:inherit;box-sizing:border-box;border-radius:10px;padding:11px;border:1px solid #bbcddd}button,a{background:#164ca2;color:white;display:inline-block;text-decoration:none}input{width:100%;margin:10px 0}article{background:white;border-radius:14px;padding:15px;margin:10px 0;overflow-wrap:anywhere}small{display:block;margin:7px 0}</style>
+<h1>SBI · Hors ligne</h1><a href="dashboard.html">Actualiser le tableau de bord</a>
+<p id="info">Session ou copie locale indisponible. Reconnectez-vous.</p><main hidden><input type="search" placeholder="Châssis, série, QR, statut ou date" aria-label="Rechercher"><div id="rows"></div><button id="more">Afficher plus</button></main>
+<script>
+const main=document.querySelector('main'),info=document.querySelector('#info'),rows=document.querySelector('#rows'),search=document.querySelector('input'),more=document.querySelector('#more');
+function user(){
+ const store=localStorage.getItem('sbi-remember-login-v2')==='false'?sessionStorage:localStorage;
+ const session=JSON.parse(store.getItem('sbi-supabase-auth')||'null');
+ return session?.expires_at*1000>Date.now()?session.user.id:null;
+}
+const uid=user(),copy=uid&&JSON.parse(localStorage.getItem('sbi:offline:'+uid)||'null');
+function valid(){return copy&&user()===uid&&Date.now()<copy.until&&Date.now()>=copy.at}
+function lock(){rows.replaceChildren();main.hidden=true;info.textContent='Copie expirée. Reconnectez-vous.'}
+if(valid()){
+ main.hidden=false;
+ info.textContent='Dernière lecture · '+new Date(copy.at).toLocaleString('fr-FR')+' · Les observations seront envoyées à la reconnexion.';
+ let limit=30;
+ function render(){
+  if(!valid())return lock();
+  rows.replaceChildren();
+  const matches=copy.rows.filter(r=>r.label.toLowerCase().includes(search.value.trim().toLowerCase()));
+  for(const r of matches.slice(0,limit)){
+   const card=document.createElement('article');card.textContent=r.label;
+   if(copy.admin){
+    const key='sbi:note:'+uid+':'+r.id;
+    const note=document.createElement('input'),save=document.createElement('button'),msg=document.createElement('small');
+    note.placeholder='Ajouter une observation';note.maxLength=500;save.textContent='Mettre en attente';
+    card.append(note,save,msg);
+    function pending(){note.hidden=save.hidden=true;msg.textContent='Observation en attente'}
+    if(localStorage.getItem(key))pending();
+    save.onclick=()=>{
+     if(!valid())return lock();
+     if(!note.value.trim()||localStorage.getItem(key))return;
+     try{localStorage.setItem(key,JSON.stringify({id:r.id,qr:r.qr,base:r.base,stamp:r.stamp,text:note.value.trim()}));pending()}catch{msg.textContent='Stockage insuffisant'}
+    };
+   }
+   rows.append(card);
+  }
+  if(!matches.length)rows.textContent='Aucun résultat';
+  more.hidden=matches.length<=limit;
+ }
+ search.oninput=()=>{limit=30;render()};more.onclick=()=>{limit+=30;render()};render();
+ setInterval(()=>{if(!valid())lock()},5000);
+ window.onstorage=()=>{if(!valid())lock()};
+}
+window.ononline=()=>location.replace('dashboard.html');
+</script></html>

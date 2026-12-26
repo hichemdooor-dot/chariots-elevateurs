@@ -1,9 +1,9 @@
 /* SBI PWA service worker — cache only same-origin app shell resources. */
-const CACHE_NAME = "sbi-pwa-shell-v4";
-const OFFLINE_URL = new URL("./offline.html", self.registration.scope).toString();
+const CACHE_NAME = "sbi-pwa-shell-v5";
+const OFFLINE_URL = new URL("./offline-fleet.html", self.registration.scope).toString();
 const CORE_URLS = [
   "./manifest.webmanifest",
-  "./offline.html",
+  "./offline-fleet.html",
   "./assets/sbi-pwa-icon.svg",
   "./css/style.css",
   "./js/app.js",
@@ -46,8 +46,7 @@ self.addEventListener("fetch", event => {
         const response = await fetch(request);
         return response;
       } catch (_) {
-        const cached = await caches.match(request);
-        if (cached) return cached;
+        
         return (await caches.match(OFFLINE_URL)) || Response.error();
       }
     })());

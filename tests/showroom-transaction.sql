@@ -34,9 +34,10 @@ begin
       if sqlerrm <> 'Sélection invalide.' then raise; end if;
     end;
     tr:=public.dispatch_showroom_request(req,jsonb_build_array(q1,q2),'SBI test');
-    if (select count(*) from public.chariots where qr_id in(q1,q2) and stock='Transfert showroom')<>2 then raise exception 'Dispatch stock failed'; end if;
+    if (select count(*) from public.chariots where qr_id in(q1,q2) and stock='Transfert showroom' and client=(select name from public.showrooms where id=sh))<>2 then raise exception 'Dispatch stock failed'; end if;
     if (select status from public.showroom_requests where id=req)<>'Expédiée' then raise exception 'Dispatch request status failed'; end if;
     n:=public.receive_showroom_transfer_partial(tr,jsonb_build_array(q1),'SBI test');
+    if (select client from public.chariots where qr_id=q1) is distinct from (select name from public.showrooms where id=sh) then raise exception 'Receipt client failed'; end if;
     if n<>1 or (select count(*) from public.showroom_transfer_lines where transfer_id=tr and received_at is not null)<>1 then raise exception 'Partial receipt failed'; end if;
     if (select status from public.showroom_transfers where id=tr)<>'En attente de réception' then raise exception 'Premature transfer closure'; end if;
     if (select count(*) from public.showroom_stock where qr_id=q1 and showroom_id=sh and status='En stock')<>1 then raise exception 'Physical reception record missing'; end if;

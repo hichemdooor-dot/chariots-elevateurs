@@ -18,28 +18,93 @@
     theme.setAttribute('aria-pressed',String(dark));
   }
   const themeKey='sbi-industrial-theme';
-  function restoreTheme(){
-    let choice;
-    try { choice=localStorage.getItem(themeKey); } catch {}
-    if(!choice) {
-      try { choice=sessionStorage.getItem(themeKey); } catch {}
+  const read=key=>{try{return localStorage.getItem(key)}catch{return null}};
+  const write=(key,value)=>{
+    try { if(value===null)localStorage.removeItem(key); else localStorage.setItem(key,value); } catch {}
+  };
+  let account, pending, busy=false, again=false;
+  const key=()=>themeKey+':'+account;
+  const valid=value=>value==='dark'||value==='light';
+  async function syncTheme(){
+    if(busy){again=true;return}
+    busy=true;
+    try {
+      if(typeof supabaseClient==='undefined')return;
+      const {data,error}=await supabaseClient.auth.getSession();
+      if(error)throw error;
+      const id=data.session?.user?.id||null;
+      if(account!==id){
+        account=id;
+        theme.disabled=!id;
+        pending=id?read(key()+':pending'):null;
+        apply((pending||read(key())||read(themeKey))==='dark');
+      }
+      if(!id)return;
+      const table=()=>supabaseClient.from('sbi_user_themes');
+      if(valid(pending)){
+        const choice=pending;
+        const result=await table().upsert({user_id:id,theme:choice},{onConflict:'user_id'});
+        if(result.error)throw result.error;
+        if(pending===choice){
+          pending=null;
+          if(read(key()+':pending')===choice)write(key()+':pending',null);
+        }
+        write(themeKey,null);
+        return;
+      }
+      const fetchTheme=async()=>{
+        const result=await table().select('theme').eq('user_id',id).maybeSingle();
+        if(result.error)throw result.error;
+        return result.data?.theme;
+      };
+      let saved=await fetchTheme();
+      const legacy=read(themeKey);
+      if(!saved && valid(legacy) && !pending){
+        const result=await table().upsert({user_id:id,theme:legacy},{onConflict:'user_id',ignoreDuplicates:true});
+        if(result.error)throw result.error;
+        saved=await fetchTheme();
+      }
+      if(!pending&&!again){
+        if(saved)write(themeKey,null);
+        write(key(),saved||'light');
+        apply(saved==='dark');
+      }
+    } catch(error){
+      console.warn('SBI theme sync deferred',error.message);
+    } finally {
+      busy=false;
+      if(again){again=false;void syncTheme()}
     }
-    if(choice==='light'||choice==='dark') apply(choice==='dark');
-    else if(!theme.hasAttribute('aria-pressed')) apply(false);
   }
-  restoreTheme();
-  window.addEventListener('pageshow',restoreTheme);
+  apply(read(themeKey)==='dark');
+  theme.disabled=true;
+  function startTheme(){
+    if(typeof supabaseClient!=='undefined'){
+      supabaseClient.auth.onAuthStateChange(event=>{
+        if(['SIGNED_IN','SIGNED_OUT'].includes(event))setTimeout(syncTheme,0);
+      });
+    }
+    void syncTheme();
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',startTheme,{once:true});
+  else startTheme();
+  for(const event of ['pageshow','online','focus'])window.addEventListener(event,syncTheme);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)void syncTheme()});
+  setInterval(()=>{if(!document.hidden&&account)void syncTheme()},30000);
   window.addEventListener('storage',event=>{
-    if(event.key===themeKey) restoreTheme();
+    if(account&&event.key===key()&&valid(event.newValue)){
+      pending=null;
+      apply(event.newValue==='dark');
+      if(busy)again=true;
+    }
   });
   theme.onclick=()=>{
     const dark=!document.documentElement.classList.contains('ip-dark');
     apply(dark);
-    const choice=dark?'dark':'light';
-    try { localStorage.setItem(themeKey,choice); }
-    catch {
-      try { sessionStorage.setItem(themeKey,choice); } catch {}
-    }
+    pending=dark?'dark':'light';
+    write(key()+':pending',pending);
+    write(key(),pending);
+    void syncTheme();
   };
   const dialog=document.querySelector('#ipReader'),video=dialog.querySelector('video'),hint=dialog.querySelector('p');
   let session=0;

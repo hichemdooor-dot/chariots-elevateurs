@@ -43,3 +43,24 @@ test('configuration matching requires four real fields',()=>{
  assert.equal(state.configKey(specs),state.configKey({...specs,lifting_height:'3m '}));
  assert.notEqual(state.configKey(specs),state.configKey({...specs,capacity:'7T'}));
 });
+
+test('dispatch respects every active plan and explicit showroom client',()=>{
+ const eligible=(client,dests,target='SHOWROOM ORAN')=>state.available([{qr_id:'q',chassis:'G',status:'En stock',stock:'STOCK1',client}],[],[],[],dests.map(destination=>({qr:'q',destination})),target).length;
+ assert.equal(eligible('', ['Showroom Oran']),1);
+ assert.equal(eligible('SHOWROOM ORAN',['31 - ORAN']),1);
+ assert.equal(eligible('SHOWROOM ORAN',[]),1);
+ assert.equal(eligible('SHOWROOM BEJAIA',['06 - Béjaïa'],'SHOWROOM BÉJAÏA'),1);
+ assert.equal(eligible('', ['31 - ORAN']),0);
+ assert.equal(eligible('Customer',['SHOWROOM ORAN']),0);
+ assert.equal(eligible('SHOWROOM ALGER',['SHOWROOM ORAN']),0);
+ assert.equal(eligible('SHOWROOM ORAN',['SHOWROOM ORAN','16 - ALGER']),0);
+ assert.equal(eligible('SHOWROOM ORAN',[],''),0);
+});
+
+test('reservation follows only its named showroom',()=>{
+ const fleet=[{qr_id:'q',chassis:'G6331',status:'Réservé',stock:'STOCK1',client:'SHOWROOM ORAN'}];
+ const count=name=>state.available(fleet,[],[],[],[{qr:'q',destination:'31 - ORAN'}],name).length;
+ assert.equal(count('SHOWROOM ORAN'),1);
+ assert.equal(count('SHOWROOM ALGER'),0);
+ assert.equal(count(),0);
+});

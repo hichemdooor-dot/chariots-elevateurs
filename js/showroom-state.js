@@ -23,9 +23,21 @@ const SBIShowroomState=(()=>{
   const arrived=assigned.filter(l=>received(lmap.get(l.transfer_id+'|'+l.qr_id),tmap.get(l.transfer_id))).length;
   return {requested:Number(request.requested_quantity||0),sent:assigned.length,received:arrived,remaining:request.status==='Annulée'?0:Math.max(0,Number(request.requested_quantity||0)-assigned.length)};
  }
- function available(machines,rows,transfers,lines,plans){
-  const occupied=new Set(rows.filter(r=>r.present).map(r=>String(r.qr_id))),pending=new Set(transfers.filter(t=>t.status==='En attente de réception').map(t=>t.id)),inTransit=new Set(lines.filter(l=>pending.has(l.transfer_id)&&!l.received_at).map(l=>String(l.qr_id))),planned=new Set(plans.map(p=>String(p.qr)));
-  return machines.filter(c=>norm(c.status)==='EN STOCK'&&['STOCK1','STOCK2','PREPARATION SORTIE'].includes(norm(c.stock))&&!!String(c.chassis||'').trim()&&!String(c.client||'').trim()&&!occupied.has(String(c.qr_id))&&!inTransit.has(String(c.qr_id))&&!planned.has(String(c.qr_id)));
+ function available(machines,rows,transfers,lines,plans,showroom){
+  const target=norm(showroom);
+  const matches=c=>{
+   const client=norm(c.client),linked=planned.get(String(c.qr_id))||[];
+   if(!client&&!linked.length)return true;
+   if(!/^SHOWROOM .+/.test(target)||(client&&client!==target))return false;
+   return linked.every(d=>d===target||(client===target&&(!d||d.replace(/^[0-9]+ *- */,'')===target.slice(9))));
+  };
+  const occupied=new Set(rows.filter(r=>r.present).map(r=>String(r.qr_id))),pending=new Set(transfers.filter(t=>t.status==='En attente de réception').map(t=>t.id)),inTransit=new Set(lines.filter(l=>pending.has(l.transfer_id)&&!l.received_at).map(l=>String(l.qr_id))),planned=new Map();
+  for(const p of plans){
+   const key=String(p.qr);
+   if(!planned.has(key))planned.set(key,[]);
+   planned.get(key).push(norm(p.destination));
+  }
+  return machines.filter(c=>(norm(c.status)==='EN STOCK'||(norm(c.status)==='RESERVE'&&!!target&&norm(c.client)===target))&&['STOCK1','STOCK2','PREPARATION SORTIE'].includes(norm(c.stock))&&!!String(c.chassis||'').trim()&&matches(c)&&!occupied.has(String(c.qr_id))&&!inTransit.has(String(c.qr_id)));
  }
  return {norm,location,configKey,completeConfig,inventory,received,requestProgress,available};
 })();

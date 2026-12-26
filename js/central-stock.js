@@ -25,7 +25,7 @@ async function centralStockPage(){
    inventory=state.inventory(showroomStock,CHARIOTS,showrooms);render();
   }finally{loading=false}
  }
- function availableMachines(){return state.available(CHARIOTS,inventory,transfers,transferLines,plans)}
+ function availableMachines(id){return state.available(CHARIOTS,inventory,transfers,transferLines,plans,showrooms.find(s=>s.id===id&&s.active)?.name)}
  function progress(r){return state.requestProgress(r,requestLines,transfers,transferLines)}
  async function runAction(button,action){
   if(busy||loading)return;
@@ -66,7 +66,7 @@ async function centralStockPage(){
   const seen=new Map();rows.forEach(c=>{const value=cleanConfigValue(c[field]);if(value&&!seen.has(norm(value)))seen.set(norm(value),value)});
   return [...seen.values()].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true,sensitivity:'base'}));
  }
- function matchingCentralCount(config){return availableMachines().filter(c=>['engine','capacity','mast_type','lifting_height'].every(k=>norm(cleanConfigValue(c[k]))===norm(cleanConfigValue(config[k])))).length}
+ function matchingCentralCount(config){return availableMachines($('sendShowroom').value).filter(c=>['engine','capacity','mast_type','lifting_height'].every(k=>norm(cleanConfigValue(c[k]))===norm(cleanConfigValue(config[k])))).length}
  function renderConfigurationForm(){
   const fields=[['engine','Moteur'],['capacity','Capacité'],['mast_type','Type de mât'],['lifting_height','Hauteur']];
   const selectHtml=fields.map(([field,label])=>'<label>'+label+'<select id="config_'+field+'" data-config-field="'+field+'" required><option value="">Choisir '+label.toLowerCase()+'…</option>'+databaseOptions(field).map(v=>'<option value="'+esc(v)+'" '+(norm(v)===norm(configDraft[field])?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label>').join('');
@@ -94,7 +94,7 @@ async function centralStockPage(){
  }
  $('showroomRequests').addEventListener('click',async e=>{
   const pick=e.target.closest('[data-pick-request]');
-  if(pick){const request=requests.find(r=>r.id===pick.dataset.pickRequest);if(!request)return;openPicker('dispatch',request.id,availableMachines().filter(c=>configKey(c)===configKey(requestConfig(request))),progress(request).remaining);return}
+  if(pick){const request=requests.find(r=>r.id===pick.dataset.pickRequest);if(!request)return;openPicker('dispatch',request.id,availableMachines(request.showroom_id).filter(c=>configKey(c)===configKey(requestConfig(request))),progress(request).remaining);return}
   const printRequest=e.target.closest('[data-print-request-line]');
   if(printRequest){
    const request=requests.find(r=>String(r.id)===String(printRequest.dataset.printRequestLine));

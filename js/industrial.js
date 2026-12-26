@@ -1,3 +1,58 @@
+// Shared by the navigation scanner and stock inventory.
+const sbiQr = (() => {
+  let loading;
+  function loadDecoder(){
+    if(window.jsQR || loading)return;
+    const script=document.createElement('script');
+    loading=true;
+    script.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
+    script.onload=script.onerror=()=>{loading=false;};
+    document.head.appendChild(script);
+  }
+  async function open(){
+    const stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{
+      facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}
+    }});
+    const track=stream.getVideoTracks()[0];
+    try{
+      if(track.getCapabilities?.().focusMode?.includes('continuous'))
+        track.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
+    }catch{}
+    return stream;
+  }
+  function reader(){
+    let detector,misses=0,pending=false,requested=false;
+    try{detector=new BarcodeDetector({formats:['qr_code']});}catch{}
+    if(!detector)loadDecoder();
+    const canvas=document.createElement('canvas');
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});
+    return async video=>{
+      const w=video.videoWidth,h=video.videoHeight;
+      if(video.readyState<2||!w||!h)return '';
+      if(detector&&!pending){
+        let timer;
+        try{
+          pending=true;
+          const result=detector.detect(video).finally(()=>{pending=false;});
+          const codes=await Promise.race([result,new Promise(resolve=>{timer=setTimeout(()=>resolve([]),450);})]);
+          if(codes[0]?.rawValue)return codes[0].rawValue;
+          if(++misses<3&&!pending)return '';
+        }catch{detector=null;loadDecoder();}
+        finally{clearTimeout(timer);}
+      }
+      if(!window.jsQR){
+        if(detector&&!requested){requested=true;loadDecoder();}
+        if(!loading&&!detector)throw Error('Lecture QR indisponible. Vérifiez votre connexion et réessayez.');
+        return '';
+      }
+      if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+      ctx.drawImage(video,0,0,w,h);
+      return window.jsQR(ctx.getImageData(0,0,w,h).data,w,h,{inversionAttempts:'attemptBoth'})?.data||'';
+    };
+  }
+  return {open,reader};
+})();
+
 (()=>{
   const header=document.querySelector('.dash-header,header.top');
   if(!header)return;
@@ -120,18 +175,18 @@
     const id=++session;
     hint.textContent='Placez le QR du chariot devant la caméra.';
     try{
-      const detector=new BarcodeDetector({formats:['qr_code']});
-      const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}});
+      const read=sbiQr.reader();
+      const stream=await sbiQr.open();
       if(id!==session)return stream.getTracks().forEach(t=>t.stop());
       video.srcObject=stream;
       await video.play();
       while(session===id && dialog.open){
-        const [code]=await detector.detect(video);
+        const code=await read(video);
         if(id!==session||!dialog.open)return;
         if(code){
-          const raw=code.rawValue.trim();
+          const raw=code.trim();
           const url=new URL(raw,location.href);
-          const key=url.searchParams.get('id')||(!raw.includes('/')&&raw);
+          const key=url.searchParams.get('id')||url.searchParams.get('qr')||(!raw.includes('/')&&raw);
           if(!key)throw Error();
           stop();
           location.assign('chariot.html?id='+encodeURIComponent(key));

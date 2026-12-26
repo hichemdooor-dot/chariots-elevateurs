@@ -90,7 +90,7 @@ function mountIndustrialLinks(){
     menu.prepend(shortcuts);
   }
 }
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mountIndustrialLinks);
+if(document.readyState!=='complete'&&!document.querySelector('.dash-menu'))document.addEventListener('DOMContentLoaded',mountIndustrialLinks);
 else mountIndustrialLinks();
 
 async function renderIndustrialStock(){
@@ -138,3 +138,54 @@ async function renderIndustrialStock(){
   for(const el of [stock,latest])observer.observe(el,{childList:true,subtree:true,characterData:true});
   if(latest.children.length)refresh();
 })();
+
+// Use the original controls so search, notifications and account permissions stay intact.
+function mountIndustrialHeader(){
+  const bar=document.querySelector('.dash-header,header.top');
+  if(!bar||!bar.querySelector('.ip-tools'))return;
+  bar.classList.add('ip-bar-top');
+  bar.insertAdjacentHTML('afterend','<div class="ip-top-space" aria-hidden="true"></div>');
+  const menu=bar.querySelector('.menu-btn');
+  menu.setAttribute('aria-label','Afficher ou réduire le menu');
+  menu.onclick=()=>toggleSidebar();
+  const tools=bar.querySelector('.ip-tools');
+  tools.querySelector('#ipTheme').innerHTML='<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor"/></svg>';
+  if(!bar.querySelector('.notification-bell')){
+    tools.insertAdjacentHTML('beforeend','<a class="ip-bell" href="notifications.html" aria-label="Notifications"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 11a7 7 0 0 1 14 0v4l2 3H3l2-3zM10 21h4M12 2v2"/></svg></a>');
+  }
+  // Fleet pages construct their search asynchronously after the session loads.
+  function attachSearch(){
+    const fleet=document.querySelector('#sbiFleetToolbar .dashboard-search-shell,#sbiFleetSecondaryToolbar .dashboard-search-shell');
+    const search=fleet||bar.querySelector('.sbi-global-search-wrap,.dashboard-search-shell');
+    if(!search)return false;
+    if(fleet){
+      bar.querySelector('.sbi-global-search-wrap')?.remove();
+      if(!fleet.querySelector('.sbi-global-date-btn')){
+        const calendar=document.createElement('button');
+        calendar.type='button';
+        calendar.className='sbi-global-date-btn';
+        calendar.setAttribute('aria-label','Recherche par date');
+        calendar.innerHTML='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v5M16 3v5"/></svg>';
+        calendar.onclick=openGlobalDateSearch;
+        fleet.append(calendar);
+      }
+    }
+    search.classList.add('ip-search');
+    bar.insertBefore(search,tools);
+    const input=search.querySelector("input");
+    if(input){
+      const narrow=matchMedia("(max-width: 600px)");
+      const label=()=>{input.placeholder=narrow.matches?"Rechercher…":"Recherche globale : châssis, série, client, moteur…"};
+      label();
+      narrow.addEventListener("change",label);
+    }
+    return true;
+  }
+  if(!attachSearch()){
+    const observer=new MutationObserver(()=>{if(attachSearch())observer.disconnect()});
+    observer.observe(document.querySelector('main')||document.body,{subtree:true,childList:true});
+    window.addEventListener('pagehide',()=>observer.disconnect(),{once:true});
+  }
+}
+if(document.readyState!=='complete'&&!document.querySelector('.dash-menu'))document.addEventListener('DOMContentLoaded',mountIndustrialHeader);
+else mountIndustrialHeader();

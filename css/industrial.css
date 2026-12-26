@@ -87,20 +87,12 @@ body.industrial{--ink:#10111c;--paper:#fff;--line:#d8dadd;--base:#efefef;--fire:
 .industrial .dash-menu>.ip-links~a[href="agenda-planning.html"]{display:none!important}
 }
 @media screen and (min-width:1001px){
-.industrial .dash-header{display:flex!important;align-items:center!important;justify-content:flex-start!important;position:sticky!important;left:auto!important;top:0!important;transform:none!important;margin:0!important;padding:10px 16px!important;height:74px!important;min-height:74px!important;width:100%!important;gap:16px!important}
-.industrial .dash-header :is(.dashboard-search-shell,.header-actions,.ip-tools){position:static!important;transform:none!important;inset:auto!important;flex:none!important}
-.industrial .dash-header .dashboard-search-shell{width:52%!important;max-width:690px!important;margin:0!important}
-.industrial .dash-header .ip-tools{margin-left:auto!important}
-.industrial .dash-header .header-actions{margin:0!important;width:auto!important}
-.industrial .dash-header .user-menu-name{display:none!important}
 .industrial.sidebar-pinned .side.desktop{width:242px!important;max-width:242px!important;overflow:auto!important}
 .industrial.sidebar-pinned .layout{display:grid!important;grid-template-columns:242px minmax(0,1fr)!important;gap:0!important}
 .industrial.sidebar-pinned .layout>.content{grid-column:2!important;width:100%!important;margin:0!important;min-width:0!important}
 .industrial .dash-panel h2{font-size:clamp(19px,1.8vw,30px)!important}
 }
 @media screen and (max-width:800px){
-.industrial .dash-header{margin-bottom:46px!important}
-.industrial .dash-header .ip-tools{position:absolute!important;right:102px!important;top:6px!important}
 .industrial .ip-links{display:none}
 }
 }
@@ -118,5 +110,65 @@ body.industrial{--ink:#10111c;--paper:#fff;--line:#d8dadd;--base:#efefef;--fire:
 .industrial .ip-tools button svg{stroke:currentColor!important}
 .industrial .dash-table .dash-status{padding:5px 10px!important;border-radius:6px!important;font-weight:700!important}
 .industrial .dash-table td{font-size:clamp(13px,1.1vw,18px)!important}
+}
+}
+
+@layer industrial {
+@media screen {
+.industrial .ip-bar-top{
+  display:flex!important;align-items:center!important;justify-content:flex-start!important;
+  position:sticky!important;top:0!important;left:auto!important;transform:none!important;
+  z-index:500!important;overflow:visible!important;flex-wrap:nowrap!important;
+  width:100%!important;max-width:none!important;box-sizing:border-box!important;
+  height:70px!important;min-height:70px!important;margin:0!important;padding:0 18px!important;
+  gap:14px!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;
+}
+.industrial .ip-bar-top :is(.ip-search,.header-actions,.ip-tools,.user-menu-wrap,.menu-btn,.notification-bell,.user-menu-button){
+  position:relative!important;inset:auto!important;transform:none!important;margin:0!important;
+  display:flex!important;align-items:center!important;flex:0 0 auto!important;gap:8px!important;
+  width:auto!important;max-width:none!important;visibility:visible!important;opacity:1!important;
+}
+.industrial .ip-bar-top :is(.brand,.user-menu-name,.user-menu-chevron){display:none!important}
+.industrial .ip-bar-top .ip-search{flex:1 1 690px!important;max-width:720px!important;min-width:0!important}
+.industrial .ip-bar-top .sbi-global-searchbar{
+  display:flex!important;align-items:center!important;position:relative!important;inset:auto!important;
+  width:100%!important;height:44px!important;min-height:44px!important;border:1px solid var(--line)!important;
+  border-radius:10px!important;padding:0!important;gap:0!important;box-shadow:none!important;
+  background:var(--paper)!important;overflow:visible!important;box-sizing:border-box!important
+}
+.industrial .ip-bar-top .sbi-global-searchbar:focus-within{outline:2px solid #ef6618!important}
+.industrial .ip-bar-top :is(input,#sbiFleetSearchSlot){
+  flex:1 1 auto!important;min-width:0!important;width:100%!important;order:0!important;
+  color:var(--ink)!important;background:transparent!important;box-shadow:none!important;
+  border:none!important;height:42px!important;margin:0!important;font:16px Arial,sans-serif!important
+}
+.industrial .ip-bar-top input{padding:0 12px!important;box-sizing:border-box!important}
+.industrial .ip-bar-top input::placeholder{color:var(--ink)!important;opacity:.68!important}
+.industrial .ip-bar-top :is(.menu-btn,.sbi-global-searchbar button,.ip-tools button,.ip-bell,.notification-bell,.user-menu-button){
+  display:grid!important;place-items:center!important;align-content:center!important;justify-content:center!important;
+  color:var(--ink)!important;background:transparent!important;box-shadow:none!important;
+  width:44px!important;min-width:44px!important;height:44px!important;min-height:0!important;
+  flex:none!important;border:0!important;border-radius:9px!important;padding:0!important;font-size:21px!important
+}
+.industrial .ip-bar-top .sbi-global-searchbar button{position:static!important;transform:none!important;order:1!important;border-left:1px solid var(--line)!important;border-radius:0!important}
+.industrial .ip-bar-top .sbi-global-searchbar .sbi-global-date-btn{order:2!important}
+.industrial .ip-bar-top :is(.menu-btn,.sbi-global-searchbar button,.notification-bell) svg{width:21px!important;height:21px!important;color:inherit!important;stroke:currentColor!important}
+.industrial .ip-bar-top .ip-tools{margin-left:auto!important}
+.industrial .ip-bar-top :is(button,.ip-bell):hover{background:var(--base)!important;color:var(--fire)!important}
+.industrial .ip-bar-top .notification-count{position:absolute!important;top:-2px!important;right:-4px!important}
+.industrial .ip-bar-top .user-menu{left:auto!important;right:0!important}
+@media(max-width:800px){
+.industrial .ip-bar-top{flex-wrap:wrap!important;gap:4px!important;padding:4px 10px 9px!important;height:106px!important;min-height:106px!important;align-content:center!important}
+.industrial .ip-bar-top .ip-search{order:5!important;flex:0 0 100%!important;max-width:none!important}
+.industrial .ip-bar-top :is(.ip-tools,.header-actions){gap:2px!important}
+.industrial .ip-bar-top .ip-tools [data-scan]{display:none!important}
+}
+}
+}
+@layer industrial {
+@media screen and (max-width:800px){
+.industrial .ip-bar-top{position:fixed!important;inset:0 0 auto 0!important;width:100vw!important}
+.industrial .ip-top-space{display:block!important;flex:none!important;height:106px!important}
+.industrial .ip-bar-top input{font-size:16px!important}
 }
 }

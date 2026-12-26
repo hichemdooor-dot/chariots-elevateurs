@@ -213,3 +213,19 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
   else init();
 })();
+
+// Load the shared visual layer on older pages without changing their inline configuration.
+(()=>{
+  const page=location.pathname.split('/').pop();
+  if(!['demande-fourches.html','maintenance.html','partage-chariot.html','reinitialiser-mot-de-passe.html'].includes(page))return;
+  if(document.querySelector('link[href="css/industrial.css"]'))return;
+  const style=document.createElement('link');
+  style.rel='stylesheet';
+  style.href='css/industrial.css';
+  document.head.append(style);
+  if(page==='demande-fourches.html'){
+    const script=document.createElement('script');
+    script.src='js/industrial.js';
+    document.head.append(script);
+  }else document.body.classList.add('industrial','ip-standalone');
+})();

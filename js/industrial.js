@@ -76,7 +76,7 @@
       if(again){again=false;void syncTheme()}
     }
   }
-  apply(read(themeKey)==='dark');
+  apply(document.documentElement.classList.contains('ip-dark'));
   theme.disabled=true;
   function startTheme(){
     if(typeof supabaseClient!=='undefined'){
@@ -199,7 +199,7 @@ function mountIndustrialHeader(){
   const bar=document.querySelector('.dash-header,header.top');
   if(!bar||!bar.querySelector('.ip-tools'))return;
   bar.classList.add('ip-bar-top');
-  bar.insertAdjacentHTML('afterend','<div class="ip-top-space" aria-hidden="true"></div>');
+  if(!bar.nextElementSibling?.classList.contains('ip-top-space'))bar.insertAdjacentHTML('afterend','<div class="ip-top-space" aria-hidden="true"></div>');
   const menu=bar.querySelector('.menu-btn');
   menu.setAttribute('aria-label','Afficher ou réduire le menu');
   menu.onclick=()=>toggleSidebar();

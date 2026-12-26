@@ -5,18 +5,18 @@
 (function(){if((location.pathname.split('/').pop()||'index.html')==='maintenance.html')return;document.documentElement.style.visibility='hidden';var done=false;function show(){if(done)return;done=true;document.documentElement.style.visibility='visible';}var timer=setTimeout(show,5000);fetch(new URL('maintenance-config.js?emergency='+Date.now(),location.href),{cache:'no-store',credentials:'same-origin'}).then(function(r){if(!r.ok)throw new Error('config unavailable');return r.text();}).then(function(source){var m=source.match(/\benabled\s*:\s*(true|false)\b/);if(m&&m[1]==='true'){location.replace(new URL('maintenance.html',location.href).toString());return;}clearTimeout(timer);show();}).catch(function(){clearTimeout(timer);show();});})();
 </script>
 
-  <meta charset="utf-8">
+  <meta charset="utf-8"><script src="js/theme-init.js?v=1"></script>
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <link rel="stylesheet" href="css/style.css?v=20261210-mobile-table-v2">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <title>SBI — Notifications</title>
-<link rel="stylesheet" href="css/industrial.css"><script defer src="js/industrial.js"></script></head>
-<body class="notifications-page professional-dashboard">
-  <header class="top notifications-top">
+<link rel="stylesheet" href="css/industrial.css"><script defer src="js/industrial.js?v=firstpaint1"></script></head>
+<body class="industrial notifications-page professional-dashboard">
+  <header class="ip-bar-top top notifications-top">
     <button class="menu-btn mobile-only" onclick="toggleMenu()" aria-label="Ouvrir le menu">☰</button>
     <div class="brand">SBI</div>
     <div class="avatar" id="pageAvatar">H</div>
-  </header>
+  </header><div class="ip-top-space" aria-hidden="true"></div>
 
   <aside class="dash-sidebar notifications-dash-sidebar">
     <div class="dash-logo"><img src="assets/sbi-benouatas-logo.webp?v=20261015f" alt="SBI BENOUATAS INDUSTRIE · ALGÉRIE"></div>

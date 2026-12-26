@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><script src="js/theme-init.js?v=1"></script><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="css/style.css?v=20261210-search-restore-v1">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <title>SBI — Demande de fourches</title>
@@ -26,13 +26,13 @@
  .df-signatures td{padding:9px 12px;vertical-align:top;height:92px}
  .df-signatures th,.df-signatures td{border:0}
 }
-</style></head>
-<body>
+</style><link rel="stylesheet" href="css/industrial.css"><script defer src="js/industrial.js?v=firstpaint1"></script></head>
+<body class="industrial">
 <div id="licenseGate" class="license-gate"><div class="license-inner"><img src="assets/sbi-benouatas-logo.webp"><div class="license-loader"></div><h2>Vérification de la licence...</h2><div id="licenseInfo" class="license-info">Vérification en cours...</div></div></div>
-<header class="top"><button class="menu-btn mobile-only" onclick="toggleMenu()">☰</button><div class="brand">SBI</div><div class="avatar">H</div></header>
+<header class="ip-bar-top top"><button class="menu-btn mobile-only" onclick="toggleMenu()">☰</button><div class="brand">SBI</div><div class="avatar">H</div></header><div class="ip-top-space" aria-hidden="true"></div>
 <div class="layout"><aside class="side desktop" data-nav></aside><main class="content">
 <div class="page-head"><div><h1 class="page-title">Demande de fourches</h1><div class="sub">Préparez une demande imprimable selon la capacité, la longueur et le nombre de palettes.</div></div></div>
-<div class="df-wrap"><section class="df-card">
+<div class="df-wrap"><section class="df-card card">
 <div class="df-grid">
 <label>Capacité des fourches<select id="dfCapacity"><option>1.5 T</option><option>2 T</option><option>2.5 T</option><option selected>3 T</option><option>3.5 T</option><option>3.8 T</option><option>5 T</option><option>7 T</option><option>10 T</option><option>12 T</option></select></label>
 <label>Longueur des fourches<select id="dfLength"><option>1.00 m</option><option>1.07 m</option><option selected>1.20 m</option><option>1.22 m</option><option>1.37 m</option><option>1.50 m</option><option>1.60 m</option><option>1.80 m</option><option>2.00 m</option><option>2.50 m</option></select></label>

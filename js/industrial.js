@@ -1,8 +1,7 @@
 (()=>{
   const header=document.querySelector('.dash-header,header.top');
   if(!header)return;
-  document.body.classList.add('industrial','sidebar-pinned');
-  document.body.classList.remove('sidebar-rail');
+  document.body.classList.add("industrial");
   const qr='<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4v4M14 19v2M21 13v2"/></svg>';
   const tools=document.createElement('div');
   tools.className='ip-tools';
@@ -64,51 +63,6 @@
   }
   document.querySelectorAll('[data-scan]').forEach(b=>b.onclick=scan);
 })();
-
-// Move existing links to preserve permissions, handlers and a single active route.
-function mountIndustrialLinks(){
-  for(const menu of document.querySelectorAll('.dash-sidebar .dash-menu,.side.desktop .dash-menu')){
-    if(menu.querySelector('.ip-links'))continue;
-    const shortcuts=document.createElement('div');
-    shortcuts.className='ip-links';
-    for(const [path,label] of [
-      ['dashboard','Tableau de bord'],['chariots','Chariots'],
-      ['modification-production','Production'],['gestion-stock-showrooms','Stock & showrooms'],
-      ['planning-livraisons','Livraisons'],['agenda-planning','Agenda'],
-      ['retours-clients','Maintenance'],['qr-codes','Codes QR'],['documents-production','Documents']
-    ]){
-      const source=menu.querySelector('a[href="'+path+'.html"]');
-      if(!source&&path!=='qr-codes')continue;
-      const link=source||document.createElement('a');
-      if(!source){
-        link.href='qr-codes.html';
-        link.append(document.querySelector('.ip-tools svg').cloneNode(true),document.createElement('span'));
-      }
-      link.title=link.querySelector('span').textContent||label;
-      link.querySelector('span').textContent=label;
-      if(location.pathname.endsWith('/'+path+'.html')){
-        link.classList.add('active');
-        link.setAttribute('aria-current','page');
-      }
-      shortcuts.append(link);
-    }
-    const extra=document.createElement('details');
-    extra.className='ip-extra';
-    extra.innerHTML='<summary title="Autres outils">Autres outils</summary>';
-    for(const group of menu.querySelectorAll('.nav-group')){
-      // Administration remains directly accessible, even when the other tools are collapsed.
-      if(group.dataset.navGroup==='administration')continue;
-      for(const link of group.querySelectorAll('a')){
-        if(link.classList.contains('active'))extra.open=true;
-        extra.append(link);
-      }
-      group.remove();
-    }
-    menu.prepend(shortcuts,extra);
-  }
-}
-if(document.readyState!=='complete'&&!document.querySelector('.dash-menu'))document.addEventListener('DOMContentLoaded',mountIndustrialLinks);
-else mountIndustrialLinks();
 
 async function renderIndustrialStock(){
   document.getElementById('ipTotal').textContent=CHARIOTS.length;

@@ -212,7 +212,8 @@ function refreshSelect(){const sel=document.getElementById('profileSelect'),list
 const productionColumns='<colgroup><col style="width:37%"><col style="width:24.5%"><col style="width:38.5%"></colgroup>';
 function productionSpans(rows){
  // Older sheets have no second cooling hose check after "bouteille eau".
- const legacy=rows[12]?.label==='masque avant';
+ const key=i=>String(rows[i]?.label||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z]/g,'');
+ const legacy=key(12)==='masqueavant';
  const spans=new Map();
  let start=0;
  for(const size of [1,8,legacy?3:4,6,3,6,3,6,3,1,1,2]){
@@ -221,7 +222,23 @@ function productionSpans(rows){
   start+=size;
  }
  if(start<rows.length)spans.set(start,rows.length-start);
- return spans;
+ // Keep the cage and vertical exhaust together even on customized sheets.
+ const pair=rows.findIndex((_,i)=>/^cagec(?:ontre)?poids$/.test(key(i)) && /^echapp.*verticale?$/.test(key(i+1)));
+ if(pair>=0){
+  for(const [i,n] of [...spans]){
+   const end=i+n;
+   if(end<=pair||i>=pair+2)continue;
+   spans.delete(i);
+   if(i<pair)spans.set(i,pair-i);
+   if(end>pair+2)spans.set(pair+2,end-pair-2);
+  }
+  spans.set(pair,2);
+ }
+ return new Map([...spans].sort(([a],[b])=>a-b));
+}
+function operatorValue(p,i,spans){
+ const values=(p.operators||[]).slice(i,i+spans.get(i)).filter(Boolean);
+ return [...new Set(values)].join(' / ');
 }
 function renderProductionPrint(p){
  const isTests=type()==='tests';
@@ -257,7 +274,7 @@ function renderProductionPrint(p){
   html+='<table class="production-grid">'+productionColumns+'<tr><td colspan="3" class="ppt-date">DATE : '+esc(val('Date'))+'</td></tr>';
   p.rows.forEach((row,i)=>{
    html+='<tr class="production-task"><td>'+esc(row.label)+'</td><td>'+esc(row.state)+'</td>';
-   if(spans.has(i))html+='<td rowspan="'+spans.get(i)+'">'+esc(p.operators?.[i]||'')+'</td>';
+   if(spans.has(i))html+='<td rowspan="'+spans.get(i)+'">'+esc(operatorValue(p,i,spans))+'</td>';
    html+='</tr>';
   });
   html+='<tr class="production-head">'+p.signatures.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>';
@@ -293,13 +310,13 @@ function render(){
    if(spans.has(i)){
     const cell=tr.insertCell();
     cell.rowSpan=spans.get(i);
-    cell.innerHTML='<input aria-label="Par, ligne '+(i+1)+'" data-operator="'+i+'" value="'+esc(p.operators?.[i]||'')+'">';
+    cell.innerHTML='<input aria-label="Par, ligne '+(i+1)+'" data-operator="'+i+'" value="'+esc(operatorValue(p,i,spans))+'">';
    }
   });
  }
  document.getElementById('signatureFields').innerHTML=p.signatures.map((v,i)=>'<div class="docs-field"><label>'+esc(v)+'</label><input data-sign="'+i+'" value="'+esc((p.signatureValues||[])[i]||'')+'" placeholder="Nom / date / signature"></div>').join('');
 }
-function collect(){const p=selected();if(!p)return;p.name=document.getElementById('profileName').value.trim()||p.name;document.querySelectorAll('[data-field]').forEach(e=>{p.fields[+e.dataset.field][1]=e.value});document.querySelectorAll('[data-row-label]').forEach(e=>{p.rows[+e.dataset.rowLabel].label=e.value});document.querySelectorAll('[data-row-state]').forEach(e=>{p.rows[+e.dataset.rowState].state=e.value});document.querySelectorAll('[data-operator]').forEach(e=>{p.operators??=[];p.operators[+e.dataset.operator]=e.value});document.querySelectorAll('[data-sign]').forEach(e=>{p.signatureValues=p.signatureValues||p.signatures.map(()=> '');p.signatureValues[+e.dataset.sign]=e.value});}
+function collect(){const p=selected();if(!p)return;p.name=document.getElementById('profileName').value.trim()||p.name;document.querySelectorAll('[data-field]').forEach(e=>{p.fields[+e.dataset.field][1]=e.value});document.querySelectorAll('[data-row-label]').forEach(e=>{p.rows[+e.dataset.rowLabel].label=e.value});document.querySelectorAll('[data-row-state]').forEach(e=>{p.rows[+e.dataset.rowState].state=e.value});document.querySelectorAll('[data-operator]').forEach(e=>{p.operators??=[];const i=+e.dataset.operator;p.operators[i]=e.value;for(let j=1;j<e.closest('td').rowSpan;j++)p.operators[i+j]=''});document.querySelectorAll('[data-sign]').forEach(e=>{p.signatureValues=p.signatureValues||p.signatures.map(()=> '');p.signatureValues[+e.dataset.sign]=e.value});}
 document.getElementById('docType').addEventListener('change',()=>{currentProfileId=selectedList()[0]?.id||null;refreshSelect()});
 document.getElementById('profileSelect').addEventListener('change',e=>{collect();currentProfileId=e.target.value;refreshSelect()});
 document.getElementById('saveProfile').addEventListener('click',()=>{collect();save();refreshSelect()});

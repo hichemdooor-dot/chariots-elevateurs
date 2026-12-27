@@ -109,24 +109,57 @@ function fmtDay(d){return d.toLocaleDateString("fr-FR",{day:"2-digit",month:"sho
 function fmtLong(s){return parseISO(s).toLocaleDateString("fr-FR",{weekday:"long",day:"2-digit",month:"long",year:"numeric"})}
 function ordered(a,b){return (a.time||"99:99").localeCompare(b.time||"99:99")||String(a.title||"").localeCompare(String(b.title||""),"fr")}
 let plans=[],queue=[];
-const stages={"Préparation livraison":"preparation","Modification production":"modification","Prêt à livrer":"pret"};
+const stages={"Réservé":"preparation","Préparation livraison":"preparation","Modification production":"modification","Prêt à livrer":"pret"};
+const normKey=v=>String(v||"").trim().toLowerCase();
+const delivered=m=>normKey(m.status).normalize("NFD").replace(/[\u0300-\u036f]/g,"")==="livre";
+const splitKeys=i=>String(i.chassis||"").split(/[,;\n]+/).map(normKey).filter(Boolean);
+function machineFor(key){
+ const k=normKey(key);
+ return machines.find(m=>normKey(m.qr_id)===k)||machines.find(m=>[m.chassis,m.serial_number,m.numero_chassis].some(v=>normKey(v)===k));
+}
 function renderQueue(){
- const blocked=new Set(plans.map(p=>String(p.qr)));
- const norm=s=>String(s||"").trim().toLowerCase();
- const assigned=new Set();
- for(const i of items){
-  if(i.kind==="depannage"||i.status==="Annulée")continue;
-  for(const v of String(i.chassis||"").split(/[,;\n]+/)){
-   if(norm(v))assigned.add((active(i)?"*":i.kind)+":"+norm(v));
+ queue=[];
+ const saved=items.filter(i=>i.kind!=="depannage"&&!["Annulée","Prêt / Terminé"].includes(i.status));
+ const byMachine=new Map();
+ for(const i of saved){
+  for(const key of splitKeys(i)){
+   const m=machineFor(key);
+   if(!m)continue;
+   if(!byMachine.has(m))byMachine.set(m,[]);
+   byMachine.get(m).push(i);
   }
  }
- queue=[];
- for(const c of machines){
-  const kind=stages[c.status],key=c.chassis&&machines.filter(m=>m.chassis===c.chassis).length===1?c.chassis:c.qr_id;
-  if(!kind||!key||blocked.has(String(c.qr_id)))continue;
-  if([c.qr_id,c.chassis,c.serial_number].some(v=>assigned.has("*:"+norm(v))||assigned.has(kind+":"+norm(v))))continue;
-  queue.push({id:"auto-"+key,kind,chassis:key,client:c.client||"",title:kinds[kind].label+" · "+(c.chassis||key),status:"À planifier"});
+ const scheduled=new Map(plans.map(p=>[normKey(p.qr),p]));
+ const seen=new Set();
+ for(const m of machines){
+  if(delivered(m))continue;
+  const plan=scheduled.get(normKey(m.qr_id));
+  const candidates=byMachine.get(m)||[];
+  const old=candidates.find(i=>plan&&String(i.id)===String(plan.agendaId))||
+    candidates.find(i=>i.kind==="livraison")||candidates.find(active)||candidates[0];
+  const kind=stages[m.status];
+  if(!kind&&!plan&&old?.kind!=="livraison"&&!old?.manualEntry)continue;
+  const key=m.chassis&&machines.filter(c=>c.chassis===m.chassis).length===1?m.chassis:m.qr_id;
+  if(!key)continue;
+  if(old&&splitKeys(old).length>1){
+   if(seen.has(old.id))continue;
+   seen.add(old.id);
+   const remaining=splitKeys(old).map(machineFor).filter(c=>c&&!delivered(c));
+   if(remaining.length===splitKeys(old).length)queue.push(old);
+   else queue.push({...old,chassis:remaining.map(c=>c.chassis||c.qr_id).join(", "),groupLocked:true});
+   continue;
+  }
+  const base=old||{id:"auto-"+key,kind:kind||"livraison",chassis:key,client:m.client||"",title:(kinds[kind]?.label||"Livraison")+" · "+key,status:"À planifier"};
+  if(!plan){
+   if(base.planRef&&base.kind==="livraison")queue.push({...base,kind:kind||"preparation",planRef:null,planQr:null,status:"À planifier"});
+   else queue.push(base);
+   continue;
+  }
+  queue.push({...base,kind:"livraison",prep:old?.prep||(kind==="pret"?"Prêt":old?.status==="En cours"?"En cours":"À faire"),
+   date:plan.date,time:plan.time,driver:plan.driver,destination:plan.destination,notes:old?.notes||plan.note||"",
+   status:old?.kind==="livraison"?old.status:"Planifiée",planRef:plan.id,planQr:plan.qr});
  }
+ if(DEMO)queue.push(...saved);
 }
 const DEFAULT_AGENDA_DRIVERS=["AISSA","YOUNES","BILLAL","HAMZA"],AGENDA_DRIVER_CONFIG_TYPE="Configuration chauffeurs",AGENDA_DRIVER_CACHE_KEY="sbi_delivery_drivers_v1";
 let agendaDrivers=[...DEFAULT_AGENDA_DRIVERS];
@@ -173,6 +206,7 @@ async function persist(item){
  const row={qr_id:"SYSTEM",date:item.date,technicien:(typeof getUserDisplayName==="function"?getUserDisplayName():"SBI"),type:TYPE,travaux:JSON.stringify(payload),created_by:typeof currentUser!=="undefined"?(currentUser?.id||null):null};
  const result=await writeAgendaEvent(item,row);
  if(result.error)throw result.error;
+ if(item.kind!=="livraison"){delete item.planRef;delete item.planQr}
  sharedLoadError="";
  const idx=items.findIndex(i=>i.id===item.id);
  if(idx>=0)items[idx]=item;else items.push(item);
@@ -181,10 +215,12 @@ async function persist(item){
 // Submit the activity and its delivery events together so validation cannot leave a partial activity.
 async function writeAgendaEvent(item,row){
  const prior=items.find(i=>i.id===item.id);
- if(item.kind!=="livraison"&&prior?.kind!=="livraison")return supabaseClient.from("maintenance").insert(row);
+ if(item.kind!=="livraison"&&prior?.kind!=="livraison"&&!item.planRef)return supabaseClient.from("maintenance").insert(row);
  const agendaId=String(item.id), prefix="agenda_"+agendaId;
- const plans=await loadDeliveryPlans();
- const linked=plans.filter(p=>String(p.agendaId||"")===agendaId||p.id===prefix||p.id===prefix+"_"+p.qr);
+ const currentPlans=await loadDeliveryPlans();
+ const source=queue.find(i=>i.kind==="livraison"&&i.planRef&&i.planRef===item.planRef&&i.planQr===item.planQr);
+ const linked=currentPlans.filter(p=>(source&&p.id===source.planRef&&p.qr===source.planQr)||String(p.agendaId||"")===agendaId||p.id===prefix||p.id===prefix+"_"+p.qr);
+ if(source&&!linked.some(p=>p.id===source.planRef))throw Error("La livraison a changé. Actualisez le planning.");
  const events=[row], keep=new Set();
  if(!item.deleted&&item.kind==="livraison"&&item.status!=="Annulée"){
    const normalize=v=>String(v||"").trim().toLocaleLowerCase("fr");
@@ -194,7 +230,7 @@ async function writeAgendaEvent(item,row){
      const matches=machines.filter(c=>!isDelivered(c)&&[c.chassis,c.qr_id,c.serial_number,c.numero_chassis].some(v=>normalize(v)===wanted));
      if(matches.length!==1||!matches[0].qr_id)throw new Error("Châssis indisponible ou ambigu. Vérifiez le QR ID.");
      const qr=String(matches[0].qr_id);
-     if(plans.some(p=>p.qr===qr&&!linked.includes(p)))throw new Error("Ce chariot est déjà planifié.");
+     if(currentPlans.some(p=>p.qr===qr&&!linked.includes(p)))throw new Error("Ce chariot est déjà planifié.");
      const id=linked.find(p=>p.qr===qr)?.id||prefix+"_"+qr;
      if(keep.has(id))continue;
      keep.add(id);
@@ -205,7 +241,9 @@ async function writeAgendaEvent(item,row){
  for(const plan of linked){
    if(!keep.has(plan.id))events.push({...row,qr_id:plan.qr,type:"Annulation planification livraison",travaux:JSON.stringify(plan)});
  }
- return supabaseClient.from("maintenance").insert(events);
+ const result=await supabaseClient.from("maintenance").insert(events);
+ if(!result.error)plans=currentPlans.filter(p=>!linked.includes(p)).concat(events.slice(1).filter(e=>e.type==="Planification livraison").map(e=>JSON.parse(e.travaux)));
+ return result;
 }
 async function loadShared(){
  const version=revision;
@@ -231,6 +269,7 @@ function scheduleRealtimeRefresh(){
 }
 function subscribeAgendaRealtime(){
  window.addEventListener("focus",()=>{pendingRealtimeRefresh=true;scheduleRealtimeRefresh()});
+ setInterval(()=>{if(!document.hidden&&!editing()){pendingRealtimeRefresh=true;scheduleRealtimeRefresh()}},60000);
  if(DEMO||typeof supabaseClient==="undefined"||!supabaseClient||typeof supabaseClient.channel!=="function")return;
  try{
   supabaseClient.channel("sbi-agenda-live-sync")
@@ -266,7 +305,7 @@ function notice(msg,error=false){$("notice").textContent=msg;$("notice").classLi
 function field(i,key,label){
  const value=key==="prep"?prep(i):key==="delivery"?(i.kind==="livraison"?i.date:""):i[key]||"";
  const options=key==="driver"?["",...agendaDrivers]:key==="prep"?["À faire","En cours","Prêt"]:key==="status"?statuses:null;
- const attrs=' aria-label="'+safe(label)+'" data-key="'+key+'"';
+ const attrs=(i.groupLocked?' disabled title="Livraison groupée partiellement effectuée"':'')+' aria-label="'+safe(label)+'" data-key="'+key+'"';
  if(options)return '<select'+attrs+' data-state="'+safe(value)+'">'+[...new Set([...options,value])].map(x=>'<option value="'+safe(x)+'"'+(x===value?' selected':'')+'>'+safe(x||"—")+'</option>').join("")+'</select>';
  const type=["date","delivery"].includes(key)?"date":["time","endTime"].includes(key)?"time":"text";
  return '<input'+attrs+' type="'+type+'" value="'+safe(value)+'" placeholder="—"'+(key==="chassis"?' list="fleet"':'')+'>';
@@ -278,22 +317,23 @@ function render(){
  const q=$("find").value.trim().toLowerCase();
  const cols=service?rescue:columns;
  const matches=i=>(i.kind==="depannage")===service&&Object.values(i).join(" ").toLowerCase().includes(q);
- rows=[...items,...queue].filter(matches).sort((a,b)=>Number(!active(a))-Number(!active(b))||String(a.date||"9999").localeCompare(b.date||"9999"));
+ rows=[...items.filter(i=>i.kind==="depannage"),...queue].filter(matches).sort((a,b)=>Number(!active(a))-Number(!active(b))||String(a.date||"9999").localeCompare(b.date||"9999"));
  if(draft)rows.unshift(draft);
  const head=cols.map(([,label])=>"<th>"+label+"</th>").join("")+'<th aria-label="Détails"></th>';
  $("grid").innerHTML="<thead><tr>"+head+"</tr></thead><tbody>"+(rows.map((i,n)=>{
   const details=[...(service?[["chassis","Véhicule"]]:[["title","Intitulé"],["status","Statut"],...(i.kind!=="livraison"?[["date","Date de préparation"]]:[]),["truck","Camion"]]),["time","Heure"],["endTime","Fin"],["destination","Lieu"],["owner","Responsable"],["notes","Notes"]];
   const open=expanded===i.id;
-  const cells=cols.map(([k,label],index)=>'<td data-label="'+label+'">'+field(i,k,label)+(index===0&&!service?'<small>'+safe([!i.chassis?i.title:"",i.kind==="modification"?"Modification":"",!active(i)?i.status:"",i.kind!=="livraison"&&i.date?fmtLong(i.date):""].filter(Boolean).join(" · "))+'</small>':"")+'</td>').join("");
+  const cells=cols.map(([k,label],index)=>'<td data-label="'+label+'">'+field(i,k,label)+(index===0&&!service?'<small>'+safe([i.groupLocked?"Livraison groupée partielle · lecture seule":"",!i.chassis?i.title:"",i.kind==="modification"?"Modification":"",!active(i)?i.status:"",i.kind!=="livraison"&&i.date?fmtLong(i.date):""].filter(Boolean).join(" · "))+'</small>':"")+'</td>').join("");
   const row='<tr data-row="'+n+'">'+cells+'<td><button data-action="details" aria-label="Détails" aria-expanded="'+open+'">'+(open?"Fermer":"•••")+'</button></td></tr>';
   if(!open)return row;
-  return row+'<tr class="more" data-row="'+n+'"><td colspan="'+(cols.length+1)+'"><div>'+details.map(([k,label])=>'<label>'+label+field(i,k,label)+'</label>').join("")+(items.includes(i)&&canDeleteActivity(i)?'<button class="remove" data-action="delete">Supprimer</button>':'')+'</div></td></tr>';
+  return row+'<tr class="more" data-row="'+n+'"><td colspan="'+(cols.length+1)+'"><div>'+details.map(([k,label])=>'<label>'+label+field(i,k,label)+'</label>').join("")+(!i.groupLocked&&items.some(x=>x.id===i.id)&&canDeleteActivity(i)?'<button class="remove" data-action="delete">Supprimer</button>':'')+'</div></td></tr>';
  }).join("")||'<tr><td class="empty" colspan="'+(cols.length+1)+'">Aucune activité</td></tr>')+"</tbody>";
- $("fleet").innerHTML=machines.filter(m=>!isDelivered(m)).map(m=>'<option value="'+safe(m.chassis||m.qr_id)+'">'+safe(m.client)+'</option>').join("");
+ $("fleet").innerHTML=machines.filter(m=>!delivered(m)).map(m=>'<option value="'+safe(m.chassis||m.qr_id)+'">'+safe(m.client)+'</option>').join("");
 }
 function edited(i,key,value){
  const next={...i,updatedAt:new Date().toISOString()};
  if(!items.some(x=>x.id===i.id))next.id=uuid();
+ if(i.kind!=="livraison"){delete next.planRef;delete next.planQr}
  if(key==="delivery"){
   if(value){
    next.prep=prep(i);
@@ -323,7 +363,12 @@ function edited(i,key,value){
   next.chassisList=value.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean);
   if(i.chassis&&i.title?.endsWith(" · "+i.chassis))next.title=i.title.slice(0,-i.chassis.length)+value;
  }
- if(i===draft&&key==="chassis"&&queue.some(x=>x.chassis===value))throw Error("Ce châssis figure déjà dans le tableau. Modifiez sa ligne.");
+ if(i===draft&&key==="chassis"&&!service&&queue.some(x=>splitKeys(x).some(k=>machineFor(k)&&machineFor(k)===machineFor(value))))throw Error("Ce châssis figure déjà dans le tableau. Modifiez sa ligne.");
+ if(key==="chassis"&&!service&&!DEMO){
+  const m=machineFor(value);
+  if(!m||delivered(m))throw Error("Sélectionnez un chariot non livré.");
+  next.manualEntry=true;
+ }
  if(!next.date&&key==="date")throw Error("Choisissez une date.");
  if(!next.chassis&&next.kind!=="depannage"&&(i===draft||i.chassis||next.kind==="livraison"))throw Error("Indiquez le châssis.");
  if(next.kind==="depannage"&&!next.title)throw Error("Indiquez l’intervention.");

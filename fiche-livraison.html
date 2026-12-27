@@ -118,11 +118,11 @@
 .brand{position:relative;justify-content:space-between}
 .brand-logo{display:flex;align-items:center;justify-content:center;flex:1 1 auto;min-width:0;height:100%;overflow:hidden}
 .brand-logo .brand-banner{display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:22mm!important;min-width:0!important;object-fit:contain!important;object-position:center center!important;margin:0;transform:scale(2);transform-origin:center center}
-.delivery-qr{position:absolute;right:6mm;top:50%;transform:translateY(-50%);width:22mm;height:22mm;background:white;z-index:3;text-align:center}
+.delivery-qr{position:absolute;right:6mm;top:50%;transform:translateY(-50%);width:22mm;height:calc(100% - 1.4mm);display:flex;flex-direction:column;align-items:center;background:white;z-index:3;text-align:center}
 .delivery-qr[hidden]{display:none!important}
-#deliveryQrCode{width:19.5mm;height:19.5mm;margin:auto;background:white}
+#deliveryQrCode{height:calc(100% - 3.6mm);aspect-ratio:1;max-width:100%;flex:none;background:white}
 #deliveryQrCode canvas{display:block!important;width:100%!important;height:100%!important;image-rendering:pixelated}
-#deliveryQrLabel{display:block;color:black;font:700 7pt/2.5mm Arial,sans-serif;white-space:nowrap}
+#deliveryQrLabel{display:block;color:black;font:700 8pt/3.6mm Arial,sans-serif;white-space:nowrap}
 
 @media print{
  body.showroom-batch-print .sheet-column{display:block!important;position:static!important;width:297mm!important;height:auto!important;min-height:0!important;max-width:297mm!important;overflow:visible!important;margin:0!important;padding:0!important}

@@ -172,7 +172,7 @@ let agendaDrivers=[...DEFAULT_AGENDA_DRIVERS];
 function normalizeAgendaDrivers(values){const out=[],seen=new Set();(Array.isArray(values)?values:[]).forEach(value=>{const name=String(value||"").trim().replace(/\s+/g," ").toLocaleUpperCase("fr"),key=name.toLocaleLowerCase("fr");if(name&&!seen.has(key)){seen.add(key);out.push(name)}});return out}
 function cachedAgendaDrivers(){try{const parsed=JSON.parse(localStorage.getItem(AGENDA_DRIVER_CACHE_KEY)||"null");return Array.isArray(parsed)?normalizeAgendaDrivers(parsed):null}catch(_){return null}}
 async function loadAgendaDrivers(){try{const {data,error}=await supabaseClient.from("maintenance").select("travaux,created_at").eq("qr_id","SYSTEM").eq("type",AGENDA_DRIVER_CONFIG_TYPE).order("created_at",{ascending:false}).limit(1);if(error)throw error;let names=null;if(data&&data.length){try{const payload=JSON.parse(String(data[0].travaux||"{}"));if(Array.isArray(payload))names=payload;else if(Array.isArray(payload.drivers))names=payload.drivers}catch(_){}}if(names===null){const cached=cachedAgendaDrivers();names=cached===null?DEFAULT_AGENDA_DRIVERS:cached}agendaDrivers=normalizeAgendaDrivers(names);try{localStorage.setItem(AGENDA_DRIVER_CACHE_KEY,JSON.stringify(agendaDrivers))}catch(_){}}catch(error){agendaDrivers=cachedAgendaDrivers()||[...DEFAULT_AGENDA_DRIVERS];console.warn("Liste des chauffeurs non chargée depuis Supabase",error)}}
-function effectiveEndTime(item){if(item.endTime)return item.endTime;const parts=String(item.time||"00:00").split(":").map(Number);const total=Math.min(1439,(parts[0]||0)*60+(parts[1]||0)+60);return String(Math.floor(total/60)).padStart(2,"0")+":"+String(total%60).padStart(2,"0")}
+function effectiveEndTime(item){if(item.endTime)return item.endTime;const parts=String(item.time||"00:00").split(":").map(Number);const total=Math.min(1440,(parts[0]||0)*60+(parts[1]||0)+60);return String(Math.floor(total/60)).padStart(2,"0")+":"+String(total%60).padStart(2,"0")}
 function duplicateFor(next){
  if(next.status==="Annulée")return "";
  const norm=value=>String(value||"").trim().replace(/\\s+/g," ").toLocaleLowerCase("fr");
@@ -187,6 +187,47 @@ function duplicateFor(next){
  }
  return "";
 }
+function driverKey(value){
+ return normKey(value).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ").replace(/^billal$/,"bilal");
+}
+function driverConflict(next,activities,deliveries){
+ if(!next.driver||!active(next))return "";
+ const linked=new Set(),bookings=[];
+ for(const p of deliveries){
+  const source=activities.find(i=>i.kind==="livraison"&&(i.id===p.agendaId||i.planRef===p.id||p.id==="agenda_"+i.id||p.id==="agenda_"+i.id+"_"+p.qr));
+  if(source)linked.add(source.id);
+  const machine=machineFor(p.qr);
+  if((machine&&delivered(machine))||(source&&!active(source)))continue;
+  if(p.id===next.planRef||p.agendaId===next.id||source?.id===next.id)continue;
+  bookings.push({...p,kind:"livraison",title:"Livraison · "+(machine?.chassis||p.qr),endTime:source?.time===p.time?source?.endTime:""});
+ }
+ for(const i of activities){
+  if(i.id===next.id||linked.has(i.id)||i.deleted||!active(i))continue;
+  const keys=splitKeys(i);
+  if(i.kind!=="depannage"&&keys.length&&keys.every(k=>delivered(machineFor(k)||{})))continue;
+  bookings.push(i);
+ }
+ for(const old of bookings){
+  if(old.date!==next.date||![old.driver,old.owner].some(name=>driverKey(name)===driverKey(next.driver)))continue;
+  if(old.time&&next.time&&(next.time>=effectiveEndTime(old)||old.time>=effectiveEndTime(next)))continue;
+  const slot=old.time?" de "+old.time+" à "+effectiveEndTime(old):" (heure non précisée)";
+  return next.driver+" est déjà réservé le "+fmtLong(old.date)+slot+" pour « "+(old.title||old.chassis||old.kind)+" ». Choisissez un autre chauffeur ou ajustez les horaires.";
+ }
+ return "";
+}
+async function checkDriver(next){
+ if(!next.driver||!active(next))return;
+ let activities=items,deliveries=plans;
+ if(!DEMO){
+  notice("Vérification du chauffeur…");
+  try{
+   const [data,current]=await Promise.all([readSbiScheduleEvents([TYPE]),loadDeliveryPlans()]);
+   activities=agendaItems(data);deliveries=current;
+  }catch(err){throw Error("Disponibilité du chauffeur impossible à vérifier. Réessayez avant d’affecter le chauffeur.")}
+ }
+ const conflict=driverConflict(next,activities,deliveries);
+ if(conflict)throw Error(conflict);
+}
 function conflictFor(next){
  if(!active(next))return "";
  for(const old of items){
@@ -197,8 +238,7 @@ function conflictFor(next){
   for(const key of ["owner","truck"]){
    if(norm(next[key])&&norm(next[key])===norm(old[key]))return "Conflit : "+next[key]+" est déjà affecté à « "+old.title+" ».";
   }
-  if(norm(next.driver)&&norm(next.driver)===norm(old.owner)||norm(next.owner)&&norm(next.owner)===norm(old.driver))return "Conflit : cette personne est déjà affectée à « "+old.title+" ».";
-  if(next.driver&&old.driver&&next.driver.toLocaleLowerCase("fr")===old.driver.toLocaleLowerCase("fr"))return "Conflit : le chauffeur "+next.driver+" est déjà affecté à « "+old.title+" » de "+oldStart+" à "+oldEnd+".";
+  if(norm(next.owner)&&norm(next.owner)===norm(old.driver))return "Conflit : cette personne est déjà affectée à « "+old.title+" ».";
  }
  return "";
 }
@@ -258,9 +298,12 @@ async function loadShared(){
  if(version!==revision||editing()){pendingRealtimeRefresh=true;scheduleRealtimeRefresh();return}
  plans=latestPlans;
  sharedLoadError="";
+ items=agendaItems(data);
+}
+function agendaItems(data){
  const map=new Map();
  (data||[]).forEach(row=>{try{const p=JSON.parse(String(row.travaux||"{}"));if(!p.id)return;const stamp=String(row.created_at||p.updatedAt||"");const prev=map.get(String(p.id));if(!prev||stamp>=prev._stamp)map.set(String(p.id),{...p,createdBy:p.createdBy||row.created_by||null,createdByName:p.createdByName||row.technicien||"",_stamp:stamp})}catch(e){}});
- items=Array.from(map.values()).map(({_stamp,...p})=>p).filter(i=>i.date&&i.kind&&!i.deleted);
+ return Array.from(map.values()).map(({_stamp,...p})=>p).filter(i=>i.date&&i.kind&&!i.deleted);
 }
 
 function scheduleRealtimeRefresh(){
@@ -444,7 +487,9 @@ function bind(){
   if(i.kind==="livraison"&&((key==="delivery"&&!value)||(key==="status"&&value==="Annulée"))&&!confirm("Annuler la livraison planifiée ?"))return render();
   try{
    const next=edited(i,key,value);
-   busy(true);notice("Enregistrement…");
+   busy(true);
+   if(["driver","date","delivery","time","endTime","status","prep"].includes(key))await checkDriver(next);
+   notice("Enregistrement…");
    await persist(next);
    if(i===draft)draft=null;
    if(expanded===i.id)expanded=next.id;

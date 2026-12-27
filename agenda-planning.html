@@ -76,13 +76,14 @@
 #notice.error{color:#d94848}
 .sheet small{display:block;padding-left:9px}
 @media(max-width:680px){.sheet table,.sheet tbody,.sheet td{display:block;width:auto}.sheet thead{position:absolute;clip-path:inset(100%)}.sheet tr{display:grid;grid-template-columns:1fr 1fr;border-bottom:2px solid #8796ab66}.sheet td{min-width:0;padding:5px;border:none}.sheet td[data-label]:before{content:attr(data-label);display:block;font-size:12px;opacity:.8;padding:3px 9px}.sheet :is(input,select),.sheet [data-key]{min-width:0}.sheet .more td,.sheet .empty{grid-column:1/-1}.sheet .more label{width:100%;max-width:none}#tabs{gap:0;font-size:14px}}
+@media(max-width:520px){#tabs{flex-wrap:nowrap;overflow:auto}#tabs button{font-size:13px;padding:10px 5px}}
 </style></head>
 <body class="industrial">
 <header class="ip-bar-top top"><button class="menu-btn mobile-only" type="button" onclick="toggleMenu()" aria-label="Ouvrir le menu">☰</button><div class="brand">SBI</div><div class="avatar">S</div></header><div class="ip-top-space" aria-hidden="true"></div>
 <div class="layout"><aside class="side desktop" data-nav></aside><main class="content agenda-page">
   <div id="agendaDemoBanner" class="agenda-demo-banner">MODE APERÇU — données de démonstration. Les modifications restent dans ce navigateur et ne sont pas envoyées à Supabase.</div>
 <h1 class="agenda-title">Agenda &amp; Planning</h1>
-<nav id="tabs" aria-label="Planning"><button aria-pressed="true">Planning des chariots</button><button aria-pressed="false">Dépannage</button></nav>
+<nav id="tabs" aria-label="Planning"><button aria-pressed="true">Modification</button><button aria-pressed="false">Préparation</button><button aria-pressed="false">Dépannage</button></nav>
 <div class="tools"><input id="find" type="search" aria-label="Rechercher" placeholder="Rechercher…"><div class="orderTools"><label for="sortBy">Trier par</label><select id="sortBy"></select><button id="reverse" class="agenda-btn" hidden>↑</button></div><button class="agenda-btn primary" id="add" disabled>+ Ajouter</button></div>
 <div id="notice" role="status">Chargement…</div>
 <div class="sheet"><table id="grid"></table></div>
@@ -133,7 +134,16 @@ function planningKey(m){
 }
 function renderQueue(){
  queue=[];
- const saved=items.filter(i=>i.kind!=="depannage"&&!["Annulée","Prêt / Terminé"].includes(i.status));
+ const saved=items.filter(i=>i.kind!=="modification"&&i.kind!=="depannage"&&!["Annulée","Prêt / Terminé"].includes(i.status));
+ // Workshop tasks keep their own dates even when a delivery is already booked.
+ const workshop=new Set();
+ for(const item of items.filter(i=>i.kind==="modification"&&i.status!=="Annulée")){
+  const keys=splitKeys(item);
+  const remaining=keys.filter(k=>!delivered(machineFor(k)||{}));
+  if(keys.length&&!remaining.length)continue;
+  for(const k of remaining)workshop.add(machineFor(k));
+  queue.push(remaining.length===keys.length?item:{...item,chassis:remaining.join(", "),groupLocked:true});
+ }
  const byMachine=new Map();
  for(const i of saved){
   const linked=plans.filter(p=>p.agendaId===i.id||p.id===i.planRef);
@@ -153,8 +163,14 @@ function renderQueue(){
   const candidates=byMachine.get(m)||[];
   const old=candidates.find(i=>plan&&String(i.id)===String(plan.agendaId))||
     candidates.find(i=>i.kind==="livraison")||candidates.find(active)||candidates[0];
-  const kind=stages[m.status];
-  if(!kind&&!plan&&old?.kind!=="livraison"&&!old?.manualEntry)continue;
+  const modification=stages[m.status]==="modification";
+  if(modification&&!workshop.has(m)&&planningKey(m)){
+   const chassis=planningKey(m);
+   queue.push({id:"workshop-"+chassis,kind:"modification",chassis,client:m.client||"",title:"Modification · "+chassis,status:"À planifier"});
+  }
+  const kind=modification?undefined:stages[m.status];
+
+  if(!(modification&&old)&&!kind&&!plan&&old?.kind!=="livraison"&&!old?.manualEntry)continue;
   const key=planningKey(m);
   if(!key)continue;
   if(old&&splitKeys(old).length>1){
@@ -355,7 +371,7 @@ function sampleItems(){
  ];
 }
 function canDeleteActivity(item){if(!item)return false;if(DEMO)return true;const userId=typeof currentUser!=="undefined"?(currentUser?.id||null):null;return !!userId&&((typeof isAdmin==="function"&&isAdmin())||String(item.createdBy||"")===String(userId))}
-let service=false,draft=null,expanded=null,rows=[],revision=0;
+let tab=0,service=false,draft=null,expanded=null,rows=[],revision=0;
 const today=()=>toISO(new Date());
 const columns=[["chassis","Châssis"],["client","Client"],["prep","Préparation"],["delivery","Livraison"],["driver","Chauffeur"]];
 const rescue=[["title","Intervention"],["client","Client"],["date","Date"],["truck","Camion"],["driver","Chauffeur"],["status","Statut"]];
@@ -365,12 +381,14 @@ function notice(msg,error=false){$("notice").textContent=msg;$("notice").classLi
 function field(i,key,label){
  const value=key==="prep"?prep(i):key==="delivery"?(i.kind==="livraison"?i.date:""):i[key]||"";
  const options=key==="driver"?["",...(i.kind==="depannage"?DEPANNAGE_DRIVERS:agendaDrivers)]:key==="prep"?["À faire","En cours","Prêt"]:key==="status"?statuses:null;
- const attrs=(i.groupLocked?' disabled title="Livraison groupée partiellement effectuée"':'')+' aria-label="'+safe(label)+'" data-key="'+key+'"';
+ const attrs=(i.groupLocked?' disabled title="Activité groupée partiellement effectuée"':'')+' aria-label="'+safe(label)+'" data-key="'+key+'"';
  if(options)return '<select'+attrs+' data-state="'+safe(value)+'">'+[...new Set([...options,value])].map(x=>'<option value="'+safe(x)+'"'+(x===value?' selected':'')+'>'+safe(x||"—")+'</option>').join("")+'</select>';
  const type=["date","delivery"].includes(key)?"date":["time","endTime"].includes(key)?"time":"text";
  return '<input'+attrs+' type="'+type+'" value="'+safe(value)+'" placeholder="—"'+(key==="chassis"?' list="fleet"':'')+'>';
 }
-const sorts=[{key:"",direction:1},{key:"",direction:1}];
+const modificationColumns=[["chassis","Châssis"],["client","Client"],["date","Date"],["owner","Responsable"],["status","Statut"]];
+const tabColumns=[modificationColumns,columns,rescue];
+const sorts=tabColumns.map(()=>({key:"",direction:1}));
 const french=new Intl.Collator("fr",{numeric:true,sensitivity:"base"});
 function sortValue(i,key){
  if(key==="delivery")return i.kind==="livraison"?i.date:"";
@@ -378,14 +396,14 @@ function sortValue(i,key){
  return String(i[key]||"").trim();
 }
 function compareRows(a,b){
- const {key,direction}=sorts[Number(service)];
+ const {key,direction}=sorts[tab];
  if(!key)return Number(!active(a))-Number(!active(b))||String(a.date||"9999").localeCompare(b.date||"9999");
  const x=sortValue(a,key),y=sortValue(b,key);
  return Number(!x)-Number(!y)||direction*french.compare(x,y);
 }
 function updateSort(){
- const {key,direction}=sorts[Number(service)];
- $("sortBy").innerHTML='<option value="">Par défaut</option>'+(service?rescue:columns).map(([k,label])=>'<option value="'+k+'">'+label+'</option>').join("");
+ const {key,direction}=sorts[tab];
+ $("sortBy").innerHTML='<option value="">Par défaut</option>'+(tabColumns[tab]).map(([k,label])=>'<option value="'+k+'">'+label+'</option>').join("");
  $("sortBy").value=key;
  $("reverse").hidden=!key;
  $("reverse").textContent=direction===1?"↑":"↓";
@@ -397,15 +415,15 @@ function render(){
  $("add").disabled=false;
  renderQueue();
  const q=$("find").value.trim().toLowerCase();
- const cols=service?rescue:columns;
- const matches=i=>(i.kind==="depannage")===service&&Object.values(i).join(" ").toLowerCase().includes(q);
+ const cols=tabColumns[tab];
+ const matches=i=>(i.kind==="depannage"?2:i.kind==="modification"?0:1)===tab&&Object.values(i).join(" ").toLowerCase().includes(q);
  rows=[...items.filter(i=>i.kind==="depannage"),...queue].filter(matches).sort(compareRows);
  if(draft)rows.unshift(draft);
  const head=cols.map(([,label])=>"<th>"+label+"</th>").join("")+'<th aria-label="Détails"></th>';
  $("grid").innerHTML="<thead><tr>"+head+"</tr></thead><tbody>"+(rows.map((i,n)=>{
-  const details=[...(service?[["chassis","Véhicule"]]:[["title","Intitulé"],["status","Statut"],...(i.kind!=="livraison"?[["date","Date de préparation"]]:[]),["truck","Camion"]]),["time","Heure"],["endTime","Fin"],["destination","Lieu"],["owner","Responsable"],["notes","Notes"]];
+  const details=tab===0?[["title","Intitulé"],["time","Heure"],["endTime","Fin"],["destination","Atelier"],["notes","Travaux à effectuer"]]:[...(service?[["chassis","Véhicule"]]:[["title","Intitulé"],["status","Statut"],...(i.kind!=="livraison"?[["date","Date de préparation"]]:[]),["truck","Camion"]]),["time","Heure"],["endTime","Fin"],["destination","Lieu"],["owner","Responsable"],["notes","Notes"]];
   const open=expanded===i.id;
-  const cells=cols.map(([k,label],index)=>'<td data-label="'+label+'">'+field(i,k,label)+(index===0&&!service?'<small>'+safe([i.groupLocked?"Livraison groupée partielle · lecture seule":"",!i.chassis?i.title:"",i.kind==="modification"?"Modification":"",!active(i)?i.status:"",i.kind!=="livraison"&&i.date?fmtLong(i.date):""].filter(Boolean).join(" · "))+'</small>':"")+'</td>').join("");
+  const cells=cols.map(([k,label],index)=>'<td data-label="'+label+'">'+field(i,k,label)+(index===0&&!service?'<small>'+safe([i.groupLocked?"Activité groupée partielle · lecture seule":"",!i.chassis?i.title:"",tab===1&&!active(i)?i.status:"",tab===1&&i.kind!=="livraison"&&i.date?fmtLong(i.date):""].filter(Boolean).join(" · "))+'</small>':"")+'</td>').join("");
   const row='<tr data-row="'+n+'">'+cells+'<td><button data-action="details" aria-label="Détails" aria-expanded="'+open+'">'+(open?"Fermer":"•••")+'</button></td></tr>';
   if(!open)return row;
   return row+'<tr class="more" data-row="'+n+'"><td colspan="'+(cols.length+1)+'"><div>'+details.map(([k,label])=>'<label>'+label+field(i,k,label)+'</label>').join("")+(!i.groupLocked&&items.some(x=>x.id===i.id)&&canDeleteActivity(i)?'<button class="remove" data-action="delete">Supprimer</button>':'')+'</div></td></tr>';
@@ -437,7 +455,7 @@ function edited(i,key,value){
   }
  }else{
   next[key]=value;
-  if(key==="status"&&i.kind!=="livraison"&&i.kind!=="depannage")next.prep=value==="Prêt / Terminé"?"Prêt":value==="En cours"?"En cours":"À faire";
+  if(key==="status"&&i.kind!=="modification"&&i.kind!=="livraison"&&i.kind!=="depannage")next.prep=value==="Prêt / Terminé"?"Prêt":value==="En cours"?"En cours":"À faire";
  }
  if(key==="chassis"){
   const match=machineFor(value);
@@ -445,7 +463,7 @@ function edited(i,key,value){
   next.chassisList=value.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean);
   if(i.chassis&&i.title?.endsWith(" · "+i.chassis))next.title=i.title.slice(0,-i.chassis.length)+value;
  }
- if(i===draft&&key==="chassis"&&!service&&queue.some(x=>splitKeys(x).some(k=>machineFor(k)&&machineFor(k)===machineFor(value))))throw Error("Ce châssis figure déjà dans le tableau. Modifiez sa ligne.");
+ if(i===draft&&key==="chassis"&&!service&&queue.some(x=>(x.kind==="modification")===(tab===0)&&splitKeys(x).some(k=>machineFor(k)&&machineFor(k)===machineFor(value))))throw Error("Ce châssis figure déjà dans le tableau. Modifiez sa ligne.");
  if(key==="chassis"&&!service&&!DEMO){
   const m=machineFor(value);
   if(!m||delivered(m))throw Error("Choisissez le QR ID d’un chariot non livré dans la liste.");
@@ -471,18 +489,18 @@ function busy(value){
 function bind(){
  $("tabs").querySelectorAll("button").forEach((b,n)=>b.onclick=()=>{
   if(saveBusy)return;
-  service=!!n;updateSort();expanded=draft=null;$("find").value="";
+  tab=n;service=tab===2;updateSort();expanded=draft=null;$("find").value="";
   $("tabs").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
   notice("");render();
  });
  updateSort();
- $("sortBy").onchange=e=>{sorts[Number(service)]={key:e.target.value,direction:1};updateSort();render()};
- $("reverse").onclick=()=>{sorts[Number(service)].direction*=-1;updateSort();render()};
+ $("sortBy").onchange=e=>{sorts[tab]={key:e.target.value,direction:1};updateSort();render()};
+ $("reverse").onclick=()=>{sorts[tab].direction*=-1;updateSort();render()};
  $("find").oninput=render;
  $("add").disabled=false;
  $("add").onclick=()=>{
   $("find").value="";
-  draft={id:uuid(),kind:service?"depannage":"preparation",date:today(),status:"À planifier",chassis:"",title:""};
+  draft={id:uuid(),kind:["modification","preparation","depannage"][tab],date:today(),status:"À planifier",chassis:"",title:""};
   expanded=null;render();$("grid").querySelector("input").focus();
   notice(service?"Saisissez l’intervention.":"Saisissez le châssis.");
  };

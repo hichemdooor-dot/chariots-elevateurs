@@ -525,6 +525,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     if(typeof isAdmin==='function') x.querySelectorAll('.admin-only-nav').forEach(el=>el.classList.toggle('hidden',!isAdmin()));
   });
   wireNavGroups();
+  if(typeof styleIndustrialMenu==="function")styleIndustrialMenu();
   // Fleet directory pages render the dashboard-style search inside their list toolbar.
   // Do not create a second header search or bind a competing results dropdown there.
   const hasFleetDirectorySearch=!!document.querySelector('#list,#stockList,#deliveredList');

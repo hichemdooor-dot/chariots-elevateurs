@@ -324,3 +324,78 @@ body.industrial{--ink:#10111c;--paper:#fff;--line:#d8dadd;--base:#efefef;--fire:
   .ip-dark .industrial main.agenda-page input::placeholder{color:#b9cedd!important;opacity:1!important}
  }
 }
+
+/* Screen-only surfaces. Keep the paper and QR templates printable. */
+@layer industrial {
+ @media screen {
+  .ip-dark body.industrial:not(.ip-standalone) :is(
+   .global-search-field,.global-search-select,.global-simple-row,.global-simple-head,.global-search-result-card,
+   .global-search-section-head,.global-search-empty,.global-search-date-tip,.notification-filters,
+   .notification-group-head,.notification-page-item,.dashboard-notification-panel,.dashboard-notification-item,
+   .audit-stat,.audit-filters,.audit-note,.audit-mobile-card,.audit-mobile-field,.sbi-bulk-card,
+   .chariot-destination-picker,.chariot-destination-option,.sbi-extra-option,.sbi-extra-options-admin,
+   .detail-panel,.detail-field,.detail-extra-card,.log,.aff-item,.prep-item,.pl-item,
+   .return-stat,.return-case,.return-detail,.return-form-head,.return-chariot-results,.return-chariot-result,
+   .return-photo-modal-card,.return-photo-modal-item,.return-image-tile,.return-empty,.return-image-unavailable,
+   .showroom-stat,.showroom-item,.showroom-selection-bar,.showroom-machine,.showroom-inventory,.showroom-source-group,
+   .showroom-edit-panel,.showroom-group-destination,.inv-kpi,.inv-toolbar,.inv-qr-panel,.inv-qr-head,
+   .docs-toolbar,.docs-checklist,.df-card,.wilaya-options,.wilaya-option,.delivery-form-modern,
+   .delivery-selected-chip,.delivery-actions,.fiche-popup-head,.mobile-fiche-head,.sbi-popup-head,
+   .sbi-chariot-edit-head,.user-menu-dropdown,.dropdown-menu,.notice,.btn.light,#stockMatch,#stockResults button,
+   #commercialPickerOverlay .cp-card,#commercialPickerOverlay .cp-select
+  ){
+   background:var(--paper)!important;color:var(--ink)!important;border-color:var(--line)!important
+  }
+  .ip-dark body.industrial:not(.ip-standalone) :is(
+   .global-result-content,.global-simple-row,.global-create-copy,.global-search-section-head,.audit-stat,.audit-mobile-field,
+   .notification-group-head,.notification-page-title,.notifications-head-title,.dashboard-notification-item,
+   .return-stat,.return-case-title,.return-detail-value,.return-case-notes,.showroom-stat,.showroom-machine,
+   .showroom-item,.showroom-source-group,.inv-kpi,.detail-panel,.detail-field,.log,.prep-item-title,
+   .pl-item-title,.aff-item,.docs-field,.delivery-form-modern,.chariot-destination-option,.wilaya-option,
+   .sbi-extra-option,.sbi-bulk-head,#stockMatch,.user-menu-dropdown
+  ) :is(h3,h4,strong,b,label,summary,small):not(.badge){
+   color:var(--ink)!important;background:transparent!important
+  }
+  .ip-dark body.industrial:not(.ip-standalone) :is(
+   .page-title,.prep-item-title,.pl-item-title,.notification-page-title,.notifications-head-title,.return-case-title,
+   .return-detail-value,.return-case-notes,.global-chariot-cell,.detail-value,.detail-panel-title,.inv-page-info,
+   .sbi-popup-title,.mobile-fiche-title,.fiche-popup-title,.cp-label,.global-search-field input
+  ){color:var(--ink)!important}
+  .ip-dark body.industrial:not(.ip-standalone) :is(
+   .sub,.muted,.field-hint,.detail-label,.prep-item-meta,.pl-item-meta,.inv-muted,.inv-sign,.docs-note,
+   .notification-filter-summary,.notification-page-meta,.notification-page-actor,.dashboard-notification-meta,
+   .notification-group-empty,.return-case-sub,.return-detail-label,.return-field-help,.return-image-caption,
+   .showroom-empty,.audit-empty,.delivery-multi-help,.df-hint,.cp-hint,.sbi-bulk-status
+  ){color:var(--muted-dark)!important}
+  .ip-dark body.industrial:not(.ip-standalone) :is(main,dialog,.modal,.sbi-popup-dialog)
+  :is(input:not([data-state],[type=checkbox],[type=radio],[type=range],[type=color],[type=submit],[type=button]),select:not([data-state]),textarea,option){
+   color-scheme:dark;color:var(--ink)!important;-webkit-text-fill-color:currentColor!important;
+   border-color:#567183!important;background-color:var(--paper)!important
+  }
+  .ip-dark body.industrial:not(.ip-standalone) :is(input,textarea)::placeholder{
+   color:#b9cddd!important;-webkit-text-fill-color:#b9cddd!important;opacity:1!important
+  }
+  .ip-dark body.industrial:not(.ip-standalone) :is(.return-error,.audit-load-error,.notice.red,.audit-missing,.audit-mobile-missing){
+   color:#ffc6cb!important;background:#512432!important
+  }
+  .ip-dark body.industrial #stockMatch .diff :is(td,th){background:#523c17!important;color:#ffe8b3!important}
+  .ip-dark body.industrial :is(#stockResults button[aria-pressed=true],.wilaya-option:hover,.chariot-destination-option:hover,.global-simple-row:hover){
+   color:#fff!important;background:#244968!important
+  }
+ }
+ @media screen and (max-width:1024px){
+  body.industrial .overlay.open>.side.dashboard-mobile-drawer{
+   width:min(88vw,340px)!important;max-width:calc(100vw - 44px)!important;box-sizing:border-box!important;
+   overflow-y:auto!important;overscroll-behavior:contain;padding-bottom:max(18px,env(safe-area-inset-bottom))!important
+  }
+  body.industrial .overlay .dash-menu :is(a,.nav-group-toggle){
+   min-height:46px!important;box-sizing:border-box!important;font-size:15px!important;line-height:1.35!important;
+   color:#f4f8fb!important;-webkit-text-fill-color:currentColor!important
+  }
+  body.industrial .overlay .dash-menu .nav-group-items a>span{white-space:normal!important;overflow-wrap:anywhere!important}
+  .ip-dark body.industrial:not(.ip-standalone) main td[data-label]::before{color:var(--muted-dark)!important;opacity:1!important}
+  .ip-dark body.industrial:not(.ip-standalone) :is(.detail-content,.mobile-fiche-dialog,.fiche-popup-dialog,.sbi-popup-dialog){
+   background:var(--base)!important;color:var(--ink)!important
+  }
+ }
+}

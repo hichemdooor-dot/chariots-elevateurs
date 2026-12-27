@@ -5,7 +5,7 @@
 (function(){if((location.pathname.split('/').pop()||'index.html')==='maintenance.html')return;document.documentElement.style.visibility='hidden';var done=false;function show(){if(done)return;done=true;document.documentElement.style.visibility='visible';}var timer=setTimeout(show,5000);fetch(new URL('maintenance-config.js?emergency='+Date.now(),location.href),{cache:'no-store',credentials:'same-origin'}).then(function(r){if(!r.ok)throw new Error('config unavailable');return r.text();}).then(function(source){var m=source.match(/\benabled\s*:\s*(true|false)\b/);if(m&&m[1]==='true'){location.replace(new URL('maintenance.html',location.href).toString());return;}clearTimeout(timer);show();}).catch(function(){clearTimeout(timer);show();});})();
 </script>
 
-  <meta charset="utf-8">
+  <meta charset="utf-8"><script src="js/theme-init.js?v=1"></script><link rel="stylesheet" href="css/standalone-theme.css?v=20261227-mobile3">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b2942">
   <title>SBI — Réinitialiser le mot de passe</title>

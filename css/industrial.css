@@ -399,3 +399,47 @@ body.industrial{--ink:#10111c;--paper:#fff;--line:#d8dadd;--base:#efefef;--fire:
   }
  }
 }
+
+
+@layer industrial {
+ @media screen {
+  body.industrial #dashboardNotificationPanel{
+   --nt-bg:#fff;--nt-text:#10283b;--nt-secondary:#53687a;--nt-new:#fff4e9;--nt-line:#dce5ec;--nt-accent:#bd4000;
+   position:fixed!important;top:76px!important;right:clamp(12px,4vw,72px)!important;
+   width:min(410px,calc(100vw - 24px))!important;box-sizing:border-box!important;padding:0!important;
+   max-height:calc(100vh - 96px)!important;max-height:min(580px,calc(100dvh - 96px - env(safe-area-inset-bottom)))!important;
+   background:var(--nt-bg)!important;color:var(--nt-text)!important;border:1px solid var(--nt-line)!important;
+   border-radius:18px!important;box-shadow:0 16px 48px #05182f38!important;overflow:hidden!important;flex-direction:column!important;
+   text-align:left!important;white-space:normal!important;z-index:1100!important}
+  #dashboardNotificationPanel:not(.hidden){display:flex!important}
+  #dashboardNotificationPanel.hidden{display:none!important}
+  .ip-dark body.industrial #dashboardNotificationPanel{
+   --nt-bg:#132838;--nt-text:#f4f8fc;--nt-secondary:#bfd0df;--nt-new:#203c4e;--nt-line:#355064;--nt-accent:#ff9148
+  }
+  #dashboardNotificationPanel .dashboard-notification-head{
+   background:#0b2031!important;color:white!important;display:flex!important;align-items:center!important;justify-content:start!important;
+   gap:12px!important;padding:12px 14px!important;flex:none!important;border:none!important;font-size:16px!important}
+  #dashboardNotificationPanel .dashboard-notification-head strong{color:white!important;line-height:1.3!important}
+  #dashboardNotificationList{min-height:0!important;overflow:auto!important;overscroll-behavior:contain!important;padding:6px!important;scrollbar-width:thin!important}
+  #dashboardNotificationPanel #dashboardNotificationList .dashboard-notification-item{
+   align-items:center!important;gap:12px!important;padding:13px 12px!important;margin:3px 0!important;border:0!important;border-radius:11px!important;
+   background:var(--nt-new)!important;color:var(--nt-text)!important;white-space:normal!important;line-height:1.4!important}
+  #dashboardNotificationPanel #dashboardNotificationList .dashboard-notification-item.read{background:var(--nt-bg)!important}
+  #dashboardNotificationPanel #dashboardNotificationList .dashboard-notification-item:hover{box-shadow:inset 0 0 0 1px var(--nt-accent)!important}
+  #dashboardNotificationPanel #dashboardNotificationList .dashboard-notification-dot{margin:0!important;width:8px!important;height:8px!important;background:var(--nt-accent)!important;box-shadow:0 0 0 4px color-mix(in srgb,var(--nt-accent) 12%,transparent)!important}
+  #dashboardNotificationPanel #dashboardNotificationList .read .dashboard-notification-dot{background:transparent!important;box-shadow:inset 0 0 0 1px var(--nt-secondary)!important}
+  #dashboardNotificationPanel #dashboardNotificationList .dashboard-notification-item>span:last-child{min-width:0!important;overflow-wrap:anywhere!important}
+  #dashboardNotificationPanel #dashboardNotificationList .dashboard-notification-title{font-size:14px!important;font-weight:700!important;color:var(--nt-text)!important}
+  #dashboardNotificationPanel #dashboardNotificationList .read .dashboard-notification-title{font-weight:500!important}
+  #dashboardNotificationPanel #dashboardNotificationList :is(.dashboard-notification-meta,.dash-empty){font-size:12px!important;color:var(--nt-secondary)!important;margin-top:4px!important}
+  #dashboardNotificationPanel :is(a,button):focus-visible{outline:2px solid #ff883c!important;outline-offset:-3px!important}
+  #dashboardNotificationPanel .dashboard-notification-head strong{border-left:4px solid #ff7926!important;padding-left:10px!important;white-space:normal!important}
+  #dashboardNotificationPanel .dashboard-notification-head a{margin-left:auto!important;color:#ffc291!important;white-space:nowrap!important;padding:12px 0!important;font-size:13px!important}
+  #dashboardNotificationPanel #dashboardNotificationList .dashboard-notification-close{
+   position:sticky!important;bottom:0!important;background:var(--nt-bg)!important;color:var(--nt-text)!important;
+   min-height:44px!important;border:1px solid var(--nt-line)!important;border-radius:10px!important;
+   box-shadow:0 -6px 0 var(--nt-bg)!important;margin-top:5px!important
+  }
+  @media(max-width:540px){body.industrial #dashboardNotificationPanel{right:12px!important;top:70px!important}}
+ }
+}

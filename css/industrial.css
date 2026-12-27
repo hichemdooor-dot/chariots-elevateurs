@@ -443,3 +443,86 @@ body.industrial{--ink:#10111c;--paper:#fff;--line:#d8dadd;--base:#efefef;--fire:
   @media(max-width:540px){body.industrial #dashboardNotificationPanel{right:12px!important;top:70px!important}}
  }
 }
+
+/* Full activity inbox, paired with the dashboard notification drawer. */
+@layer industrial {
+ @media screen {
+  body.notifications-page .notifications-main{
+   --inbox:#fff;--inbox-text:#10283b;--inbox-muted:#53687a;--inbox-line:#dce5ec;
+   --inbox-unread:#fff4e9;--inbox-accent:#ad3900;--inbox-soft:#edf3f7;
+  }
+  .ip-dark body.notifications-page .notifications-main{
+   --inbox:#132838;--inbox-text:#f4f8fc;--inbox-muted:#bfd0df;--inbox-line:#355064;
+   --inbox-unread:#203c4e;--inbox-accent:#ff994f;--inbox-soft:#21384b;
+  }
+  .notifications-main .notifications-head{
+   background:#0b2031!important;color:white!important;border-radius:18px!important;
+   padding:20px!important;flex-wrap:wrap!important;gap:16px!important
+  }
+  body.notifications-page .notifications-main .notifications-head-title :is(h1,p){
+   color:white!important;background:transparent!important
+  }
+  body.notifications-page .notifications-main .notifications-head-title p{color:#c4d5e4!important;line-height:1.5!important}
+  .notifications-main .notifications-head-icon{background:#ffffff12!important;color:#ff934d!important}
+  .notifications-main .notifications-head-title>div{border-left:4px solid #ff7926!important;padding-left:12px!important}
+  .notifications-main .notifications-head #notificationsPageCount{background:#263f52!important;color:#fff!important;border:none!important}
+  .notifications-main .notifications-head :is(.mark-all-read,.back-link){
+   min-height:44px!important;border:1px solid #50687a!important;border-radius:10px!important;
+   background:#173248!important;color:#fff!important;cursor:pointer!important
+  }
+  .notifications-main .notifications-head #markAllReadBtn{background:#b63c00!important;border-color:#b63c00!important}
+  body.notifications-page .notifications-main :is(#notificationsCard,.notification-filters){
+   background:var(--inbox)!important;color:var(--inbox-text)!important;
+   border:1px solid var(--inbox-line)!important;border-radius:16px!important;box-shadow:none!important
+  }
+  .notifications-main .notification-filters :is(input,select){
+   color:var(--inbox-text)!important;background-color:var(--inbox)!important;border-color:var(--inbox-line)!important;
+   min-width:0!important;width:100%!important;min-height:44px!important;box-sizing:border-box!important
+  }
+  .notifications-main #notificationFilterSummary{color:var(--inbox-muted)!important;background:transparent!important}
+  .notifications-main body.notifications-page .notifications-main #notificationsCard :is(.notification-group,.notification-group-head){
+   background:var(--inbox)!important;border-color:var(--inbox-line)!important
+  }
+  body.notifications-page .notifications-main #notificationsCard .notification-group-head h2{color:var(--inbox-text)!important}
+  body.notifications-page .notifications-main #notificationsCard :is(.notification-group-head>span:last-child,.notification-group-icon,.notification-page-icon){
+   background:var(--inbox-soft)!important;color:var(--inbox-muted)!important
+  }
+  body.notifications-page .notifications-main #notificationsCard :is(.notification-group-new .notification-group-icon,.notification-group-new .notification-group-head>span:last-child){
+   background:var(--inbox-unread)!important;color:var(--inbox-accent)!important
+  }
+  body.notifications-page .notifications-main #notificationsCard .notification-page-row{
+   border:1px solid transparent!important;border-radius:12px!important;margin:6px 0!important;
+   padding:14px!important;background:var(--inbox)!important;line-height:1.45!important
+  }
+  body.notifications-page .notifications-main #notificationsCard .notification-page-row.is-new{background:var(--inbox-unread)!important}
+  body.notifications-page .notifications-main #notificationsCard .notification-page-row.is-old{border-color:var(--inbox-line)!important}
+  body.notifications-page .notifications-main #notificationsCard .notification-page-row:is(:hover,:focus-within){border-color:var(--inbox-accent)!important}
+  body.notifications-page .notifications-main #notificationsCard .is-new .notification-page-icon{color:var(--inbox-accent)!important;background:var(--inbox)!important;position:relative!important}
+  body.notifications-page .notifications-main #notificationsCard .is-new .notification-page-icon::after{
+   content:"";position:absolute;top:-2px;right:-2px;width:9px;height:9px;border-radius:50%;
+   background:var(--inbox-accent);border:2px solid var(--inbox)
+  }
+  body.notifications-page .notifications-main #notificationsCard .notification-page-body{overflow-wrap:anywhere!important;min-width:0!important}
+  body.notifications-page .notifications-main #notificationsCard .notification-page-title{color:var(--inbox-text)!important;font-size:15px!important;font-weight:700!important}
+  body.notifications-page .notifications-main #notificationsCard .is-old .notification-page-title{font-weight:500!important}
+  body.notifications-page .notifications-main #notificationsCard :is(.notification-page-meta,.notification-page-actor,.notification-page-actor span,.notification-group-empty){
+   color:var(--inbox-muted)!important;font-size:13px!important
+  }
+  body.notifications-page .notifications-main #notificationsCard .new-badge{background:var(--inbox)!important;color:var(--inbox-accent)!important;font-size:11px!important}
+  body.notifications-page .notifications-main #notificationsCard .view-chariot{
+   background:var(--inbox)!important;color:var(--inbox-accent)!important;border-color:var(--inbox-line)!important;
+   border-radius:10px!important;min-height:44px!important;box-sizing:border-box!important
+  }
+  body.notifications-page .notifications-main #notificationsCard .view-chariot span{color:inherit!important}
+  .notifications-main :is(button,a,input,select):focus-visible{outline:3px solid #ff883c!important;outline-offset:2px!important}
+ }
+ @media screen and (max-width:640px){
+  .notifications-main .notifications-head{padding:16px!important}
+  .notifications-main .notifications-head-actions{gap:8px!important}
+  .notifications-main .notification-filters{grid-template-columns:minmax(0,1fr)!important}
+  .notifications-main .notification-filters :is(input,select){font-size:16px!important}
+  body.notifications-page .notifications-main #notificationsCard .notification-group{padding:12px 9px!important}
+  body.notifications-page .notifications-main #notificationsCard .notification-page-row{display:grid!important;grid-template-columns:40px minmax(0,1fr)!important;gap:10px!important;padding:12px!important;align-items:start!important}
+  body.notifications-page .notifications-main #notificationsCard .view-chariot{grid-column:2!important;margin:0!important;justify-content:center!important;white-space:normal!important}
+ }
+}

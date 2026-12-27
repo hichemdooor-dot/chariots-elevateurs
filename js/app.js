@@ -2572,6 +2572,7 @@ function setDashboardNotificationBellState(unread,rows){
  window.__SBI_PREVIOUS_UNREAD_IDS=current;
 }
 async function loadDashboardNotifications(){
+  const inbox=connectInbox();
   let data=[];
   try{
     const r=await withTimeout(supabaseClient.from('maintenance').select('id,qr_id,date,technicien,type,travaux,created_at,created_by').order('created_at',{ascending:false}).limit(500),10000);
@@ -2589,6 +2590,8 @@ async function loadDashboardNotifications(){
     try{const c=JSON.parse(localStorage.getItem('sbi_activity_cache_v1')||'null');if(Array.isArray(c?.rows))data=c.rows}catch(_){}
     if(!data.length){try{data=await restGetTableRows('maintenance','select=id,qr_id,date,technicien,type,travaux,created_at,created_by&order=created_at.desc&limit=500',500)}catch(_) {}}
   }
+  await inbox?.ready;
+  if(!inbox||!sameInbox(inbox))return;
   const allRows=workflowNotifications(data);
   const rows=allRows.slice(0,6);
   window.__SBI_DASHBOARD_NOTIFICATION_ALL=allRows;
@@ -2641,47 +2644,141 @@ function initDashboardInteractivity(){
       const actor=String(x.technicien||x.created_by||'Utilisateur').trim()||'Utilisateur';
       return `<a class="dashboard-notification-item ${read?'read':''}" href="${href}" data-notification-id="${esc(x.id)}"><span class="dashboard-notification-dot"></span><span><div class="dashboard-notification-title">${esc(ev.title)}</div><div class="dashboard-notification-meta">${esc(actor)} · ${esc(x.created_at?relativeTime(x.created_at):'Récemment')}</div></span></a>`;
     }).join('')+'<button class="dashboard-notification-close" type="button">Fermer</button>';
-    list.querySelectorAll('.dashboard-notification-item').forEach(a=>a.addEventListener('click',()=>{const id=a.dataset.notificationId;if(id)markNotificationRead(id)}));
+    list.querySelectorAll('.dashboard-notification-item').forEach(a=>a.addEventListener('click',event=>openReadNotification(event,a)));
     list.querySelector('.dashboard-notification-close')?.addEventListener('click',close);
   };
+  window.sbiRefreshOpenBell=()=>{if(!panel.classList.contains('hidden'))render()};
   const close=()=>{panel.classList.add('hidden');bell.setAttribute('aria-expanded','false')};
   bell.addEventListener('click',e=>{e.stopPropagation();if(panel.classList.contains('hidden')){render();panel.classList.remove('hidden');bell.setAttribute('aria-expanded','true')}else close()});
   document.addEventListener('click',e=>{if(!panel.contains(e.target)&&e.target!==bell&&!bell.contains(e.target))close()});
 }
 function markDashboardNotificationsRead(){
-  (window.__SBI_DASHBOARD_NOTIFICATIONS||[]).forEach(x=>markNotificationRead(x.id));
-  NOTIFICATIONS_PAGE_ROWS.forEach(x=>markNotificationRead(x.id));
-  updateNotificationUnreadCounters();
-  renderNotificationsPage();
+ return markNotificationsRead([...(window.__SBI_DASHBOARD_NOTIFICATIONS||[]),...NOTIFICATIONS_PAGE_ROWS].map(x=>x.id));
 }
-
 let NOTIFICATIONS_PAGE_ROWS=[];
-function migrateLegacyNotificationReadState(userId){
-  if(!userId)return;
-  const doneKey='sbi_notif_read_migrated_'+String(userId)+'_v1';
-  const legacyPrefix='sbi_notif_read_',userPrefix='sbi_notif_read_user_';
-  try{
-    if(localStorage.getItem(doneKey)==='1')return;
-    const removeKeys=[];
-    for(let i=0;i<localStorage.length;i++){
-      const key=localStorage.key(i);
-      if(!key||!key.startsWith(legacyPrefix)||key.startsWith(userPrefix)||key.startsWith('sbi_notif_read_migrated_'))continue;
-      if(localStorage.getItem(key)==='1'){
-        const id=key.slice(legacyPrefix.length);
-        localStorage.setItem(userPrefix+String(userId)+'_'+id,'1');
-      }
-      removeKeys.push(key);
-    }
-    removeKeys.forEach(key=>localStorage.removeItem(key));
-    localStorage.setItem(doneKey,'1');
-  }catch(error){console.warn('Migration du statut de lecture des notifications impossible.',error)}
+// Read marks are monotonic. Merge the account's browser marks with Supabase.
+let inboxState=null;
+function isNotificationRead(id){
+ const uid=currentUser?.id;
+ if(!uid)return false;
+ if(inboxState?.uid===uid&&inboxState.read.has(String(id)))return true;
+ try{return localStorage.getItem('sbi_notif_read_user_'+uid+'_'+id)==='1'}catch{return false}
 }
-function notificationReadKey(id){
-  const userId=String(currentUser?.id||'guest');
-  if(userId!=='guest')migrateLegacyNotificationReadState(userId);
-  return 'sbi_notif_read_user_'+userId+'_'+String(id);
+function sameInbox(s){return inboxState===s&&currentUser?.id===s.uid}
+function cacheRead(s,id){
+ const key=String(id);
+ if(!sameInbox(s)||!/^\d+$/.test(key))return;
+ s.read.add(key);
+ try{localStorage.setItem(s.prefix+key,'1')}catch{}
 }
-function isNotificationRead(id){try{return localStorage.getItem(notificationReadKey(id))==='1'}catch(_){return false}}
+function redrawInbox(s){
+ if(!sameInbox(s))return;
+ clearTimeout(s.paint);
+ s.paint=setTimeout(()=>{
+  if(!sameInbox(s))return;
+  const all=window.__SBI_DASHBOARD_NOTIFICATION_ALL;
+  if(all){
+   all.sort((a,b)=>Number(isNotificationRead(a.id))-Number(isNotificationRead(b.id))||a.inboxPriority-b.inboxPriority);
+   window.__SBI_DASHBOARD_NOTIFICATIONS=all.slice(0,6);
+  }
+  updateNotificationUnreadCounters();
+  if(document.getElementById('notificationsCard'))renderNotificationsPage();
+  window.sbiRefreshOpenBell?.();
+ },50);
+}
+function flushReads(s){
+ if(!sameInbox(s))return Promise.resolve();
+ if(s.writing)return s.writing;
+ if(!s.pending.size)return Promise.resolve();
+ s.writing=(async()=>{
+  while(sameInbox(s)&&s.pending.size){
+   const batch=Array.from(s.pending).slice(0,200);
+   const {error}=await supabaseClient.rpc('sbi_mark_notifications_read',{event_ids:batch,expected_user:s.uid});
+   if(error)throw error;
+   for(const id of batch)s.pending.delete(id);
+  }
+ })().catch(e=>console.warn('Lecture enregistrée localement, synchronisation en attente.',e)).finally(()=>{s.writing=null});
+ return s.writing;
+}
+async function pullReads(s){
+ if(!sameInbox(s)||s.loading)return s.loading;
+ s.loading=(async()=>{
+  let cursor='0',changed=false;
+  while(sameInbox(s)){
+   const {data,error}=await supabaseClient.from('notification_reads').select('notification_id')
+    .eq('user_id',s.uid).gt('notification_id',cursor).order('notification_id').limit(500);
+   if(error)throw error;
+   if(!sameInbox(s)||!data?.length)break;
+   for(const row of data){
+    const id=String(row.notification_id);
+    if(!s.read.has(id)){cacheRead(s,id);changed=true}
+    s.pending.delete(id);
+   }
+   cursor=String(data[data.length-1].notification_id);
+   if(data.length<500)break;
+  }
+  if(changed)redrawInbox(s);
+  await flushReads(s);
+ })().catch(e=>console.warn('Lecture des notifications hors ligne.',e)).finally(()=>{s.loading=null});
+ return s.loading;
+}
+function connectInbox(){
+ const uid=currentUser?.id;
+ if(!uid)return;
+ if(inboxState?.uid===uid)return inboxState;
+ inboxState?.stop();
+ const s=inboxState={uid,prefix:'sbi_notif_read_user_'+uid+'_',read:new Set(),pending:new Set()};
+ // Never upload anonymous or other accounts' browser flags.
+ try{
+  for(let n=0;n<localStorage.length;n++){
+   const key=localStorage.key(n);
+   if(!key?.startsWith(s.prefix)||localStorage.getItem(key)!=='1')continue;
+   const id=key.slice(s.prefix.length);
+   if(/^\d+$/.test(id)){s.read.add(id);s.pending.add(id)}
+  }
+ }catch{}
+ const refresh=()=>{if(sameInbox(s)&&!document.hidden)pullReads(s)};
+ const timer=setInterval(refresh,60000);
+ document.addEventListener('visibilitychange',refresh);
+ window.addEventListener('online',refresh);
+ window.addEventListener('pageshow',refresh);
+ s.stop=()=>{
+  clearInterval(timer);clearTimeout(s.paint);
+  document.removeEventListener('visibilitychange',refresh);
+  window.removeEventListener('online',refresh);
+  window.removeEventListener('pageshow',refresh);
+  if(s.channel)supabaseClient.removeChannel(s.channel);
+ };
+ try{
+  s.channel=supabaseClient.channel('notification-reads-'+uid).on('postgres_changes',
+   {event:'INSERT',schema:'public',table:'notification_reads',filter:'user_id=eq.'+uid},
+   ({new:row})=>{
+    if(!sameInbox(s)||row?.user_id!==uid)return;
+    cacheRead(s,row.notification_id);s.pending.delete(String(row.notification_id));redrawInbox(s);
+   }).subscribe(status=>{if(status==='SUBSCRIBED')refresh()});
+ }catch(e){console.warn('Lecture synchronisée par actualisation périodique.',e)}
+ s.ready=pullReads(s);
+ return s;
+}
+function markNotificationsRead(ids){
+ const s=connectInbox();
+ if(!s)return Promise.resolve();
+ for(const value of ids){
+  const id=String(value);
+  if(!/^\d+$/.test(id)||s.read.has(id))continue;
+  cacheRead(s,id);s.pending.add(id);
+ }
+ redrawInbox(s);
+ return flushReads(s);
+}
+function openReadNotification(event,link){
+ const id=link.dataset.notificationId;
+ if(!id)return;
+ const follow=!event.defaultPrevented&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey&&event.button===0&&(!link.target||link.target==='_self');
+ if(follow)event.preventDefault();
+ const saved=markNotificationsRead([id]);
+ if(follow)Promise.race([saved,new Promise(resolve=>setTimeout(resolve,1200))]).then(()=>location.assign(link.href));
+}
 function updateNotificationUnreadCounters(){
   const all=new Map();
   [...(window.__SBI_DASHBOARD_NOTIFICATION_ALL||window.__SBI_DASHBOARD_NOTIFICATIONS||[]),...(NOTIFICATIONS_PAGE_ROWS||[])].forEach(x=>{if(x?.id!=null)all.set(String(x.id),x)});
@@ -2691,11 +2788,7 @@ function updateNotificationUnreadCounters(){
   const bell=$('#notificationCount');if(bell)bell.textContent=value;
   const title=$('#notificationCountTitle');if(title)title.textContent=String(unread);
 }
-function markNotificationRead(id){
-  if(id==null)return;
-  try{localStorage.setItem(notificationReadKey(id),'1')}catch(error){console.warn('Enregistrement du statut de lecture impossible.',error)}
-  updateNotificationUnreadCounters();
-}
+function markNotificationRead(id){return markNotificationsRead([id])}
 function notificationActorName(x){
   const raw=String(x?.technicien||'').trim();
   if(raw) return raw;
@@ -2793,14 +2886,15 @@ function renderNotificationsPage(){
 }
 function markAllNotificationsRead(){
  const visible=(NOTIFICATIONS_PAGE_ROWS||[]).filter(notificationPageMatches);
- visible.forEach(x=>markNotificationRead(x.id));
+ markNotificationsRead(visible.map(x=>x.id));
  renderNotificationsPage();
 }
 async function notificationsPage(){
   if(!await session())return;
+  const inbox=connectInbox();
   renderConnectedUser();
   const card=$('#notificationsCard');
-  if(card&&!card.dataset.readBound){card.dataset.readBound='1';card.addEventListener('click',event=>{const link=event.target.closest('[data-notification-id]');if(link)markNotificationRead(link.dataset.notificationId)})}
+  if(card&&!card.dataset.readBound){card.dataset.readBound='1';card.addEventListener('click',event=>{const link=event.target.closest('[data-notification-id]');if(link)openReadNotification(event,link)})}
   const newBox=$('#newNotificationsList'),oldBox=$('#oldNotificationsList');
   if(newBox)newBox.innerHTML='<div class="dash-empty">Chargement...</div>';
   if(oldBox)oldBox.innerHTML='<div class="dash-empty">Chargement...</div>';
@@ -2821,6 +2915,8 @@ async function notificationsPage(){
       }catch(e){
         try{data=await restGetTableRows('maintenance','select=id,qr_id,date,technicien,type,travaux,created_at,created_by&order=created_at.desc&limit=500',500)}catch(_){data=[]}
       }
+      await inbox?.ready;
+      if(!inbox||!sameInbox(inbox))return;
       const rows=workflowNotifications(data);
       const prior=knownIds;
       const fresh=rows.filter(x=>x?.id!=null&&!prior.has(String(x.id)));

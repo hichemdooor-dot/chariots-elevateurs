@@ -4,12 +4,13 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const source = require('node:fs').readFileSync('js/pwa.js', 'utf8');
 const base = 'https://example.org/sbi/';
-const revision = n => (1800000000 + n) + '-' + String(n).repeat(40);
+const revision = n => (1800000000 + n) + '-' + String(n).repeat(40).slice(0,40);
 const worker = n => ({scriptURL: base + 'service-worker.js?v=' + revision(n)});
+const pagesRun = n => ({workflow_id:352413335, head_sha:revision(n).split('-')[1], run_number:2207+n, conclusion:'success'});
 
-function app(version) {
+function app(version, {storage = new Map(), online = true, runs = () => [pagesRun(version ?? 2)]} = {}) {
   let now = 0, release = revision(2), reloads = 0, interval, retry;
-  const calls = [], requests = [];
+  const calls = [], requests = [], versionRequests = [];
   const buttons = Array.from({length:2}, () => {
     const label = {}, version = {}, status = {dataset:{}};
     return {
@@ -27,7 +28,7 @@ function app(version) {
     controller: version && worker(version),
     register(url, options) { calls.push({url:url.href, options}); }
   });
-  const navigator = {serviceWorker, onLine:true};
+  const navigator = {serviceWorker, onLine:online};
   const window = listen({isSecureContext:true, navigator, matchMedia:()=>({matches:true})});
   window.top = window.self = window;
   const document = listen({
@@ -38,7 +39,12 @@ function app(version) {
   vm.runInNewContext(source, {
     window, document, navigator, URL, screen:{}, Date:{now:()=>now}, console,
     location:{reload(){ reloads++; }},
+    localStorage:{getItem:key=>storage.get(key) ?? null, setItem:(key,value)=>storage.set(key,value)},
     fetch:async (url, options) => {
+      if (url.origin === 'https://api.github.com') {
+        versionRequests.push(url);
+        return {ok:true, json:async()=>({workflow_runs:await runs()})};
+      }
       requests.push(url);
       assert.equal(url.origin + url.pathname, base + 'sbi-release.txt');
       assert.equal(options.cache, 'no-store');
@@ -48,7 +54,7 @@ function app(version) {
     setInterval(fn, ms){ assert.equal(ms, 300000); interval = fn; }
   });
   return {
-    calls, document, window, navigator, buttons, requests, reloads:()=>reloads,
+    calls, document, window, navigator, buttons, requests, versionRequests, reloads:()=>reloads,
     check:window.SbiUpdates.check,
     setRelease(value){ release = value; },
     publish(n){ release = revision(n); return interval(); },
@@ -69,6 +75,64 @@ test('first install claims the app without a reload and ignores stale release me
   await a.publish(2);
   assert.equal(a.calls.length, 1);
   assert.equal(a.reloads(), 0);
+  assert.equal(a.buttons[0].version.textContent, 'Version 4.3.2');
+});
+
+test('versions follow Pages releases across refreshes, offline use and skipped releases', async () => {
+  const storage = new Map();
+  for (const n of [1, 2, 12]) {
+    const a = app(n, {storage});
+    await flush();
+    await a.check();
+    assert.equal(a.versionRequests.length, 1);
+    assert.equal(a.versionRequests[0].searchParams.get('head_sha'), pagesRun(n).head_sha);
+    const offline = app(n, {storage, online:false});
+    const fresh = app(n);
+    await flush();
+    assert.equal(offline.versionRequests.length, 0);
+    for (const b of [...a.buttons, ...offline.buttons, ...fresh.buttons]) {
+      assert.equal(b.version.textContent, 'Version 4.3.' + n);
+      assert.ok(b.title.includes(b.version.textContent));
+      assert.ok(!b.title.includes(pagesRun(n).head_sha.slice(0,7)));
+    }
+  }
+});
+
+test('unavailable or unrelated run metadata never leaks a hash or breaks update checks', async () => {
+  let attempts = 0;
+  const a = app(2, {runs:()=>{
+    if (++attempts === 1) throw new Error('network unavailable');
+    if (attempts === 2) return [
+      pagesRun(1), {...pagesRun(2), workflow_id:1}, {...pagesRun(2), conclusion:'failure'}
+    ];
+    return [pagesRun(2)];
+  }});
+  await flush();
+  await a.check();
+  await flush();
+  const b = a.buttons[0];
+  assert.equal(b.version.textContent, 'Version 4.3');
+  assert.ok(!b.title.includes('2222222'));
+  assert.equal(b.nextElementSibling.textContent, 'SBI est à jour.');
+  await a.window.emit('online');
+  await flush();
+  assert.equal(b.version.textContent, 'Version 4.3.2');
+  assert.equal(b.nextElementSibling.textContent, 'SBI est à jour.');
+});
+
+test('a delayed version lookup stays on the open release until reload', async () => {
+  let finish;
+  const a = app(1, {runs:()=>new Promise(resolve=>{finish=resolve;})});
+  await flush();
+  await a.check();
+  await a.activate(2);
+  finish([pagesRun(1)]);
+  await flush();
+  assert.equal(a.versionRequests.length, 1);
+  for (const b of a.buttons) {
+    assert.equal(b.version.textContent, 'Version 4.3.1');
+    assert.equal(b.nextElementSibling.textContent, 'Mise à jour prête.');
+  }
 });
 
 test('background and offline checks wait for resume, then reload once when idle', async () => {
@@ -118,7 +182,7 @@ test('both menus check the server once, show the current build and avoid a needl
   for (const b of a.buttons) {
     assert.equal(b.disabled, false);
     assert.equal(b['aria-label'], 'Vérifier les mises à jour');
-    assert.match(b.version.textContent, /2222222/);
+    assert.equal(b.version.textContent, 'Version 4.3.2');
     assert.equal(b.nextElementSibling.textContent, 'SBI est à jour.');
   }
   assert.equal(a.calls.length, 0);
@@ -136,7 +200,7 @@ test('manual update keeps the running build visible and offers a safe reload aft
   };
   await a.check();
   const b = a.buttons[0];
-  assert.match(b.version.textContent, /2222222/);
+  assert.equal(b.version.textContent, 'Version 4.3.2');
   assert.equal(b['aria-label'], 'Actualiser maintenant');
   assert.equal(a.reloads(), 0);
   a.document.busy = true;
@@ -172,6 +236,6 @@ test('offline and stale release responses do not falsely report success or a new
   a.setRelease(revision(1));
   await a.check();
   assert.equal(b.nextElementSibling.dataset.state, 'error');
-  assert.match(b.version.textContent, /2222222/);
+  assert.equal(b.version.textContent, 'Version 4.3.2');
   assert.equal(a.calls.length, 0);
 });

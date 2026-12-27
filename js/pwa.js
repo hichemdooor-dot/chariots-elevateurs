@@ -37,10 +37,61 @@
     return releasePattern.test(value) ? value : "";
   }
 
+  // Pages run 2207 was the last unnumbered 4.3 build. Use the same counter
+  // for every device, including devices that skipped several deployments.
+  const pagesWorkflow = 352413335;
+  const versionBase = 2207;
+  const versionKey = "sbi-pages-version";
+  let patch = null;
+  let readingVersion = false;
+
+  function displayVersion(button) {
+    const version = patch === null ? "Version 4.3" : "Version 4.3." + patch;
+    const label = button.querySelector(".sm-update-label").textContent;
+    button.querySelector("small").textContent = version;
+    button.title = [label, version, button.nextElementSibling.textContent].filter(Boolean).join(" · ");
+  }
+
+  // A version lookup must never block installation, reload the page or
+  // overwrite a message from the manual update check.
+  async function loadVersion() {
+    const release = currentRelease;
+    const revision = release.split("-")[1];
+    if (patch !== null || readingVersion || !/^[a-f0-9]{40}$/i.test(revision)) return;
+    let number;
+    try {
+      const cached = JSON.parse(localStorage.getItem(versionKey));
+      if (cached?.release === release) number = cached.number;
+    } catch (_) {}
+    if (!Number.isSafeInteger(number) || number < versionBase) {
+      if (!navigator.onLine || document.hidden) return;
+      readingVersion = true;
+      try {
+        const url = new URL("https://api.github.com/repos/hichemdooor-dot/chariots-elevateurs/actions/runs");
+        url.searchParams.set("head_sha", revision);
+        url.searchParams.set("per_page", "10");
+        const response = await fetch(url, {
+          credentials:"omit", referrerPolicy:"no-referrer", signal:globalThis.AbortSignal?.timeout?.(8000)
+        });
+        if (!response.ok) return;
+        const {workflow_runs} = await response.json();
+        const run = workflow_runs.find(item => item.workflow_id === pagesWorkflow
+          && item.head_sha === revision && item.conclusion === "success");
+        number = run?.run_number;
+        if (!Number.isSafeInteger(number) || number < versionBase || release !== currentRelease) return;
+        try { localStorage.setItem(versionKey, JSON.stringify({release, number})); } catch (_) {}
+      } catch (_) {
+        // Keep the series visible and retry on a later update check.
+        return;
+      } finally {
+        readingVersion = false;
+      }
+    }
+    patch = number - versionBase;
+    for (const button of document.querySelectorAll(".sm-update")) displayVersion(button);
+  }
+
   function displayStatus(message = "", state = "") {
-    const [stamp, revision] = currentRelease.split("-");
-    const build = revision?.slice(0, 7) || stamp;
-    const version = build ? "Version 4.3 · " + build : "Version 4.3";
     let label = "Vérifier les mises à jour";
     if (pending && !edited) label = "Actualiser maintenant";
     if (pending && state !== "error") {
@@ -53,12 +104,11 @@
       button.disabled = manualBusy;
       button.setAttribute("aria-busy", String(manualBusy));
       button.setAttribute("aria-label", label);
-      button.title = [label, version, message].filter(Boolean).join(" · ");
       button.querySelector(".sm-update-label").textContent = label;
-      button.querySelector("small").textContent = version;
       const status = button.nextElementSibling;
       status.dataset.state = state;
       status.textContent = message;
+      displayVersion(button);
     }
   }
 
@@ -87,7 +137,10 @@
     // clients.claim() on a first installation is not an upgrade.
     if (controller) pending = true;
     controller = next;
-    if (!pending) currentRelease = installedRelease();
+    if (!pending) {
+      currentRelease = installedRelease();
+      loadVersion();
+    }
     displayStatus();
     applyUpdate();
   }
@@ -137,6 +190,7 @@
 
   // Automatic and manual requests share one network check and one installation.
   function checkForUpdate(manual = false) {
+    loadVersion();
     if (document.hidden || !navigator.onLine) return Promise.resolve(false);
     if (!checking) {
       checking = readRelease(manual).catch(error => {
@@ -188,7 +242,11 @@
       checkForUpdate();
     }
     if (document.readyState === "complete") checkForUpdate();
-    else window.addEventListener("load", () => checkForUpdate(), { once: true });
+    else {
+      // Show the cached version without waiting for images or other page assets.
+      loadVersion();
+      window.addEventListener("load", () => checkForUpdate(), { once: true });
+    }
     window.addEventListener("online", resume);
     window.addEventListener("pageshow", event => { if (event.persisted) resume(); });
     document.addEventListener("visibilitychange", () => { if (!document.hidden) resume(); });

@@ -1086,7 +1086,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 
 
 /* SBI PWA — shared registration and install prompt */
-(function(){var s=document.createElement('script');s.src='js/pwa.js?v=4';s.defer=true;(document.head||document.documentElement).appendChild(s)})();
+(function(){var s=document.createElement('script');s.src='js/pwa.js?v=5';s.defer=true;(document.head||document.documentElement).appendChild(s)})();
 
 
 

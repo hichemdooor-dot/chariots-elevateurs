@@ -2204,27 +2204,20 @@ function initDashboardGlobalSearch(inputOverride){
     const viewportTop=viewport?viewport.offsetTop:0;
     const viewportHeight=viewport?viewport.height:window.innerHeight;
     const viewportWidth=viewport?viewport.width:window.innerWidth;
-    const viewportBottom=viewportTop+viewportHeight-12;
-    const desiredHeight=Math.min(box.scrollHeight||320,320);
-    const spaceBelow=Math.max(0,viewportBottom-rect.bottom-8);
-    const spaceAbove=Math.max(0,rect.top-viewportTop-8);
-    let top=rect.bottom+8;
-    let available=spaceBelow;
-    if(spaceBelow<Math.min(desiredHeight,150)&&spaceAbove>spaceBelow){
-      available=spaceAbove;
-      top=Math.max(viewportTop+8,rect.top-Math.min(desiredHeight,spaceAbove)-8);
-    }
-    const mobile=window.innerWidth<=800;
-    const panelWidth=Math.min(rect.width,window.innerWidth-24);
-    const panelLeft=Math.max(12,Math.min(rect.left,window.innerWidth-rect.width-12));
-    box.style.setProperty('position','fixed','important');
-    box.style.setProperty('left',panelLeft+'px','important');
-    box.style.setProperty('right','auto','important');
-    box.style.setProperty('top',top+'px','important');
-    box.style.setProperty('width',panelWidth+'px','important');
-    box.style.setProperty('max-width','none','important');
-    box.style.setProperty('max-height',Math.max(80,Math.min(desiredHeight,available))+'px','important');
-    box.style.setProperty('z-index','1201','important');
+    const margin=10,gap=7,viewportLeft=viewport?.offsetLeft||0;
+    const width=Math.min(rect.width,Math.max(0,viewportWidth-2*margin));
+    const left=Math.max(viewportLeft+margin,Math.min(rect.left,viewportLeft+viewportWidth-width-margin));
+    // Measure at the final width so wrapped client names and status badges count.
+    box.style.width=width+'px';
+    box.style.left=left+'px';
+    const below=Math.max(0,viewportTop+viewportHeight-margin-rect.bottom-gap);
+    const above=Math.max(0,rect.top-viewportTop-margin-gap);
+    const desired=Math.min(440,box.scrollHeight+2);
+    const openAbove=below<Math.min(desired,150)&&above>below;
+    const height=Math.min(desired,openAbove?above:below);
+    box.style.maxHeight=height+'px';
+    box.style.top=(openAbove?rect.top-height-gap:rect.bottom+gap)+'px';
+    box.style.zIndex='1201';
   };
   window.addEventListener('resize',positionResults);
   // Keep the results visible while the page scrolls, repositioning them under the search field.
@@ -2245,6 +2238,7 @@ function initDashboardGlobalSearch(inputOverride){
       if(!q){close();return}
     }
     const rows=matches(q);
+    box.scrollTop=0;
     activeIndex=rows.length?0:-1;
     const createAction=dashboardChassisCreateActionHTML(q);
     if(!rows.length){
@@ -2255,12 +2249,23 @@ function initDashboardGlobalSearch(inputOverride){
       const c=x.c,title=chariotReference(c),status=String(c.status||'').trim();
       const engineCapacity=[c.engine?String(c.engine).trim():'',c.capacity?fmtCapacity(c.capacity):''].filter(Boolean).join(' · ');
       const color=String(c.color||'').trim(),swatch=searchColor(color);
-      const meta=[
-        engineCapacity?'<span>'+esc(engineCapacity)+'</span>':'',
-        color?'<span class="dashboard-search-color-line"><span class="dashboard-search-color-dot" aria-hidden="true" style="background:'+esc(swatch)+'"></span><span>Couleur : '+esc(color)+'</span></span>':'',
-        c.client?'<span>Client : '+esc(c.client)+'</span>':''
-      ].filter(Boolean);
-      return `<button type="button" class="dashboard-search-result ${i===activeIndex?'is-active':''}" role="option" aria-selected="${i===activeIndex?'true':'false'}" data-qr="${esc(c.qr_id||'')}"><span class="dashboard-search-result-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h11v10H3zM14 11h4l3 3v3h-7z"/><circle cx="7" cy="19" r="2"/><circle cx="18" cy="19" r="2"/></svg></span><span class="dashboard-search-result-main"><span class="dashboard-search-result-title">${esc(title)}</span><span class="dashboard-search-result-meta">${meta.join('')}</span></span><span class="dashboard-search-result-side">${status?`<span class="dashboard-search-result-status">${esc(status)}</span>`:''}<span class="dashboard-search-result-arrow" aria-hidden="true">›</span></span></button>`;
+      return `<button type="button" class="dashboard-search-result ${i===activeIndex?'is-active':''}" role="option" aria-selected="${i===activeIndex?'true':'false'}" data-qr="${esc(c.qr_id||'')}">
+        <span class="dashboard-search-result-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 17v-6h5V5h5l3 8v4m-9 0h4m-3-6h7M17 3v16h5"/><circle cx="4" cy="18" r="2"/><circle cx="12.5" cy="18" r="2.5"/>
+          </svg>
+        </span>
+        <span class="dashboard-search-result-main">
+          <span class="dashboard-search-result-title">${esc(title)}</span>
+          ${engineCapacity||color?`<span class="dashboard-search-result-meta">
+            ${engineCapacity?'<span>'+esc(engineCapacity)+'</span>':''}
+            ${color?`<span class="dashboard-search-color-line"><span class="dashboard-search-color-dot" aria-hidden="true" style="background:${esc(swatch)}"></span><span>Couleur : ${esc(color)}</span></span>`:''}
+          </span>`:''}
+        </span>
+        ${c.client?'<span class="dashboard-search-client">Client : '+esc(c.client)+'</span>':''}
+        ${status?`<span class="dashboard-search-result-status ${statusClass(status)}">${esc(status)}</span>`:''}
+        <span class="dashboard-search-result-arrow" aria-hidden="true">›</span>
+      </button>`;
     }).join('')+`<div class="dashboard-search-footer"><span>${rows.length} résultat${rows.length>1?'s':''} affiché${rows.length>1?'s':''}</span><button type="button" id="dashboardSearchAll">Voir tous les résultats →</button></div>`+createAction;
     box.classList.add('open');input.setAttribute('aria-expanded','true');box.setAttribute('aria-hidden','false');positionResults();
     box.querySelectorAll('.dashboard-search-result').forEach((btn)=>btn.addEventListener('click',()=>{const qr=btn.dataset.qr;if(qr)location.href='chariot.html?id='+encodeURIComponent(qr)}));

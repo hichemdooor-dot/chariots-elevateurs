@@ -1,4 +1,6 @@
-<!doctype html><html lang="fr"><head><link rel="stylesheet" href="css/first-view.css?v=1" media="screen">
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preload" href="js/app.js?v=20261227-fv1" as="script">
+<link rel="stylesheet" href="css/first-view.css?v=1" media="screen">
 <script id="sbi-emergency-maintenance-guard">
 (function(){
   var page=(location.pathname.split('/').pop()||'index.html');
@@ -17,55 +19,23 @@
     .catch(function(){clearTimeout(timer);reveal();});
 })();
 </script>
-<style id="sbi-fleet-preload-style">
-html.sbi-fleet-preload body>*{visibility:hidden!important}
-html.sbi-fleet-preload body>#sbiFleetProfessionalLoader{visibility:visible!important}
-#sbiFleetProfessionalLoader{
-  display:none;position:fixed;inset:0;z-index:1000002;
-  align-items:center;justify-content:center;padding:24px;
-  background:rgba(241,246,252,.97);font-family:Inter,Arial,sans-serif;
-  color:#173b60;box-sizing:border-box
-}
-html.sbi-fleet-preload #sbiFleetProfessionalLoader{display:flex}
-.sbi-fleet-loader-card{
-  width:min(340px,100%);padding:30px 28px 26px;border:1px solid #dce7f3;
-  border-radius:18px;background:#fff;box-shadow:0 16px 48px rgba(24,61,99,.10);
-  display:flex;flex-direction:column;align-items:center;text-align:center
-}
-.sbi-fleet-loader-mark{
-  width:52px;height:52px;border-radius:15px;display:grid;place-items:center;
-  background:linear-gradient(145deg,#eaf3ff,#dcecff);color:#126fce;
-  font-size:15px;font-weight:800;letter-spacing:-.7px;margin-bottom:17px;
-  box-shadow:inset 0 0 0 1px rgba(25,113,207,.08)
-}
-.sbi-fleet-loader-ring{
-  width:28px;height:28px;border:3px solid #e3edf8;border-top-color:#1678df;
-  border-right-color:#1678df;border-radius:50%;animation:sbiFleetLoaderSpin .85s linear infinite;
-  margin-bottom:18px
-}
-.sbi-fleet-loader-brand{font-size:11px;font-weight:800;letter-spacing:1.25px;color:#52708e;margin-bottom:8px}
-.sbi-fleet-loader-title{font-size:19px;line-height:1.3;font-weight:750;letter-spacing:-.35px;color:#173b60}
-.sbi-fleet-loader-subtitle{font-size:12px;line-height:1.5;color:#8092a7;margin-top:7px}
-.sbi-fleet-loader-track{width:100%;height:4px;margin-top:22px;border-radius:10px;background:#edf2f8;overflow:hidden}
-.sbi-fleet-loader-progress{height:100%;width:34%;border-radius:10px;background:linear-gradient(90deg,#1678df,#54a5f4);animation:sbiFleetLoaderProgress 1.45s ease-in-out infinite}
-.sbi-fleet-loader-note{font-size:10px;font-weight:600;letter-spacing:.2px;color:#9aa9b9;margin-top:13px}
-@keyframes sbiFleetLoaderSpin{to{transform:rotate(360deg)}}
-@keyframes sbiFleetLoaderProgress{0%{transform:translateX(-115%)}50%{transform:translateX(105%)}100%{transform:translateX(300%)}}
-@media(prefers-reduced-motion:reduce){.sbi-fleet-loader-ring,.sbi-fleet-loader-progress{animation:none}.sbi-fleet-loader-progress{width:100%;transform:none}}
-</style>
-<script id="sbi-fleet-preload-init">
-(function(){
-  var page=(location.pathname.split('/').pop()||'').toLowerCase();
-  if(page!=='chariots.html')return;
-  document.documentElement.classList.add('sbi-fleet-preload');
-  window.setTimeout(function(){
-    document.documentElement.classList.remove('sbi-fleet-preload');
-  },10000);
-})();
-</script>
-<meta charset="utf-8"><script src="js/theme-init.js?v=1"></script><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="js/theme-init.js?v=1"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="css/style.css?v=20261210-search-restore-v1"><link rel="stylesheet" href="css/mobile-chariots-actions.css?v=20261210-v1"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><title>SBI — Chariots</title>
 <style>
+/* Reserve the space for the first cards without covering navigation or filters. */
+.fleet-placeholders{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:12px;width:100%}
+.fleet-placeholders>div{border:1px solid var(--line);border-radius:17px;padding:13px;background:var(--paper)}
+.fleet-placeholders>div::before,.fleet-placeholders>div::after{content:"";display:block;border-radius:10px}
+.fleet-placeholders>div::before{height:78px;background:
+  linear-gradient(var(--line) 0 0) 0 0/85px 100% no-repeat,
+  linear-gradient(var(--line) 0 0) 96px 8px/36% 13px no-repeat,
+  linear-gradient(var(--line) 0 0) 96px 32px/48% 9px no-repeat,
+  linear-gradient(var(--line) 0 0) 96px 55px/20% 15px no-repeat}
+.fleet-placeholders>div::after{margin-top:12px;border-top:1px solid var(--line);height:26px;border-radius:0;
+  background:linear-gradient(var(--line) 0 0) left bottom/23% 10px no-repeat,
+  linear-gradient(var(--line) 0 0) right bottom/30% 10px no-repeat}
+.fleet-load-error{padding:20px;text-align:center;color:var(--ink)}
+.fleet-load-error button{margin:8px}
 /* v67.42 — Mobile Voir la fiche popup (PC keeps normal page navigation) */
 .mobile-fiche-popup{position:fixed;inset:0;z-index:10050;display:none;align-items:stretch;justify-content:center;background:rgba(8,20,36,.66);padding:0;overscroll-behavior:contain}
 .mobile-fiche-popup.open{display:flex}
@@ -77,11 +47,18 @@ html.sbi-fleet-preload #sbiFleetProfessionalLoader{display:flex}
 html.mobile-fiche-popup-lock,html.mobile-fiche-popup-lock body{overflow:hidden!important;overscroll-behavior:none}
 /* Le popup du châssis est également disponible sur PC. */
 </style>
-<link rel="stylesheet" href="css/industrial.css?v=20261227-mobile3"><script defer src="js/industrial.js?v=20261227-mobile3"></script></head><body class="industrial"><div id="sbiFleetProfessionalLoader" role="status" aria-live="polite" aria-label="Chargement du parc de chariots"><div class="sbi-fleet-loader-card"><div class="sbi-fleet-loader-mark" aria-hidden="true">BI</div><div class="sbi-fleet-loader-ring" aria-hidden="true"></div><div class="sbi-fleet-loader-brand">BENOUATAS INDUSTRIE</div><div class="sbi-fleet-loader-title">Chargement du parc</div><div class="sbi-fleet-loader-subtitle">Préparation de vos données…</div><div class="sbi-fleet-loader-track" aria-hidden="true"><div class="sbi-fleet-loader-progress"></div></div><div class="sbi-fleet-loader-note">VEUILLEZ PATIENTER</div></div></div><div id="licenseGate" class="license-gate"><div class="license-inner"><img src="assets/sbi-benouatas-logo.webp?v=20261015f"><div class="license-loader"></div><h2>Vérification de la licence...</h2><div id="licenseInfo" class="license-info">Vérification en cours...</div></div></div><header class="ip-bar-top top"><button class="menu-btn mobile-only" onclick="toggleMenu()">☰</button><div class="brand">SBI</div><div class="avatar">H</div></header><div class="ip-top-space" aria-hidden="true"></div><div class="layout"><aside class="side desktop" data-nav></aside><main class="content"><div class="page-head"><div><h1 class="page-title">Chariots élévateurs</h1><div class="sub">Recherche et consultation</div></div><div class="actions"><a class="btn admin-only-action hidden" href="nouveau-chariot.html">＋ Nouveau chariot</a><button class="btn light" onclick="exportChariotsExcel()">Excel</button><button class="btn light" onclick="exportChariotsPDF()">PDF</button></div></div><div class="card"><details class="sbi-filter-collapse"><summary><span class="sbi-filter-icon" aria-hidden="true">☷</span><span class="sbi-filter-heading"><strong>Filtres de recherche</strong><small>Cliquez pour afficher les filtres et affiner les résultats</small></span><span id="sbiActiveFilterCount" class="sbi-filter-count">0 filtre actif</span><span class="sbi-filter-chevron" aria-hidden="true">⌄</span></summary><div class="sbi-filter-content"><input id="search" data-sbi-smart-filter-wrapped="1" class="search" placeholder="Rechercher châssis, moteur, client..."><div class="filter-grid" style="margin:9px 0"><select id="statusFilter"><option value="">Statut : Tous</option><option value="stock">En stock</option><option value="delivered">Livrés</option><option value="reserved">Réservés</option><option value="modification">Modification production</option><option value="preparation">Préparation livraison</option><option value="ready">Prêts à livrer</option></select><select id="stockFilter"><option value="">Stock : Tous</option><option value="fabrication">Fabrication</option><option value="stock1">Stock 1</option><option value="stock2">Stock 2</option><option value="showroom">Showroom</option></select><select id="engineFilter"><option value="">Moteur : Tous</option></select><select id="capacityFilter"><option value="">Capacité : Toutes</option><option value="2.5T">2.5T</option><option value="3T">3T</option><option value="3.8T">3.8T</option><option value="3.5T (TT)">3.5T (TT)</option><option value="5T">5T</option><option value="7T">7T</option><option value="10T">10T</option><option value="12T">12T</option></select><select id="mastFilter"><option value="">Mât : Tous</option></select><select id="heightFilter"><option value="">Hauteur : Toutes</option></select><button id="clearFilters" class="btn light">Réinitialiser</button></div></div></details><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px 0 8px"><div id="count" class="sub"></div><label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;white-space:nowrap" for="sortFilter">Trier par <select id="sortFilter" aria-label="Trier les chariots" style="min-width:190px;max-width:100%;padding:9px 10px;border:1px solid var(--border,#dbe3ec);border-radius:9px;background:var(--card-bg,#fff);color:inherit;font:inherit"><option value="updated_desc">Dernière modification (récent)</option><option value="updated_asc">Dernière modification (ancien)</option><option value="created_desc">Date d’ajout (récent)</option><option value="created_asc">Date d’ajout (ancien)</option><option value="chassis_asc">Référence / N° châssis (A → Z)</option><option value="chassis_desc">Référence / N° châssis (Z → A)</option><option value="capacity_asc">Capacité (croissante)</option><option value="capacity_desc">Capacité (décroissante)</option><option value="client_asc">Client (A → Z)</option><option value="client_desc">Client (Z → A)</option><option value="status_asc">Statut (A → Z)</option><option value="status_desc">Statut (Z → A)</option></select></label></div><div id="list" class="list"></div></div></main></div><div class="overlay"><aside class="side" data-nav></aside></div><div id="mobileFichePopup" class="mobile-fiche-popup" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Fiche chariot">
+<link rel="stylesheet" href="css/industrial.css?v=20261227-mobile3"><script defer src="js/industrial.js?v=20261227-mobile3"></script></head><body class="industrial"><div id="licenseGate" class="license-gate"><div class="license-inner"><img src="assets/sbi-benouatas-logo.webp?v=20261015f"><div class="license-loader"></div><h2>Vérification de la licence...</h2><div id="licenseInfo" class="license-info">Vérification en cours...</div></div></div><header class="ip-bar-top top"><button class="menu-btn mobile-only" onclick="toggleMenu()">☰</button><div class="brand">SBI</div><div class="avatar">H</div></header><div class="ip-top-space" aria-hidden="true"></div><div class="layout"><aside class="side desktop" data-nav></aside><main class="content"><div class="page-head"><div><h1 class="page-title">Chariots élévateurs</h1><div class="sub">Recherche et consultation</div></div><div class="actions"><a class="btn admin-only-action hidden" href="nouveau-chariot.html">＋ Nouveau chariot</a><button class="btn light" onclick="exportChariotsExcel()">Excel</button><button class="btn light" onclick="exportChariotsPDF()">PDF</button></div></div><div class="card"><details class="sbi-filter-collapse"><summary><span class="sbi-filter-icon" aria-hidden="true">☷</span><span class="sbi-filter-heading"><strong>Filtres de recherche</strong><small>Cliquez pour afficher les filtres et affiner les résultats</small></span><span id="sbiActiveFilterCount" class="sbi-filter-count">0 filtre actif</span><span class="sbi-filter-chevron" aria-hidden="true">⌄</span></summary><div class="sbi-filter-content"><input id="search" data-sbi-smart-filter-wrapped="1" class="search" placeholder="Rechercher châssis, moteur, client..."><div class="filter-grid" style="margin:9px 0"><select id="statusFilter"><option value="">Statut : Tous</option><option value="stock">En stock</option><option value="delivered">Livrés</option><option value="reserved">Réservés</option><option value="modification">Modification production</option><option value="preparation">Préparation livraison</option><option value="ready">Prêts à livrer</option></select><select id="stockFilter"><option value="">Stock : Tous</option><option value="fabrication">Fabrication</option><option value="stock1">Stock 1</option><option value="stock2">Stock 2</option><option value="showroom">Showroom</option></select><select id="engineFilter"><option value="">Moteur : Tous</option></select><select id="capacityFilter"><option value="">Capacité : Toutes</option><option value="2.5T">2.5T</option><option value="3T">3T</option><option value="3.8T">3.8T</option><option value="3.5T (TT)">3.5T (TT)</option><option value="5T">5T</option><option value="7T">7T</option><option value="10T">10T</option><option value="12T">12T</option></select><select id="mastFilter"><option value="">Mât : Tous</option></select><select id="heightFilter"><option value="">Hauteur : Toutes</option></select><button id="clearFilters" class="btn light">Réinitialiser</button></div></div></details><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px 0 8px"><div id="count" class="sub"></div><label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;white-space:nowrap" for="sortFilter">Trier par <select id="sortFilter" aria-label="Trier les chariots" style="min-width:190px;max-width:100%;padding:9px 10px;border:1px solid var(--border,#dbe3ec);border-radius:9px;background:var(--card-bg,#fff);color:inherit;font:inherit"><option value="updated_desc">Dernière modification (récent)</option><option value="updated_asc">Dernière modification (ancien)</option><option value="created_desc">Date d’ajout (récent)</option><option value="created_asc">Date d’ajout (ancien)</option><option value="chassis_asc">Référence / N° châssis (A → Z)</option><option value="chassis_desc">Référence / N° châssis (Z → A)</option><option value="capacity_asc">Capacité (croissante)</option><option value="capacity_desc">Capacité (décroissante)</option><option value="client_asc">Client (A → Z)</option><option value="client_desc">Client (Z → A)</option><option value="status_asc">Statut (A → Z)</option><option value="status_desc">Statut (Z → A)</option></select></label></div><div id="list" class="list" aria-busy="true" aria-label="Parc machines">
+  <div class="fleet-placeholders" aria-hidden="true"><div></div><div></div><div></div></div>
+</div></div></main></div><div class="overlay"><aside class="side" data-nav></aside></div><div id="mobileFichePopup" class="mobile-fiche-popup" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Fiche chariot">
   <div class="mobile-fiche-dialog" role="document">
     <div class="mobile-fiche-head"><div id="mobileFicheTitle" class="mobile-fiche-title">Fiche chariot</div><button id="mobileFicheClose" class="mobile-fiche-close" type="button" aria-label="Fermer la fiche">×</button></div>
     <iframe id="mobileFicheFrame" class="mobile-fiche-frame" title="Informations du chariot" loading="eager"></iframe>
   </div>
 </div>
-<footer>QR ID permanent • Données techniques et modifications stockées dans Supabase<br>© 2026 · Developed by <strong>BaCkDoooR</strong></footer><script src="js/shell.js?v=20261227-mobile3"></script><script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script><script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script><script src="maintenance-config.js?v=7"></script><script src="js/app.js?v=20261227-fv1"></script><script src="js/first-view.js?v=1"></script><script>initPage(chariotsPage())</script>
+<footer>QR ID permanent • Données techniques et modifications stockées dans Supabase<br>© 2026 · Developed by <strong>BaCkDoooR</strong></footer><script src="js/shell.js?v=20261227-mobile3"></script>
+<script src="maintenance-config.js?v=7"></script><script src="js/app.js?v=20261227-fv1"></script><script src="js/first-view.js?v=1"></script>
+<script src="js/fleet-directory.js?v=1"></script><script>
+  prepareChariotsPage();
+  initPage(startFleetDirectory);
+</script>
 <script src="js/button-icons.js?v=68.0"></script><script src="js/search-suggestions.js?v=20261029-scroll-close"></script><script src="js/mobile-fiche-popup.js?v=69.1"></script></body></html>

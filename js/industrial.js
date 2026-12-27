@@ -1,56 +1,83 @@
 // Shared by the navigation scanner and stock inventory.
 const sbiQr = (() => {
-  let loading;
+  let decoder;
   function loadDecoder(){
-    if(window.jsQR || loading)return;
-    const script=document.createElement('script');
-    loading=true;
-    script.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
-    script.onload=script.onerror=()=>{loading=false;};
-    document.head.appendChild(script);
+    if(window.jsQR)return Promise.resolve(window.jsQR);
+    if(!decoder)decoder=new Promise(resolve=>{
+      const script=document.createElement('script');
+      script.src='js/vendor/jsQR.js?v=1.4.0';
+      script.onload=()=>resolve(window.jsQR);
+      script.onerror=()=>{decoder=null;resolve(null)};
+      document.head.appendChild(script);
+    });
+    return decoder;
   }
   async function open(){
+    if(!navigator.mediaDevices?.getUserMedia)throw Error('Caméra indisponible. Essayez une photo.');
     const stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{
-      facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}
+      facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}
     }});
     const track=stream.getVideoTracks()[0];
     try{
       if(track.getCapabilities?.().focusMode?.includes('continuous'))
-        track.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
+        await track.applyConstraints({advanced:[{focusMode:'continuous'}]});
     }catch{}
     return stream;
   }
   function reader(){
-    let detector,misses=0,pending=false,requested=false;
-    try{detector=new BarcodeDetector({formats:['qr_code']});}catch{}
-    if(!detector)loadDecoder();
+    let detector,pending=false,pass=0;
+    try{detector=new BarcodeDetector({formats:['qr_code']})}catch{}
+    loadDecoder();
     const canvas=document.createElement('canvas');
     const ctx=canvas.getContext('2d',{willReadFrequently:true});
-    return async video=>{
-      const w=video.videoWidth,h=video.videoHeight;
-      if(video.readyState<2||!w||!h)return '';
+    return async source=>{
+      const live='videoWidth' in source;
+      const w=source.videoWidth||source.naturalWidth||source.width,h=source.videoHeight||source.naturalHeight||source.height;
+      if(!w||!h||(live&&source.readyState<2))return '';
       if(detector&&!pending){
         let timer;
         try{
           pending=true;
-          const result=detector.detect(video).finally(()=>{pending=false;});
-          const codes=await Promise.race([result,new Promise(resolve=>{timer=setTimeout(()=>resolve([]),450);})]);
+          const result=Promise.resolve(detector.detect(source)).finally(()=>{pending=false});
+          const codes=await Promise.race([result,new Promise(resolve=>{timer=setTimeout(()=>resolve([]),300)})]);
           if(codes[0]?.rawValue)return codes[0].rawValue;
-          if(++misses<3&&!pending)return '';
-        }catch{detector=null;loadDecoder();}
-        finally{clearTimeout(timer);}
+        }catch{pending=false;detector=null}
+        finally{clearTimeout(timer)}
       }
-      if(!window.jsQR){
-        if(detector&&!requested){requested=true;loadDecoder();}
-        if(!loading&&!detector)throw Error('Lecture QR indisponible. Vérifiez votre connexion et réessayez.');
+      const decode=window.jsQR||await Promise.race([loadDecoder(),new Promise(resolve=>setTimeout(resolve,live?120:4000))]);
+      if(!decode){
+        if(!detector&&!decoder)throw Error('Lecteur QR indisponible. Vérifiez la connexion.');
         return '';
       }
-      if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
-      ctx.drawImage(video,0,0,w,h);
-      return window.jsQR(ctx.getImageData(0,0,w,h).data,w,h,{inversionAttempts:'attemptBoth'})?.data||'';
+      // Alternate a full frame with detailed crops, including the lower half of portrait previews.
+      const regions=[[1,.5,1],[.86,.5,1.25],[.78,.68,1.55],[.78,.32,1.55],[1,.5,1.65]];
+      const attempts=live?[regions[pass++%regions.length]]:regions;
+      for(const [ratio,cy,contrast] of attempts){
+        const size=Math.min(w,h)*ratio;
+        const sw=ratio===1?w:size,sh=ratio===1?h:size;
+        const top=Math.max(0,Math.min(h-sh,h*cy-sh/2));
+        const scale=Math.min(2,(ratio===1?1600:960)/Math.max(sw,sh));
+        const width=Math.round(sw*scale),height=Math.round(sh*scale);
+        if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
+        ctx.filter='contrast('+contrast+')';
+        ctx.drawImage(source,(w-sw)/2,top,sw,sh,0,0,width,height);
+        const data=ctx.getImageData(0,0,width,height).data;
+        const result=decode(data,width,height,{inversionAttempts:'attemptBoth'});
+        if(result?.data)return result.data;
+      }
+      return '';
     };
   }
-  return {open,reader};
+  function keyFor(code){
+    const raw=String(code||'').trim();
+    let key=raw;
+    try{
+      const u=new URL(raw,location.href);
+      key=u.searchParams.get('id')||u.searchParams.get('qr')||u.searchParams.get('qr_id')||raw;
+    }catch{}
+    return /^[\w.-]{1,100}$/.test(key)?key:'';
+  }
+  return {open,reader,keyFor};
 })();
 
 (()=>{
@@ -64,7 +91,8 @@ const sbiQr = (() => {
   const actions=header.querySelector('.header-actions,.user-menu-wrap,.avatar');
   header.insertBefore(tools,actions?.parentElement===header?actions:null);
   document.body.insertAdjacentHTML('beforeend',`<nav class="ip-mobile" aria-label="Accès rapide"><a href="dashboard.html">Accueil</a><a href="chariots.html">Parc</a><button data-scan aria-label="Scanner un QR">${qr}</button><a href="agenda-planning.html">Planning</a><button id="ipMenu">Plus</button></nav>
-  <dialog id="ipReader"><form method="dialog"><button>Fermer</button></form><h2>Scanner un code QR</h2><video muted playsinline></video><p role="status"></p>
+  <dialog id="ipReader"><form method="dialog"><button>Fermer</button></form><h2>Scanner un code QR</h2><video muted playsinline style="object-fit:contain;background:#071824;border-radius:10px"></video><p role="status"></p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button type="button" data-retry>Caméra</button><button type="button" data-photo>Choisir une photo</button><input type="file" accept="image/*" hidden aria-label="Photo du code QR"></div>
   <form action="recherche.html"><input name="q" required placeholder="Châssis, série ou client" aria-label="Recherche manuelle"><button>Rechercher</button></form></dialog>`);
   document.querySelector('#ipMenu').onclick=()=>toggleMenu();
   const theme=document.querySelector('#ipTheme');
@@ -162,44 +190,64 @@ const sbiQr = (() => {
     void syncTheme();
   };
   const dialog=document.querySelector('#ipReader'),video=dialog.querySelector('video'),hint=dialog.querySelector('p');
+  const photo=dialog.querySelector('[type=file]');
   let session=0;
   function stop(){
     session++;
     video.srcObject?.getTracks().forEach(t=>t.stop());
     video.srcObject=null;
   }
+  function visit(code){
+    const key=sbiQr.keyFor(code);
+    if(!key)return false;
+    stop();
+    location.assign('chariot.html?id='+encodeURIComponent(key));
+    return true;
+  }
   dialog.onclose=stop;
   window.addEventListener('pagehide',stop);
   async function scan(){
-    dialog.showModal();
-    const id=++session;
-    hint.textContent='Placez le QR du chariot devant la caméra.';
+    if(!dialog.open)dialog.showModal();
+    stop();
+    const id=session;
+    video.hidden=false;
+    hint.textContent='Cadrez le QR entier, avec sa bordure blanche.';
     try{
       const read=sbiQr.reader();
       const stream=await sbiQr.open();
-      if(id!==session)return stream.getTracks().forEach(t=>t.stop());
+      if(id!==session||!dialog.open)return stream.getTracks().forEach(t=>t.stop());
       video.srcObject=stream;
       await video.play();
-      while(session===id && dialog.open){
+      const started=Date.now();
+      while(session===id&&dialog.open){
         const code=await read(video);
         if(id!==session||!dialog.open)return;
-        if(code){
-          const raw=code.trim();
-          const url=new URL(raw,location.href);
-          const key=url.searchParams.get('id')||url.searchParams.get('qr')||(!raw.includes('/')&&raw);
-          if(!key)throw Error();
-          stop();
-          location.assign('chariot.html?id='+encodeURIComponent(key));
-          return;
-        }
-        await new Promise(resolve=>setTimeout(resolve,180));
+        if(code&&visit(code))return;
+        if(code)hint.textContent='QR non reconnu. Utilisez une étiquette SBI.';
+        else if(Date.now()-started>4000)hint.textContent='Rapprochez le téléphone, évitez les reflets ou choisissez une photo nette.';
+        await new Promise(resolve=>setTimeout(resolve,140));
       }
-    }catch{
+    }catch(error){
       if(session!==id)return;
-      stop();
-      hint.textContent='Lecture impossible. Utilisez la recherche manuelle ou la caméra de votre téléphone.';
+      stop();video.hidden=true;
+      hint.textContent=error.name==='NotAllowedError'?'Autorisez la caméra ou choisissez une photo.':'Caméra ou lecteur indisponible. Essayez une photo ou la recherche.';
     }
   }
+  dialog.querySelector('[data-photo]').onclick=()=>photo.click();
+  photo.onchange=async()=>{
+    const file=photo.files[0];if(!file)return;
+    photo.value='';stop();video.hidden=true;
+    const id=session,url=URL.createObjectURL(file);
+    hint.textContent='Lecture de la photo…';
+    try{
+      const image=new Image();image.src=url;await image.decode();
+      if(id!==session)return;
+      const code=await sbiQr.reader()(image);
+      if(id===session&&dialog.open&&!visit(code))hint.textContent='QR illisible. Essayez une photo plus nette ou saisissez le numéro.';
+    }catch{if(id===session)hint.textContent='Photo illisible. Choisissez une autre image.'}
+    finally{URL.revokeObjectURL(url)}
+  };
+  dialog.querySelector('[data-retry]').onclick=scan;
   document.querySelectorAll('[data-scan]').forEach(b=>b.onclick=scan);
 })();
 

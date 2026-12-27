@@ -73,6 +73,24 @@ body.production-print #productionPrintTemplate{
 .docs-checklist.production-edit{table-layout:fixed}
 .docs-checklist.production-edit tr>td{width:auto;white-space:normal}
 .production-edit td input{box-sizing:border-box}
+.production-edit textarea[data-row-label]{
+ display:block;width:100%;min-width:0;box-sizing:border-box;resize:vertical;
+ font:inherit;line-height:1.35;color:inherit;background:transparent;
+ padding:7px;border:1px solid #cbd5df;border-radius:6px;overflow-wrap:anywhere;
+ field-sizing:content;min-height:36px
+}
+@media screen and (max-width:700px){
+ .docs-checklist.production-edit col:first-child{width:49%!important}
+ .docs-checklist.production-edit col:nth-child(2){width:25%!important}
+ .docs-checklist.production-edit col:last-child{width:26%!important}
+ .docs-checklist.production-edit :is(td,th){padding:4px;overflow-wrap:anywhere}
+ .docs-checklist.production-edit th{font-size:11px}
+ .production-edit textarea[data-row-label]{font-size:13px;padding:5px}
+ .production-edit td input{padding:6px 4px}
+ .production-edit .docs-row-actions button{min-width:30px;min-height:32px;padding:4px}
+ .docs-signatures.production-fields{grid-template-columns:49% 25% 26%}
+ .production-fields .docs-field label{overflow-wrap:anywhere}
+}
 .production-edit .docs-row-actions{margin-top:3px;flex-wrap:wrap}
 .docs-signatures.production-fields{grid-template-columns:37% 24.5% 38.5%;gap:0;margin-top:0}
 .production-fields .docs-field{min-width:0;padding:6px;border:1px solid #cbd5df}
@@ -130,9 +148,70 @@ body.production-print #productionPrintTemplate{
 (function(){
 'use strict';
 const KEY='sbi-production-document-profiles-v1';
-const productionRows=[
+// Exact previous labels are used only to recognize unchanged factory templates.
+const previousProductionRows=[
 'Chaine cinématique','fixation chassis sur support','tuyaux de refroidissement','tuyaux de braquage','Distributeur+leviers de commande','huile de transmission','Huile de pont moteur','huile hydraulique','huile du moteur','echappement inferieur','radiateur','bouteille eau','tuyaux de refroidissement','masque avant','distributeur','tuyau hydraulique','tuyau reservoir-pompe','tuyau reservoir-distributeur','fixation tuyaux braquage-boitier','installation electricité','klaxon AV/AR','batterie-roulis- negative chassis','levier de commande','Ensemble pédales','tuyaux gasoile','support batterie-batterie','boite visible','tuyau de frein','essieux arriere','couvre table de bord','roues','Capot','Capot radiateur','Siège',"Vérins d'inclinaison","Plaque d'accélérateur",'planchier','ailes','contre-poids','attelage','fixation de mats','etablier+necessaire+cache','cage c,poids','echappent verticale'
 ];
+const productionRows=[
+ "Chaîne cinématique",
+ "Fixation du châssis sur support",
+ "Tuyaux de refroidissement",
+ "Tuyaux de braquage",
+ "Distributeur et leviers de commande",
+ "Huile de transmission",
+ "Huile du pont moteur",
+ "Huile hydraulique",
+ "Huile moteur",
+ "Échappement inférieur",
+ "Radiateur",
+ "Bouteille d’eau",
+ "Tuyaux de refroidissement",
+ "Masque avant",
+ "Distributeur",
+ "Tuyau hydraulique",
+ "Tuyau réservoir-pompe",
+ "Tuyau réservoir-distributeur",
+ "Fixation des tuyaux de braquage au boîtier",
+ "Installation électrique",
+ "Klaxon AV/AR",
+ "Batterie – roulis – négative châssis",
+ "Levier de commande",
+ "Ensemble des pédales",
+ "Tuyaux de gazole",
+ "Support de batterie et batterie",
+ "Boîte visible",
+ "Tuyau de frein",
+ "Essieux arrière",
+ "Couvre-tableau de bord",
+ "Roues",
+ "Capot",
+ "Capot du radiateur",
+ "Siège",
+ "Vérins d’inclinaison",
+ "Plaque d’accélérateur",
+ "Plancher",
+ "Ailes",
+ "Contrepoids",
+ "Attelage",
+ "Fixation des mâts",
+ "Tablier + nécessaire + cache",
+ "Cage du contrepoids",
+ "Échappement vertical"
+];
+// The original 43-line version skipped the second hose check in the radiator group.
+function upgradeProductionChecks(profile){
+ if(profile.id!=='cpcd30-xinchai')return false;
+ const {rows,operators}=profile;
+ const missing=rows.length===43;
+ if(!missing&&rows.length!==44)return false;
+ if(!rows.every((row,i)=>row.label.trim().toUpperCase()===previousProductionRows[missing&&i>=12?i+1:i].toUpperCase()))return false;
+ if(missing){
+  rows.splice(12,0,{label:'',state:''});
+  if(operators.length>=12)operators.splice(12,0,'');
+ }
+ rows.forEach((row,i)=>row.label=productionRows[i]);
+ return true;
+}
 const testRows=[
 'Pneus, roues (écrous de roues desserrés, pression)','Niveau des fluides : huile de freins','Niveau des fluides : huile de transmission','Niveau des fluides : huile hydraulique','Niveau des fluides : huile du moteur','Niveau des fluides : huile du pont moteur','Niveau des fluides : liquide de refroidissement','Système hydraulique (réservoir hydraulique, flexibles, pompe)','Bouteille de GPL fixée solidement (si applicable)','Batteries (bornes)','Courroies (tension)','Soudures (fissures)','Fourches (bon état, même hauteur, alignement, appareillées, etc.)','Autocollants, avertissements et plaque signalétique','Toit de protection',"Moyens d'accès (marches, porte)",'Ceinture de sécurité','des rétroviseurs','Freins : de service avant et arrière','Freins : de stationnement',"Système d'éclairage, feux de position",'Témoins lumineux et instruments de lecture','Klaxon, avertisseur sonore de marche arrière','Essai à vide de toutes les commandes','Volant de direction (répond bien, moins de ¼ de tour de jeu, etc.)','Commandes hydrauliques répondent bien',"Systèmes d'élévation et d'inclinaison",'Direction (tous les modes)','Transmission, direction et gamme de vitesse','ESSAIS EN CHARGE — Prise de la charge','ESSAIS EN CHARGE — Descente','ESSAIS EN CHARGE — Fonctionnement du tablier','ESSAIS EN CHARGE — Inclinaison avant / Arrière','ESSAIS EN CHARGE — Déplacement avant / Arrière','ESSAIS EN CHARGE — Freinage en charge','ESSAIS EN CHARGE — Frein à main en charge','Graissage','Lavage'
 ];
@@ -159,11 +238,14 @@ function openStore(){
 const kinds=['production','tests'];
 const clone=x=>JSON.parse(JSON.stringify(x));
 const empty=()=>({production:[],tests:[]});
-const normalize=data=>{
+const normalize=(data,onUpgrade)=>{
  const out=empty();
  for(const k of kinds){
   if(!Array.isArray(data[k]))throw Error('Format inconnu');
   out[k]=data[k].map(p=>normalizeProfile(p,defaults[k][0]));
+ }
+ for(const profile of out.production){
+  if(upgradeProductionChecks(profile))onUpgrade?.();
  }
  return out;
 };
@@ -204,7 +286,10 @@ async function readBrowser(){
   const cached=await local(cacheKey);
   if(cached)base=normalize(JSON.parse(cached));
   for(const key of await local(null,'keys')){
-   if(String(key).startsWith(cacheKey+'.pending.'))pending.set(key,JSON.parse(await local(key)));
+   if(String(key).startsWith(cacheKey+'.pending.')){
+    const job=JSON.parse(await local(key));
+    pending.set(key,{...job,base:job.base?normalize(job.base):empty(),models:normalize(job.models)});
+   }
   }
  }catch{storageWarning=true}
  base=base||empty();
@@ -242,9 +327,11 @@ async function cloud(){
  for(let retry=0;retry<5;retry++){
   const {data,error}=await supabaseClient.from('sbi_document_versions').select('revision,payload').order('revision',{ascending:false}).limit(1);
   if(error)throw error;
-  const latest=data[0],out=latest?normalize(latest.payload):empty();
-  const imported=new Set(latest?.payload.imported||[]);
+  const latest=data[0];
   let changed=!latest;
+  // Use the normal versioned save and retry path. Never replace an existing revision.
+  const out=latest?normalize(latest.payload,()=>{changed=true}):empty();
+  const imported=new Set(latest?.payload.imported||[]);
   for(const [hash,entry] of sources){
    if(!entry.models||imported.has(hash))continue;
    merge(out,entry.models);
@@ -318,7 +405,7 @@ function productionSpans(rows){
  }
  if(start<rows.length)spans.set(start,rows.length-start);
  // Keep the cage and vertical exhaust together even on customized sheets.
- const pair=rows.findIndex((_,i)=>/^cagec(?:ontre)?poids$/.test(key(i)) && /^echapp.*verticale?$/.test(key(i+1)));
+ const pair=rows.findIndex((_,i)=>/^cage(?:du)?c(?:ontre)?poids$/.test(key(i)) && /^echapp.*verticale?$/.test(key(i+1)));
  if(pair>=0){
   for(const [i,n] of [...spans]){
    const end=i+n;
@@ -393,6 +480,7 @@ function renderProductionPrint(p){
  {
   const spans=productionSpans(p.rows);
   html+='<table class="production-grid">'+productionColumns+'<tr><td colspan="3" class="ppt-date">DATE : '+esc(val('Date'))+'</td></tr>';
+  html+='<tr class="production-head"><td>ÉLÉMENT / POINT DE CONTRÔLE</td><td>ÉTAT</td><td>PAR</td></tr>';
   p.rows.forEach((row,i)=>{
    html+='<tr class="production-task"><td>'+esc(row.label)+'</td><td>'+esc(row.state)+'</td>';
    if(spans.has(i))html+='<td rowspan="'+spans.get(i)+'">'+esc(operatorValue(p,i,spans))+'</td>';
@@ -426,12 +514,13 @@ function render(){
   return;
  }
  document.getElementById('metaFields').innerHTML=p.fields.map((f,i)=>'<div class="docs-field"><label>'+esc(f[0])+'</label><input data-field="'+i+'" value="'+esc(f[1])+'"></div>').join('');
- document.getElementById('checkRows').innerHTML=p.rows.map((r,i)=>'<tr><td><input aria-label="Point de contrôle" data-row-label="'+i+'" value="'+esc(r.label)+'"></td><td><input aria-label="État ou observation" data-row-state="'+i+'" value="'+esc(r.state)+'" placeholder="À compléter"></td><td class="docs-no-print"><div class="docs-row-actions"><button type="button" data-up="'+i+'" title="Monter">↑</button><button type="button" data-down="'+i+'" title="Descendre">↓</button><button type="button" data-delete="'+i+'" title="Supprimer">×</button></div></td></tr>').join('');
+ document.getElementById('checkRows').innerHTML=p.rows.map((r,i)=>'<tr><td><textarea rows="2" aria-label="Point de contrôle '+(i+1)+'" data-row-label="'+i+'">'+esc(r.label)+'</textarea></td><td><input aria-label="État ou observation" data-row-state="'+i+'" value="'+esc(r.state)+'" placeholder="État"></td><td class="docs-no-print"><div class="docs-row-actions"><button type="button" data-up="'+i+'" title="Monter">↑</button><button type="button" data-down="'+i+'" title="Descendre">↓</button><button type="button" data-delete="'+i+'" title="Supprimer">×</button></div></td></tr>').join('');
  const body=document.getElementById('checkRows'),table=body.closest('table');
  const production=type()==='production';
  table.classList.toggle('production-edit',production);
  table.querySelector('colgroup')?.remove();
  const last=table.tHead.rows[0].cells[2];
+ table.tHead.rows[0].cells[0].textContent='ÉLÉMENT / POINT DE CONTRÔLE ('+p.rows.length+')';
  last.textContent=production?'PAR':'ACTIONS';
  last.classList.toggle('docs-no-print',!production);
  document.getElementById('signatureFields').classList.toggle('production-fields',production);

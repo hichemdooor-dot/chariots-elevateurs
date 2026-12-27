@@ -51,6 +51,11 @@
 .agenda-page :is(input,select):hover,#find,.more input,.more select{border-color:#899ab766}
 .agenda-page :is(input,select,button):focus-visible{outline:2px solid #298cca;outline-offset:-2px}
 #find{width:min(320px,58%)}
+.orderTools{display:flex;align-items:center;gap:7px;margin-right:auto;font-size:14px}
+#sortBy{border-color:#899ab766}
+#sortBy option{color:CanvasText;background:Canvas}
+#reverse[hidden]{display:none!important}
+@media(max-width:680px){.orderTools{order:3;flex-basis:100%}#sortBy{flex:1}}
 .sheet{overflow:auto;border:1px solid #8796ab55;border-radius:12px}
 .sheet table{width:100%;border-collapse:collapse;font-size:14px;text-align:left}
 .sheet :is(td,th){padding:7px;border-bottom:1px solid #8796ab38;text-align:left}
@@ -78,7 +83,7 @@
   <div id="agendaDemoBanner" class="agenda-demo-banner">MODE APERÇU — données de démonstration. Les modifications restent dans ce navigateur et ne sont pas envoyées à Supabase.</div>
 <h1 class="agenda-title">Agenda &amp; Planning</h1>
 <nav id="tabs" aria-label="Planning"><button aria-pressed="true">Planning des chariots</button><button aria-pressed="false">Dépannage</button></nav>
-<div class="tools"><input id="find" type="search" aria-label="Rechercher" placeholder="Rechercher…"><button class="agenda-btn primary" id="add" disabled>+ Ajouter</button></div>
+<div class="tools"><input id="find" type="search" aria-label="Rechercher" placeholder="Rechercher…"><div class="orderTools"><label for="sortBy">Trier par</label><select id="sortBy"></select><button id="reverse" class="agenda-btn" hidden>↑</button></div><button class="agenda-btn primary" id="add" disabled>+ Ajouter</button></div>
 <div id="notice" role="status">Chargement…</div>
 <div class="sheet"><table id="grid"></table></div>
 <datalist id="fleet"></datalist>
@@ -310,6 +315,28 @@ function field(i,key,label){
  const type=["date","delivery"].includes(key)?"date":["time","endTime"].includes(key)?"time":"text";
  return '<input'+attrs+' type="'+type+'" value="'+safe(value)+'" placeholder="—"'+(key==="chassis"?' list="fleet"':'')+'>';
 }
+const sorts=[{key:"",direction:1},{key:"",direction:1}];
+const french=new Intl.Collator("fr",{numeric:true,sensitivity:"base"});
+function sortValue(i,key){
+ if(key==="delivery")return i.kind==="livraison"?i.date:"";
+ if(key==="prep")return String(["À faire","En cours","Prêt"].indexOf(prep(i)));
+ return String(i[key]||"").trim();
+}
+function compareRows(a,b){
+ const {key,direction}=sorts[Number(service)];
+ if(!key)return Number(!active(a))-Number(!active(b))||String(a.date||"9999").localeCompare(b.date||"9999");
+ const x=sortValue(a,key),y=sortValue(b,key);
+ return Number(!x)-Number(!y)||direction*french.compare(x,y);
+}
+function updateSort(){
+ const {key,direction}=sorts[Number(service)];
+ $("sortBy").innerHTML='<option value="">Par défaut</option>'+(service?rescue:columns).map(([k,label])=>'<option value="'+k+'">'+label+'</option>').join("");
+ $("sortBy").value=key;
+ $("reverse").hidden=!key;
+ $("reverse").textContent=direction===1?"↑":"↓";
+ $("reverse").title=direction===1?"Passer en ordre décroissant":"Passer en ordre croissant";
+ $("reverse").setAttribute("aria-label",$("reverse").title);
+}
 function render(){
  if(sharedLoadError){$("add").disabled=true;notice(sharedLoadError,true);return}
  $("add").disabled=false;
@@ -317,7 +344,7 @@ function render(){
  const q=$("find").value.trim().toLowerCase();
  const cols=service?rescue:columns;
  const matches=i=>(i.kind==="depannage")===service&&Object.values(i).join(" ").toLowerCase().includes(q);
- rows=[...items.filter(i=>i.kind==="depannage"),...queue].filter(matches).sort((a,b)=>Number(!active(a))-Number(!active(b))||String(a.date||"9999").localeCompare(b.date||"9999"));
+ rows=[...items.filter(i=>i.kind==="depannage"),...queue].filter(matches).sort(compareRows);
  if(draft)rows.unshift(draft);
  const head=cols.map(([,label])=>"<th>"+label+"</th>").join("")+'<th aria-label="Détails"></th>';
  $("grid").innerHTML="<thead><tr>"+head+"</tr></thead><tbody>"+(rows.map((i,n)=>{
@@ -389,10 +416,13 @@ function busy(value){
 function bind(){
  $("tabs").querySelectorAll("button").forEach((b,n)=>b.onclick=()=>{
   if(saveBusy)return;
-  service=!!n;expanded=draft=null;$("find").value="";
+  service=!!n;updateSort();expanded=draft=null;$("find").value="";
   $("tabs").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
   notice("");render();
  });
+ updateSort();
+ $("sortBy").onchange=e=>{sorts[Number(service)]={key:e.target.value,direction:1};updateSort();render()};
+ $("reverse").onclick=()=>{sorts[Number(service)].direction*=-1;updateSort();render()};
  $("find").oninput=render;
  $("add").disabled=false;
  $("add").onclick=()=>{

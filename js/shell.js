@@ -94,6 +94,21 @@ function initSbiNavigation(){
 .sidebar-rail:not(.sidebar-hover-expanded) .sm-side:not(.dashboard-mobile-drawer) :is(.nav-group-toggle,.sm-scan,.sm-direct a,.sm-footer>* ){justify-content:center!important}
 .sidebar-rail:not(.sidebar-hover-expanded) .sm-side:not(.dashboard-mobile-drawer) .nav-group:not(.sm-direct) .nav-group-items{display:none!important}
 }
+#mobileMenu.open,#mobileMenu.open>.dashboard-mobile-drawer{transition:none!important}
+#mobileMenu.open{
+  background:rgba(4,18,31,calc(.52 * var(--sm-progress,0)))!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+#mobileMenu.open>.dashboard-mobile-drawer{
+  transform:translate3d(calc((var(--sm-progress,0) - 1) * 100%),0,0)!important;
+  box-shadow:8px 0 28px rgba(0,0,0,calc(.24 * var(--sm-progress,0)))!important;
+}
+@media(prefers-reduced-motion:no-preference){
+  #mobileMenu.open:not(.sm-dragging){transition:background-color .22s ease-out!important}
+  #mobileMenu.open:not(.sm-dragging)>.dashboard-mobile-drawer{
+    transition:transform .22s cubic-bezier(.2,.75,.25,1),box-shadow .22s ease-out!important;
+  }
+}
 @media(max-height:570px){
 .sm-host{overflow-y:auto!important}
 .sm-host .dash-menu{flex:none!important;overflow:visible!important}
@@ -313,22 +328,101 @@ function wireNavGroups(root=document){
     });
   });
 }
+let mobileDrawer;
 function toggleMenu(force){
-  const overlay=document.querySelector('.overlay');
-  if(!overlay)return;
-  const open=typeof force==='boolean'?force:!overlay.classList.contains('open');
-  overlay.classList.toggle('open',open);
-  document.body.classList.toggle('menu-open',open);
-  const btn=document.querySelector('.menu-btn');
-  if(btn){
-    btn.setAttribute('aria-expanded',open?'true':'false');
-    btn.setAttribute('aria-label',open?'Fermer le menu':'Ouvrir le menu');
-    btn.classList.toggle('is-open',open);
+  mobileDrawer?.(force);
+}
+function initMobileDrawer(){
+  const overlay=document.getElementById('mobileMenu');
+  const side=overlay?.querySelector('.dashboard-mobile-drawer');
+  if(!side)return;
+  const mobile=matchMedia('(max-width:800px), (hover:none) and (pointer:coarse)');
+  const reduced=matchMedia('(prefers-reduced-motion:reduce)');
+  const buttons=document.querySelectorAll('.menu-btn,#ipMenu');
+  let open=false,gesture=null,closeTimer;
+  const progress=value=>overlay.style.setProperty('--sm-progress',Math.max(0,Math.min(1,value)));
+  function mount(){
+    clearTimeout(closeTimer);
+    overlay.classList.add('open');
+    // Measure once after display:none, before starting the slide.
+    return side.offsetWidth;
   }
-  if(open){
-    const first=overlay.querySelector('.nav a');
-    if(first) first.setAttribute('tabindex','0');
+  function hide(){
+    if(!open&&!gesture?.dragging)overlay.classList.remove('open');
   }
+  function setOpen(next){
+    const dragged=gesture?.dragging;
+    resetGesture();
+    if(next===open&&!dragged)return;
+    open=next;
+    if(open)mount();
+    overlay.classList.remove('sm-dragging');
+    progress(open?1:0);
+    document.body.classList.toggle('menu-open',open);
+    side.inert=!open;
+    for(const button of buttons){
+      button.setAttribute('aria-expanded',String(open));
+      if(button.id==='ipMenu')continue;
+      button.setAttribute('aria-label',open?'Fermer le menu':'Ouvrir le menu');
+      button.classList.toggle('is-open',open);
+    }
+    if(!open){
+      if(reduced.matches||!mobile.matches)hide();
+      else closeTimer=setTimeout(hide,260);
+    }
+  }
+  mobileDrawer=force=>setOpen(typeof force==='boolean'?force:!open);
+  for(const button of buttons){
+    button.setAttribute('aria-controls',overlay.id);
+    button.setAttribute('aria-expanded','false');
+  }
+  side.inert=true;
+  side.addEventListener('transitionend',event=>{
+    if(event.target===side&&event.propertyName==='transform')hide();
+  });
+  function resetGesture(){
+    document.removeEventListener('touchmove',move,true);
+    gesture=null;
+  }
+  function cancel(){setOpen(open)}
+  function start(event){
+    if(gesture)cancel();
+    if(!mobile.matches||event.touches.length!==1||window.top!==window.self)return;
+    const touch=event.touches[0],target=event.target;
+    if(open ? !overlay.contains(target) : touch.clientX>44)return;
+    if(target.closest('input,textarea,select,[contenteditable],video,canvas,dialog,[role="dialog"],.modal,.chariot-table-wrap'))return;
+    if(!open&&document.querySelector('dialog[open],.sbi-popup-open,.cs-modal-open,.public-share-mode'))return;
+    gesture={x:touch.clientX,y:touch.clientY,started:event.timeStamp,dragging:false};
+    // Only a potential edge swipe needs a cancellable listener. Leave normal scrolling alone.
+    document.addEventListener('touchmove',move,{capture:true,passive:false});
+  }
+  function move(event){
+    const touch=event.touches[0];
+    if(!gesture||event.touches.length!==1||!event.cancelable)return cancel();
+    const dx=touch.clientX-gesture.x,dy=touch.clientY-gesture.y;
+    if(!gesture.dragging){
+      if(Math.max(Math.abs(dx),Math.abs(dy))<8)return;
+      if((open ? -dx : dx)<=Math.abs(dy)*1.3)return resetGesture();
+      gesture.dragging=true;
+      overlay.classList.add('sm-dragging');
+      gesture.width=mount();
+    }
+    event.preventDefault();
+    progress((open?1:0)+dx/gesture.width);
+  }
+  function end(event){
+    if(!gesture?.dragging)return resetGesture();
+    if(event.cancelable)event.preventDefault();
+    const distance=(event.changedTouches[0].clientX-gesture.x)*(open?-1:1);
+    const flick=distance>=36&&distance/(event.timeStamp-gesture.started)>.45;
+    const commit=distance>=gesture.width*.32||flick;
+    setOpen(commit ? !open : open);
+  }
+  document.addEventListener('touchstart',start,{passive:true,capture:true});
+  document.addEventListener('touchend',end,{passive:false,capture:true});
+  document.addEventListener('touchcancel',cancel,{passive:true,capture:true});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel()});
+  window.addEventListener('resize',()=>{if(!mobile.matches)setOpen(false);else cancel()});
 }
 function closeMobileMenu(){toggleMenu(false)}
 function handleMobileNavClick(e){
@@ -390,7 +484,7 @@ function initDashboardHoverSidebar(){
   window.addEventListener('resize',syncMode);
 }
 function toggleSidebar(force){
-  if(window.innerWidth<=800){toggleMenu(force);return}
+  if(matchMedia('(max-width:800px), (hover:none) and (pointer:coarse)').matches){toggleMenu(force);return}
   // Clicking the dashboard menu button pins the sidebar open; clicking again returns it to hover mode.
   const pinned=typeof force==='boolean'?!force:!document.body.classList.contains('sidebar-pinned');
   document.body.classList.toggle('sidebar-pinned',pinned);
@@ -760,7 +854,6 @@ document.addEventListener('DOMContentLoaded',()=>{
     initSiteGlobalSearch();
     if(typeof initDashboardGlobalSearch==='function')initDashboardGlobalSearch();
   }
-  document.querySelectorAll('.menu-btn').forEach(btn=>{btn.setAttribute('aria-expanded','false');btn.setAttribute('aria-controls','mobileMenu');});
   document.querySelectorAll('.overlay').forEach((ov,i)=>{
     const side=ov.querySelector('.side');
     const close=side?.querySelector('.mobile-drawer-close');
@@ -788,22 +881,6 @@ document.addEventListener('DOMContentLoaded',()=>{
       }
     });
   });
-  document.querySelectorAll('.overlay').forEach((ov)=>{
-    const side=ov.querySelector('.dashboard-mobile-drawer');
-    if(!side) return;
-    let touchStartX=0, touchStartY=0;
-    side.addEventListener('touchstart',(e)=>{
-      const t=e.changedTouches?.[0];
-      if(!t) return;
-      touchStartX=t.clientX; touchStartY=t.clientY;
-    },{passive:true});
-    side.addEventListener('touchend',(e)=>{
-      const t=e.changedTouches?.[0];
-      if(!t) return;
-      const dx=t.clientX-touchStartX, dy=t.clientY-touchStartY;
-      if(dx < -70 && Math.abs(dx) > Math.abs(dy)*1.2) closeMobileMenu();
-    },{passive:true});
-  });
   document.querySelectorAll('.brand').forEach(el=>{el.innerHTML='<img class="site-logo" src="assets/sbi-benouatas-logo.webp?v=20261015f" alt="SBI BENOUATAS INDUSTRIE · ALGÉRIE">';});
   document.querySelectorAll('.avatar').forEach(el=>{
     const wrap=document.createElement('div');
@@ -818,12 +895,11 @@ document.addEventListener('DOMContentLoaded',()=>{
   nav();
   initSbiNavigation();
   initDashboardHoverSidebar();
+  initMobileDrawer();
   document.querySelectorAll('.overlay').forEach(ov=>{
     ov.addEventListener('click',e=>{if(e.target===ov)closeMobileMenu()});
-    ov.querySelectorAll('.nav a').forEach(a=>a.addEventListener('click',()=>closeMobileMenu()));
   });
   document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMobileMenu()});
-  window.addEventListener('resize',()=>{if(window.innerWidth>800)closeMobileMenu()});
 });
 
 
@@ -980,7 +1056,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 
 
 /* SBI PWA — shared registration and install prompt */
-(function(){var s=document.createElement('script');s.src='js/pwa.js?v=2';s.defer=true;(document.head||document.documentElement).appendChild(s)})();
+(function(){var s=document.createElement('script');s.src='js/pwa.js?v=3';s.defer=true;(document.head||document.documentElement).appendChild(s)})();
 
 
 

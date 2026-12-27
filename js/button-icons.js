@@ -218,7 +218,7 @@
 (()=>{
   const page=location.pathname.split('/').pop();
   if(!['demande-fourches.html','maintenance.html','partage-chariot.html','reinitialiser-mot-de-passe.html'].includes(page))return;
-  if(document.querySelector('link[href="css/industrial.css"]'))return;
+  if(document.querySelector('link[href="css/industrial.css"],link[href^="css/industrial.css?"]'))return;
   const style=document.createElement('link');
   style.rel='stylesheet';
   style.href='css/industrial.css';

@@ -6139,7 +6139,6 @@ function sbiRemind(){
 function sbiStartSync(){
  if(!$('#sxMetrics')||sbiStartSync.ready)return;
  sbiStartSync.ready=true;
- if('serviceWorker' in navigator)navigator.serviceWorker.register('./service-worker.js').catch(()=>{});
  const refresh=async()=>{
   if(!navigator.onLine||document.hidden||sbiStartSync.running)return;
   sbiStartSync.running=true;

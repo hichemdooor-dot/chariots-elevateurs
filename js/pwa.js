@@ -17,15 +17,95 @@
     head.appendChild(theme);
   }
 
-  if ("serviceWorker" in navigator && location.protocol === "https:") {
-    window.addEventListener("load", function () {
-      navigator.serviceWorker.register(new URL("./service-worker.js", document.baseURI), { scope: "./" })
-        .then(registration => {
-          registration.update().catch(() => {});
-          console.info("[SBI PWA] Service worker registered:", registration.scope);
-        })
-        .catch(error => console.warn("[SBI PWA] Service worker registration failed:", error));
-    }, { once: true });
+  // GitHub Pages renders sbi-release.txt on every deployment, including HTML/CSS-only edits.
+  // Keep one registration per scope. A changed script URL installs a fresh offline shell.
+  if ("serviceWorker" in navigator && window.isSecureContext && window.top === window.self) {
+    const workers = navigator.serviceWorker;
+    const workerURL = new URL("./service-worker.js", document.baseURI);
+    const releaseURL = new URL("./sbi-release.txt", document.baseURI);
+    let controller = workers.controller;
+    let checking = false;
+    let pending = false;
+    let edited = false;
+    let lastActivity = Date.now();
+    let retry;
+
+    // Never replace a draft after its field loses focus. These pages receive the
+    // fresh assets on their next normal navigation, even if a save is in flight.
+    function protectEdit(event) {
+      if (!event.target.closest?.(".sm-search")) edited = true;
+    }
+    document.addEventListener("input", protectEdit, true);
+    document.addEventListener("change", protectEdit, true);
+    for (const name of ["pointerdown", "keydown", "scroll", "submit"]) {
+      document.addEventListener(name, () => { lastActivity = Date.now(); }, { capture: true, passive: true });
+    }
+
+    function applyUpdate() {
+      clearTimeout(retry);
+      if (!pending || edited || document.hidden || !navigator.onLine) return;
+      const busy = Date.now() - lastActivity < 15000
+        || document.activeElement?.matches("input,textarea,select,[contenteditable]")
+        || document.querySelector(".overlay.open,dialog[open],#activeInventory:not([hidden]),[aria-busy=true]")
+        || Array.from(document.querySelectorAll('[role="dialog"],.modal,.showroom-edit-modal'))
+          .some(node => node.getClientRects().length);
+      if (busy) {
+        retry = setTimeout(applyUpdate, 3000);
+        return;
+      }
+      pending = false;
+      location.reload();
+    }
+
+    function onControllerChange() {
+      const next = workers.controller;
+      if (!next || next === controller) return;
+      // clients.claim() on a first installation is not an upgrade.
+      if (controller) pending = true;
+      controller = next;
+      applyUpdate();
+    }
+    workers.addEventListener("controllerchange", onControllerChange);
+
+    async function checkForUpdate() {
+      if (checking || document.hidden || !navigator.onLine) return;
+      checking = true;
+      try {
+        const response = await fetch(releaseURL, { cache: "no-store" });
+        const release = response.ok ? (await response.text()).trim() : "";
+        const url = new URL(workerURL);
+        if (/^\d{10,}-[a-f0-9]{0,64}$/i.test(release)) {
+          // Different CDN edges may briefly serve the previous deployment.
+          const active = controller && new URL(controller.scriptURL).searchParams.get("v");
+          if (parseInt(active, 10) > parseInt(release, 10)) return;
+          url.searchParams.set("v", release);
+        } else if (controller) {
+          // Static previews can serve the unrendered template. Check the existing
+          // worker in place without downgrading a versioned registration.
+          const registration = await workers.getRegistration();
+          await registration?.update();
+          return;
+        }
+        if (controller?.scriptURL !== url.href) {
+          await workers.register(url, { scope: "./", updateViaCache: "none" });
+        }
+      } catch (error) {
+        console.warn("[SBI PWA] Vérification de mise à jour différée", error);
+      } finally {
+        checking = false;
+      }
+    }
+    function resume() {
+      onControllerChange();
+      applyUpdate();
+      checkForUpdate();
+    }
+    if (document.readyState === "complete") checkForUpdate();
+    else window.addEventListener("load", checkForUpdate, { once: true });
+    window.addEventListener("online", resume);
+    window.addEventListener("pageshow", event => { if (event.persisted) resume(); });
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) resume(); });
+    setInterval(checkForUpdate, 5 * 60 * 1000);
   }
 
   let installPrompt = null;

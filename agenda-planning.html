@@ -38,180 +38,52 @@
 .agenda-btn.primary{background:#1769aa;border-color:#1769aa;color:#fff;box-shadow:0 5px 12px rgba(23,105,170,.18)}
 .agenda-btn.primary:hover{background:#105b97}
 .agenda-btn:disabled{opacity:.55;cursor:not-allowed}
-.agenda-stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
-.agenda-stat{background:#fff;border:1px solid #e1e9f0;border-radius:15px;padding:16px;min-width:0;box-shadow:0 3px 12px rgba(22,45,68,.035)}
-.agenda-stat-label{font-size:12px;font-weight:750;color:#64788b;display:flex;align-items:center;gap:7px}
-.agenda-stat-value{font-size:29px;line-height:1.2;font-weight:850;letter-spacing:-.5px;color:#153b5d;margin-top:8px}
-.agenda-stat-note{font-size:12px;color:#718397;margin-top:5px}
-.agenda-dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:0 0 9px}
-.agenda-tools{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px;border-bottom:1px solid #e8edf2}
-.agenda-date-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.agenda-period-label{font-size:16px;font-weight:850;color:#183c5b;min-width:185px}
-.agenda-view-toggle{display:flex;gap:4px;padding:4px;background:#f0f4f8;border:1px solid #e2e9ef;border-radius:12px}
-.agenda-view-toggle button{min-height:34px;border:0;padding:7px 12px;background:transparent;border-radius:8px;color:#586d80;font-weight:750;cursor:pointer}
-.agenda-view-toggle button.active{background:#fff;color:#144d7d;box-shadow:0 1px 5px rgba(20,40,60,.12)}
-.agenda-filters{display:grid;grid-template-columns:minmax(220px,1fr) 210px 185px;gap:10px;padding:13px 14px;border-bottom:1px solid #e8edf2}
-.agenda-input,.agenda-select,.agenda-textarea{box-sizing:border-box;width:100%;min-width:0;min-height:42px;padding:10px 12px;border:1px solid #d6e1eb;border-radius:10px;background:#fff;color:#173b5a;font:inherit;font-size:14px;outline:none}
-.agenda-input:focus,.agenda-select:focus,.agenda-textarea:focus{border-color:#4b9bd7;box-shadow:0 0 0 3px rgba(59,146,208,.14)}
-.agenda-chariot-picker{position:relative;width:100%;min-width:0}.agenda-chariot-options{position:absolute;left:0;right:0;top:calc(100% + 5px);z-index:10020;max-height:min(42vh,320px);overflow:auto;background:#fff;border:1px solid #cbd9e5;border-radius:12px;box-shadow:0 10px 28px rgba(15,45,70,.2);overscroll-behavior:contain}.agenda-chariot-options[hidden]{display:none}.agenda-chariot-option{display:block;width:100%;padding:12px;text-align:left;border:0;border-bottom:1px solid #edf1f5;background:#fff;color:#173b5a;font:inherit;cursor:pointer}.agenda-chariot-option:last-child{border-bottom:0}.agenda-chariot-option:active,.agenda-chariot-option:focus{background:#eaf4ff;outline:0}.agenda-chariot-option strong{display:block;font-size:14px}.agenda-chariot-option span{display:block;margin-top:3px;font-size:12px;color:#61778a}.agenda-chariot-empty{padding:13px;color:#65798b;font-size:13px}.agenda-selected-chariots{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}.agenda-selected-chip{display:inline-flex;align-items:center;gap:7px;padding:6px 9px;border:1px solid #b8d4e8;border-radius:999px;background:#eef7ff;color:#174f78;font-size:12px;font-weight:750}.agenda-selected-chip button{border:0;background:transparent;color:#a12d2d;font-size:17px;line-height:1;cursor:pointer;padding:0 1px}
-.agenda-week-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:9px;padding:14px}
-.agenda-day{min-width:0;border:1px solid #e1e9f0;background:#fbfdff;border-radius:13px;overflow:hidden;min-height:235px}
-.agenda-day.selected{border-color:#3a8bc9;box-shadow:0 0 0 2px rgba(58,139,201,.12)}
-.agenda-day-head{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;padding:11px 10px;border:0;border-bottom:1px solid #e6edf3;background:#f3f7fb;cursor:pointer;color:#173b5b}
-.agenda-day.selected .agenda-day-head{background:#e7f3ff}
-.agenda-day-name{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.45px;color:#64798e}
-.agenda-day-number{font-size:21px;font-weight:850;line-height:1.2}
-.agenda-day-count{font-size:11px;color:#62788d;background:#fff;border:1px solid #e0e8ef;border-radius:999px;padding:3px 7px;white-space:nowrap}
-.agenda-day-body{padding:8px;display:grid;gap:7px}
-.agenda-event{display:block;width:100%;min-width:0;padding:9px;border:1px solid #dce6ef;border-left:3px solid var(--event-color,#287ab5);border-radius:9px;text-align:left;background:#fff;cursor:pointer;color:#173b5b;overflow-wrap:anywhere}
-.agenda-event:hover{box-shadow:0 3px 10px rgba(21,57,86,.1);transform:translateY(-1px)}
-/* Prevent the global button-icon system from turning calendar cards into narrow flex columns. */
-.agenda-event.sbi-iconized{display:block!important;align-items:initial!important;justify-content:initial!important;gap:0!important;text-align:left!important;white-space:normal!important;overflow-wrap:normal!important;word-break:normal!important}
-.agenda-event .sbi-button-icon{display:none!important}
-.agenda-event-time{display:block;white-space:nowrap;overflow-wrap:normal!important;word-break:normal!important}
-.agenda-event-title{display:block;white-space:normal;overflow-wrap:break-word!important;word-break:normal!important}
-.agenda-event .agenda-status{display:inline-flex;width:max-content;max-width:100%;white-space:normal;overflow-wrap:normal!important;word-break:normal!important}
-.agenda-event-meta{overflow-wrap:anywhere;word-break:normal!important}
-.agenda-event-time{font-size:11px;color:#61778a;font-weight:800}
-.agenda-event-title{font-size:12px;font-weight:850;line-height:1.35;margin-top:4px}
-.agenda-event-meta{font-size:11px;color:#62768a;line-height:1.35;margin-top:4px}
-.agenda-empty-day{font-size:12px;color:#9aa8b6;text-align:center;padding:12px 3px}
-.agenda-selected-day{padding:15px;border-top:1px solid #e8edf2}
-.agenda-selected-title{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;font-weight:850;color:#173b5b}
-.agenda-list{display:grid;gap:10px}
-.agenda-list-row{display:grid;grid-template-columns:74px minmax(0,1fr) auto;gap:13px;align-items:start;padding:13px;border:1px solid #e1e9f0;border-radius:13px;background:#fff}
-.agenda-list-time{font-weight:850;color:#1a5a8c}
-.agenda-list-copy{min-width:0}
-.agenda-list-title{font-weight:850;color:#173b5b;overflow-wrap:anywhere}
-.agenda-list-meta{font-size:13px;line-height:1.55;color:#65798b;margin-top:4px;overflow-wrap:anywhere}
-.agenda-list-actions{display:flex;gap:7px;align-items:center}
-.agenda-mini-btn{border:1px solid #d8e3ec;border-radius:9px;background:#fff;min-height:35px;padding:7px 10px;color:#245273;font-weight:750;cursor:pointer}
-.agenda-mini-btn:hover{background:#f2f8fd}
-.agenda-status{display:inline-flex;padding:4px 8px;border-radius:999px;font-size:11px;font-weight:850;margin-top:6px}
-.agenda-status.planned{background:#eaf4ff;color:#185f94}
-.agenda-status.progress{background:#fff3d7;color:#8a5900}
-.agenda-status.done{background:#e4f7ed;color:#147344}
-.agenda-status.cancelled{background:#f2f3f5;color:#687482}
-.agenda-legend{display:flex;gap:13px;align-items:center;flex-wrap:wrap;padding:0 15px 15px;color:#607589;font-size:12px}
-.agenda-legend span{display:inline-flex;align-items:center;gap:6px}
-.agenda-modal{position:fixed;inset:0;background:rgba(9,28,45,.58);z-index:9999;display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto}
-.agenda-modal[hidden]{display:none}
-.agenda-dialog{width:min(820px,100%);max-height:min(92vh,1000px);overflow:auto;background:#fff;border-radius:18px;box-shadow:0 20px 70px rgba(0,0,0,.28)}
-.agenda-dialog-head{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:17px 20px;background:#123b5c;color:#fff}
-.agenda-dialog-head h2{margin:0;font-size:20px}
-.agenda-dialog-head p{margin:4px 0 0;color:#d0e1ef;font-size:12px}
-.agenda-close{border:0;border-radius:10px;width:38px;height:38px;background:rgba(255,255,255,.12);color:#fff;font-size:25px;cursor:pointer}
-.agenda-form{padding:18px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.agenda-dialog-head{transition:background-color .18s ease}.agenda-kind-indicator{display:flex;align-items:center;gap:9px;margin-top:9px;padding:9px 12px;border:1px solid var(--kind-border,#cfe2f3);border-radius:10px;background:var(--kind-bg,#f2f8ff);color:var(--kind-color,#287ab5);font-size:13px;font-weight:750}.agenda-kind-indicator .kind-icon{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border-radius:8px;background:#fff;font-size:17px}.agenda-dialog[data-kind="preparation"] .agenda-dialog-head{background:#17527b}.agenda-dialog[data-kind="modification"] .agenda-dialog-head{background:#6d28d9}.agenda-dialog[data-kind="livraison"] .agenda-dialog-head{background:#126b49}.agenda-dialog[data-kind="depannage"] .agenda-dialog-head{background:#98520b}
-.agenda-field{display:flex;flex-direction:column;gap:6px;min-width:0}
-.agenda-field.full{grid-column:1/-1}
-.agenda-field label{font-size:12px;font-weight:800;color:#3e5a72}
-.agenda-textarea{min-height:84px;resize:vertical}
-.agenda-form-actions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:9px;padding-top:8px;border-top:1px solid #e8edf2}.agenda-btn.danger{margin-right:auto;border-color:#e7b6b3;color:#a12622;background:#fff7f6}.agenda-btn.danger:hover{background:#ffe9e7}
-.agenda-alert{display:none;margin:0 18px 15px;padding:11px 12px;border-radius:10px;border:1px solid #f1c6c3;background:#fff0ef;color:#982b26;font-size:13px;line-height:1.45}
-.agenda-alert.visible{display:block}
-.agenda-toast{position:fixed;right:18px;bottom:18px;z-index:10000;background:#123b5c;color:#fff;padding:12px 16px;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.22);max-width:min(420px,calc(100vw - 36px));font-size:13px}
-.agenda-toast[hidden]{display:none}
-.agenda-loading{padding:30px;text-align:center;color:#6b7f91}
-.agenda-empty-state{padding:28px 15px;text-align:center;color:#718396}
-.agenda-empty-state strong{display:block;color:#1d4666;margin-bottom:5px}
-.agenda-muted{color:#718396;font-size:12px}
-@media(max-width:1120px){.agenda-week-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.agenda-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:760px){
- .agenda-topline{gap:12px}.agenda-head-actions{width:100%}.agenda-head-actions .agenda-btn{flex:1}
- .agenda-stat-grid{gap:8px}.agenda-stat{padding:12px}.agenda-stat-value{font-size:25px}
- .agenda-tools{align-items:stretch}.agenda-date-nav{width:100%;display:grid;grid-template-columns:42px minmax(0,1fr) 42px;gap:6px}.agenda-date-nav .agenda-btn{padding:8px}.agenda-period-label{text-align:center;min-width:0;align-self:center;font-size:14px}
- .agenda-tools{display:flex}.agenda-view-toggle{width:100%;display:grid;grid-template-columns:repeat(3,1fr)}.agenda-view-toggle button{padding:7px 4px;font-size:12px}
- .agenda-filters{grid-template-columns:1fr;padding:11px}.agenda-week-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:9px}
- .agenda-day{min-height:170px}.agenda-day-head{padding:9px 7px}.agenda-day-number{font-size:19px}.agenda-day-count{font-size:10px;padding:3px 5px}
- .agenda-day-body{padding:6px}.agenda-event{padding:7px}.agenda-event-title{font-size:11px}
- .agenda-selected-day{padding:12px 9px}.agenda-list-row{grid-template-columns:54px minmax(0,1fr);gap:9px;padding:11px}.agenda-list-actions{grid-column:2;justify-content:flex-start}
- .agenda-form{grid-template-columns:1fr;padding:14px}.agenda-field.full,.agenda-form-actions{grid-column:1}.agenda-modal{padding:0;align-items:flex-end}.agenda-dialog{width:100%;max-height:94vh;border-radius:18px 18px 0 0}.agenda-dialog-head{padding:15px}.agenda-dialog-head h2{font-size:18px}
-}
-@media(max-width:420px){.agenda-week-grid{grid-template-columns:1fr}.agenda-day{min-height:0}.agenda-day-body{grid-template-columns:repeat(2,minmax(0,1fr))}.agenda-day-body .agenda-empty-day{grid-column:1/-1}.agenda-stat-label{font-size:11px}.agenda-stat-note{font-size:11px}}
- .agenda-event-client{font-weight:700;color:#526a80;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}.agenda-event-client:empty{display:none}.agenda-event-creator{font-size:10px;color:#77899b;font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}</style>
-<link rel="stylesheet" href="css/industrial.css"><script defer src="js/industrial.js?v=20261226-workspace"></script><style>
-#queue{margin:12px 0;padding:12px;border:1px solid #8298ab66;border-radius:12px}
-#queue summary{cursor:pointer;font-weight:700}
-#queue section{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;max-height:275px;overflow:auto;margin-top:10px}
-.agenda-day.drop{outline:3px solid #0d9488;outline-offset:-3px}
-.agenda-event[draggable]{cursor:grab}
-.agenda-form-actions{flex-wrap:wrap}
-#advance[hidden]{display:none}
-#planningTabs{display:flex;gap:5px;overflow:auto;margin-bottom:15px;border-bottom:1px solid #8997aa55}
-#planningTabs button{white-space:nowrap;padding:12px 16px;background:none;border:0;border-bottom:3px solid transparent;color:inherit;font:inherit;font-weight:650;cursor:pointer}
-#planningTabs button[aria-pressed=true]{border-color:#3193ce;background:#3193ce17}
-#workspace[hidden],#periodTools[hidden],#agendaCalendar[hidden],#queue[hidden],#agendaKindFilter[hidden],#agendaKindIndicator{display:none!important}
-#workspace{padding:14px}
-#workspace .lanes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-#workspace .lane{background:#8498b010;border-radius:12px;padding:10px;border-top:3px solid var(--accent);min-width:0}
-#workspace .lane.drop{outline:2px dashed var(--accent)}
-#workspace h3{font-size:14px;margin:4px 0 12px;color:inherit;display:flex;align-items:center;gap:8px;overflow-wrap:anywhere}
-#workspace h3 span{margin-left:auto;border-radius:12px;background:#8498b026;padding:3px 9px;font-size:12px}
-#workspace .task{display:grid;gap:6px;background:var(--card-bg,rgba(128,145,163,.06));color:inherit;border:1px solid #8298ab55;border-radius:9px;padding:12px;width:100%;text-align:left;margin-bottom:8px;font:inherit;font-size:13px;cursor:pointer;overflow-wrap:anywhere}
-#workspace .task:hover,#workspace .task:focus-visible{border-color:#3193ce;background:#3193ce10}
-#workspace small{font-size:12px;opacity:.84}
-#workspace .task small:first-child{font-weight:650}
-#workspace .group{margin-bottom:18px}
-#workspace .group>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
-#extraFields{grid-column:1/-1}
-#extraFields summary{font-size:14px;cursor:pointer;padding:6px 0}
-#extraFields>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px}
-@media(max-width:1050px){#workspace .lanes{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:620px){#workspace .lanes{display:flex;overflow-x:auto;scroll-snap-type:x proximity}#workspace .lane{min-width:87%;scroll-snap-align:start}#planningTabs button{padding:11px}}
+</style>
+<style>
+.agenda-page{min-width:0}
+#tabs,.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#tabs{margin:18px 0;border-bottom:1px solid #8796ab55}
+#tabs button,.sheet button{font:inherit;color:inherit;background:transparent;border:0;cursor:pointer}
+#tabs button{padding:12px 8px;border-bottom:3px solid transparent;font-weight:650}
+#tabs [aria-pressed=true]{border-color:#298cca;background:#298cca12}
+.tools{justify-content:space-between;margin:14px 0}
+.agenda-page :is(input,select){font:inherit;color:inherit;background:transparent;min-width:0;max-width:100%;padding:9px;border:1px solid transparent;border-radius:7px;box-sizing:border-box}
+.agenda-page :is(input,select):hover,#find,.more input,.more select{border-color:#899ab766}
+.agenda-page :is(input,select,button):focus-visible{outline:2px solid #298cca;outline-offset:-2px}
+#find{width:min(320px,58%)}
+.sheet{overflow:auto;border:1px solid #8796ab55;border-radius:12px}
+.sheet table{width:100%;border-collapse:collapse;font-size:14px;text-align:left}
+.sheet :is(td,th){padding:7px;border-bottom:1px solid #8796ab38;text-align:left}
+.sheet th{background:#839ab414;padding:14px 16px;white-space:nowrap}
+.sheet :is(input,select){width:100%;min-width:125px}
+.sheet tr:hover,.more{background:#548bb00a}
+.sheet select option{color:CanvasText;background:Canvas}
+.sheet [data-key=chassis]{font-weight:650;min-width:145px}
+.sheet [data-key=prep]{font-weight:600;min-width:140px}
+.sheet [data-state="Prêt"]{background:#18ae7224}
+.sheet [data-state="En cours"]{background:#f59e0b24}
+.sheet [data-state="À faire"]{background:#8195af1c}
+.sheet .more>td>div{display:flex;flex-wrap:wrap;align-items:end;gap:12px;padding:8px}
+.more label{font-size:13px;display:grid;gap:4px;max-width:220px}
+.sheet button{padding:9px}
+.sheet .remove{color:#d94848}
+#notice{min-height:1.4em;font-size:13px;margin:8px 0}
+#notice.error{color:#d94848}
+.sheet small{display:block;padding-left:9px}
+@media(max-width:680px){.sheet table,.sheet tbody,.sheet td{display:block;width:auto}.sheet thead{position:absolute;clip-path:inset(100%)}.sheet tr{display:grid;grid-template-columns:1fr 1fr;border-bottom:2px solid #8796ab66}.sheet td{min-width:0;padding:5px;border:none}.sheet td[data-label]:before{content:attr(data-label);display:block;font-size:12px;opacity:.8;padding:3px 9px}.sheet :is(input,select),.sheet [data-key]{min-width:0}.sheet .more td,.sheet .empty{grid-column:1/-1}.sheet .more label{width:100%;max-width:none}#tabs{gap:0;font-size:14px}}
 </style></head>
 <body class="industrial">
 <header class="ip-bar-top top"><button class="menu-btn mobile-only" type="button" onclick="toggleMenu()" aria-label="Ouvrir le menu">☰</button><div class="brand">SBI</div><div class="avatar">S</div></header><div class="ip-top-space" aria-hidden="true"></div>
 <div class="layout"><aside class="side desktop" data-nav></aside><main class="content agenda-page">
   <div id="agendaDemoBanner" class="agenda-demo-banner">MODE APERÇU — données de démonstration. Les modifications restent dans ce navigateur et ne sont pas envoyées à Supabase.</div>
-  <div class="agenda-topline">
-    <div><h1 class="agenda-title">Agenda &amp; Planning</h1></div>
-    <div class="agenda-head-actions"><button id="agendaExport" class="agenda-btn" type="button">⇩ Exporter CSV</button><button id="agendaAdd" class="agenda-btn primary" type="button">＋ Nouvelle activité</button></div>
-  </div>
-<nav id="planningTabs" aria-label="Vues du planning"><button type="button" data-panel="board">Kanban</button><button type="button" data-panel="calendar">Calendrier</button><button type="button" data-panel="team">Équipe</button><button type="button" data-panel="delivery">Livraisons</button><button type="button" data-panel="service">Dépannage</button></nav>
-
-
-
-
-
-  <section class="card" style="overflow:hidden">
-    <div id="periodTools" class="agenda-tools">
-      <div class="agenda-date-nav"><button id="agendaPrev" class="agenda-btn" type="button" aria-label="Période précédente">←</button><div id="agendaPeriod" class="agenda-period-label">Cette semaine</div><button id="agendaNext" class="agenda-btn" type="button" aria-label="Période suivante">→</button></div>
-      <div class="agenda-view-toggle" role="group" aria-label="Affichage du planning"><button type="button" data-agenda-view="week" class="active">Semaine</button><button type="button" data-agenda-view="day">Jour</button><button type="button" data-agenda-view="list">Liste</button></div>
-    </div>
-    <div class="agenda-filters">
-      <input id="agendaSearch" class="agenda-input" type="search" placeholder="Rechercher client, châssis, chauffeur, camion…" aria-label="Rechercher dans l’agenda">
-      <select id="agendaKindFilter" class="agenda-select" aria-label="Filtrer par activité"><option value="">Toutes les activités</option><option value="preparation">Préparation des chariots</option><option value="modification">Modification des chariots</option><option value="pret">Prêt à livrer</option><option value="livraison">Livraison des chariots</option><option value="depannage">Camions dépanneurs</option></select>
-      <select id="agendaStatusFilter" class="agenda-select" aria-label="Filtrer par statut"><option value="">Tous les statuts</option><option>À planifier</option><option>Planifiée</option><option>En cours</option><option>Prêt / Terminé</option><option>Reportée</option><option>Annulée</option></select>
-    </div>
-<div id="workspace"></div>    <div id="queue" hidden></div><div id="agendaCalendar" class="agenda-week-grid"><div class="agenda-loading">Chargement du planning…</div></div>
-    <div id="agendaSelected" class="agenda-selected-day" hidden></div>
-
-  </section>
-
+<h1 class="agenda-title">Agenda &amp; Planning</h1>
+<nav id="tabs" aria-label="Planning"><button aria-pressed="true">Planning des chariots</button><button aria-pressed="false">Dépannage</button></nav>
+<div class="tools"><input id="find" type="search" aria-label="Rechercher" placeholder="Rechercher…"><button class="agenda-btn primary" id="add" disabled>+ Ajouter</button></div>
+<div id="notice" role="status">Chargement…</div>
+<div class="sheet"><table id="grid"></table></div>
+<datalist id="fleet"></datalist>
 </main></div>
 <div class="overlay"><aside class="side" data-nav></aside></div>
-<div id="agendaModal" class="agenda-modal" hidden>
-  <section class="agenda-dialog" role="dialog" aria-modal="true" aria-labelledby="agendaModalTitle">
-    <div class="agenda-dialog-head"><div><h2 id="agendaModalTitle">Nouvelle activité</h2><div id="agendaKindIndicator" class="agenda-kind-indicator" aria-live="polite"><span class="kind-icon" id="agendaKindIcon">🔧</span><span id="agendaKindLabel">Préparation des chariots</span></div></div><button id="agendaClose" class="agenda-close" type="button" aria-label="Fermer">×</button></div>
-    <div id="agendaFormAlert" class="agenda-alert" role="alert"></div>
-    <form id="agendaForm" class="agenda-form">
-      <div class="agenda-field full"><label for="agendaKind">Type d’activité *</label><select id="agendaKind" class="agenda-select" required><option value="preparation">Préparation des chariots</option><option value="modification">Modification des chariots</option><option value="pret">Prêt à livrer</option><option value="livraison">Livraison des chariots</option><option value="depannage">Dépannage — camion dépanneur</option></select></div>
-      <div class="agenda-field full"><label for="agendaChariot">Rechercher un châssis / chariot</label><div class="agenda-chariot-picker"><input id="agendaChariot" class="agenda-input" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="120" placeholder="Tapez un numéro de châssis pour rechercher…" aria-autocomplete="list" aria-controls="agendaChariotOptions" aria-expanded="false"><div id="agendaChariotOptions" class="agenda-chariot-options" role="listbox" aria-multiselectable="true" hidden></div><div id="agendaSelectedChariots" class="agenda-selected-chariots" aria-live="polite"></div></div><small class="agenda-muted">Recherchez un chariot, cliquez pour l’ajouter, puis répétez pour en sélectionner plusieurs.</small></div>
-      <div class="agenda-field"><label for="agendaDate">Date *</label><input id="agendaDate" class="agenda-input" type="date" required></div>
-      <div class="agenda-field"><label for="agendaStart">Heure prévue *</label><input id="agendaStart" class="agenda-input" type="time" required value="08:00"></div>
-<div class="agenda-field" id="agendaOwnerField"><label for="agendaOwner">Employé responsable</label><input list="employees" id="agendaOwner" class="agenda-input" maxlength="100" placeholder="Nom du responsable"></div>
-      <div class="agenda-field"><label for="agendaStatus">Statut</label><select id="agendaStatus" class="agenda-select"><option>À planifier</option><option selected>Planifiée</option><option>En cours</option><option>Prêt / Terminé</option><option>Reportée</option><option>Annulée</option></select></div>
-      <div class="agenda-field"><label for="agendaClient">Client</label><input id="agendaClient" class="agenda-input" maxlength="140" placeholder="Nom du client"></div>
-      <div class="agenda-field"><label for="agendaDestination">Lieu / destination</label><div class="agenda-chariot-picker"><input id="agendaDestination" class="agenda-input" type="search" autocomplete="off" autocapitalize="words" spellcheck="false" maxlength="180" placeholder="Rechercher une wilaya ou saisir une adresse" aria-autocomplete="list" aria-controls="agendaWilayaOptions" aria-expanded="false"><div id="agendaWilayaOptions" class="agenda-chariot-options" role="listbox" hidden></div></div></div>
-      <div class="agenda-field"><label for="agendaDriver">Chauffeur</label><select id="agendaDriver" class="agenda-select"><option value="">Sélectionner un chauffeur</option><option value="AISSA">AISSA</option><option value="YOUNES">YOUNES</option><option value="BILLAL">BILLAL</option><option value="HAMZA">HAMZA</option></select></div>
-<div class="agenda-field"><label for="truck">Camion / immatriculation</label><input id="truck" class="agenda-input" list="trucks" maxlength="80"></div>
-      <datalist id="employees"></datalist><datalist id="trucks"></datalist>
-<details id="extraFields"><summary>Plus de détails</summary><div>      <div class="agenda-field"><label for="agendaTitleInput">Intitulé de l’activité</label><input id="agendaTitleInput" class="agenda-input" maxlength="140" placeholder="Généré automatiquement"></div><div class="agenda-field"><label for="finish">Fin (par défaut 1 h après le début)</label><input class="agenda-input" id="finish" type="time"></div>      <div class="agenda-field full"><label for="agendaNotes">Observations / détails</label><textarea id="agendaNotes" class="agenda-textarea" maxlength="1500" placeholder="Instructions, panne signalée, précisions pour le chauffeur…"></textarea></div></div></details>
-      <div class="agenda-form-actions"><button type="button" class="agenda-btn" id="advance" hidden></button><button id="agendaDelete" class="agenda-btn danger" type="button" hidden>Supprimer</button><button id="agendaCancel" class="agenda-btn" type="button">Annuler</button><button id="agendaSave" class="agenda-btn primary" type="submit">Enregistrer l’activité</button></div>
-    </form>
-  </section>
-</div>
-<div id="agendaToast" class="agenda-toast" role="status" hidden></div>
 <footer>Agenda opérationnel SBI · Données enregistrées dans l’application · © 2026 BENOUATAS INDUSTRIE</footer>
 <script src="js/shell.js?v=20261226-workspace"></script>
 <script src="maintenance-config.js?v=agenda-20261028-v6"></script>
@@ -224,108 +96,18 @@ const TYPE="Agenda opérationnelle";
 const STORE="sbi_agenda_preview_demo_v1";
 const $=id=>document.getElementById(id);
 const kinds={pret:{label:"Prêt à livrer",color:"#0d9488"},preparation:{label:"Préparation",color:"#287ab5"},modification:{label:"Modification",color:"#7c3aed"},livraison:{label:"Livraison",color:"#15945a"},depannage:{label:"Camion dépanneur",color:"#d97706"}};
-const AGENDA_VIEW_KEY="sbi_agenda_view_v1";
-let items=[],machines=[],selectedChariots=[],selectedDate=toISO(new Date()),weekShift=0,view="week",editingId=null,saveBusy=false,toastTimer=null,sharedLoadError="";
+let items=[],machines=[],saveBusy=false,sharedLoadError="";
 let pendingRealtimeRefresh=false,realtimeRefreshTimer=null;
 function toISO(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function parseISO(s){const p=String(s||"").split("-").map(Number);return new Date(p[0]||2000,(p[1]||1)-1,p[2]||1)}
 function addDays(d,n){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()+n);return x}
 function startWeek(d){return addDays(d,-((d.getDay()+6)%7))}
-function agendaWeekStart(d){return addDays(d,-((d.getDay()+1)%7))}
-function mondayOfCurrentWeek(){return addDays(agendaWeekStart(new Date()),weekShift*7)}
-function sameDate(a,b){return String(a)===String(b)}
 function safe(v){return String(v==null?"":v).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))}
 function uuid(){return (crypto&&crypto.randomUUID)?crypto.randomUUID():"agenda_"+Date.now()+"_"+Math.random().toString(36).slice(2,9)}
 function active(i){return i.status!=="Annulée"&&i.status!=="Reportée"&&i.status!=="Prêt / Terminé"}
 function fmtDay(d){return d.toLocaleDateString("fr-FR",{day:"2-digit",month:"short"})}
 function fmtLong(s){return parseISO(s).toLocaleDateString("fr-FR",{weekday:"long",day:"2-digit",month:"long",year:"numeric"})}
 function ordered(a,b){return (a.time||"99:99").localeCompare(b.time||"99:99")||String(a.title||"").localeCompare(String(b.title||""),"fr")}
-function getFiltered(){const q=$("agendaSearch").value.trim().toLocaleLowerCase("fr");const kind=$("agendaKindFilter").value;const status=$("agendaStatusFilter").value;return items.filter(i=>inPanel(i)&&(!kind||i.kind===kind)&&(!status||i.status===status)&&(!q||[i.title,i.chassis,i.client,i.destination,i.driver,i.truck,i.owner,i.notes,kinds[i.kind]?.label].join(" ").toLocaleLowerCase("fr").includes(q)))}
-function eventStatusClass(s){if(s==="Prêt / Terminé")return "done";if(s==="En cours")return "progress";if(s==="Annulée")return "cancelled";return "planned"}
-function eventMeta(i){return [i.client,i.chassis,i.destination,i.driver?("Chauffeur : "+i.driver):"",i.truck,i.owner?("Responsable : "+i.owner):""].filter(Boolean).join(" · ")}
-function eventHtml(i,compact){const kind=kinds[i.kind]||kinds.preparation;return '<button type="button" draggable="true" class="agenda-event" style="--event-color:'+kind.color+'" data-edit="'+safe(i.id)+'" aria-label="Modifier '+safe(i.title)+'"><div class="agenda-event-time">'+safe(i.time||"—")+'</div><div class="agenda-event-title">'+safe(i.title||kind.label)+'</div>'+(!compact&&i.client?'<div class="agenda-event-meta agenda-event-client">'+safe(i.client)+'</div>':"")+(i.createdByName?'<div class="agenda-event-meta agenda-event-creator">Ajouté par : '+safe(i.createdByName)+'</div>':"")+( eventMeta(i)?'<div class="agenda-event-meta">'+safe(eventMeta(i))+'</div>':"")+'<span class="agenda-status '+eventStatusClass(i.status)+'">'+safe(i.status||"Planifiée")+'</span></button>'}
-let panel="board",visibleQueue=[];
-const lanes=["preparation","modification","pret","livraison"];
-function inPanel(i){
- if(panel==="delivery")return i.kind==="livraison";
- if(panel==="service")return i.kind==="depannage";
- if(panel==="team")return true;
- return i.kind!=="depannage";
-}
-function taskCard(i){
- const when=i.date?fmtDay(parseISO(i.date))+" · "+(i.time||""):"À planifier";
- const details=[i.client,i.owner,i.driver,i.truck,i.destination].filter(Boolean).join(" · ");
- return '<button type="button" class="task" draggable="'+(panel==="board")+'" data-task="'+safe(i.id)+'"><small>'+safe(when)+'</small><strong>'+safe(i.title||i.chassis)+'</strong>'+
- (i.chassis&&!String(i.title).includes(i.chassis)?'<small>'+safe(i.chassis)+'</small>':'')+
- (details?'<span>'+safe(details)+'</span>':'')+
- (i.date?'<small>'+safe((panel==="board"?"":kinds[i.kind]?.label+" · ")+i.status)+'</small>':'')+'</button>';
-}
-function renderPanel(){
- const calendar=panel==="calendar",fixed=panel==="delivery"||panel==="service";
- document.querySelectorAll("[data-panel]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.panel===panel)));
- $("agendaKindFilter").hidden=fixed;
- $("agendaKindFilter").querySelector('[value="depannage"]').hidden=panel!=="team";
- $("periodTools").hidden=!calendar;$("agendaCalendar").hidden=!calendar;
- $("workspace").hidden=calendar;
- $("queue").hidden=!calendar||!visibleQueue.length;
- $("agendaAdd").textContent=panel==="service"?"+ Intervention":panel==="delivery"?"+ Livraison":"+ Nouvelle activité";
- if(calendar)return false;
- $("agendaSelected").hidden=true;
- const list=getFiltered().sort((a,b)=>a.date.localeCompare(b.date)||ordered(a,b));
- const current=list.filter(i=>!["Annulée","Prêt / Terminé"].includes(i.status)||$("agendaStatusFilter").value);
- const box=$("workspace");
- if(panel==="board"){
-  const tasks=current.concat(visibleQueue);
-  box.innerHTML='<p style="margin:0 0 12px;font-size:13px">Glissez une carte pour changer d’étape ou ouvrez-la pour la modifier.</p><div class="lanes">'+lanes.map(k=>{
-   const group=tasks.filter(i=>i.kind===k);
-   return '<section class="lane" data-lane="'+k+'" style="--accent:'+kinds[k].color+'"><h3>'+kinds[k].label+'<span>'+group.length+'</span></h3>'+(group.map(taskCard).join("")||"<small>Aucune activité</small>")+'</section>';
-  }).join("")+'</div>';
- }else{
-  const groups=new Map();
-  const today=toISO(new Date());
-  const rank=i=>i.date>=today?0:1;
-  const sorted=(panel==="team"?current:list).sort((a,b)=>rank(a)-rank(b)||(rank(a)?b.date.localeCompare(a.date):a.date.localeCompare(b.date))||ordered(a,b));
-  for(const i of sorted){
-   const names=panel==="team"?[i.owner,i.driver,i.truck&&"Camion · "+i.truck].filter(Boolean):[fmtLong(i.date)];
-   for(const name of new Set(names.length?names:["Non affecté"])){
-    if(!groups.has(name))groups.set(name,[]);
-    groups.get(name).push(i);
-   }
-  }
-  box.innerHTML=Array.from(groups,([name,rows])=>'<section class="group"><h3>'+safe(name)+'<span>'+rows.length+'</span></h3><div>'+rows.map(taskCard).join("")+'</div></section>').join("")||"<p>Aucune activité pour cette sélection.</p>";
- }
- return true;
-}
-function renderWeek(){
- const base=mondayOfCurrentWeek(),filtered=getFiltered().sort(ordered);
- $("agendaPeriod").textContent=base.toLocaleDateString("fr-FR",{day:"2-digit",month:"short"})+" – "+fmtDay(addDays(base,6))+" "+base.getFullYear();
- $("agendaCalendar").className="agenda-week-grid";
- $("agendaSelected").hidden=true;
- $("agendaCalendar").innerHTML=Array.from({length:7},(_,n)=>{
-  const d=addDays(base,n),date=toISO(d),list=filtered.filter(i=>i.date===date).sort(ordered);
-  return '<section class="agenda-day '+(selectedDate===date?"selected":"")+'"><button class="agenda-day-head" type="button" data-select-day="'+date+'"><span><span class="agenda-day-name">'+d.toLocaleDateString("fr-FR",{weekday:"short"})+'</span><br><span class="agenda-day-number">'+d.getDate()+'</span></span><span class="agenda-day-count">'+list.length+'</span></button><div class="agenda-day-body">'+(list.length?list.map(i=>eventHtml(i,true)).join(""):'<div class="agenda-empty-day">Aucune activité</div>')+'</div></section>';
- }).join("");
-}
-function renderRows(list){
- if(!list.length)return '<div class="agenda-empty-state"><strong>Aucune activité pour cette période.</strong>Ajoutez une préparation, une livraison ou une mission de camion dépanneur.</div>';
- return '<div class="agenda-list">'+list.map(i=>'<div class="agenda-list-row"><div class="agenda-list-time">'+safe(i.time||"—")+'</div><div class="agenda-list-copy"><div class="agenda-list-title"><i class="agenda-dot" style="background:'+(kinds[i.kind]||kinds.preparation).color+';vertical-align:middle;margin-right:5px"></i>'+safe(i.title)+'</div><div class="agenda-list-meta">'+safe(fmtLong(i.date))+' · '+safe((kinds[i.kind]||kinds.preparation).label)+'<br>'+safe(eventMeta(i)||"Aucun détail supplémentaire")+(i.notes?"<br>"+safe(i.notes):"")+'</div><span class="agenda-status '+eventStatusClass(i.status)+'">'+safe(i.status||"Planifiée")+'</span></div><div class="agenda-list-actions"><button class="agenda-mini-btn" type="button" data-edit="'+safe(i.id)+'">Modifier</button></div></div>').join("")+'</div>';
-}
-function renderDay(){
- const list=getFiltered().filter(i=>i.date===selectedDate).sort(ordered);
- $("agendaPeriod").textContent=fmtLong(selectedDate);
- $("agendaCalendar").className="";
- $("agendaCalendar").innerHTML="";
- $("agendaSelected").hidden=false;
- $("agendaSelected").innerHTML='<div class="agenda-selected-title"><span>'+safe(fmtLong(selectedDate))+'</span><button class="agenda-btn primary" type="button" id="agendaAddSelected">＋ Ajouter ce jour</button></div>'+renderRows(list);
-}
-function renderList(){
- const list=getFiltered().filter(i=>i.date>=toISO(mondayOfCurrentWeek())&&i.date<=toISO(addDays(mondayOfCurrentWeek(),6))).sort((a,b)=>a.date.localeCompare(b.date)||ordered(a,b));
- $("agendaPeriod").textContent="Liste de la semaine";
- $("agendaCalendar").className="";
- $("agendaCalendar").innerHTML="";
- $("agendaSelected").hidden=false;
- $("agendaSelected").innerHTML=renderRows(list);
-}
 let plans=[],queue=[];
 const stages={"Préparation livraison":"preparation","Modification production":"modification","Prêt à livrer":"pret"};
 function renderQueue(){
@@ -345,118 +127,12 @@ function renderQueue(){
   if([c.qr_id,c.chassis,c.serial_number].some(v=>assigned.has("*:"+norm(v))||assigned.has(kind+":"+norm(v))))continue;
   queue.push({id:"auto-"+key,kind,chassis:key,client:c.client||"",title:kinds[kind].label+" · "+(c.chassis||key),status:"À planifier"});
  }
- const box=$("queue"),open=box.querySelector("details")?.open;
- const q=$("agendaSearch").value.trim().toLowerCase(),k=$("agendaKindFilter").value,s=$("agendaStatusFilter").value;
- const visible=visibleQueue=queue.filter(i=>(!k||k===i.kind)&&(!s||s===i.status)&&[i.title,i.client,i.chassis].join(" ").toLowerCase().includes(q));
- box.hidden=!visible.length;
- box.innerHTML='<details '+(open?'open':'')+'><summary>À planifier · '+visible.length+' chariots — selon le statut du parc</summary><p>Ouvrez une activité ou glissez-la sur un jour pour choisir son horaire.</p><section>'+visible.map(i=>eventHtml(i,true)).join("")+'</section></details>';
- for(const [id,key] of [["employees","owner"],["trucks","truck"]]){
-  $(id).innerHTML=[...new Set(items.map(i=>i[key]).filter(Boolean))].map(v=>'<option value="'+safe(v)+'"></option>').join("");
- }
 }
-function render(){
- renderQueue();
-
- document.querySelectorAll("[data-agenda-view]").forEach(b=>b.classList.toggle("active",b.dataset.agendaView===view));
- if(sharedLoadError&&!DEMO){
-  $("agendaCalendar").hidden=false;$("workspace").hidden=true;$("queue").hidden=true;
-  $("agendaCalendar").className="";
-  $("agendaCalendar").innerHTML='<div class="agenda-empty-state"><strong>Impossible de charger les activités partagées.</strong>'+safe(sharedLoadError)+'<br>Vérifiez votre connexion et les autorisations, puis rechargez la page.</div>';
-  $("agendaSelected").hidden=true;return;
- }
- if(renderPanel())return;
- if(view==="week")renderWeek();else if(view==="day")renderDay();else renderList();
-}
-function populateChariotOptions(){
- $("agendaWilayaOptions").hidden=true;$("agendaDestination").setAttribute("aria-expanded","false");
- const box=$("agendaChariotOptions"),q=String($("agendaChariot").value||"").trim().toLocaleLowerCase("fr");
- const seen=new Set();
- const isDelivered=c=>{const status=String(c.statut||c.status||c.etat||c.statut_livraison||"").trim().toLocaleLowerCase("fr");return ["livré","livree","livrée","delivered","livré au client"].includes(status)||Boolean(c.date_livraison||c.delivery_date)&&!["en stock","stock","réservé","reserve","en cours de fabrication"].includes(status)};
- const reserved=new Set(items.filter(item=>!item.deleted&&active(item)&&item.kind===$("agendaKind").value&&item.date).flatMap(item=>String(item.chassis||"").split(/[,;\\n]+/).map(v=>v.trim().toLocaleLowerCase("fr")).filter(Boolean)));
- const current=items.find(item=>String(item.id)===String(editingId||""));
- if(current?.chassis)String(current.chassis).split(/[,;\\n]+/).forEach(v=>reserved.delete(v.trim().toLocaleLowerCase("fr")));
- const counts=new Map();
- for(const c of machines)if(c.chassis&&!isDelivered(c))counts.set(c.chassis,(counts.get(c.chassis)||0)+1);
- const matches=machines.map(c=>({c,key:String(counts.get(c.chassis)>1?c.qr_id:c.chassis||c.qr_id||c.serial_number||"").trim()})).filter(x=>x.key&&!isDelivered(x.c)&&(!reserved.has(x.key.toLocaleLowerCase("fr"))||selectedChariots.some(v=>v.toLocaleLowerCase("fr")===x.key.toLocaleLowerCase("fr")))&&!seen.has(x.key)&&seen.add(x.key)).filter(x=>!q||[x.key,x.c.chassis,x.c.client,x.c.capacity,x.c.engine,x.c.qr_id,x.c.serial_number].some(v=>String(v||"").toLocaleLowerCase("fr").includes(q))).slice(0,100);
- box.innerHTML=matches.length?matches.map(({c,key})=>'<button type="button" class="agenda-chariot-option" role="option" aria-selected="'+selectedChariots.some(v=>v.toLocaleLowerCase("fr")===key.toLocaleLowerCase("fr"))+'" data-chariot-value="'+safe(key)+'"><strong>'+(selectedChariots.some(v=>v.toLocaleLowerCase("fr")===key.toLocaleLowerCase("fr"))?"✓ ":"＋ ")+safe(key)+'</strong><span>'+safe([key!==c.chassis?c.chassis:"",c.client,c.capacity,c.engine].filter(Boolean).join(" · ")||"Chariot SBI")+'</span></button>').join(""):'<div class="agenda-chariot-empty">'+(q?"Aucun chariot correspondant.":"Tapez un numéro de châssis pour afficher les résultats.")+'</div>';
- box.hidden=false;$("agendaChariot").setAttribute("aria-expanded","true");
-}
-function renderSelectedChariots(){
- const box=$("agendaSelectedChariots");if(!box)return;
- box.innerHTML=selectedChariots.length?selectedChariots.map(value=>'<span class="agenda-selected-chip">'+safe(value)+'<button type="button" data-remove-chassis="'+safe(value)+'" aria-label="Retirer '+safe(value)+'">×</button></span>').join(""):'<span class="agenda-muted">Aucun chariot sélectionné</span>';
-}
-function addSelectedChariot(value){
- const key=String(value||"").trim();if(!key)return;
- if(!selectedChariots.some(v=>v.toLocaleLowerCase("fr")===key.toLocaleLowerCase("fr")))selectedChariots.push(key);
- $("agendaChariot").value="";renderSelectedChariots();populateChariotOptions();
-}
-function showToast(message){const el=$("agendaToast");el.textContent=message;el.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.hidden=true,3600)}
-function showAlert(message){$("agendaFormAlert").textContent=message;$("agendaFormAlert").classList.add("visible")}
-function clearAlert(){$("agendaFormAlert").textContent="";$("agendaFormAlert").classList.remove("visible")}
-const WILAYAS=[["01","Adrar"],["02","Chlef"],["03","Laghouat"],["04","Oum El Bouaghi"],["05","Batna"],["06","Béjaïa"],["07","Biskra"],["08","Béchar"],["09","Blida"],["10","Bouira"],["11","Tamanrasset"],["12","Tébessa"],["13","Tlemcen"],["14","Tiaret"],["15","Tizi Ouzou"],["16","Alger"],["17","Djelfa"],["18","Jijel"],["19","Sétif"],["20","Saïda"],["21","Skikda"],["22","Sidi Bel Abbès"],["23","Annaba"],["24","Guelma"],["25","Constantine"],["26","Médéa"],["27","Mostaganem"],["28","M'Sila"],["29","Mascara"],["30","Ouargla"],["31","Oran"],["32","El Bayadh"],["33","Illizi"],["34","Bordj Bou Arréridj"],["35","Boumerdès"],["36","El Tarf"],["37","Tindouf"],["38","Tissemsilt"],["39","El Oued"],["40","Khenchela"],["41","Souk Ahras"],["42","Tipaza"],["43","Mila"],["44","Aïn Defla"],["45","Naâma"],["46","Aïn Témouchent"],["47","Ghardaïa"],["48","Relizane"],["49","Timimoun"],["50","Bordj Badji Mokhtar"],["51","Ouled Djellal"],["52","Béni Abbès"],["53","In Salah"],["54","In Guezzam"],["55","Touggourt"],["56","Djanet"],["57","El M'Ghair"],["58","El Meniaa"],["59","Aflou"],["60","Barika"],["61","El Kantara"],["62","Bir El Ater"],["63","El Aricha"],["64","Ksar Chellala"],["65","Aïn Oussara"],["66","Messaad"],["67","Ksar El Boukhari"],["68","Bou Saâda"],["69","El Abiodh Sidi Cheikh"]];
 const DEFAULT_AGENDA_DRIVERS=["AISSA","YOUNES","BILLAL","HAMZA"],AGENDA_DRIVER_CONFIG_TYPE="Configuration chauffeurs",AGENDA_DRIVER_CACHE_KEY="sbi_delivery_drivers_v1";
 let agendaDrivers=[...DEFAULT_AGENDA_DRIVERS];
 function normalizeAgendaDrivers(values){const out=[],seen=new Set();(Array.isArray(values)?values:[]).forEach(value=>{const name=String(value||"").trim().replace(/\s+/g," ").toLocaleUpperCase("fr"),key=name.toLocaleLowerCase("fr");if(name&&!seen.has(key)){seen.add(key);out.push(name)}});return out}
-function renderAgendaDrivers(preferredValue){const select=$("agendaDriver");if(!select)return;const chosen=preferredValue===undefined?select.value:String(preferredValue||"");select.innerHTML='<option value="">Sélectionner un chauffeur</option>'+agendaDrivers.map(name=>'<option value="'+safe(name)+'">'+safe(name)+'</option>').join("");if(chosen&&!agendaDrivers.includes(chosen)){const option=document.createElement("option");option.value=chosen;option.textContent=chosen;select.appendChild(option)}select.value=chosen||""}
 function cachedAgendaDrivers(){try{const parsed=JSON.parse(localStorage.getItem(AGENDA_DRIVER_CACHE_KEY)||"null");return Array.isArray(parsed)?normalizeAgendaDrivers(parsed):null}catch(_){return null}}
-async function loadAgendaDrivers(){try{const {data,error}=await supabaseClient.from("maintenance").select("travaux,created_at").eq("qr_id","SYSTEM").eq("type",AGENDA_DRIVER_CONFIG_TYPE).order("created_at",{ascending:false}).limit(1);if(error)throw error;let names=null;if(data&&data.length){try{const payload=JSON.parse(String(data[0].travaux||"{}"));if(Array.isArray(payload))names=payload;else if(Array.isArray(payload.drivers))names=payload.drivers}catch(_){}}if(names===null){const cached=cachedAgendaDrivers();names=cached===null?DEFAULT_AGENDA_DRIVERS:cached}agendaDrivers=normalizeAgendaDrivers(names);try{localStorage.setItem(AGENDA_DRIVER_CACHE_KEY,JSON.stringify(agendaDrivers))}catch(_){}}catch(error){agendaDrivers=cachedAgendaDrivers()||[...DEFAULT_AGENDA_DRIVERS];console.warn("Liste des chauffeurs non chargée depuis Supabase",error)}renderAgendaDrivers()}
-function populateWilayaOptions(){$("agendaChariotOptions").hidden=true;$("agendaChariot").setAttribute("aria-expanded","false");const input=$("agendaDestination"),box=$("agendaWilayaOptions"),q=input.value.trim().toLocaleLowerCase("fr");const list=WILAYAS.filter(([code,name])=>!q||(code+" "+name+" "+code+" - "+name).toLocaleLowerCase("fr").includes(q));box.innerHTML=list.length?list.map(([code,name])=>{const label=code+" - "+name;return '<button type="button" class="agenda-chariot-option" role="option" data-wilaya="'+safe(label)+'"><strong>'+safe(label)+'</strong><span>Wilaya d’Algérie</span></button>'}).join(""):'<div class="agenda-chariot-empty">Aucune wilaya trouvée. Vous pouvez saisir une adresse libre.</div>';$("agendaChariotOptions").hidden=true;$("agendaChariot").setAttribute("aria-expanded","false");box.hidden=false;input.setAttribute("aria-expanded","true")}
-function updateKindAppearance(){const kind=$("agendaKind").value;const map={pret:{label:"Prêt à livrer",icon:"✓",color:"#0d9488",bg:"#effaf4",border:"#bce8d0"},preparation:{label:"Préparation des chariots",icon:"🔧",color:"#287ab5",bg:"#eff7ff",border:"#c6e2fa"},modification:{label:"Modification des chariots",icon:"🛠️",color:"#7c3aed",bg:"#f5f3ff",border:"#ddd6fe"},livraison:{label:"Livraison des chariots",icon:"🚚",color:"#15945a",bg:"#effaf4",border:"#bce8d0"},depannage:{label:"Dépannage — camion dépanneur",icon:"🛠️",color:"#d97706",bg:"#fff7ed",border:"#f5d3a8"}};const x=map[kind]||map.preparation;const dialog=document.querySelector(".agenda-dialog");dialog.dataset.kind=kind;const indicator=$("agendaKindIndicator");indicator.style.setProperty("--kind-color",x.color);indicator.style.setProperty("--kind-bg",x.bg);indicator.style.setProperty("--kind-border",x.border);$("agendaKindIcon").textContent=x.icon;$("agendaKindLabel").textContent=x.label;}
-function showFields(){
- const kind=$("agendaKind").value;updateKindAppearance();
- const next={preparation:"modification",modification:"pret",pret:"livraison"}[kind];
- $("advance").hidden=!editingId||!next;
- $("advance").textContent=next?"Passer à « "+kinds[next].label+" »":"";
- if(kind==="preparation")$("agendaDestination").placeholder="Zone de préparation / atelier";
-  else if(kind==="modification")$("agendaDestination").placeholder="Atelier / zone de modification";
- else if(kind==="livraison")$("agendaDestination").placeholder="Wilaya (numéro) ou adresse de livraison";
- else $("agendaDestination").placeholder="Wilaya (numéro), adresse ou lieu de panne";
- $("agendaChariot").placeholder=kind==="depannage"?"Chariot / véhicule concerné (facultatif)":"Rechercher un chariot existant";
- $("agendaDriver").placeholder=kind==="preparation"?"Chauffeur (facultatif)":"Nom du chauffeur";
- const hideDetails=lanes.slice(0,3).includes(kind);
- for(const key of ["truck","agendaDriver"]){
-  const field=$(key);
-  field.parentElement.style.display=hideDetails&&!field.value?"none":"flex";
- }
- $("agendaKind").querySelectorAll("option").forEach(o=>o.hidden=(o.value==="depannage")!==(kind==="depannage"));
- $("agendaKind").parentElement.style.display=kind==="depannage"?"none":"flex";
- $("agendaModalTitle").textContent=(editingId?"Modifier":"Créer")+(kind==="depannage"?" une intervention":" une activité");
-
- $("agendaClient").parentElement.style.display=hideDetails?"none":"flex";
- $("agendaDestination").parentElement.parentElement.style.display=hideDetails?"none":"flex";
-
-}
-function openForm(item){
- editingId=item?item.id:null;clearAlert();
- $("agendaForm").reset();$("extraFields").open=false;
- $("agendaModalTitle").textContent=item?"Modifier l’activité":"Nouvelle activité";
- $("agendaKind").value=item?.kind||(panel==="service"?"depannage":panel==="delivery"?"livraison":$("agendaKindFilter").value||"preparation");
- $("agendaDate").value=item?.date||selectedDate||toISO(new Date());
- $("agendaTitleInput").value=item?.title||"";
- $("agendaStart").value=item?.time||"08:00";
-  selectedChariots=String(item?.chassis||"").split(/[,;\n]+/).map(v=>v.trim()).filter(Boolean);$("agendaChariot").value="";renderSelectedChariots();populateChariotOptions();
- $("agendaClient").value=item?.client||"";
- $("agendaDestination").value=item?.destination||"";
- renderAgendaDrivers(item?.driver||"");
- $("finish").value=item?.endTime||"";
- $("truck").value=item?.truck||"";
-  $("agendaOwner").value=item?.owner||"";
- $("agendaStatus").value=item?.status||"Planifiée";
- $("agendaNotes").value=item?.notes||"";
- $("agendaSave").textContent=item?"Enregistrer les modifications":"Enregistrer l’activité";$("agendaDelete").hidden=!item||!canDeleteActivity(item);
- showFields();$("agendaModal").hidden=false;document.body.style.overflow="hidden";setTimeout(()=>($("agendaKind").value==="depannage"?$("agendaChariot"):$("agendaKind")).focus(),50);
-}
-function closeForm(){$("agendaModal").hidden=true;document.body.style.overflow="";editingId=null;clearAlert();if(pendingRealtimeRefresh)scheduleRealtimeRefresh()}
-function inferMachine(){
- const value=$("agendaChariot").value.trim().toLocaleLowerCase("fr");
- const c=machines.find(x=>[x.chassis,x.qr_id,x.serial_number].some(v=>String(v||"").trim().toLocaleLowerCase("fr")===value));
- if(c&& !$("agendaClient").value.trim())$("agendaClient").value=c.client||"";
- if(c&& !$("agendaTitleInput").value.trim())$("agendaTitleInput").value=({preparation:"Préparation",modification:"Modification",livraison:"Livraison",depannage:"Dépannage"}[$("agendaKind").value]||"Activité")+" · "+(c.chassis||c.qr_id||"Chariot");
-}
-function getFormItem(){
- const kind=$("agendaKind").value;
- const chassisList=[...selectedChariots];
- return {...items.find(i=>i.id===editingId),id:editingId||uuid(),kind:kind,date:$("agendaDate").value,time:$("agendaStart").value,endTime:$("finish").value,title:$("agendaTitleInput").value.trim()||[kinds[kind].label,chassisList.join(", ")||$("agendaClient").value.trim()||$("agendaDestination").value.trim()].filter(Boolean).join(" · "),chassis:chassisList.join(", "),chassisList,client:$("agendaClient").value.trim(),destination:$("agendaDestination").value.trim(),driver:$("agendaDriver").value.trim(),truck:$("truck").value.trim(),owner:$("agendaOwner").value.trim(),status:$("agendaStatus").value,notes:$("agendaNotes").value.trim(),updatedAt:new Date().toISOString()}}
+async function loadAgendaDrivers(){try{const {data,error}=await supabaseClient.from("maintenance").select("travaux,created_at").eq("qr_id","SYSTEM").eq("type",AGENDA_DRIVER_CONFIG_TYPE).order("created_at",{ascending:false}).limit(1);if(error)throw error;let names=null;if(data&&data.length){try{const payload=JSON.parse(String(data[0].travaux||"{}"));if(Array.isArray(payload))names=payload;else if(Array.isArray(payload.drivers))names=payload.drivers}catch(_){}}if(names===null){const cached=cachedAgendaDrivers();names=cached===null?DEFAULT_AGENDA_DRIVERS:cached}agendaDrivers=normalizeAgendaDrivers(names);try{localStorage.setItem(AGENDA_DRIVER_CACHE_KEY,JSON.stringify(agendaDrivers))}catch(_){}}catch(error){agendaDrivers=cachedAgendaDrivers()||[...DEFAULT_AGENDA_DRIVERS];console.warn("Liste des chauffeurs non chargée depuis Supabase",error)}}
 function effectiveEndTime(item){if(item.endTime)return item.endTime;const parts=String(item.time||"00:00").split(":").map(Number);const total=Math.min(1439,(parts[0]||0)*60+(parts[1]||0)+60);return String(Math.floor(total/60)).padStart(2,"0")+":"+String(total%60).padStart(2,"0")}
 function duplicateFor(next){
  if(next.status==="Annulée")return "";
@@ -465,7 +141,7 @@ function duplicateFor(next){
   if(String(old.id)===String(next.id)||old.deleted||old.status==="Annulée"||old.kind!==next.kind||old.date!==next.date)continue;
   const nextChassis=String(next.chassis||"").split(/[,;\n]+/).map(norm).filter(Boolean),oldChassis=String(old.chassis||"").split(/[,;\n]+/).map(norm).filter(Boolean);
   const overlap=nextChassis.find(value=>oldChassis.includes(value));
-  if(overlap)return "Doublon interdit : le chariot (« "+overlap+" ») possède déjà une activité de ce type à la date du "+formatDate(next.date)+". Modifiez l’activité existante ou choisissez une autre date.";
+  if(overlap)return "Doublon interdit : le chariot (« "+overlap+" ») possède déjà une activité de ce type à la date du "+fmtLong(next.date)+". Modifiez l’activité existante ou choisissez une autre date.";
   if(!nextChassis.length&&!oldChassis.length&&norm(old.time)===norm(next.time)&&norm(old.title)===norm(next.title)&&norm(old.client)===norm(next.client)&&norm(old.destination)===norm(next.destination)){
    return "Doublon interdit : une activité identique existe déjà à cette date et à cette heure. Modifiez l’activité existante au lieu de la recréer.";
   }
@@ -532,8 +208,11 @@ async function writeAgendaEvent(item,row){
  return supabaseClient.from("maintenance").insert(events);
 }
 async function loadShared(){
+ const version=revision;
  const data=await readSbiScheduleEvents([TYPE]);
- try{plans=await loadDeliveryPlans()}catch(e){console.warn(e)}
+ const latestPlans=await loadDeliveryPlans();
+ if(version!==revision||editing()){pendingRealtimeRefresh=true;scheduleRealtimeRefresh();return}
+ plans=latestPlans;
  sharedLoadError="";
  const map=new Map();
  (data||[]).forEach(row=>{try{const p=JSON.parse(String(row.travaux||"{}"));if(!p.id)return;const stamp=String(row.created_at||p.updatedAt||"");const prev=map.get(String(p.id));if(!prev||stamp>=prev._stamp)map.set(String(p.id),{...p,createdBy:p.createdBy||row.created_by||null,createdByName:p.createdByName||row.technicien||"",_stamp:stamp})}catch(e){}});
@@ -545,9 +224,9 @@ function scheduleRealtimeRefresh(){
  realtimeRefreshTimer=setTimeout(async()=>{
   realtimeRefreshTimer=null;
   if(!pendingRealtimeRefresh||DEMO)return;
-  if(!$("agendaModal").hidden||saveBusy){scheduleRealtimeRefresh();return}
+  if(editing()){scheduleRealtimeRefresh();return}
   pendingRealtimeRefresh=false;
-  try{await loadChariots();machines=CHARIOTS;await loadShared();if($("agendaModal").hidden)render()}catch(err){console.warn("Synchronisation temps réel de l’agenda impossible",err)}
+  try{await loadChariots();machines=CHARIOTS;await loadShared();if(!editing())render();else{pendingRealtimeRefresh=true;scheduleRealtimeRefresh()}}catch(err){console.warn("Synchronisation temps réel de l’agenda impossible",err)}
  },300);
 }
 function subscribeAgendaRealtime(){
@@ -576,160 +255,158 @@ function sampleItems(){
  {id:"demo-delivery2",kind:"livraison",date:toISO(addDays(base,4)),time:"13:30",endTime:"15:00",title:"Livraison chariot 5T",chassis:"G6-EXEMPLE-050",client:"Client Exemple D",destination:"Bordj Bou Arréridj",driver:"BILLAL",truck:"",owner:"",status:"À planifier",notes:"Documents de livraison à vérifier."}
  ];
 }
-function openNew(){if(panel!=="calendar")selectedDate=toISO(new Date());openForm(null)}
 function canDeleteActivity(item){if(!item)return false;if(DEMO)return true;const userId=typeof currentUser!=="undefined"?(currentUser?.id||null):null;return !!userId&&((typeof isAdmin==="function"&&isAdmin())||String(item.createdBy||"")===String(userId))}
-async function deleteCurrentActivity(){
- if(!editingId||saveBusy)return;
- const item=items.find(i=>i.id===editingId);if(!item)return;
- if(!canDeleteActivity(item)){showAlert("Vous pouvez supprimer uniquement les activités que vous avez créées. Un administrateur peut supprimer toutes les activités.");return}
- if(!confirm("Supprimer définitivement cette activité de l’agenda partagé ?"))return;
- saveBusy=true;$("agendaDelete").disabled=true;$("agendaDelete").textContent="Suppression…";
- try{
-  if(DEMO){items=items.filter(i=>i.id!==editingId);localStorage.setItem(STORE,JSON.stringify(items));}
-  else{
-   const tombstone={...item,createdBy:item.createdBy||currentUser.id,deleted:true,updatedAt:new Date().toISOString()};
-   const row={qr_id:"SYSTEM",date:item.date,technicien:(typeof getUserDisplayName==="function"?getUserDisplayName():"SBI"),type:TYPE,travaux:JSON.stringify(tombstone),created_by:typeof currentUser!=="undefined"?(currentUser?.id||null):null};
-   const result=await writeAgendaEvent(tombstone,row);if(result.error)throw result.error;
-   items=items.filter(i=>i.id!==editingId);
+let service=false,draft=null,expanded=null,rows=[],revision=0;
+const today=()=>toISO(new Date());
+const columns=[["chassis","Châssis"],["client","Client"],["prep","Préparation"],["delivery","Livraison"],["driver","Chauffeur"]];
+const rescue=[["title","Intervention"],["client","Client"],["date","Date"],["truck","Camion"],["driver","Chauffeur"],["status","Statut"]];
+const statuses=["À planifier","Planifiée","En cours","Prêt / Terminé","Reportée","Annulée"];
+const prep=i=>i.prep||(i.kind==="pret"||i.kind==="livraison"||i.status==="Prêt / Terminé"?"Prêt":i.status==="En cours"?"En cours":"À faire");
+function notice(msg,error=false){$("notice").textContent=msg;$("notice").classList.toggle("error",error)}
+function field(i,key,label){
+ const value=key==="prep"?prep(i):key==="delivery"?(i.kind==="livraison"?i.date:""):i[key]||"";
+ const options=key==="driver"?["",...agendaDrivers]:key==="prep"?["À faire","En cours","Prêt"]:key==="status"?statuses:null;
+ const attrs=' aria-label="'+safe(label)+'" data-key="'+key+'"';
+ if(options)return '<select'+attrs+' data-state="'+safe(value)+'">'+[...new Set([...options,value])].map(x=>'<option value="'+safe(x)+'"'+(x===value?' selected':'')+'>'+safe(x||"—")+'</option>').join("")+'</select>';
+ const type=["date","delivery"].includes(key)?"date":["time","endTime"].includes(key)?"time":"text";
+ return '<input'+attrs+' type="'+type+'" value="'+safe(value)+'" placeholder="—"'+(key==="chassis"?' list="fleet"':'')+'>';
+}
+function render(){
+ if(sharedLoadError){$("add").disabled=true;notice(sharedLoadError,true);return}
+ $("add").disabled=false;
+ renderQueue();
+ const q=$("find").value.trim().toLowerCase();
+ const cols=service?rescue:columns;
+ const matches=i=>(i.kind==="depannage")===service&&Object.values(i).join(" ").toLowerCase().includes(q);
+ rows=[...items,...queue].filter(matches).sort((a,b)=>Number(!active(a))-Number(!active(b))||String(a.date||"9999").localeCompare(b.date||"9999"));
+ if(draft)rows.unshift(draft);
+ const head=cols.map(([,label])=>"<th>"+label+"</th>").join("")+'<th aria-label="Détails"></th>';
+ $("grid").innerHTML="<thead><tr>"+head+"</tr></thead><tbody>"+(rows.map((i,n)=>{
+  const details=[...(service?[["chassis","Véhicule"]]:[["title","Intitulé"],["status","Statut"],...(i.kind!=="livraison"?[["date","Date de préparation"]]:[]),["truck","Camion"]]),["time","Heure"],["endTime","Fin"],["destination","Lieu"],["owner","Responsable"],["notes","Notes"]];
+  const open=expanded===i.id;
+  const cells=cols.map(([k,label],index)=>'<td data-label="'+label+'">'+field(i,k,label)+(index===0&&!service?'<small>'+safe([!i.chassis?i.title:"",i.kind==="modification"?"Modification":"",!active(i)?i.status:"",i.kind!=="livraison"&&i.date?fmtLong(i.date):""].filter(Boolean).join(" · "))+'</small>':"")+'</td>').join("");
+  const row='<tr data-row="'+n+'">'+cells+'<td><button data-action="details" aria-label="Détails" aria-expanded="'+open+'">'+(open?"Fermer":"•••")+'</button></td></tr>';
+  if(!open)return row;
+  return row+'<tr class="more" data-row="'+n+'"><td colspan="'+(cols.length+1)+'"><div>'+details.map(([k,label])=>'<label>'+label+field(i,k,label)+'</label>').join("")+(items.includes(i)&&canDeleteActivity(i)?'<button class="remove" data-action="delete">Supprimer</button>':'')+'</div></td></tr>';
+ }).join("")||'<tr><td class="empty" colspan="'+(cols.length+1)+'">Aucune activité</td></tr>')+"</tbody>";
+ $("fleet").innerHTML=machines.filter(m=>!isDelivered(m)).map(m=>'<option value="'+safe(m.chassis||m.qr_id)+'">'+safe(m.client)+'</option>').join("");
+}
+function edited(i,key,value){
+ const next={...i,updatedAt:new Date().toISOString()};
+ if(!items.some(x=>x.id===i.id))next.id=uuid();
+ if(key==="delivery"){
+  if(value){
+   next.prep=prep(i);
+   if(i.kind!=="livraison"){
+    next.previousStage={kind:i.kind,date:i.date,status:i.status};
+    next.status="Planifiée";
+   }
+   next.kind="livraison";next.date=value;
+  }else{
+   const prior=i.previousStage||{};
+   next.kind=prior.kind||"preparation";next.date=prior.date||today();next.status=prep(i)==="En cours"?"En cours":prior.status||"À planifier";
+   if(prep(i)==="Prêt")next.kind="pret";
   }
-  closeForm();render();showToast(DEMO?"Activité supprimée de l’aperçu.":"Activité supprimée de l’agenda partagé.");
- }catch(err){console.error(err);showAlert("Suppression impossible : "+(typeof friendlySupabaseError==="function"?friendlySupabaseError(err):(err?.message||String(err)))+". Vérifiez vos droits d’écriture.");}
- finally{saveBusy=false;$("agendaDelete").disabled=false;$("agendaDelete").textContent="Supprimer";}
-}
-async function saveForm(e){
- e.preventDefault();if(saveBusy)return;clearAlert();
- const item=getFormItem();
- const prior=items.find(i=>i.id===item.id);
- if(prior&&prior.kind!==item.kind)item.history=[...(prior.history||[]),{kind:prior.kind,date:prior.date,time:prior.time,owner:prior.owner,status:prior.status}];
- if(item.endTime&&item.endTime<=item.time){$("extraFields").open=true;return showAlert("La fin doit être après le début.")}
- if(item.kind==="pret"&&!item.chassis)return showAlert("Sélectionnez un chariot.");
- if(!item.date||!item.time||!item.title){showAlert("Veuillez renseigner le type, la date, l’intitulé et l’heure prévue.");return}
- if(item.kind==="livraison"&&!item.chassis){showAlert("Sélectionnez au moins un chariot pour ajouter automatiquement cette livraison dans « Planning des livraisons ».");return}
- if(item.kind==="preparation"){
-  const dailyPreparationCount=items.filter(existing=>!existing.deleted&&existing.date===item.date&&existing.kind==="preparation"&&String(existing.id)!==String(editingId||"")).length;
-  if(dailyPreparationCount>=6){showAlert("Limite atteinte : 6 préparations de chariots maximum le "+formatDate(item.date)+". Choisissez une autre date ou modifiez une préparation existante.");return}
+ }else if(key==="prep"){
+  next.prep=value;
+  if(i.kind!=="livraison"){
+   next.kind=value==="Prêt"?"pret":i.kind==="modification"?"modification":"preparation";
+   next.status=value==="En cours"?"En cours":value==="Prêt"?"Planifiée":"À planifier";
+  }
+ }else{
+  next[key]=value;
+  if(key==="status"&&i.kind!=="livraison"&&i.kind!=="depannage")next.prep=value==="Prêt / Terminé"?"Prêt":value==="En cours"?"En cours":"À faire";
  }
- const duplicate=duplicateFor(item);if(duplicate){showAlert(duplicate);return}
- const conflict=conflictFor(item);if(conflict){showAlert(conflict);return}
- saveBusy=true;$("agendaSave").disabled=true;$("agendaSave").textContent="Enregistrement…";
- try{
-  await persist(item);selectedDate=item.date;weekShift=Math.round((agendaWeekStart(parseISO(item.date))-agendaWeekStart(new Date()))/(7*86400000));closeForm();render();showToast(DEMO?"Activité enregistrée dans l’aperçu.":"Activité enregistrée dans l’agenda partagé.");
- }catch(err){console.error(err);showAlert("Enregistrement impossible : "+(typeof friendlySupabaseError==="function"?friendlySupabaseError(err):(err?.message||String(err)))+". Vérifiez votre connexion et les droits d’écriture sur le journal maintenance.");}
- finally{saveBusy=false;$("agendaSave").disabled=false;$("agendaSave").textContent=editingId?"Enregistrer les modifications":"Enregistrer l’activité";}
+ if(key==="chassis"){
+  const match=machines.find(m=>[m.chassis,m.qr_id].includes(value));
+  if(match)next.client=match.client||"";
+  next.chassisList=value.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean);
+  if(i.chassis&&i.title?.endsWith(" · "+i.chassis))next.title=i.title.slice(0,-i.chassis.length)+value;
+ }
+ if(i===draft&&key==="chassis"&&queue.some(x=>x.chassis===value))throw Error("Ce châssis figure déjà dans le tableau. Modifiez sa ligne.");
+ if(!next.date&&key==="date")throw Error("Choisissez une date.");
+ if(!next.chassis&&next.kind!=="depannage"&&(i===draft||i.chassis||next.kind==="livraison"))throw Error("Indiquez le châssis.");
+ if(next.kind==="depannage"&&!next.title)throw Error("Indiquez l’intervention.");
+ next.date ||= today();
+ next.title ||= kinds[next.kind].label+" · "+next.chassis;
+ if(next.endTime&&(!next.time||next.endTime<=next.time))throw Error("Vérifiez les heures de début et de fin.");
+ if(next.kind==="preparation"&&items.filter(x=>x.id!==next.id&&x.kind==="preparation"&&x.date===next.date&&active(x)).length>=6&&active(next)&&(!items.includes(i)||next.date!==i.date||i.kind!=="preparation"))throw Error("Six préparations sont déjà prévues ce jour. Choisissez une autre date dans les détails.");
+ const problem=duplicateFor(next)||(next.time&&conflictFor(next));
+ if(problem)throw Error(problem);
+ return next;
 }
-function exportCsv(){
- const rows=getFiltered().sort((a,b)=>a.date.localeCompare(b.date)||ordered(a,b));
- const headers=["Date","Heure prévue","Type","Intitulé","Châssis / véhicule","Client","Lieu / destination","Chauffeur","Camion","Responsable","Statut","Observations"];
- const values=rows.map(i=>[i.date,i.time,kinds[i.kind]?.label||i.kind,i.title,i.chassis,i.client,i.destination,i.driver,i.truck,i.owner,i.status,i.notes]);
- const csv="\uFEFF"+[headers,...values].map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(";")).join("\r\n");
- const blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="SBI_agenda_"+toISO(new Date())+".csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+
+function busy(value){
+ if(value)revision++;
+ saveBusy=value;
+ document.querySelectorAll(".agenda-page button,.agenda-page input,.agenda-page select").forEach(el=>el.disabled=value);
 }
 function bind(){
- $("planningTabs").onclick=e=>{
-  const b=e.target.closest("[data-panel]");if(!b)return;
-  panel=b.dataset.panel;
-  $("agendaKindFilter").value="";$("agendaStatusFilter").value="";
-  render();
- };
- const board=$("workspace");
- board.onclick=e=>{
-  const b=e.target.closest("[data-task]");if(!b)return;
-  const i=items.find(x=>x.id===b.dataset.task);
-  schedule(b.dataset.task,i?.date||toISO(new Date()));
- };
- let moving="";
- board.ondragstart=e=>{
-  const b=e.target.closest("[data-task]");if(!b||panel!=="board")return;
-  moving=b.dataset.task;e.dataTransfer.setData("text/plain",moving);e.dataTransfer.effectAllowed="move";
- };
- function resetLane(){board.querySelectorAll(".lane.drop").forEach(n=>n.classList.remove("drop"))}
- board.ondragend=()=>{moving="";resetLane()};
- board.ondragover=e=>{
-  const lane=e.target.closest("[data-lane]");if(!lane||!moving)return;
-  e.preventDefault();resetLane();lane.classList.add("drop");
- };
- board.ondrop=e=>{
-  const lane=e.target.closest("[data-lane]");if(!lane||!moving||saveBusy)return;
-  e.preventDefault();resetLane();
-  const i=items.concat(queue).find(x=>x.id===moving);moving="";
-  if(!i||i.kind===lane.dataset.lane)return;
-  schedule(i.id,i.date||toISO(new Date()));
-  setStage(lane.dataset.lane);
- };
- function setStage(next){
-  const old=kinds[$("agendaKind").value].label;
-  $("agendaKind").value=next;
-  const title=$("agendaTitleInput");
-  if(title.value===old||title.value.startsWith(old+" · "))title.value=kinds[next].label+title.value.slice(old.length);
-  $("agendaStatus").value="Planifiée";showFields();
- }
- $("advance").onclick=()=>{
-  const next={preparation:"modification",modification:"pret",pret:"livraison"}[$("agendaKind").value];
-  if(!next)return;
-  setStage(next);
- };
- function schedule(id,date){
-  const i=items.find(i=>i.id===id)||queue.find(i=>i.id===id);
-  if(!i||saveBusy)return;
-  openForm(i.date?i:null);
-  if(!i.date){
-   selectedChariots=[i.chassis];renderSelectedChariots();
-   $("agendaKind").value=i.kind;$("agendaTitleInput").value=i.title;
-   $("agendaClient").value=i.client;showFields();
-  }
-  $("agendaDate").value=date;
- }
- $("queue").onclick=e=>{const b=e.target.closest("[data-edit]");if(b)schedule(b.dataset.edit,selectedDate)};
- let drag="";
- function clearDrop(){document.querySelectorAll(".agenda-day.drop").forEach(d=>d.classList.remove("drop"))}
- document.addEventListener("dragstart",e=>{
-  const b=e.target.closest(".agenda-event[data-edit]");if(!b)return;
-  drag=b.dataset.edit;e.dataTransfer.setData("text/plain",drag);e.dataTransfer.effectAllowed="move";
+ $("tabs").querySelectorAll("button").forEach((b,n)=>b.onclick=()=>{
+  if(saveBusy)return;
+  service=!!n;expanded=draft=null;$("find").value="";
+  $("tabs").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
+  notice("");render();
  });
- document.addEventListener("dragend",()=>{drag="";clearDrop()});
- $("agendaCalendar").ondragover=e=>{
-  const d=e.target.closest(".agenda-day");if(!drag||!d)return;
-  e.preventDefault();clearDrop();d.classList.add("drop");
+ $("find").oninput=render;
+ $("add").disabled=false;
+ $("add").onclick=()=>{
+  $("find").value="";
+  draft={id:uuid(),kind:service?"depannage":"preparation",date:today(),status:"À planifier",chassis:"",title:""};
+  expanded=null;render();$("grid").querySelector("input").focus();
+  notice(service?"Saisissez l’intervention.":"Saisissez le châssis.");
  };
- $("agendaCalendar").ondrop=e=>{
-  const d=e.target.closest(".agenda-day");if(!drag||!d)return;
-  e.preventDefault();clearDrop();schedule(drag,d.querySelector("[data-select-day]").dataset.selectDay);drag="";
+ $("grid").onkeydown=e=>{
+  if(e.key==="Enter"&&e.target.tagName==="INPUT")e.target.blur();
+  if(e.key==="Escape"){draft=null;expanded=null;render();notice("")}
  };
- $("agendaAdd").addEventListener("click",openNew);
- $("agendaClose").addEventListener("click",closeForm);$("agendaCancel").addEventListener("click",closeForm);$("agendaDelete").addEventListener("click",deleteCurrentActivity);$("agendaForm").addEventListener("submit",saveForm);
- $("agendaKind").addEventListener("change",()=>{
-  const title=$("agendaTitleInput");
-  const old=Object.values(kinds).find(k=>title.value===k.label||title.value.startsWith(k.label+" · "));
-  if(old)title.value=kinds[$("agendaKind").value].label+title.value.slice(old.label.length);
-  showFields();populateChariotOptions();
- });$("agendaDestination").addEventListener("focus",populateWilayaOptions);$("agendaDestination").addEventListener("input",populateWilayaOptions);$("agendaWilayaOptions").addEventListener("click",e=>{const option=e.target.closest("[data-wilaya]");if(!option)return;$("agendaDestination").value=option.dataset.wilaya;$("agendaWilayaOptions").hidden=true;$("agendaDestination").setAttribute("aria-expanded","false");$("agendaChariotOptions").hidden=true;$("agendaChariot").setAttribute("aria-expanded","false")});$("agendaChariot").addEventListener("focus",populateChariotOptions);$("agendaChariot").addEventListener("input",populateChariotOptions);$("agendaChariotOptions").addEventListener("click",e=>{const option=e.target.closest("[data-chariot-value]");if(option)addSelectedChariot(option.dataset.chariotValue)});$("agendaSelectedChariots").addEventListener("click",e=>{const remove=e.target.closest("[data-remove-chassis]");if(!remove)return;selectedChariots=selectedChariots.filter(v=>v!==remove.dataset.removeChassis);renderSelectedChariots();populateChariotOptions()});document.addEventListener("click",e=>{if(!e.target.closest("#agendaChariot")&&!e.target.closest("#agendaChariotOptions")){$("agendaChariotOptions").hidden=true;$("agendaChariot").setAttribute("aria-expanded","false")}});
- $("agendaExport").addEventListener("click",exportCsv);
- $("agendaPrev").addEventListener("click",()=>{if(view==="day")selectedDate=toISO(addDays(parseISO(selectedDate),-1));else{weekShift--;selectedDate=toISO(mondayOfCurrentWeek())}render()});
- $("agendaNext").addEventListener("click",()=>{if(view==="day")selectedDate=toISO(addDays(parseISO(selectedDate),1));else{weekShift++;selectedDate=toISO(mondayOfCurrentWeek())}render()});
- document.querySelectorAll("[data-agenda-view]").forEach(b=>b.addEventListener("click",()=>{view=b.dataset.agendaView;try{localStorage.setItem(AGENDA_VIEW_KEY,view)}catch(_){}render()}));
- $("agendaSearch").addEventListener("input",render);$("agendaKindFilter").addEventListener("change",render);$("agendaStatusFilter").addEventListener("change",render);
- $("agendaCalendar").addEventListener("click",e=>{const edit=e.target.closest("[data-edit]");if(edit){const item=items.find(i=>i.id===edit.dataset.edit);if(item)openForm(item);return}const day=e.target.closest("[data-select-day]");if(day){selectedDate=day.dataset.selectDay;render();}});
- $("agendaSelected").addEventListener("click",e=>{if(e.target.closest("#agendaAddSelected")){openNew();return}const edit=e.target.closest("[data-edit]");if(edit){const item=items.find(i=>i.id===edit.dataset.edit);if(item)openForm(item)}});
- $("agendaModal").addEventListener("click",e=>{if(e.target===$("agendaModal"))closeForm()});
- document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("agendaModal").hidden)closeForm()});
+ $("grid").onchange=async e=>{
+  const key=e.target.dataset.key;
+  if(!key||saveBusy)return;
+  const i=rows[e.target.closest("tr").dataset.row],value=e.target.value.trim();
+  if(key==="chassis"&&i.kind==="livraison"&&!confirm("Modifier le châssis de la livraison planifiée ?"))return render();
+  if(i.kind==="livraison"&&((key==="delivery"&&!value)||(key==="status"&&value==="Annulée"))&&!confirm("Annuler la livraison planifiée ?"))return render();
+  try{
+   const next=edited(i,key,value);
+   busy(true);notice("Enregistrement…");
+   await persist(next);
+   if(i===draft)draft=null;
+   if(expanded===i.id)expanded=next.id;
+   notice("Enregistré");
+  }catch(err){notice(err.message||"Échec de l’enregistrement.",true)}
+  finally{busy(false);render()}
+ };
+ $("grid").onclick=async e=>{
+  const action=e.target.dataset.action;if(!action||saveBusy)return;
+  const i=rows[e.target.closest("tr").dataset.row];
+  if(action==="details"){expanded=expanded===i.id?null:i.id;render();return}
+  if(!canDeleteActivity(i)||!confirm("Supprimer cette activité du planning ?"))return;
+  busy(true);
+  try{
+   if(!DEMO)await persist({...i,deleted:true,updatedAt:new Date().toISOString()});
+   items=items.filter(x=>x.id!==i.id);
+   if(DEMO)localStorage.setItem(STORE,JSON.stringify(items));
+   notice("Activité supprimée");expanded=null;
+  }catch(err){notice(err.message,true)}
+  finally{busy(false);render()}
+ };
 }
+function editing(){return saveBusy||draft||$("grid").contains(document.activeElement)}
+
 async function page(){
- // Always open the agenda on the current Saturday–Friday week, not the last browsed week/view.
- weekShift=0;selectedDate=toISO(new Date());view="week";
- try{localStorage.setItem(AGENDA_VIEW_KEY,"week")}catch(_){}
  if(!await session())return;
  try{await loadChariots();machines=Array.isArray(CHARIOTS)?CHARIOTS:[]}catch(err){machines=[];console.warn("Liste des chariots indisponible dans Agenda",err)}
  try{await loadShared()}catch(err){sharedLoadError=typeof friendlySupabaseError==="function"?friendlySupabaseError(err):(err?.message||String(err));items=[];}
  // Opening the agenda must never resubmit a cancelled delivery.
  await loadAgendaDrivers();
- bind();render();
+ notice("");bind();render();
  subscribeAgendaRealtime();
 
 }
 function demoPage(){
  $("agendaDemoBanner").style.display="block";
  try{const parsed=JSON.parse(localStorage.getItem(STORE)||"null");items=Array.isArray(parsed)?parsed:sampleItems()}catch(e){items=sampleItems()}
- machines=[];renderAgendaDrivers();bind();render();
+ machines=[];notice("");bind();render();
 }
 if(DEMO)demoPage();else if(typeof initPage==="function")initPage(page());
 })();

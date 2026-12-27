@@ -137,23 +137,44 @@
 .agenda-event[draggable]{cursor:grab}
 .agenda-form-actions{flex-wrap:wrap}
 #advance[hidden]{display:none}
+#planningTabs{display:flex;gap:5px;overflow:auto;margin-bottom:15px;border-bottom:1px solid #8997aa55}
+#planningTabs button{white-space:nowrap;padding:12px 16px;background:none;border:0;border-bottom:3px solid transparent;color:inherit;font:inherit;font-weight:650;cursor:pointer}
+#planningTabs button[aria-pressed=true]{border-color:#3193ce;background:#3193ce17}
+#workspace[hidden],#periodTools[hidden],#agendaCalendar[hidden],#queue[hidden],#agendaKindFilter[hidden],#agendaKindIndicator{display:none!important}
+#workspace{padding:14px}
+#workspace .lanes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+#workspace .lane{background:#8498b010;border-radius:12px;padding:10px;border-top:3px solid var(--accent);min-width:0}
+#workspace .lane.drop{outline:2px dashed var(--accent)}
+#workspace h3{font-size:14px;margin:4px 0 12px;color:inherit;display:flex;align-items:center;gap:8px;overflow-wrap:anywhere}
+#workspace h3 span{margin-left:auto;border-radius:12px;background:#8498b026;padding:3px 9px;font-size:12px}
+#workspace .task{display:grid;gap:6px;background:var(--card-bg,rgba(128,145,163,.06));color:inherit;border:1px solid #8298ab55;border-radius:9px;padding:12px;width:100%;text-align:left;margin-bottom:8px;font:inherit;font-size:13px;cursor:pointer;overflow-wrap:anywhere}
+#workspace .task:hover,#workspace .task:focus-visible{border-color:#3193ce;background:#3193ce10}
+#workspace small{font-size:12px;opacity:.84}
+#workspace .task small:first-child{font-weight:650}
+#workspace .group{margin-bottom:18px}
+#workspace .group>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+#extraFields{grid-column:1/-1}
+#extraFields summary{font-size:14px;cursor:pointer;padding:6px 0}
+#extraFields>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px}
+@media(max-width:1050px){#workspace .lanes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){#workspace .lanes{display:flex;overflow-x:auto;scroll-snap-type:x proximity}#workspace .lane{min-width:87%;scroll-snap-align:start}#planningTabs button{padding:11px}}
 </style></head>
 <body class="industrial">
 <header class="ip-bar-top top"><button class="menu-btn mobile-only" type="button" onclick="toggleMenu()" aria-label="Ouvrir le menu">☰</button><div class="brand">SBI</div><div class="avatar">S</div></header><div class="ip-top-space" aria-hidden="true"></div>
 <div class="layout"><aside class="side desktop" data-nav></aside><main class="content agenda-page">
   <div id="agendaDemoBanner" class="agenda-demo-banner">MODE APERÇU — données de démonstration. Les modifications restent dans ce navigateur et ne sont pas envoyées à Supabase.</div>
   <div class="agenda-topline">
-    <div><h1 class="agenda-title">Agenda &amp; Planning</h1><p class="agenda-subtitle">Préparation des chariots, livraisons et missions des camions dépanneurs.</p></div>
+    <div><h1 class="agenda-title">Agenda &amp; Planning</h1></div>
     <div class="agenda-head-actions"><button id="agendaExport" class="agenda-btn" type="button">⇩ Exporter CSV</button><button id="agendaAdd" class="agenda-btn primary" type="button">＋ Nouvelle activité</button></div>
   </div>
-  <section class="agenda-stat-grid" aria-label="Résumé du planning">
-    <div class="agenda-stat"><div class="agenda-stat-label"><i class="agenda-dot" style="background:#287ab5"></i> Aujourd’hui</div><div id="statToday" class="agenda-stat-value">—</div><div class="agenda-stat-note">Activités prévues</div></div>
-    <div class="agenda-stat"><div class="agenda-stat-label"><i class="agenda-dot" style="background:#15945a"></i> Cette semaine</div><div id="statWeek" class="agenda-stat-value">—</div><div class="agenda-stat-note">Toutes activités</div></div>
-    <div class="agenda-stat"><div class="agenda-stat-label"><i class="agenda-dot" style="background:#d97706"></i> À faire</div><div id="statTodo" class="agenda-stat-value">—</div><div class="agenda-stat-note">À préparer ou à effectuer</div></div>
-    <div class="agenda-stat"><div class="agenda-stat-label"><i class="agenda-dot" style="background:#dc4c46"></i> Dépannages</div><div id="statTow" class="agenda-stat-value">—</div><div class="agenda-stat-note">Missions non terminées</div></div>
-  </section>
+<nav id="planningTabs" aria-label="Vues du planning"><button type="button" data-panel="board">Kanban</button><button type="button" data-panel="calendar">Calendrier</button><button type="button" data-panel="team">Équipe</button><button type="button" data-panel="delivery">Livraisons</button><button type="button" data-panel="service">Dépannage</button></nav>
+
+
+
+
+
   <section class="card" style="overflow:hidden">
-    <div class="agenda-tools">
+    <div id="periodTools" class="agenda-tools">
       <div class="agenda-date-nav"><button id="agendaPrev" class="agenda-btn" type="button" aria-label="Période précédente">←</button><div id="agendaPeriod" class="agenda-period-label">Cette semaine</div><button id="agendaNext" class="agenda-btn" type="button" aria-label="Période suivante">→</button></div>
       <div class="agenda-view-toggle" role="group" aria-label="Affichage du planning"><button type="button" data-agenda-view="week" class="active">Semaine</button><button type="button" data-agenda-view="day">Jour</button><button type="button" data-agenda-view="list">Liste</button></div>
     </div>
@@ -162,32 +183,30 @@
       <select id="agendaKindFilter" class="agenda-select" aria-label="Filtrer par activité"><option value="">Toutes les activités</option><option value="preparation">Préparation des chariots</option><option value="modification">Modification des chariots</option><option value="pret">Prêt à livrer</option><option value="livraison">Livraison des chariots</option><option value="depannage">Camions dépanneurs</option></select>
       <select id="agendaStatusFilter" class="agenda-select" aria-label="Filtrer par statut"><option value="">Tous les statuts</option><option>À planifier</option><option>Planifiée</option><option>En cours</option><option>Prêt / Terminé</option><option>Reportée</option><option>Annulée</option></select>
     </div>
-    <div id="queue" hidden></div><div id="agendaCalendar" class="agenda-week-grid"><div class="agenda-loading">Chargement du planning…</div></div>
+<div id="workspace"></div>    <div id="queue" hidden></div><div id="agendaCalendar" class="agenda-week-grid"><div class="agenda-loading">Chargement du planning…</div></div>
     <div id="agendaSelected" class="agenda-selected-day" hidden></div>
-    <div class="agenda-legend"><span><i class="agenda-dot" style="background:#287ab5"></i> Préparation</span><span><i class="agenda-dot" style="background:#15945a"></i> Livraison</span><span><i class="agenda-dot" style="background:#d97706"></i> Camion dépanneur</span><span>Appuyez sur une activité pour la modifier.</span></div>
+
   </section>
-  <p class="agenda-muted" style="margin:12px 2px 0">Les utilisateurs connectés peuvent ajouter et modifier les activités. Le contrôle des conflits signale les chevauchements de chauffeur ou de camion dépanneur.</p>
+
 </main></div>
 <div class="overlay"><aside class="side" data-nav></aside></div>
 <div id="agendaModal" class="agenda-modal" hidden>
   <section class="agenda-dialog" role="dialog" aria-modal="true" aria-labelledby="agendaModalTitle">
-    <div class="agenda-dialog-head"><div><h2 id="agendaModalTitle">Nouvelle activité</h2><p>Les modifications sont visibles dans le planning partagé après enregistrement.</p><div id="agendaKindIndicator" class="agenda-kind-indicator" aria-live="polite"><span class="kind-icon" id="agendaKindIcon">🔧</span><span id="agendaKindLabel">Préparation des chariots</span></div></div><button id="agendaClose" class="agenda-close" type="button" aria-label="Fermer">×</button></div>
+    <div class="agenda-dialog-head"><div><h2 id="agendaModalTitle">Nouvelle activité</h2><div id="agendaKindIndicator" class="agenda-kind-indicator" aria-live="polite"><span class="kind-icon" id="agendaKindIcon">🔧</span><span id="agendaKindLabel">Préparation des chariots</span></div></div><button id="agendaClose" class="agenda-close" type="button" aria-label="Fermer">×</button></div>
     <div id="agendaFormAlert" class="agenda-alert" role="alert"></div>
     <form id="agendaForm" class="agenda-form">
       <div class="agenda-field full"><label for="agendaKind">Type d’activité *</label><select id="agendaKind" class="agenda-select" required><option value="preparation">Préparation des chariots</option><option value="modification">Modification des chariots</option><option value="pret">Prêt à livrer</option><option value="livraison">Livraison des chariots</option><option value="depannage">Dépannage — camion dépanneur</option></select></div>
-      <div class="agenda-field"><label for="agendaDate">Date *</label><input id="agendaDate" class="agenda-input" type="date" required></div>
-      <div class="agenda-field"><label for="agendaTitleInput">Intitulé de l’activité *</label><input id="agendaTitleInput" class="agenda-input" maxlength="140" required placeholder="Ex. Préparation chariot client"></div>
-      <div class="agenda-field"><label for="agendaStart">Heure prévue *</label><input id="agendaStart" class="agenda-input" type="time" required value="08:00"></div>
       <div class="agenda-field full"><label for="agendaChariot">Rechercher un châssis / chariot</label><div class="agenda-chariot-picker"><input id="agendaChariot" class="agenda-input" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="120" placeholder="Tapez un numéro de châssis pour rechercher…" aria-autocomplete="list" aria-controls="agendaChariotOptions" aria-expanded="false"><div id="agendaChariotOptions" class="agenda-chariot-options" role="listbox" aria-multiselectable="true" hidden></div><div id="agendaSelectedChariots" class="agenda-selected-chariots" aria-live="polite"></div></div><small class="agenda-muted">Recherchez un chariot, cliquez pour l’ajouter, puis répétez pour en sélectionner plusieurs.</small></div>
+      <div class="agenda-field"><label for="agendaDate">Date *</label><input id="agendaDate" class="agenda-input" type="date" required></div>
+      <div class="agenda-field"><label for="agendaStart">Heure prévue *</label><input id="agendaStart" class="agenda-input" type="time" required value="08:00"></div>
+<div class="agenda-field" id="agendaOwnerField"><label for="agendaOwner">Employé responsable</label><input list="employees" id="agendaOwner" class="agenda-input" maxlength="100" placeholder="Nom du responsable"></div>
+      <div class="agenda-field"><label for="agendaStatus">Statut</label><select id="agendaStatus" class="agenda-select"><option>À planifier</option><option selected>Planifiée</option><option>En cours</option><option>Prêt / Terminé</option><option>Reportée</option><option>Annulée</option></select></div>
       <div class="agenda-field"><label for="agendaClient">Client</label><input id="agendaClient" class="agenda-input" maxlength="140" placeholder="Nom du client"></div>
       <div class="agenda-field"><label for="agendaDestination">Lieu / destination</label><div class="agenda-chariot-picker"><input id="agendaDestination" class="agenda-input" type="search" autocomplete="off" autocapitalize="words" spellcheck="false" maxlength="180" placeholder="Rechercher une wilaya ou saisir une adresse" aria-autocomplete="list" aria-controls="agendaWilayaOptions" aria-expanded="false"><div id="agendaWilayaOptions" class="agenda-chariot-options" role="listbox" hidden></div></div></div>
       <div class="agenda-field"><label for="agendaDriver">Chauffeur</label><select id="agendaDriver" class="agenda-select"><option value="">Sélectionner un chauffeur</option><option value="AISSA">AISSA</option><option value="YOUNES">YOUNES</option><option value="BILLAL">BILLAL</option><option value="HAMZA">HAMZA</option></select></div>
-      <datalist id="employees"></datalist><datalist id="trucks"></datalist>
 <div class="agenda-field"><label for="truck">Camion / immatriculation</label><input id="truck" class="agenda-input" list="trucks" maxlength="80"></div>
-<div class="agenda-field"><label for="finish">Fin (par défaut 1 h après le début)</label><input class="agenda-input" id="finish" type="time"></div>
-<div class="agenda-field" id="agendaOwnerField"><label for="agendaOwner">Employé responsable</label><input list="employees" id="agendaOwner" class="agenda-input" maxlength="100" placeholder="Nom du responsable"></div>
-      <div class="agenda-field"><label for="agendaStatus">Statut</label><select id="agendaStatus" class="agenda-select"><option>À planifier</option><option selected>Planifiée</option><option>En cours</option><option>Prêt / Terminé</option><option>Reportée</option><option>Annulée</option></select></div>
-      <div class="agenda-field full"><label for="agendaNotes">Observations / détails</label><textarea id="agendaNotes" class="agenda-textarea" maxlength="1500" placeholder="Instructions, panne signalée, précisions pour le chauffeur…"></textarea></div>
+      <datalist id="employees"></datalist><datalist id="trucks"></datalist>
+<details id="extraFields"><summary>Plus de détails</summary><div>      <div class="agenda-field"><label for="agendaTitleInput">Intitulé de l’activité</label><input id="agendaTitleInput" class="agenda-input" maxlength="140" placeholder="Généré automatiquement"></div><div class="agenda-field"><label for="finish">Fin (par défaut 1 h après le début)</label><input class="agenda-input" id="finish" type="time"></div>      <div class="agenda-field full"><label for="agendaNotes">Observations / détails</label><textarea id="agendaNotes" class="agenda-textarea" maxlength="1500" placeholder="Instructions, panne signalée, précisions pour le chauffeur…"></textarea></div></div></details>
       <div class="agenda-form-actions"><button type="button" class="agenda-btn" id="advance" hidden></button><button id="agendaDelete" class="agenda-btn danger" type="button" hidden>Supprimer</button><button id="agendaCancel" class="agenda-btn" type="button">Annuler</button><button id="agendaSave" class="agenda-btn primary" type="submit">Enregistrer l’activité</button></div>
     </form>
   </section>
@@ -221,16 +240,61 @@ function active(i){return i.status!=="Annulée"&&i.status!=="Reportée"&&i.statu
 function fmtDay(d){return d.toLocaleDateString("fr-FR",{day:"2-digit",month:"short"})}
 function fmtLong(s){return parseISO(s).toLocaleDateString("fr-FR",{weekday:"long",day:"2-digit",month:"long",year:"numeric"})}
 function ordered(a,b){return (a.time||"99:99").localeCompare(b.time||"99:99")||String(a.title||"").localeCompare(String(b.title||""),"fr")}
-function getFiltered(){const q=$("agendaSearch").value.trim().toLocaleLowerCase("fr");const kind=$("agendaKindFilter").value;const status=$("agendaStatusFilter").value;return items.filter(i=>(!kind||i.kind===kind)&&(!status||i.status===status)&&(!q||[i.title,i.chassis,i.client,i.destination,i.driver,i.truck,i.owner,i.notes,kinds[i.kind]?.label].join(" ").toLocaleLowerCase("fr").includes(q)))}
+function getFiltered(){const q=$("agendaSearch").value.trim().toLocaleLowerCase("fr");const kind=$("agendaKindFilter").value;const status=$("agendaStatusFilter").value;return items.filter(i=>inPanel(i)&&(!kind||i.kind===kind)&&(!status||i.status===status)&&(!q||[i.title,i.chassis,i.client,i.destination,i.driver,i.truck,i.owner,i.notes,kinds[i.kind]?.label].join(" ").toLocaleLowerCase("fr").includes(q)))}
 function eventStatusClass(s){if(s==="Prêt / Terminé")return "done";if(s==="En cours")return "progress";if(s==="Annulée")return "cancelled";return "planned"}
 function eventMeta(i){return [i.client,i.chassis,i.destination,i.driver?("Chauffeur : "+i.driver):"",i.truck,i.owner?("Responsable : "+i.owner):""].filter(Boolean).join(" · ")}
 function eventHtml(i,compact){const kind=kinds[i.kind]||kinds.preparation;return '<button type="button" draggable="true" class="agenda-event" style="--event-color:'+kind.color+'" data-edit="'+safe(i.id)+'" aria-label="Modifier '+safe(i.title)+'"><div class="agenda-event-time">'+safe(i.time||"—")+'</div><div class="agenda-event-title">'+safe(i.title||kind.label)+'</div>'+(!compact&&i.client?'<div class="agenda-event-meta agenda-event-client">'+safe(i.client)+'</div>':"")+(i.createdByName?'<div class="agenda-event-meta agenda-event-creator">Ajouté par : '+safe(i.createdByName)+'</div>':"")+( eventMeta(i)?'<div class="agenda-event-meta">'+safe(eventMeta(i))+'</div>':"")+'<span class="agenda-status '+eventStatusClass(i.status)+'">'+safe(i.status||"Planifiée")+'</span></button>'}
-function renderStats(){
- const today=toISO(new Date()),ws=toISO(agendaWeekStart(new Date())),we=toISO(addDays(agendaWeekStart(new Date()),6));
- $("statToday").textContent=items.filter(i=>i.date===today&&i.status!=="Annulée").length;
- $("statWeek").textContent=items.filter(i=>i.date>=ws&&i.date<=we&&i.status!=="Annulée").length;
- $("statTodo").textContent=items.filter(i=>i.status!=="Annulée"&&i.status!=="Prêt / Terminé").length;
- $("statTow").textContent=items.filter(i=>i.kind==="depannage"&&i.status!=="Annulée"&&i.status!=="Prêt / Terminé").length;
+let panel="board",visibleQueue=[];
+const lanes=["preparation","modification","pret","livraison"];
+function inPanel(i){
+ if(panel==="delivery")return i.kind==="livraison";
+ if(panel==="service")return i.kind==="depannage";
+ if(panel==="team")return true;
+ return i.kind!=="depannage";
+}
+function taskCard(i){
+ const when=i.date?fmtDay(parseISO(i.date))+" · "+(i.time||""):"À planifier";
+ const details=[i.client,i.owner,i.driver,i.truck,i.destination].filter(Boolean).join(" · ");
+ return '<button type="button" class="task" draggable="'+(panel==="board")+'" data-task="'+safe(i.id)+'"><small>'+safe(when)+'</small><strong>'+safe(i.title||i.chassis)+'</strong>'+
+ (i.chassis&&!String(i.title).includes(i.chassis)?'<small>'+safe(i.chassis)+'</small>':'')+
+ (details?'<span>'+safe(details)+'</span>':'')+
+ (i.date?'<small>'+safe((panel==="board"?"":kinds[i.kind]?.label+" · ")+i.status)+'</small>':'')+'</button>';
+}
+function renderPanel(){
+ const calendar=panel==="calendar",fixed=panel==="delivery"||panel==="service";
+ document.querySelectorAll("[data-panel]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.panel===panel)));
+ $("agendaKindFilter").hidden=fixed;
+ $("agendaKindFilter").querySelector('[value="depannage"]').hidden=panel!=="team";
+ $("periodTools").hidden=!calendar;$("agendaCalendar").hidden=!calendar;
+ $("workspace").hidden=calendar;
+ $("queue").hidden=!calendar||!visibleQueue.length;
+ $("agendaAdd").textContent=panel==="service"?"+ Intervention":panel==="delivery"?"+ Livraison":"+ Nouvelle activité";
+ if(calendar)return false;
+ $("agendaSelected").hidden=true;
+ const list=getFiltered().sort((a,b)=>a.date.localeCompare(b.date)||ordered(a,b));
+ const current=list.filter(i=>!["Annulée","Prêt / Terminé"].includes(i.status)||$("agendaStatusFilter").value);
+ const box=$("workspace");
+ if(panel==="board"){
+  const tasks=current.concat(visibleQueue);
+  box.innerHTML='<p style="margin:0 0 12px;font-size:13px">Glissez une carte pour changer d’étape ou ouvrez-la pour la modifier.</p><div class="lanes">'+lanes.map(k=>{
+   const group=tasks.filter(i=>i.kind===k);
+   return '<section class="lane" data-lane="'+k+'" style="--accent:'+kinds[k].color+'"><h3>'+kinds[k].label+'<span>'+group.length+'</span></h3>'+(group.map(taskCard).join("")||"<small>Aucune activité</small>")+'</section>';
+  }).join("")+'</div>';
+ }else{
+  const groups=new Map();
+  const today=toISO(new Date());
+  const rank=i=>i.date>=today?0:1;
+  const sorted=(panel==="team"?current:list).sort((a,b)=>rank(a)-rank(b)||(rank(a)?b.date.localeCompare(a.date):a.date.localeCompare(b.date))||ordered(a,b));
+  for(const i of sorted){
+   const names=panel==="team"?[i.owner,i.driver,i.truck&&"Camion · "+i.truck].filter(Boolean):[fmtLong(i.date)];
+   for(const name of new Set(names.length?names:["Non affecté"])){
+    if(!groups.has(name))groups.set(name,[]);
+    groups.get(name).push(i);
+   }
+  }
+  box.innerHTML=Array.from(groups,([name,rows])=>'<section class="group"><h3>'+safe(name)+'<span>'+rows.length+'</span></h3><div>'+rows.map(taskCard).join("")+'</div></section>').join("")||"<p>Aucune activité pour cette sélection.</p>";
+ }
+ return true;
 }
 function renderWeek(){
  const base=mondayOfCurrentWeek(),filtered=getFiltered().sort(ordered);
@@ -283,7 +347,7 @@ function renderQueue(){
  }
  const box=$("queue"),open=box.querySelector("details")?.open;
  const q=$("agendaSearch").value.trim().toLowerCase(),k=$("agendaKindFilter").value,s=$("agendaStatusFilter").value;
- const visible=queue.filter(i=>(!k||k===i.kind)&&(!s||s===i.status)&&[i.title,i.client,i.chassis].join(" ").toLowerCase().includes(q));
+ const visible=visibleQueue=queue.filter(i=>(!k||k===i.kind)&&(!s||s===i.status)&&[i.title,i.client,i.chassis].join(" ").toLowerCase().includes(q));
  box.hidden=!visible.length;
  box.innerHTML='<details '+(open?'open':'')+'><summary>À planifier · '+visible.length+' chariots — selon le statut du parc</summary><p>Ouvrez une activité ou glissez-la sur un jour pour choisir son horaire.</p><section>'+visible.map(i=>eventHtml(i,true)).join("")+'</section></details>';
  for(const [id,key] of [["employees","owner"],["trucks","truck"]]){
@@ -292,13 +356,15 @@ function renderQueue(){
 }
 function render(){
  renderQueue();
- renderStats();
+
  document.querySelectorAll("[data-agenda-view]").forEach(b=>b.classList.toggle("active",b.dataset.agendaView===view));
  if(sharedLoadError&&!DEMO){
+  $("agendaCalendar").hidden=false;$("workspace").hidden=true;$("queue").hidden=true;
   $("agendaCalendar").className="";
   $("agendaCalendar").innerHTML='<div class="agenda-empty-state"><strong>Impossible de charger les activités partagées.</strong>'+safe(sharedLoadError)+'<br>Vérifiez votre connexion et les autorisations, puis rechargez la page.</div>';
   $("agendaSelected").hidden=true;return;
  }
+ if(renderPanel())return;
  if(view==="week")renderWeek();else if(view==="day")renderDay();else renderList();
 }
 function populateChariotOptions(){
@@ -347,7 +413,14 @@ function showFields(){
  else $("agendaDestination").placeholder="Wilaya (numéro), adresse ou lieu de panne";
  $("agendaChariot").placeholder=kind==="depannage"?"Chariot / véhicule concerné (facultatif)":"Rechercher un chariot existant";
  $("agendaDriver").placeholder=kind==="preparation"?"Chauffeur (facultatif)":"Nom du chauffeur";
- const hideDetails=kind==="preparation"||kind==="modification";
+ const hideDetails=lanes.slice(0,3).includes(kind);
+ for(const key of ["truck","agendaDriver"]){
+  const field=$(key);
+  field.parentElement.style.display=hideDetails&&!field.value?"none":"flex";
+ }
+ $("agendaKind").querySelectorAll("option").forEach(o=>o.hidden=(o.value==="depannage")!==(kind==="depannage"));
+ $("agendaKind").parentElement.style.display=kind==="depannage"?"none":"flex";
+ $("agendaModalTitle").textContent=(editingId?"Modifier":"Créer")+(kind==="depannage"?" une intervention":" une activité");
 
  $("agendaClient").parentElement.style.display=hideDetails?"none":"flex";
  $("agendaDestination").parentElement.parentElement.style.display=hideDetails?"none":"flex";
@@ -355,9 +428,9 @@ function showFields(){
 }
 function openForm(item){
  editingId=item?item.id:null;clearAlert();
- $("agendaForm").reset();
+ $("agendaForm").reset();$("extraFields").open=false;
  $("agendaModalTitle").textContent=item?"Modifier l’activité":"Nouvelle activité";
- $("agendaKind").value=item?.kind||"preparation";
+ $("agendaKind").value=item?.kind||(panel==="service"?"depannage":panel==="delivery"?"livraison":$("agendaKindFilter").value||"preparation");
  $("agendaDate").value=item?.date||selectedDate||toISO(new Date());
  $("agendaTitleInput").value=item?.title||"";
  $("agendaStart").value=item?.time||"08:00";
@@ -371,7 +444,7 @@ function openForm(item){
  $("agendaStatus").value=item?.status||"Planifiée";
  $("agendaNotes").value=item?.notes||"";
  $("agendaSave").textContent=item?"Enregistrer les modifications":"Enregistrer l’activité";$("agendaDelete").hidden=!item||!canDeleteActivity(item);
- showFields();$("agendaModal").hidden=false;document.body.style.overflow="hidden";setTimeout(()=>$("agendaKind").focus(),50);
+ showFields();$("agendaModal").hidden=false;document.body.style.overflow="hidden";setTimeout(()=>($("agendaKind").value==="depannage"?$("agendaChariot"):$("agendaKind")).focus(),50);
 }
 function closeForm(){$("agendaModal").hidden=true;document.body.style.overflow="";editingId=null;clearAlert();if(pendingRealtimeRefresh)scheduleRealtimeRefresh()}
 function inferMachine(){
@@ -383,7 +456,7 @@ function inferMachine(){
 function getFormItem(){
  const kind=$("agendaKind").value;
  const chassisList=[...selectedChariots];
- return {...items.find(i=>i.id===editingId),id:editingId||uuid(),kind:kind,date:$("agendaDate").value,time:$("agendaStart").value,endTime:$("finish").value,title:$("agendaTitleInput").value.trim(),chassis:chassisList.join(", "),chassisList,client:$("agendaClient").value.trim(),destination:$("agendaDestination").value.trim(),driver:$("agendaDriver").value.trim(),truck:$("truck").value.trim(),owner:$("agendaOwner").value.trim(),status:$("agendaStatus").value,notes:$("agendaNotes").value.trim(),updatedAt:new Date().toISOString()}}
+ return {...items.find(i=>i.id===editingId),id:editingId||uuid(),kind:kind,date:$("agendaDate").value,time:$("agendaStart").value,endTime:$("finish").value,title:$("agendaTitleInput").value.trim()||[kinds[kind].label,chassisList.join(", ")||$("agendaClient").value.trim()||$("agendaDestination").value.trim()].filter(Boolean).join(" · "),chassis:chassisList.join(", "),chassisList,client:$("agendaClient").value.trim(),destination:$("agendaDestination").value.trim(),driver:$("agendaDriver").value.trim(),truck:$("truck").value.trim(),owner:$("agendaOwner").value.trim(),status:$("agendaStatus").value,notes:$("agendaNotes").value.trim(),updatedAt:new Date().toISOString()}}
 function effectiveEndTime(item){if(item.endTime)return item.endTime;const parts=String(item.time||"00:00").split(":").map(Number);const total=Math.min(1439,(parts[0]||0)*60+(parts[1]||0)+60);return String(Math.floor(total/60)).padStart(2,"0")+":"+String(total%60).padStart(2,"0")}
 function duplicateFor(next){
  if(next.status==="Annulée")return "";
@@ -503,7 +576,7 @@ function sampleItems(){
  {id:"demo-delivery2",kind:"livraison",date:toISO(addDays(base,4)),time:"13:30",endTime:"15:00",title:"Livraison chariot 5T",chassis:"G6-EXEMPLE-050",client:"Client Exemple D",destination:"Bordj Bou Arréridj",driver:"BILLAL",truck:"",owner:"",status:"À planifier",notes:"Documents de livraison à vérifier."}
  ];
 }
-function openNew(){openForm(null)}
+function openNew(){if(panel!=="calendar")selectedDate=toISO(new Date());openForm(null)}
 function canDeleteActivity(item){if(!item)return false;if(DEMO)return true;const userId=typeof currentUser!=="undefined"?(currentUser?.id||null):null;return !!userId&&((typeof isAdmin==="function"&&isAdmin())||String(item.createdBy||"")===String(userId))}
 async function deleteCurrentActivity(){
  if(!editingId||saveBusy)return;
@@ -528,7 +601,7 @@ async function saveForm(e){
  const item=getFormItem();
  const prior=items.find(i=>i.id===item.id);
  if(prior&&prior.kind!==item.kind)item.history=[...(prior.history||[]),{kind:prior.kind,date:prior.date,time:prior.time,owner:prior.owner,status:prior.status}];
- if(item.endTime&&item.endTime<=item.time)return showAlert("La fin doit être après le début.");
+ if(item.endTime&&item.endTime<=item.time){$("extraFields").open=true;return showAlert("La fin doit être après le début.")}
  if(item.kind==="pret"&&!item.chassis)return showAlert("Sélectionnez un chariot.");
  if(!item.date||!item.time||!item.title){showAlert("Veuillez renseigner le type, la date, l’intitulé et l’heure prévue.");return}
  if(item.kind==="livraison"&&!item.chassis){showAlert("Sélectionnez au moins un chariot pour ajouter automatiquement cette livraison dans « Planning des livraisons ».");return}
@@ -552,12 +625,48 @@ function exportCsv(){
  const blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="SBI_agenda_"+toISO(new Date())+".csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
 }
 function bind(){
+ $("planningTabs").onclick=e=>{
+  const b=e.target.closest("[data-panel]");if(!b)return;
+  panel=b.dataset.panel;
+  $("agendaKindFilter").value="";$("agendaStatusFilter").value="";
+  render();
+ };
+ const board=$("workspace");
+ board.onclick=e=>{
+  const b=e.target.closest("[data-task]");if(!b)return;
+  const i=items.find(x=>x.id===b.dataset.task);
+  schedule(b.dataset.task,i?.date||toISO(new Date()));
+ };
+ let moving="";
+ board.ondragstart=e=>{
+  const b=e.target.closest("[data-task]");if(!b||panel!=="board")return;
+  moving=b.dataset.task;e.dataTransfer.setData("text/plain",moving);e.dataTransfer.effectAllowed="move";
+ };
+ function resetLane(){board.querySelectorAll(".lane.drop").forEach(n=>n.classList.remove("drop"))}
+ board.ondragend=()=>{moving="";resetLane()};
+ board.ondragover=e=>{
+  const lane=e.target.closest("[data-lane]");if(!lane||!moving)return;
+  e.preventDefault();resetLane();lane.classList.add("drop");
+ };
+ board.ondrop=e=>{
+  const lane=e.target.closest("[data-lane]");if(!lane||!moving||saveBusy)return;
+  e.preventDefault();resetLane();
+  const i=items.concat(queue).find(x=>x.id===moving);moving="";
+  if(!i||i.kind===lane.dataset.lane)return;
+  schedule(i.id,i.date||toISO(new Date()));
+  setStage(lane.dataset.lane);
+ };
+ function setStage(next){
+  const old=kinds[$("agendaKind").value].label;
+  $("agendaKind").value=next;
+  const title=$("agendaTitleInput");
+  if(title.value===old||title.value.startsWith(old+" · "))title.value=kinds[next].label+title.value.slice(old.length);
+  $("agendaStatus").value="Planifiée";showFields();
+ }
  $("advance").onclick=()=>{
   const next={preparation:"modification",modification:"pret",pret:"livraison"}[$("agendaKind").value];
   if(!next)return;
-  $("agendaKind").value=next;
-  $("agendaTitleInput").value=kinds[next].label+" · "+selectedChariots.join(", ");
-  $("agendaStatus").value="Planifiée";showFields();
+  setStage(next);
  };
  function schedule(id,date){
   const i=items.find(i=>i.id===id)||queue.find(i=>i.id===id);
@@ -588,7 +697,12 @@ function bind(){
  };
  $("agendaAdd").addEventListener("click",openNew);
  $("agendaClose").addEventListener("click",closeForm);$("agendaCancel").addEventListener("click",closeForm);$("agendaDelete").addEventListener("click",deleteCurrentActivity);$("agendaForm").addEventListener("submit",saveForm);
- $("agendaKind").addEventListener("change",showFields);$("agendaDestination").addEventListener("focus",populateWilayaOptions);$("agendaDestination").addEventListener("input",populateWilayaOptions);$("agendaWilayaOptions").addEventListener("click",e=>{const option=e.target.closest("[data-wilaya]");if(!option)return;$("agendaDestination").value=option.dataset.wilaya;$("agendaWilayaOptions").hidden=true;$("agendaDestination").setAttribute("aria-expanded","false");$("agendaChariotOptions").hidden=true;$("agendaChariot").setAttribute("aria-expanded","false")});$("agendaChariot").addEventListener("focus",populateChariotOptions);$("agendaChariot").addEventListener("input",populateChariotOptions);$("agendaChariotOptions").addEventListener("click",e=>{const option=e.target.closest("[data-chariot-value]");if(option)addSelectedChariot(option.dataset.chariotValue)});$("agendaSelectedChariots").addEventListener("click",e=>{const remove=e.target.closest("[data-remove-chassis]");if(!remove)return;selectedChariots=selectedChariots.filter(v=>v!==remove.dataset.removeChassis);renderSelectedChariots();populateChariotOptions()});document.addEventListener("click",e=>{if(!e.target.closest("#agendaChariot")&&!e.target.closest("#agendaChariotOptions")){$("agendaChariotOptions").hidden=true;$("agendaChariot").setAttribute("aria-expanded","false")}});
+ $("agendaKind").addEventListener("change",()=>{
+  const title=$("agendaTitleInput");
+  const old=Object.values(kinds).find(k=>title.value===k.label||title.value.startsWith(k.label+" · "));
+  if(old)title.value=kinds[$("agendaKind").value].label+title.value.slice(old.label.length);
+  showFields();populateChariotOptions();
+ });$("agendaDestination").addEventListener("focus",populateWilayaOptions);$("agendaDestination").addEventListener("input",populateWilayaOptions);$("agendaWilayaOptions").addEventListener("click",e=>{const option=e.target.closest("[data-wilaya]");if(!option)return;$("agendaDestination").value=option.dataset.wilaya;$("agendaWilayaOptions").hidden=true;$("agendaDestination").setAttribute("aria-expanded","false");$("agendaChariotOptions").hidden=true;$("agendaChariot").setAttribute("aria-expanded","false")});$("agendaChariot").addEventListener("focus",populateChariotOptions);$("agendaChariot").addEventListener("input",populateChariotOptions);$("agendaChariotOptions").addEventListener("click",e=>{const option=e.target.closest("[data-chariot-value]");if(option)addSelectedChariot(option.dataset.chariotValue)});$("agendaSelectedChariots").addEventListener("click",e=>{const remove=e.target.closest("[data-remove-chassis]");if(!remove)return;selectedChariots=selectedChariots.filter(v=>v!==remove.dataset.removeChassis);renderSelectedChariots();populateChariotOptions()});document.addEventListener("click",e=>{if(!e.target.closest("#agendaChariot")&&!e.target.closest("#agendaChariotOptions")){$("agendaChariotOptions").hidden=true;$("agendaChariot").setAttribute("aria-expanded","false")}});
  $("agendaExport").addEventListener("click",exportCsv);
  $("agendaPrev").addEventListener("click",()=>{if(view==="day")selectedDate=toISO(addDays(parseISO(selectedDate),-1));else{weekShift--;selectedDate=toISO(mondayOfCurrentWeek())}render()});
  $("agendaNext").addEventListener("click",()=>{if(view==="day")selectedDate=toISO(addDays(parseISO(selectedDate),1));else{weekShift++;selectedDate=toISO(mondayOfCurrentWeek())}render()});

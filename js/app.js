@@ -4965,6 +4965,7 @@ function setupUppercaseTextInputs(){
   const excluded=new Set(['email','password','url','tel','number','date','time','datetime-local','month','week','color','file','hidden']);
   const apply=el=>{
     if(!el||!(el.matches('input,textarea'))||el.disabled||el.readOnly)return;
+    if(el.dataset.uppercaseDisabled==='1')return;
     const type=String(el.type||'text').toLowerCase();
     if(excluded.has(type))return;
     const start=el.selectionStart,end=el.selectionEnd;

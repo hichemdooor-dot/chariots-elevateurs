@@ -97,6 +97,7 @@ body.production-print #productionPrintTemplate{
 .production-fields input{width:100%;min-width:0;box-sizing:border-box}
 .production-print-template .production-grid td{box-sizing:border-box;padding:.35mm 1mm;overflow-wrap:anywhere;white-space:normal;color:#111;background:white;border:1px solid #111}
 .production-grid .production-task td{height:4.55mm}
+#productionPrintTemplate .production-task td:first-child{white-space:pre-wrap!important}
 .production-print-template .production-grid .production-head td{height:5mm;text-align:center;font-weight:700;background:#bfbfbf;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 .production-grid .production-sign td{height:19mm;text-align:center}
 .test-hidden,.test-sheet thead[hidden]{display:none!important}
@@ -143,7 +144,7 @@ body.production-print #productionPrintTemplate{
 <footer>Documents de production SBI<br>© 2026 · Developed by <strong>BaCkDoooR</strong></footer>
 <script src="js/shell.js?v=20261223-production-docs-v1"></script>
 <script src="maintenance-config.js?v=7"></script>
-<script src="js/app.js?v=20261210-fleet-ui-v7"></script>
+<script src="js/app.js?v=20261227-production-case"></script>
 <script>
 (function(){
 'use strict';
@@ -152,7 +153,7 @@ const KEY='sbi-production-document-profiles-v1';
 const previousProductionRows=[
 'Chaine cinématique','fixation chassis sur support','tuyaux de refroidissement','tuyaux de braquage','Distributeur+leviers de commande','huile de transmission','Huile de pont moteur','huile hydraulique','huile du moteur','echappement inferieur','radiateur','bouteille eau','tuyaux de refroidissement','masque avant','distributeur','tuyau hydraulique','tuyau reservoir-pompe','tuyau reservoir-distributeur','fixation tuyaux braquage-boitier','installation electricité','klaxon AV/AR','batterie-roulis- negative chassis','levier de commande','Ensemble pédales','tuyaux gasoile','support batterie-batterie','boite visible','tuyau de frein','essieux arriere','couvre table de bord','roues','Capot','Capot radiateur','Siège',"Vérins d'inclinaison","Plaque d'accélérateur",'planchier','ailes','contre-poids','attelage','fixation de mats','etablier+necessaire+cache','cage c,poids','echappent verticale'
 ];
-const productionRows=[
+const revisedProductionRows=[
  "Chaîne cinématique",
  "Fixation du châssis sur support",
  "Tuyaux de refroidissement",
@@ -198,13 +199,62 @@ const productionRows=[
  "Cage du contrepoids",
  "Échappement vertical"
 ];
+// Verbatim production sheet. Preserve spelling, case and spacing.
+const productionRows=[
+ "Chaine cinematique",
+ "fixation chassis sur support",
+ "tuyaux de refroidissement",
+ "tuyaux de braquage",
+ "Distributeur+levers de commande",
+ "huile de transmission",
+ "Huile de pont moteur",
+ "huile hydraulique",
+ "huile du moteur",
+ "echappement inferieur",
+ "radiateur",
+ "bouteille eau",
+ " tuyeaux de refroidissement",
+ "masque avant",
+ "distribuyeur",
+ "tuyeau hydraulique",
+ "tuyeau resevoir-pompe",
+ "tuyeau reservoir-distributeur",
+ "fixation tuyeaux braquage-boitier",
+ "installation electricité",
+ "claxon AV/AR",
+ "batterie-roulis- negative chassis",
+ "levier de commande",
+ "Ensemble pédales",
+ "tuyeaux gasoile",
+ "support batterie-batterie",
+ "boite visible",
+ "tuiyeau de frein",
+ "essieux arriere",
+ "couvre table deboard",
+ "roues",
+ "Capot",
+ "Capot radiateur",
+ "Siège",
+ "Vérins d'inclinaison",
+ "Plaque d'accélérateur",
+ "planchier",
+ "ailes",
+ "contre-poids",
+ "attelage",
+ "fixation de mats",
+ "etablier+necessaire+cahe",
+ "cage c,poids",
+ "echappent verticale"
+];
 // The original 43-line version skipped the second hose check in the radiator group.
 function upgradeProductionChecks(profile){
  if(profile.id!=='cpcd30-xinchai')return false;
  const {rows,operators}=profile;
  const missing=rows.length===43;
  if(!missing&&rows.length!==44)return false;
- if(!rows.every((row,i)=>row.label.trim().toUpperCase()===previousProductionRows[missing&&i>=12?i+1:i].toUpperCase()))return false;
+ const matches=labels=>rows.every((row,i)=>row.label.trim().toUpperCase()===labels[missing&&i>=12?i+1:i].trim().toUpperCase());
+ if(rows.every((row,i)=>row.label===productionRows[i])&&!missing)return false;
+ if(!matches(previousProductionRows)&&!matches(revisedProductionRows)&&!matches(productionRows))return false;
  if(missing){
   rows.splice(12,0,{label:'',state:''});
   if(operators.length>=12)operators.splice(12,0,'');
@@ -514,7 +564,7 @@ function render(){
   return;
  }
  document.getElementById('metaFields').innerHTML=p.fields.map((f,i)=>'<div class="docs-field"><label>'+esc(f[0])+'</label><input data-field="'+i+'" value="'+esc(f[1])+'"></div>').join('');
- document.getElementById('checkRows').innerHTML=p.rows.map((r,i)=>'<tr><td><textarea rows="2" aria-label="Point de contrôle '+(i+1)+'" data-row-label="'+i+'">'+esc(r.label)+'</textarea></td><td><input aria-label="État ou observation" data-row-state="'+i+'" value="'+esc(r.state)+'" placeholder="État"></td><td class="docs-no-print"><div class="docs-row-actions"><button type="button" data-up="'+i+'" title="Monter">↑</button><button type="button" data-down="'+i+'" title="Descendre">↓</button><button type="button" data-delete="'+i+'" title="Supprimer">×</button></div></td></tr>').join('');
+ document.getElementById('checkRows').innerHTML=p.rows.map((r,i)=>'<tr><td><textarea rows="2" data-uppercase-disabled="1" autocapitalize="off" spellcheck="false" aria-label="Point de contrôle '+(i+1)+'" data-row-label="'+i+'">'+esc(r.label)+'</textarea></td><td><input aria-label="État ou observation" data-row-state="'+i+'" value="'+esc(r.state)+'" placeholder="État"></td><td class="docs-no-print"><div class="docs-row-actions"><button type="button" data-up="'+i+'" title="Monter">↑</button><button type="button" data-down="'+i+'" title="Descendre">↓</button><button type="button" data-delete="'+i+'" title="Supprimer">×</button></div></td></tr>').join('');
  const body=document.getElementById('checkRows'),table=body.closest('table');
  const production=type()==='production';
  table.classList.toggle('production-edit',production);

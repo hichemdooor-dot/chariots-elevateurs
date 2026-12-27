@@ -120,14 +120,25 @@ const delivered=m=>normKey(m.status).normalize("NFD").replace(/[\u0300-\u036f]/g
 const splitKeys=i=>String(i.chassis||"").split(/[,;\n]+/).map(normKey).filter(Boolean);
 function machineFor(key){
  const k=normKey(key);
- return machines.find(m=>normKey(m.qr_id)===k)||machines.find(m=>[m.chassis,m.serial_number,m.numero_chassis].some(v=>normKey(v)===k));
+ if(!k)return;
+ const qr=machines.filter(m=>normKey(m.qr_id)===k);
+ if(qr.length)return qr.length===1?qr[0]:undefined;
+ const matches=machines.filter(m=>[m.chassis,m.serial_number,m.numero_chassis].some(v=>normKey(v)===k));
+ if(matches.length===1)return matches[0];
+ const available=matches.filter(m=>!delivered(m));
+ return available.length===1?available[0]:undefined;
+}
+function planningKey(m){
+ return normKey(m.chassis)&&machineFor(m.chassis)===m?m.chassis:m.qr_id;
 }
 function renderQueue(){
  queue=[];
  const saved=items.filter(i=>i.kind!=="depannage"&&!["Annulée","Prêt / Terminé"].includes(i.status));
  const byMachine=new Map();
  for(const i of saved){
-  for(const key of splitKeys(i)){
+  const linked=plans.filter(p=>p.agendaId===i.id||p.id===i.planRef);
+  const keys=linked.length===1&&splitKeys(i).length===1?[linked[0].qr]:splitKeys(i);
+  for(const key of keys){
    const m=machineFor(key);
    if(!m)continue;
    if(!byMachine.has(m))byMachine.set(m,[]);
@@ -144,7 +155,7 @@ function renderQueue(){
     candidates.find(i=>i.kind==="livraison")||candidates.find(active)||candidates[0];
   const kind=stages[m.status];
   if(!kind&&!plan&&old?.kind!=="livraison"&&!old?.manualEntry)continue;
-  const key=m.chassis&&machines.filter(c=>c.chassis===m.chassis).length===1?m.chassis:m.qr_id;
+  const key=planningKey(m);
   if(!key)continue;
   if(old&&splitKeys(old).length>1){
    if(seen.has(old.id))continue;
@@ -160,7 +171,7 @@ function renderQueue(){
    else queue.push(base);
    continue;
   }
-  queue.push({...base,kind:"livraison",prep:old?.prep||(kind==="pret"?"Prêt":old?.status==="En cours"?"En cours":"À faire"),
+  queue.push({...base,chassis:key,chassisList:[key],kind:"livraison",prep:old?.prep||(kind==="pret"?"Prêt":old?.status==="En cours"?"En cours":"À faire"),
    date:plan.date,time:plan.time,driver:plan.driver,destination:plan.destination,notes:old?.notes||plan.note||"",
    status:old?.kind==="livraison"?old.status:"Planifiée",planRef:plan.id,planQr:plan.qr});
  }
@@ -273,9 +284,9 @@ async function writeAgendaEvent(item,row){
    const selected=String(item.chassis||"").split(/[,;\n]+/).map(normalize).filter(Boolean);
    if(!selected.length)throw new Error("Sélectionnez un chariot.");
    for(const wanted of selected){
-     const matches=machines.filter(c=>!isDelivered(c)&&[c.chassis,c.qr_id,c.serial_number,c.numero_chassis].some(v=>normalize(v)===wanted));
-     if(matches.length!==1||!matches[0].qr_id)throw new Error("Châssis indisponible ou ambigu. Vérifiez le QR ID.");
-     const qr=String(matches[0].qr_id);
+     const machine=machineFor(wanted);
+     if(!machine?.qr_id||delivered(machine))throw new Error("Châssis indisponible ou partagé. Choisissez le QR ID dans la liste des chariots.");
+     const qr=String(machine.qr_id);
      if(currentPlans.some(p=>p.qr===qr&&!linked.includes(p)))throw new Error("Ce chariot est déjà planifié.");
      const id=linked.find(p=>p.qr===qr)?.id||prefix+"_"+qr;
      if(keep.has(id))continue;
@@ -399,7 +410,7 @@ function render(){
   if(!open)return row;
   return row+'<tr class="more" data-row="'+n+'"><td colspan="'+(cols.length+1)+'"><div>'+details.map(([k,label])=>'<label>'+label+field(i,k,label)+'</label>').join("")+(!i.groupLocked&&items.some(x=>x.id===i.id)&&canDeleteActivity(i)?'<button class="remove" data-action="delete">Supprimer</button>':'')+'</div></td></tr>';
  }).join("")||'<tr><td class="empty" colspan="'+(cols.length+1)+'">Aucune activité</td></tr>')+"</tbody>";
- $("fleet").innerHTML=machines.filter(m=>!delivered(m)).map(m=>'<option value="'+safe(m.chassis||m.qr_id)+'">'+safe(m.client)+'</option>').join("");
+ $("fleet").innerHTML=machines.filter(m=>!delivered(m)).map(m=>'<option value="'+safe(planningKey(m))+'">'+safe([m.chassis,m.client].filter(Boolean).join(" · "))+'</option>').join("");
 }
 function edited(i,key,value){
  const next={...i,updatedAt:new Date().toISOString()};
@@ -429,7 +440,7 @@ function edited(i,key,value){
   if(key==="status"&&i.kind!=="livraison"&&i.kind!=="depannage")next.prep=value==="Prêt / Terminé"?"Prêt":value==="En cours"?"En cours":"À faire";
  }
  if(key==="chassis"){
-  const match=machines.find(m=>[m.chassis,m.qr_id].includes(value));
+  const match=machineFor(value);
   if(match)next.client=match.client||"";
   next.chassisList=value.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean);
   if(i.chassis&&i.title?.endsWith(" · "+i.chassis))next.title=i.title.slice(0,-i.chassis.length)+value;
@@ -437,7 +448,7 @@ function edited(i,key,value){
  if(i===draft&&key==="chassis"&&!service&&queue.some(x=>splitKeys(x).some(k=>machineFor(k)&&machineFor(k)===machineFor(value))))throw Error("Ce châssis figure déjà dans le tableau. Modifiez sa ligne.");
  if(key==="chassis"&&!service&&!DEMO){
   const m=machineFor(value);
-  if(!m||delivered(m))throw Error("Sélectionnez un chariot non livré.");
+  if(!m||delivered(m))throw Error("Choisissez le QR ID d’un chariot non livré dans la liste.");
   next.manualEntry=true;
  }
  if(!next.date&&key==="date")throw Error("Choisissez une date.");

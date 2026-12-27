@@ -166,6 +166,7 @@ function renderQueue(){
  }
  if(DEMO)queue.push(...saved);
 }
+const DEPANNAGE_DRIVERS=["AISSA","BILAL","DJIHED","SAMIR","YOUNES"];
 const DEFAULT_AGENDA_DRIVERS=["AISSA","YOUNES","BILLAL","HAMZA"],AGENDA_DRIVER_CONFIG_TYPE="Configuration chauffeurs",AGENDA_DRIVER_CACHE_KEY="sbi_delivery_drivers_v1";
 let agendaDrivers=[...DEFAULT_AGENDA_DRIVERS];
 function normalizeAgendaDrivers(values){const out=[],seen=new Set();(Array.isArray(values)?values:[]).forEach(value=>{const name=String(value||"").trim().replace(/\s+/g," ").toLocaleUpperCase("fr"),key=name.toLocaleLowerCase("fr");if(name&&!seen.has(key)){seen.add(key);out.push(name)}});return out}
@@ -309,7 +310,7 @@ const prep=i=>i.prep||(i.kind==="pret"||i.kind==="livraison"||i.status==="Prêt 
 function notice(msg,error=false){$("notice").textContent=msg;$("notice").classList.toggle("error",error)}
 function field(i,key,label){
  const value=key==="prep"?prep(i):key==="delivery"?(i.kind==="livraison"?i.date:""):i[key]||"";
- const options=key==="driver"?["",...agendaDrivers]:key==="prep"?["À faire","En cours","Prêt"]:key==="status"?statuses:null;
+ const options=key==="driver"?["",...(i.kind==="depannage"?DEPANNAGE_DRIVERS:agendaDrivers)]:key==="prep"?["À faire","En cours","Prêt"]:key==="status"?statuses:null;
  const attrs=(i.groupLocked?' disabled title="Livraison groupée partiellement effectuée"':'')+' aria-label="'+safe(label)+'" data-key="'+key+'"';
  if(options)return '<select'+attrs+' data-state="'+safe(value)+'">'+[...new Set([...options,value])].map(x=>'<option value="'+safe(x)+'"'+(x===value?' selected':'')+'>'+safe(x||"—")+'</option>').join("")+'</select>';
  const type=["date","delivery"].includes(key)?"date":["time","endTime"].includes(key)?"time":"text";

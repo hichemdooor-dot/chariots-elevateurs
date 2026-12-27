@@ -2358,11 +2358,11 @@ async function dashboardPage(){
       catch(e){console.warn('Actualisation notifications dashboard',e)}
       try{await renderUpcomingDeliveriesFromPlanning();renderDashboardWatch()}
       catch(e){console.warn('Actualisation planning dashboard',e)}
-      if(isRemote&&event==='INSERT'&&isSbiNotificationEvent(payload?.new)){
+      if(isRemote&&event==='INSERT'&&window.__SBI_DASHBOARD_NOTIFICATION_ALL?.some(x=>String(x.id)===String(payload?.new?.id))){
         const item=payload?.new;
         if(item?.qr_id){
           const c=CHARIOTS.find(v=>String(v.qr_id)===String(item.qr_id));
-          const ev=formatMaintenanceEvent(item,c);
+          const ev=notificationPagePresentation(item,c);
           const actor=notificationActorName(item);
           let box=document.getElementById('dashboardLiveToast');
           if(!box){box=document.createElement('div');box.id='dashboardLiveToast';box.className='card-action-toast';document.body.appendChild(box)}
@@ -2456,6 +2456,69 @@ function isSbiNotificationEvent(x){
   if(qr==='system')return type==='agenda operationnelle';
   return Boolean(type);
 }
+// The maintenance journal stays complete. Only the inbox uses this projection.
+function workflowNotifications(data,now=Date.now()){
+ const norm=normalizeNotificationType;
+ const me=String(currentUser?.id||'');
+ if(!me)return [];
+ const admin=isAdmin();
+ const names=new Set([getUserDisplayName(),currentUser.email?.split('@')[0]].map(person).filter(n=>n&&n!=='utilisateur'));
+ function person(v){return norm(v).replace(/\bbillal\b/g,'bilal')}
+ function mine(v){
+  const n=person(v);
+  return !!n&&[...names].some(name=>name===n||(!n.includes(' ')&&name.split(' ').includes(n)));
+ }
+ const fleet=new Map(CHARIOTS.map(c=>[String(c.qr_id),c]));
+ const events=(data||[]).filter(isSbiNotificationEvent).sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||''))||Number(b.id)-Number(a.id));
+ const reps=new Map(),drivers=new Map(),linked=new Set(),seen=new Set(),out=[];
+ for(const x of events){
+  const t=norm(x.type),p=parseEventPayload(x.travaux)||{};
+  if(t==='commercial responsable'&&!reps.has(x.qr_id))reps.set(x.qr_id,p.commercial);
+  if(t==='affectation client'&&!reps.has(x.qr_id))reps.set(x.qr_id,String(x.travaux).split('Commercial : ')[1]);
+  if(['planification livraison','annulation planification livraison'].includes(t)){
+   if(!drivers.has(x.qr_id))drivers.set(x.qr_id,p.driver);
+   if(p.agendaId)linked.add(p.agendaId);
+  }
+ }
+ for(const x of events){
+  const t=norm(x.type),p=parseEventPayload(x.travaux)||{},qr=x.qr_id,c=fleet.get(qr);
+  const status=norm(c?.status),blocked=/bloque|non conforme/.test(status);
+  const own=String(x.created_by||'')===me||(!x.created_by&&names.has(person(x.technicien)));
+  const related=mine(reps.get(qr))||mine(drivers.get(qr));
+  let key='',priority=1,show=false;
+  if(t==='agenda operationnelle'){
+   if(!p.id||linked.has(p.id)&&p.kind==='livraison')continue;
+   key='agenda:'+p.id;
+   show=admin||mine(p.owner)||mine(p.driver)||String(p.createdBy||'')===me||(!p.owner&&!p.driver);
+   if(p.deleted||['Annulée','Reportée'].includes(p.status))priority=0;
+   if(p.status==='Prêt / Terminé'&&!admin&&!mine(p.owner))show=false;
+  }else if(['planification livraison','annulation planification livraison','livraison effectuee'].includes(t)){
+   key='delivery:'+qr;
+   show=t==='livraison effectuee'?admin||related:status!=='livre'&&(admin||related||!p.driver||t==='annulation planification livraison');
+   if(t==='annulation planification livraison')priority=0;
+  }else if(['statut','modification production','preparation livraison','pret a livrer'].includes(t)){
+   key='status:'+qr;
+   show=blocked||(/^(modification production|preparation livraison|pret a livrer)$/.test(status)&&(admin||related||!reps.get(qr)));
+   if(blocked)priority=0;
+  }else if(['affectation client','affectation depuis le stock','fiche commerciale / affectation','commercial responsable'].includes(t)){
+   key='assignment:'+qr;
+   show=!!c&&status!=='livre'&&(admin||mine(reps.get(qr)));
+  }else if(['retour client','mise a jour retour client'].includes(t)){
+   key='return:'+qr;show=admin||related||mine(p.technician);priority=0;
+  }else if(t==='suppression chariot'){
+   key='delete:'+qr;show=admin;
+  }else if(t==='transfert entre parcs'){
+   key='transfer:'+qr;show=admin||related;
+  }else continue;
+  // Suppress earlier versions even when the latest change was made by this user.
+  if(seen.has(key))continue;
+  seen.add(key);
+  if(!show||own)continue;
+  if(!(blocked&&key.startsWith('status:'))&&Date.parse(x.created_at||x.date)<now-7*86400000)continue;
+  out.push({...x,inboxPriority:priority});
+ }
+ return out.sort((a,b)=>Number(isNotificationRead(a.id))-Number(isNotificationRead(b.id))||a.inboxPriority-b.inboxPriority);
+}
 function formatMaintenanceEvent(x,c){
   const type=String(x?.type||'').trim();
   const normalized=normalizeNotificationType(type);
@@ -2526,7 +2589,7 @@ async function loadDashboardNotifications(){
     try{const c=JSON.parse(localStorage.getItem('sbi_activity_cache_v1')||'null');if(Array.isArray(c?.rows))data=c.rows}catch(_){}
     if(!data.length){try{data=await restGetTableRows('maintenance','select=id,qr_id,date,technicien,type,travaux,created_at,created_by&order=created_at.desc&limit=500',500)}catch(_) {}}
   }
-  const allRows=data.filter(isSbiNotificationEvent);
+  const allRows=workflowNotifications(data);
   const rows=allRows.slice(0,6);
   window.__SBI_DASHBOARD_NOTIFICATION_ALL=allRows;
   window.__SBI_DASHBOARD_NOTIFICATIONS=rows;
@@ -2537,20 +2600,20 @@ async function loadDashboardNotifications(){
   const notificationsList=$('#notificationsList');
   if(notificationsList) notificationsList.innerHTML=rows.length?`<div class="alerts-table-wrap"><table class="alerts-table"><thead><tr><th>Chariot</th><th>Type</th><th>Statut</th><th>Date</th></tr></thead><tbody>${rows.slice(0,5).map((x)=>{
     const c=CHARIOTS.find(v=>String(v.qr_id)===String(x.qr_id));
-    const ev=formatMaintenanceEvent(x,c);
+    const ev=notificationPagePresentation(x,c);
     const type=String(x.type||ev.title||'Intervention').replace(/Planification livraison/i,'Livraison').replace(/Modification chariot/i,'Modification');
     const status=ev.kind==='delivered'?'Livré':ev.kind==='cancel'?'Annulée':ev.kind==='delivery'?'Planifiée':'À faire';
     const statusClass=status==='Livré'?'delivered':status==='Planifiée'?'planned':status==='Annulée'?'cancelled':'todo';
-    const href=ev.kind==='delete'?'historique.html':'chariot.html?id='+encodeURIComponent(x.qr_id); return `<tr onclick="location.href='${href}'" style="cursor:pointer"><td><a class="dash-chariot-link" href="${href}"><b>${esc(c?.chassis||x.qr_id||'—')}</b></a></td><td>${esc(type)}</td><td><span class="alert-status ${statusClass}">${esc(status)}</span></td><td>${esc(formatPlannedDate(x.date)||'—')}</td></tr>`;
+    const href=ev.href; return `<tr onclick="location.href='${href}'" style="cursor:pointer"><td><a class="dash-chariot-link" href="${href}"><b>${esc(c?.chassis||x.qr_id||'—')}</b></a></td><td>${esc(type)}</td><td><span class="alert-status ${statusClass}">${esc(status)}</span></td><td>${esc(formatPlannedDate(x.date)||'—')}</td></tr>`;
   }).join('')}</tbody></table></div>`:'<div class="dash-empty">Aucune alerte récente.</div>';
   const acts=rows.slice(0,5);
   const activityList=$('#activityList');
   if(!activityList)return;
   activityList.innerHTML=acts.length?acts.map((x,i)=>{
     const c=CHARIOTS.find(v=>String(v.qr_id)===String(x.qr_id));
-    const ev=formatMaintenanceEvent(x,c);
+    const ev=notificationPagePresentation(x,c);
     const line=ev.kind==='delivered'?'green':ev.kind==='delivery'?'blue':ev.kind==='cancel'?'orange':i%3===1?'orange':'';
-    const href=x.qr_id&&ev.kind!=='delete'?'chariot.html?id='+encodeURIComponent(x.qr_id):'historique.html'; return `<div class="activity-item"><span class="activity-line ${line}"></span><span class="activity-icon">${ev.icon}</span><div class="activity-main"><a class="dash-chariot-link" href="${href}"><b>${esc(ev.title)}</b></a><div>${esc(ev.details)}</div></div><span class="activity-time">${x.created_at?relativeTime(x.created_at):''}</span></div>`;
+    const href=ev.href; return `<div class="activity-item"><span class="activity-line ${line}"></span><span class="activity-icon">${ev.icon||'•'}</span><div class="activity-main"><a class="dash-chariot-link" href="${href}"><b>${esc(ev.title)}</b></a><div>${esc(ev.details)}</div></div><span class="activity-time">${x.created_at?relativeTime(x.created_at):''}</span></div>`;
   }).join(''):'<div class="dash-empty">Aucune activité.</div>';
 }
 function relativeTime(iso){const ms=Date.now()-new Date(iso).getTime(),m=Math.max(0,Math.floor(ms/60000));if(m<1)return'À l’instant';if(m<60)return`Il y a ${m} min`;const h=Math.floor(m/60);if(h<24)return`Il y a ${h} h`;const d=Math.floor(h/24);return`Il y a ${d} j`}
@@ -2572,9 +2635,9 @@ function initDashboardInteractivity(){
     if(!rows.length){list.innerHTML='<div class="dash-empty">Aucune notification récente.</div>';return}
     list.innerHTML=rows.slice(0,5).map(x=>{
       const c=CHARIOTS.find(v=>String(v.qr_id)===String(x.qr_id));
-      const ev=formatMaintenanceEvent(x,c);
+      const ev=notificationPagePresentation(x,c);
       const read=isNotificationRead(x.id);
-      const href=x.qr_id?'chariot.html?id='+encodeURIComponent(x.qr_id):'historique.html';
+      const href=ev.href;
       const actor=String(x.technicien||x.created_by||'Utilisateur').trim()||'Utilisateur';
       return `<a class="dashboard-notification-item ${read?'read':''}" href="${href}" data-notification-id="${esc(x.id)}"><span class="dashboard-notification-dot"></span><span><div class="dashboard-notification-title">${esc(ev.title)}</div><div class="dashboard-notification-meta">${esc(actor)} · ${esc(x.created_at?relativeTime(x.created_at):'Récemment')}</div></span></a>`;
     }).join('')+'<button class="dashboard-notification-close" type="button">Fermer</button>';
@@ -2652,6 +2715,8 @@ function notificationIconSvg(kind){
 function notificationPageCategory(x){
  const type=normalizeNotificationType(x?.type);
  if(type==='agenda operationnelle')return 'agenda';
+ if(type.includes('retour client'))return 'maintenance';
+ if(type==='preparation livraison')return 'preparation';
  if(type.includes('livraison')||type.includes('delivery'))return 'delivery';
  if(type.includes('preparation')||type.includes('pret a livrer'))return 'preparation';
  if(type.includes('maintenance')||type.includes('sav')||type.includes('depannage')||type.includes('reparation'))return 'maintenance';
@@ -2663,11 +2728,19 @@ function notificationPagePresentation(x,c){
  if(normalizeNotificationType(x?.type)==='agenda operationnelle'){
   let p={};try{p=JSON.parse(String(x?.travaux||'{}'))||{}}catch(_){}
   const kind=String(p.kind||'agenda').toLowerCase();
-  const labels={preparation:'Préparation',modification:'Modification',livraison:'Livraison',depannage:'Dépannage'};
+  const labels={preparation:'Préparation',modification:'Modification',livraison:'Livraison',depannage:'Dépannage',pret:'Prêt à livrer'};
   const chassis=String(p.chassis||'').trim();
-  return {title:(labels[kind]||'Agenda')+(chassis?' — '+chassis:''),details:[p.title,p.client,p.date,p.time].filter(Boolean).join(' · ')||'Activité Agenda & Planning',kind:kind==='livraison'?'delivery':kind==='depannage'?'status':'edit',category:'agenda',href:'agenda-planning.html',action:'Voir l’agenda'};
+  return {title:(labels[kind]||'Agenda')+(chassis?' — '+chassis:'')+' · '+(p.deleted?'Annulée':p.status||'À planifier'),details:[p.client,p.date,p.time,p.driver,p.owner].filter(Boolean).join(' · ')||'Activité Agenda & Planning',kind:kind==='livraison'?'delivery':kind==='depannage'?'status':'edit',category:'agenda',href:'agenda-planning.html',action:'Voir l’agenda'};
  }
  const ev=formatMaintenanceEvent(x,c);
+ const t=normalizeNotificationType(x.type);
+ const ref=c?chariotReference(c):x.qr_id;
+ if(['statut','modification production','preparation livraison','pret a livrer'].includes(t)){
+  ev.title=(c?.status||x.type)+' — '+ref;ev.details=c?.client||'';ev.kind='status';
+ }else if(['affectation client','affectation depuis le stock','commercial responsable','fiche commerciale / affectation','transfert entre parcs','retour client','mise a jour retour client'].includes(t)){
+  ev.title=x.type+' — '+ref;ev.details=[c?.client,c?.status].filter(Boolean).join(' · ');
+ }
+ if(t.includes('retour client'))return {...ev,category:'maintenance',href:'retours-clients.html',action:'Voir le SAV'};
  return {...ev,category:notificationPageCategory(x),href:x.qr_id&&ev.kind!=='delete'?'chariot.html?id='+encodeURIComponent(x.qr_id):'historique.html',action:ev.kind==='delete'?'Voir l’historique':'Voir le chariot'};
 }
 function notificationPageMatches(x){
@@ -2739,6 +2812,7 @@ async function notificationsPage(){
     if(notificationBusy){refreshQueued=true;return}
     notificationBusy=true;
     try{
+      if(!CHARIOTS.length)await loadChariots();
       let data=[];
       try{
         const r=await withTimeout(supabaseClient.from('maintenance').select('id,qr_id,date,technicien,type,travaux,created_at,created_by').order('created_at',{ascending:false}).limit(500),10000);
@@ -2747,20 +2821,20 @@ async function notificationsPage(){
       }catch(e){
         try{data=await restGetTableRows('maintenance','select=id,qr_id,date,technicien,type,travaux,created_at,created_by&order=created_at.desc&limit=500',500)}catch(_){data=[]}
       }
-      const rows=(data||[]).filter(isSbiNotificationEvent);
+      const rows=workflowNotifications(data);
       const prior=knownIds;
       const fresh=rows.filter(x=>x?.id!=null&&!prior.has(String(x.id)));
       knownIds=new Set(rows.map(x=>String(x.id)));
       NOTIFICATIONS_PAGE_ROWS=rows;
       renderNotificationsPage();
       if(remoteEvent&&fresh.length){
-        const item=fresh[0]||payload?.new;
-        if(!isSbiNotificationEvent(item))return;
+        const item=fresh.find(x=>String(x.id)===String(payload?.new?.id));
+        if(!item)return;
         const remoteUserId=String(payload?.new?.created_by||item?.created_by||'');
         const isRemote=!currentUser?.id||!remoteUserId||remoteUserId!==String(currentUser.id);
         if(isRemote){
           const c=CHARIOTS.find(v=>String(v.qr_id)===String(item?.qr_id));
-          const ev=formatMaintenanceEvent(item,c);
+          const ev=notificationPagePresentation(item,c);
           let box=document.getElementById('notificationsLiveToast');
           if(!box){box=document.createElement('div');box.id='notificationsLiveToast';box.className='card-action-toast';document.body.appendChild(box)}
           box.textContent=`${ev.title} · ${notificationActorName(item)}`;box.classList.add('show');
@@ -2776,9 +2850,10 @@ async function notificationsPage(){
   ['notificationSearch','notificationCategory','notificationReadFilter','notificationDateFilter'].forEach(id=>{const el=$(id);if(el)el.addEventListener(id==='notificationSearch'?'input':'change',renderNotificationsPage)});
   await refreshNotifications();
   const realtimeChannel=startSbiRealtime(({table,payload})=>{
-    if(table!=='maintenance'||document.visibilityState==='hidden')return;
+    if(document.visibilityState==='hidden')return;
+    if(table==='chariots'){loadChariots().then(()=>refreshNotifications()).catch(console.warn);return}
     refreshNotifications({remoteEvent:true,payload});
-  },['maintenance']);
+  },['maintenance','chariots']);
   window.__SBI_NOTIFICATIONS_REALTIME=realtimeChannel;
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshNotifications()});
   window.clearInterval(window.__SBI_NOTIFICATIONS_TIMER);

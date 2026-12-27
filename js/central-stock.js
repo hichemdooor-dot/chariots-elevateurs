@@ -12,10 +12,44 @@ async function centralStockPage(){
  const cleanConfigValue=v=>String(v??'').trim().replace(/\s+/g,' ');
  const configKey=state.configKey;
  const userLabel=()=>typeof getUserDisplayName==='function'?getUserDisplayName():(currentUser?.email||'SBI');
- const msg=(value,error=false)=>{$('msg').textContent=value;$('msg').style.color=error?'#b42318':'#187345';if(!$('pickModal').hidden){$('pickError').textContent=value;$('pickError').style.color=error?'#b42318':'#187345'}};
+ let loadFailed=false;
+ const tabs=[...document.querySelectorAll('.cs-nav button')];
+ function showPanel(id){
+  document.querySelectorAll('.cs [data-panel]').forEach(panel=>panel.hidden=panel.id!==id);
+  tabs.forEach(tab=>tab.setAttribute('aria-pressed',tab.getAttribute('aria-controls')===(id==='prepare'?'requests':id)));
+  $('newRequest').hidden=id==='prepare';
+  if(!loadFailed)$('msg').textContent='';
+ }
+ tabs.forEach(tab=>tab.addEventListener('click',()=>showPanel(tab.getAttribute('aria-controls'))));
+ $('newRequest').addEventListener('click',()=>{showPanel('prepare');$('sendShowroom').focus()});
+ $('viewRequests').addEventListener('click',()=>{showPanel('requests');tabs[1].focus()});
+ $('reportToggle').addEventListener('click',()=>{
+  const open=$('report').hidden;
+  $('report').hidden=!open;
+  $('reportToggle').setAttribute('aria-expanded',open);
+ });
+ const msg=(value,error=false)=>{
+  const target=$('pickModal').hidden?$('msg'):$('pickError');
+  target.textContent=value;
+  target.classList.toggle('cs-error',error);
+ };
+ // Reuse the column headings as visible labels when rows stack on narrow screens.
+ function labelRows(container){
+  const table=$(container).querySelector('table');
+  if(!table)return;
+  const headings=Array.from(table.tHead.rows[0].cells,th=>th.textContent);
+  for(const row of table.tBodies[0].rows)Array.from(row.cells).forEach((cell,i)=>cell.dataset.label=headings[i]);
+ }
+ function filterLocations(){
+  const query=state.norm($('locationSearch').value);
+  const locations=[...$('showroomLocations').children];
+  locations.forEach(item=>item.hidden=!state.norm(item.querySelector('strong').textContent).includes(query));
+  $('noLocations').hidden=locations.some(item=>!item.hidden);
+ }
+ $('locationSearch').addEventListener('input',filterLocations);
  async function load(){
   if(loading)return;
-  loading=true;
+  loading=true;$('refresh').disabled=true;
   try{
    const rows=(table,filter=q=>q)=>readSbiPages(first=>filter(supabaseClient.from(table).select('*',first?{count:'exact'}:{})).order('id',{ascending:true}));
    const [fleet,ss,st,tr,tl,cfg,rq,rl,dp]=await Promise.all([
@@ -23,7 +57,9 @@ async function centralStockPage(){
    ]);
    CHARIOTS=fleet;showrooms=ss.sort((a,b)=>a.name.localeCompare(b.name,'fr'));showroomStock=st;transfers=tr.sort((a,b)=>String(b.dispatched_at).localeCompare(String(a.dispatched_at)));transferLines=tl;savedConfigurations=cfg;requests=rq.sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));requestLines=rl;plans=dp;
    inventory=state.inventory(showroomStock,CHARIOTS,showrooms);render();
-  }finally{loading=false}
+   loadFailed=false;
+  }catch(error){loadFailed=true;throw error}
+  finally{loading=false;$('refresh').disabled=false}
  }
  function availableMachines(id){return state.available(CHARIOTS,inventory,transfers,transferLines,plans,showrooms.find(s=>s.id===id&&s.active)?.name)}
  function progress(r){return state.requestProgress(r,requestLines,transfers,transferLines)}
@@ -38,21 +74,24 @@ async function centralStockPage(){
   $('centralCount').textContent=stock.length;$('showroomCount').textContent=showroomRows.length;$('transitCount').textContent=transit.length;
   const day=today();
   $('todayCount').textContent=transfers.filter(t=>t.status!=='Annulé'&&String(t.dispatched_at||t.created_at||'').slice(0,10)===day).reduce((n,t)=>n+transferLines.filter(l=>l.transfer_id===t.id).length,0);
-  $('stockByLocation').innerHTML=[
-   {name:'PRODUCTION / SBI',count:CHARIOTS.filter(c=>norm(c.stock)==='FABRICATION'&&norm(c.status)!=='LIVRÉ').length},
-   {name:'STOCK SBI 1',count:stock.filter(c=>norm(c.stock)==='STOCK1').length},
-   {name:'STOCK SBI 2',count:stock.filter(c=>norm(c.stock)==='STOCK2').length},
-   {name:'PRÉPARATION SORTIE',count:stock.filter(c=>state.norm(c.stock)==='PREPARATION SORTIE').length},
-   ...showrooms.map(s=>({name:s.name,count:showroomRows.filter(x=>x.showroom_id===s.id).length,available:showroomRows.filter(x=>x.showroom_id===s.id&&x.active).length,reserved:showroomRows.filter(x=>x.showroom_id===s.id&&state.norm(x.status)==='RESERVE').length,ready:showroomRows.filter(x=>x.showroom_id===s.id&&state.norm(x.status)==='PRET A LIVRER').length,id:s.id}))
-  ].map(x=>{
-   const icon=x.id
-    ?'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12Z"/><circle cx="12" cy="9" r="2.5"/></svg>'
-    :norm(x.name)==='PRODUCTION / SBI'
-     ?'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 21V9l6 3V9l6 3V5h6v16H3Z"/><path d="M7 16h2m3 0h2m3 0h2M16 8h2"/></svg>'
-     :'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 21V5h18v16M3 9h18M8 5v16m8-16v16"/><path d="M1 21h22"/></svg>';
-   const content='<span class="cs-location-icon">'+icon+'</span><span class="cs-location-copy"><strong>'+esc(x.name)+'</strong><span class="cs-location-count">'+x.count+' chariot(s)</span>'+(x.id?'<span>'+x.available+' disponible(s) · '+x.reserved+' réservé(s) · '+x.ready+' prêt(s)</span>':'')+(x.id?'<span class="cs-location-action">Consulter le stock <span aria-hidden="true">→</span></span>':'')+'</span>';
-   return x.id?'<button type="button" class="cs-stock-item cs-stock-showroom" data-open-showroom-stock="'+esc(x.id)+'">'+content+'</button>':'<div class="cs-stock-item cs-stock-central">'+content+'</div>';
+  $('centralLocations').innerHTML=[
+   {name:'Production / SBI',count:CHARIOTS.filter(c=>norm(c.stock)==='FABRICATION'&&norm(c.status)!=='LIVRÉ').length},
+   {name:'Stock SBI 1',count:stock.filter(c=>norm(c.stock)==='STOCK1').length},
+   {name:'Stock SBI 2',count:stock.filter(c=>norm(c.stock)==='STOCK2').length},
+   {name:'Préparation sortie',count:stock.filter(c=>state.norm(c.stock)==='PREPARATION SORTIE').length}
+  ].map(x=>'<div class="cs-site"><span>'+x.name+'</span><b>'+x.count+'</b></div>').join('');
+  $('showroomLocations').innerHTML=showrooms.map(s=>{
+   const rows=showroomRows.filter(x=>x.showroom_id===s.id);
+   const available=rows.filter(x=>x.active).length;
+   const reserved=rows.filter(x=>state.norm(x.status)==='RESERVE').length;
+   const ready=rows.filter(x=>state.norm(x.status)==='PRET A LIVRER').length;
+   return `<button type="button" class="cs-stock-showroom" data-open-showroom-stock="${esc(s.id)}">
+    <span class="cs-location-title"><strong>${esc(s.name)}</strong><b>${rows.length}</b></span>
+    <span class="cs-stats"><span>Disponibles <b>${available}</b></span><span>Réservés <b>${reserved}</b></span><span>Prêts <b>${ready}</b></span></span>
+    <span class="cs-location-action">Consulter le stock <span aria-hidden="true">→</span></span>
+   </button>`;
   }).join('');
+  filterLocations();
   const destination=$('sendShowroom').value;
   $('sendShowroom').innerHTML='<option value="">Choisir un showroom…</option>'+showrooms.filter(s=>s.active!==false).map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join('');
   $('sendShowroom').value=showrooms.some(s=>s.id===destination&&s.active!==false)?destination:'';
@@ -69,11 +108,10 @@ async function centralStockPage(){
  function matchingCentralCount(config){return availableMachines($('sendShowroom').value).filter(c=>['engine','capacity','mast_type','lifting_height'].every(k=>norm(cleanConfigValue(c[k]))===norm(cleanConfigValue(config[k])))).length}
  function renderConfigurationForm(){
   const fields=[['engine','Moteur'],['capacity','Capacité'],['mast_type','Type de mât'],['lifting_height','Hauteur']];
-  const selectHtml=fields.map(([field,label])=>'<label>'+label+'<select id="config_'+field+'" data-config-field="'+field+'" required><option value="">Choisir '+label.toLowerCase()+'…</option>'+databaseOptions(field).map(v=>'<option value="'+esc(v)+'" '+(norm(v)===norm(configDraft[field])?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label>').join('');
+  const selectHtml=fields.map(([field,label])=>'<label>'+label+'<select id="config_'+field+'" data-config-field="'+field+'" required><option value="">Choisir…</option>'+databaseOptions(field).map(v=>'<option value="'+esc(v)+'" '+(norm(v)===norm(configDraft[field])?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label>').join('');
   const cartHtml=configCart.length?'<div class="cs-config-cart">'+configCart.map((c,i)=>'<div class="cs-config-cart-row"><div><strong>'+esc([c.engine,c.capacity,c.mast_type,c.lifting_height].join(' · '))+'</strong><small>Quantité demandée : '+c.quantity+' · Disponible au stock central : '+matchingCentralCount(c)+'</small></div><button type="button" class="btn light" data-remove-config="'+i+'">Retirer</button></div>').join('')+'</div>':'<div class="cs-pick-placeholder">Aucune configuration ajoutée. Choisissez les quatre caractéristiques et la quantité.</div>';
-  $('dispatchMachines').innerHTML='<div class="cs-model-step"><h3>Configuration du transfert</h3><p>Les choix proviennent des caractéristiques réelles de SBI et des configurations enregistrées dans Supabase. Les configurations restent visibles même avec un stock central égal à zéro. Aucun châssis ne sera sélectionné ou affecté automatiquement.</p><div class="cs-config-fields">'+selectHtml+'<label>Quantité<input id="config_quantity" type="number" min="1" max="999" step="1" value="'+quantityDraft+'" required></label><button type="button" class="btn light" id="addConfig">＋ Ajouter cette configuration</button></div><h3 style="margin-top:16px">Configurations du transfert</h3>'+cartHtml+'<div class="cs-model-total">Total demandé : <strong>'+configCart.reduce((n,c)=>n+Number(c.quantity||0),0)+' chariot(s)</strong></div></div>';
+  $('dispatchMachines').innerHTML='<h3>Configuration <small>· '+databaseOptions('engine').length+' moteur(s)</small></h3><div class="cs-config-fields">'+selectHtml+'<label>Quantité<input id="config_quantity" type="number" min="1" max="999" step="1" value="'+quantityDraft+'" required></label><button type="button" class="btn light" id="addConfig">Ajouter</button></div><h3>Configurations demandées</h3>'+cartHtml;
   const total=configCart.reduce((n,c)=>n+Number(c.quantity||0),0);
-  $('availableCount').textContent=databaseOptions('engine').length+' moteur(s) enregistré(s) dans la base';
   $('dispatchSelected').textContent=configCart.length+' configuration(s) · '+total+' chariot(s) demandé(s)';
   $('dispatch').disabled=!configCart.length||!$('sendShowroom').value;
  }
@@ -86,10 +124,10 @@ async function centralStockPage(){
    const rows=g.rows.map((r,index)=>{
     const c=requestConfig(r),p=progress(r),editable=requestActive(r.status)&&!p.sent,canSend=r.status!=='Annulée'&&p.remaining>0&&state.completeConfig(c)&&showrooms.some(sh=>sh.id===r.showroom_id&&sh.active!==false);
     const specs=['engine','capacity','mast_type','lifting_height'].map(k=>esc(c[k]||'')).join(' · ');
-    return '<div class="cs-request-line"><div><b>'+(state.completeConfig(c)?specs:esc(r.requested_specifications||'Configuration non détaillée'))+'</b> — <b>'+Number(r.requested_quantity||0)+'</b> chariot(s) <span class="cs-request-muted">('+esc(r.status||'Nouvelle')+')</span><small style="display:block">Expédiés '+p.sent+' · Reçus '+p.received+' · Restants '+p.remaining+'</small></div><div class="cs-request-actions">'+(canSend?'<button class="btn primary" type="button" data-pick-request="'+esc(r.id)+'">Choisir les châssis</button>':'')+'<button type="button" class="btn primary" data-print-request-line="'+esc(r.id)+'">Imprimer fiche livraison</button>'+(editable?'<button type="button" class="btn light" data-edit-request-line="'+esc(r.id)+'">Modifier cette configuration</button><button type="button" class="btn light" data-cancel-request-line="'+esc(r.id)+'">Annuler cette configuration</button>':'')+'</div>'+(editable?'<form class="cs-request-edit" data-request-form="'+esc(r.id)+'" hidden><label>Moteur<input name="engine" value="'+esc(c.engine||'')+'" required></label><label>Capacité<input name="capacity" value="'+esc(c.capacity||'')+'" required></label><label>Type de mât<input name="mast_type" value="'+esc(c.mast_type||'')+'" required></label><label>Hauteur<input name="lifting_height" value="'+esc(c.lifting_height||'')+'" required></label><label>Quantité<input name="quantity" type="number" min="1" max="999" value="'+Number(r.requested_quantity||1)+'" required></label><div class="cs-request-edit-actions"><button class="btn primary" type="submit">Enregistrer</button><button class="btn light" type="button" data-close-request-form="'+esc(r.id)+'">Fermer</button></div></form>':'')+'</div>';
+    return '<div class="cs-request-line"><div><b>'+(state.completeConfig(c)?specs:esc(r.requested_specifications||'Configuration non détaillée'))+'</b> — <b>'+Number(r.requested_quantity||0)+'</b> chariot(s) <span class="cs-request-muted">('+esc(r.status||'Nouvelle')+')</span><small style="display:block">Expédiés '+p.sent+' · Reçus '+p.received+' · Restants '+p.remaining+'</small></div><div class="cs-request-actions">'+(canSend?'<button class="btn primary" type="button" data-pick-request="'+esc(r.id)+'">Choisir les châssis</button>':'')+'<button type="button" class="btn light" data-print-request-line="'+esc(r.id)+'">Imprimer la fiche de livraison</button>'+(editable?'<button type="button" class="btn light" data-edit-request-line="'+esc(r.id)+'">Modifier la ligne</button><button type="button" class="btn light" data-cancel-request-line="'+esc(r.id)+'">Annuler la ligne</button>':'')+'</div>'+(editable?'<form class="cs-request-edit" data-request-form="'+esc(r.id)+'" hidden><label>Moteur<input name="engine" value="'+esc(c.engine||'')+'" required></label><label>Capacité<input name="capacity" value="'+esc(c.capacity||'')+'" required></label><label>Type de mât<input name="mast_type" value="'+esc(c.mast_type||'')+'" required></label><label>Hauteur<input name="lifting_height" value="'+esc(c.lifting_height||'')+'" required></label><label>Quantité<input name="quantity" type="number" min="1" max="999" value="'+Number(r.requested_quantity||1)+'" required></label><div class="cs-request-edit-actions"><button class="btn primary" type="submit">Enregistrer</button><button class="btn light" type="button" data-close-request-form="'+esc(r.id)+'">Fermer</button></div></form>':'')+'</div>';
    }).join('');
    const total=g.rows.filter(r=>r.status!=='Annulée').reduce((n,r)=>n+Number(r.requested_quantity||0),0);
-   return '<article class="cs-request-card" data-request-group="'+esc(key)+'"><strong>'+esc(showroom?.name||'Showroom')+'</strong><small>Demande du '+esc(String(g.created_at||'').slice(0,10))+' · '+esc([...new Set(g.rows.map(r=>r.status))].join(' / '))+'</small>'+rows+'<div class="cs-request-actions" data-request-bulk-actions="'+esc(key)+'" hidden><button type="button" class="btn primary" data-save-request-all="'+esc(key)+'">Enregistrer toutes les modifications</button></div><p><b>Total : '+total+' chariot(s)</b></p>'+(active?'<div class="cs-request-actions"><button type="button" class="btn light" data-edit-request-all="'+esc(key)+'">Modifier toute la demande</button><button type="button" class="btn light" data-cancel-request-all="'+esc(key)+'">Annuler toute la demande</button></div>':'<span class="cs-request-muted">Historique conservé.</span>')+'</article>';
+   return '<article class="cs-request-card" data-request-group="'+esc(key)+'"><strong>'+esc(showroom?.name||'Showroom')+'</strong><small>Demande du '+esc(String(g.created_at||'').slice(0,10))+' · '+esc([...new Set(g.rows.map(r=>r.status))].join(' / '))+'</small>'+rows+'<div class="cs-request-actions" data-request-bulk-actions="'+esc(key)+'" hidden><button type="button" class="btn primary" data-save-request-all="'+esc(key)+'">Enregistrer toutes les modifications</button></div><p><b>Total : '+total+' chariot(s)</b></p>'+(active?'<div class="cs-request-actions"><button type="button" class="btn light" data-edit-request-all="'+esc(key)+'">Modifier la demande</button><button type="button" class="btn light" data-cancel-request-all="'+esc(key)+'">Annuler la demande</button></div>':'<span class="cs-request-muted">Historique conservé.</span>')+'</article>';
   }).join(''):'<div class="cs-empty-stock">Aucune demande de préparation enregistrée ou table showroom_requests non accessible.</div>';
  }
  $('showroomRequests').addEventListener('click',async e=>{
@@ -157,22 +195,25 @@ async function centralStockPage(){
   const rows=all.filter(x=>(!q||[x.chassis,x.qr_id,x.engine,x.capacity].some(v=>norm(v).includes(q)))&&(!engine||x.engine===engine)&&(!capacity||x.capacity===capacity));
   $('showroomStockModalTitle').textContent=showroom.name+' — '+all.length+' présent(s), '+all.filter(r=>r.active).length+' disponible(s)';
   $('showroomStockCount').textContent=rows.length+' / '+all.length+' chariot(s)';
-  $('showroomStockEngine').innerHTML='<option value="">Tous les moteurs</option>'+[...new Set(all.map(x=>x.engine).filter(x=>x&&x!=='—'))].sort().map(x=>'<option value="'+esc(x)+'" '+(engine===x?'selected':'')+'>'+esc(x)+'</option>').join('');
-  $('showroomStockCapacity').innerHTML='<option value="">Toutes les capacités</option>'+[...new Set(all.map(x=>x.capacity).filter(x=>x&&x!=='—'))].sort().map(x=>'<option value="'+esc(x)+'" '+(capacity===x?'selected':'')+'>'+esc(x)+'</option>').join('');
+  $('showroomStockEngine').innerHTML='<option value="">Moteur</option>'+[...new Set(all.map(x=>x.engine).filter(x=>x&&x!=='—'))].sort().map(x=>'<option value="'+esc(x)+'" '+(engine===x?'selected':'')+'>'+esc(x)+'</option>').join('');
+  $('showroomStockCapacity').innerHTML='<option value="">Capacité</option>'+[...new Set(all.map(x=>x.capacity).filter(x=>x&&x!=='—'))].sort().map(x=>'<option value="'+esc(x)+'" '+(capacity===x?'selected':'')+'>'+esc(x)+'</option>').join('');
   $('showroomStockRows').innerHTML=rows.length?'<div class="cs-table-wrap"><table class="cs-table"><thead><tr><th>N° châssis</th><th>Moteur</th><th>Capacité</th><th>Statut</th><th>Fiche</th></tr></thead><tbody>'+rows.map(x=>'<tr><td><b>'+esc(x.chassis)+'</b></td><td>'+esc(x.engine)+'</td><td>'+esc(x.capacity)+'</td><td>'+esc(x.status)+'</td><td><a class="btn light" href="chariot.html?id='+encodeURIComponent(x.qr_id)+'">Voir la fiche</a></td></tr>').join('')+'</tbody></table></div>':'<div class="cs-empty-stock">Aucun chariot ne correspond à ces filtres.</div>';
+  labelRows('showroomStockRows');
  }
  function renderShowrooms(){
   $('showroomList').innerHTML=showrooms.length?'<table class="cs-table"><thead><tr><th>Showroom</th><th>Adresse</th><th>Téléphone</th><th>Stock</th><th>Statut</th><th>Actions</th></tr></thead><tbody>'+showrooms.map(s=>'<tr><td><b>'+esc(s.name)+'</b></td><td>'+esc(s.address||'—')+'</td><td>'+esc(s.phone||'—')+'</td><td>'+inventory.filter(x=>x.showroom_id===s.id&&x.present).length+'</td><td>'+(s.active===false?'Inactif':'Actif')+'</td><td><div class="cs-actions"><button class="btn light" data-edit="'+esc(s.id)+'">Modifier</button><button class="btn light" data-toggle="'+esc(s.id)+'">'+(s.active===false?'Réactiver':'Désactiver')+'</button></div></td></tr>').join('')+'</tbody></table>':'Aucun showroom. Ajoutez le premier.';
+  labelRows('showroomList');
  }
  function renderTransfers(){
   $('transfers').innerHTML=transfers.length?'<table class="cs-table"><thead><tr><th>Référence</th><th>Destination</th><th>Date</th><th>Reçus / expédiés</th><th>Statut</th><th>Actions</th></tr></thead><tbody>'+transfers.map(t=>{
    const lines=transferLines.filter(l=>l.transfer_id===t.id),received=lines.filter(l=>state.received(l,t)).length;
    return '<tr><td>'+esc(t.transfer_number)+'</td><td>'+esc(showrooms.find(s=>s.id===t.showroom_id)?.name||'—')+'</td><td>'+esc(String(t.dispatched_at||'').slice(0,10))+'</td><td>'+received+' / '+lines.length+'</td><td>'+esc(t.status==='En attente de réception'&&received?'Réception partielle':t.status)+'</td><td>'+(t.status==='En attente de réception'?'<div class="cs-actions"><button class="btn primary" data-receive="'+esc(t.id)+'">Réceptionner</button>'+(!received?'<button class="btn light" data-cancel-transfer="'+esc(t.id)+'">Annuler</button>':'')+'</div>':'—')+'</td></tr>';
   }).join('')+'</tbody></table>':'Aucun transfert.';
+  labelRows('transfers');
  }
  let selection=null;
  function openPicker(mode,id,items,max){
-  selection={mode,id,max,items};
+  selection={mode,id,max,items,opener:document.activeElement};
   $('pickTitle').textContent=mode==='dispatch'?'Sélection des châssis à expédier':'Châssis physiquement reçus';
   $('pickSummary').textContent=items.length+' chariot(s) éligible(s) · maximum '+max;
   $('pickRows').innerHTML=items.length?items.map(c=>'<label class="cs-dispatch-row"><span class="cs-dispatch-pick"><input type="checkbox" value="'+esc(c.qr_id)+'"><span><strong>'+esc(c.chassis||c.qr_id)+'</strong><small style="display:block">'+esc([c.engine,c.capacity,c.mast_type,c.lifting_height,c.qr_id].filter(Boolean).join(' · '))+'</small></span></span></label>').join(''):'Aucun châssis éligible.';
@@ -180,7 +221,7 @@ async function centralStockPage(){
  }
  const picked=()=>[...$('pickRows').querySelectorAll('input:checked')].map(x=>x.value);
  $('pickRows').addEventListener('change',e=>{if(!selection)return;if(busy){e.target.checked=!e.target.checked;return}const ids=picked();if(ids.length>selection.max){e.target.checked=false;msg('Quantité maximale atteinte.',true)}$('pickConfirm').disabled=!picked().length;$('pickPrint').disabled=!picked().length});
- $('pickClose').addEventListener('click',()=>{if(!busy){selection=null;$('pickModal').hidden=true}});
+ $('pickClose').addEventListener('click',()=>{if(!busy){$('pickModal').hidden=true;selection?.opener?.focus();selection=null}});
  $('pickPrint').addEventListener('click',()=>{
   if(!selection||selection.mode!=='dispatch'||busy)return;
   const ids=new Set(picked()),rows=selection.items.filter(c=>ids.has(c.qr_id));if(!rows.length)return;
@@ -201,6 +242,7 @@ async function centralStockPage(){
   const d=$('reportDate').value,ts=transfers.filter(t=>t.status!=='Annulé'&&String(t.dispatched_at||t.created_at||'').slice(0,10)===d);
   const total=ts.reduce((n,t)=>n+transferLines.filter(l=>l.transfer_id===t.id).length,0);
   $('dailyReport').innerHTML=ts.length?'<table class="cs-table"><thead><tr><th>Référence</th><th>Showroom</th><th>Date</th><th>Chariots</th></tr></thead><tbody>'+ts.map(t=>'<tr><td>'+esc(t.transfer_number)+'</td><td>'+esc(showrooms.find(s=>s.id===t.showroom_id)?.name||'—')+'</td><td>'+esc(String(t.dispatched_at||t.created_at||'').slice(0,10))+'</td><td>'+transferLines.filter(l=>l.transfer_id===t.id).length+'</td></tr>').join('')+'</tbody></table><p><b>Total : '+total+' chariot(s)</b></p>':'Aucune expédition à cette date.';
+  labelRows('dailyReport');
  }
  $('createShowroomChariot').addEventListener('click',()=>{
   const showroom=showrooms.find(x=>String(x.id)===$('sendShowroom').value&&x.active!==false);
@@ -215,6 +257,7 @@ async function centralStockPage(){
   configDraft[field]=e.target.value;
   order.slice(index+1).forEach(k=>configDraft[k]='');
   renderConfigurationForm();
+  $('config_'+field).focus({preventScroll:true});
  });
  $('dispatchMachines').addEventListener('click',async e=>{
   if(busy||loading)return;
@@ -244,7 +287,7 @@ async function centralStockPage(){
   try{
    const payload=configCart.map(c=>({showroom_id:showroom.id,requested_quantity:c.quantity,requested_specifications:JSON.stringify({engine:c.engine,capacity:c.capacity,mast_type:c.mast_type,lifting_height:c.lifting_height}),notes:$('dispatchNotes').value.trim()||null,status:'Nouvelle',created_by:currentUser.id,created_by_name:userLabel(),request_source:batch}));
    const {error}=await supabaseClient.from('showroom_requests').insert(payload);if(error)throw error;
-   configCart=[];$('dispatchNotes').value='';msg('Demande de préparation enregistrée. Aucun chariot individuel n’a été sélectionné ou déplacé.',false);await load();
+   configCart=[];$('dispatchNotes').value='';showPanel('requests');tabs[1].focus();msg('Demande de préparation enregistrée. Aucun chariot individuel n’a été sélectionné ou déplacé.',false);await load();
   }catch(e){msg('Enregistrement impossible : '+(e.message||e),true)}
   finally{busy=false;button.textContent='Enregistrer la demande';renderConfigurationForm()}
  });
@@ -252,13 +295,25 @@ async function centralStockPage(){
   const card=e.target.closest('[data-open-showroom-stock]');if(!card)return;
   $('showroomStockModal').dataset.showroomId=card.dataset.openShowroomStock;
   $('showroomStockSearch').value='';$('showroomStockEngine').value='';$('showroomStockCapacity').value='';
-  renderShowroomDetail();$('showroomStockModal').hidden=false;
+  renderShowroomDetail();$('showroomStockModal').hidden=false;$('showroomStockClose').focus();
   document.documentElement.classList.add('cs-modal-open');document.body.classList.add('cs-modal-open');
  });
- const closeShowroomStock=()=>{$('showroomStockModal').hidden=true;document.documentElement.classList.remove('cs-modal-open');document.body.classList.remove('cs-modal-open')};
+ const closeShowroomStock=()=>{$('showroomStockModal').hidden=true;document.documentElement.classList.remove('cs-modal-open');document.body.classList.remove('cs-modal-open');$('showroomLocations').querySelector('[data-open-showroom-stock="'+CSS.escape($('showroomStockModal').dataset.showroomId)+'"]')?.focus()};
  $('showroomStockClose').addEventListener('click',closeShowroomStock);
  $('showroomStockModal').addEventListener('click',e=>{if(e.target===$('showroomStockModal'))closeShowroomStock()});
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('showroomStockModal').hidden)closeShowroomStock()});
+ document.addEventListener('keydown',e=>{
+  const modal=document.querySelector('.cs-modal:not([hidden])');
+  if(!modal)return;
+  if(e.key==='Escape'){
+   if(modal.id==='pickModal')$('pickClose').click();
+   else closeShowroomStock();
+  }
+  if(e.key!=='Tab')return;
+  const controls=[...modal.querySelectorAll('button:enabled,input:enabled,select:enabled,a[href]')].filter(el=>el.getClientRects().length);
+  const first=controls[0],last=controls.at(-1);
+  if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}
+  if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}
+ });
  ['showroomStockSearch','showroomStockEngine','showroomStockCapacity'].forEach(id=>$(id).addEventListener(id==='showroomStockSearch'?'input':'change',renderShowroomDetail));
  $('addShowroom').addEventListener('click',()=>{editingShowroom=null;$('showroomForm').hidden=false;$('shName').value='';$('shAddress').value='';$('shPhone').value='';$('shName').focus()});
  $('cancelShowroom').addEventListener('click',()=>{$('showroomForm').hidden=true;editingShowroom=null});
@@ -283,7 +338,7 @@ async function centralStockPage(){
   if(receive){const transfer=transfers.find(t=>t.id===receive.dataset.receive);if(!transfer)return;const rows=transferLines.filter(l=>l.transfer_id===transfer.id&&!state.received(l,transfer));openPicker('receive',transfer.id,rows,rows.length);return}
   await runAction(cancel,async()=>{if(!confirm('Annuler ce transfert ?'))return;const {error}=await supabaseClient.rpc('cancel_showroom_transfer',{p_transfer_id:cancel.dataset.cancelTransfer,p_cancelled_by:userLabel()});if(error)throw error;msg('Transfert annulé.');await load()});
  });
- $('refresh').addEventListener('click',()=>load().catch(e=>msg(e.message,true)));
+ $('refresh').addEventListener('click',()=>{msg('');load().catch(e=>msg(e.message,true))});
  $('reportDate').value=today();$('reportDate').addEventListener('change',daily);
  try{await load()}catch(e){msg('Chargement impossible : '+e.message,true)}
 }

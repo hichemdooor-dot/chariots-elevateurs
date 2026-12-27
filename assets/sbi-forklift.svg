@@ -1,0 +1,47 @@
+<svg viewBox="0 0 260 175" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Illustration d'un chariot élévateur">
+<ellipse cx="126" cy="151" rx="110" ry="10" fill="#071626" opacity=".18"/>
+<path d="M50 129 128 145 179 126 106 111Z" fill="#111d28"/>
+<g stroke="#111b25" stroke-width="2">
+<ellipse cx="69" cy="122" rx="16" ry="21" fill="#1e2b38"/>
+<ellipse cx="150" cy="126" rx="21" ry="25" fill="#1e2b38"/>
+</g>
+<path d="M43 97 58 38 112 30 136 88 130 105Z" fill="#a1bed1" opacity=".24"/>
+<g fill="none" stroke-linejoin="round">
+<path d="M49 96 58 34 111 27 137 102M87 95 93 39 146 33 164 100" stroke="#18232e" stroke-width="7"/>
+<path d="M49 96 58 34 111 27 137 102M87 95 93 39 146 33 164 100" stroke="#657481" stroke-width="1.8"/>
+<path d="m58 34 35 6 53-7-36-7Z" fill="#344452" stroke="#152532" stroke-width="4"/>
+<path d="m70 33 34 5m-21-7 34 5m-21-7 34 5" stroke="#84939d" stroke-width="2"/>
+</g>
+<path d="m52 31 58-9 40 7-3 6-56 8-39-7Z" fill="#172631"/>
+<path d="m52 31 58-9 40 7-59 8Z" fill="#465762"/>
+<path d="m62 27v-8l5-2 5 2v8Z" fill="#ffb42e"/><path d="m61 27 12 1" stroke="#172331" stroke-width="3"/>
+<path d="M74 64q-4-6 2-9l13 1q5 0 6 7l4 14 17 2q5 3-1 9H82z" fill="#16232e"/>
+<path d="m81 61 6 20 25 1" stroke="#53616b" fill="none" stroke-width="3"/>
+<path d="m126 95-6-25" stroke="#1c2936" stroke-width="5"/>
+<ellipse cx="120" cy="69" rx="11" ry="4" transform="rotate(-18 120 69)" stroke="#131f2a" stroke-width="3.5" fill="none"/>
+<path d="M22 103q-6-13 6-20l53-7 15 19 34-4 13-10 25 8-3 34-55 17-78-9Z" fill="#f36a15"/>
+<path d="M23 103 84 98l10 28-32 11-30-6q-12-4-9-28Z" fill="#912e0d" opacity=".72"/>
+<path d="M22 99q-4-10 7-16l53-7 13 13-57 10Z" fill="#ff9840"/>
+<path d="M26 97 81 89l8 8-58 8Z" fill="#142636"/>
+<path d="m32 108 36-5-1 17-35 4Z" fill="#263542"/>
+<path d="m36 111 27-4m-27 8 27-4m-26 8 25-4" stroke="#56636c" stroke-width="1.4"/>
+<path d="m78 92 19 6 29-4 11-12 18 4-22 23-48 7Z" fill="#263542"/>
+<path d="M93 101 127 98l-4 6-29 4Z" fill="#73818b"/>
+<path d="m80 115 55-7 12 18-45 13-23-4Z" fill="#f36a15"/>
+<path d="M82 131 150 117l-5 13-52 12Z" fill="#172633"/>
+<text x="88" y="126" transform="rotate(-10 88 126)" font-size="9" font-weight="900" fill="white" font-family="Arial">HANGCHA</text>
+<path d="M139 110 147 16l12-3-7 99Zm21 15 9-102 11-3-9 103Z" fill="#182630" stroke="#0f1a25" stroke-width="2"/>
+<path d="m152 19-7 85m30-76-8 89" stroke="#657583" stroke-width="3"/>
+<path d="m146 16 24 8 10-4-21-7Z" fill="#536674"/>
+<path d="m143 56 30 8m-32 24 29 10" stroke="#283b49" stroke-width="5"/>
+<path d="m156 103 5-65" stroke="#aab7c1" stroke-width="3"/>
+<path d="m142 97 33 11-1 22-35-10Z" fill="#283a48"/>
+<path d="m148 101 29 9m-30-2 28 9m-30-1 28 8" stroke="#7d8b97" stroke-width="1.8"/>
+<path d="M154 117v17l67-10 4 3-77 14v-24ZM176 122l-1 17 68-12 5 3-80 16 1-26Z" fill="#303f4b" stroke="#11202b" stroke-width="1.5"/>
+<path d="m177 139 66-12m-88 7 65-10" stroke="#93a1ac" stroke-width="1.5"/>
+<g transform="translate(62 133) rotate(-8)"><ellipse cx="-5" cy="-2" rx="16" ry="18" fill="#0b1823"/><ellipse rx="15" ry="18" fill="#24313b" stroke="#101a22" stroke-width="3"/><ellipse rx="8" ry="10" fill="#9faab2"/><ellipse rx="4" ry="5" fill="#435360"/></g>
+<g transform="translate(137 134) rotate(-8)"><ellipse cx="-6" cy="-2" rx="20" ry="23" fill="#101a23"/><ellipse rx="19" ry="23" fill="#25333e" stroke="#121c25" stroke-width="3"/><ellipse rx="11" ry="14" fill="#aeb8bf" stroke="#657581" stroke-width="2"/><ellipse rx="5" ry="7" fill="#4c5d6a"/><path d="M0-10v2M0 8v2M-8 0h2M6 0h2" stroke="#253442" stroke-width="2"/></g>
+<path d="M112 127q3-23 23-24 18 0 24 22" stroke="#f36a15" fill="none" stroke-width="5"/>
+<path d="M30 100h7v6h-7ZM73 92h7v5h-7Z" fill="#ff4433"/>
+<path d="m141 37 8-1v6l-8 1Z" fill="#fff6d8"/>
+</svg>

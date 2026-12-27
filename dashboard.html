@@ -1,4 +1,4 @@
-<!doctype html><html lang="fr"><head>
+<!doctype html><html lang="fr"><head><link rel="stylesheet" href="css/first-view.css?v=1" media="screen">
 <script id="sbi-emergency-maintenance-guard">
 (function(){
   var page=(location.pathname.split('/').pop()||'index.html');
@@ -66,7 +66,7 @@ body.industrial.dashboard-page{--base:#f3f5f8!important;--ink:#14273b!important;
 #sxMetrics b{font:800 26px/1.1 Arial!important;letter-spacing:-.04em;margin:0!important;color:inherit!important;order:-1}
 #sxMetrics a:first-child{
  grid-column:1/-1;gap:9px;min-height:clamp(190px,32cqw,290px);padding:24px!important;border:0!important;border-radius:19px!important;
- background:linear-gradient(90deg,#10253b 0%,#10253bf9 21%,#10253b85 46%,#0a1e3422 78%),url('assets/hangcha-xc-pro.jpg') 53% center/cover no-repeat!important;
+ background:linear-gradient(90deg,#10253b 0%,#10253bf9 21%,#10253b85 46%,#0a1e3422 78%),#10253b!important;
  color:white!important;font-size:11px!important;letter-spacing:1.6px;text-transform:uppercase
 }
 #sxMetrics a:first-child b{font-size:clamp(40px,4vw,55px)!important;order:0}
@@ -148,22 +148,23 @@ body.industrial.dashboard-page{--base:#f3f5f8!important;--ink:#14273b!important;
     <div id="sxPending" role="status"></div><style>#sxReminder[hidden]{display:none!important}</style><aside id="sxReminder" class="sx-panel" role="status" style="border-left:4px solid #ef9514" hidden></aside>
     <div class="db-overview">
       <div>
-            <section id="sxMetrics" aria-label="Indicateurs du parc" aria-live="polite">Chargement…</section>
+            <div id="fvHero" aria-live="polite">Chargement…</div>
         <h2>Actions rapides</h2>
         <nav class="db-actions" aria-label="Actions rapides">
           <button type="button" onclick="document.querySelector('.ip-tools [data-scan]')?.click()"><svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM15 15h3v3h3v3h-6z"/></svg>Scanner</button>
 <a href="transfert-parcs.html"><svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h17l-4-4M21 17H4l4 4"/></svg>Transférer</a>
-<a href="controle-informations.html"><svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5H5v16h14V5h-4M9 3h6v4H9zM8 14l3 3 5-6"/></svg>Fiches</a>
+<a href="controle-informations.html"><svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5H5v16h14V5h-4M9 3h6v4H9zM8 14l3 3 5-6"/></svg>Contrôle</a>
 <a href="inventaire-stock.html"><svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7 12 3l9 4v10l-9 4-9-4zM3 7l9 5 9-5M12 12v9M7 5l9 5"/></svg>Inventaire</a>
 
         </nav>
       </div>
       <div>
-            <section class="sx-panel" id="sxTasks" aria-live="polite">Lecture du planning…</section>
+            <div class="db-caption"><h2>Aujourd’hui</h2><a href="agenda-planning.html">Planning ›</a></div><div id="fvToday" class="fv-events" aria-live="polite">Lecture du planning…</div>
         <div class="db-caption"><h2>Activité récente</h2><a href="notifications.html">Voir tout →</a></div>
         <section class="db-activity" aria-label="Activité récente"><div id="activityList">Chargement…</div></section>
       </div>
     </div>
+    <details id="fvMore"><summary>Indicateurs détaillés et suivi du jour</summary><section id="sxMetrics" aria-label="Indicateurs du parc" aria-live="polite">Chargement…</section><section class="sx-panel" id="sxTasks" aria-live="polite">Lecture du planning…</section></details>
     <div class="db-tools">    <div id="sbiShortcuts" class="sx-tabs"></div>    <a id="sxOffline" href="offline-fleet.html" style="display:inline-block;margin-bottom:12px;color:inherit">Parc hors ligne</a></div>
     <div class="db-reports">    <details class="sx-panel"><summary>Statistiques mensuelles</summary><div id="sxMonths"></div></details>    <details class="sx-panel"><summary>Stock des showrooms</summary><div class="ip-stock"><div id="ipStock">Chargement…</div><a href="gestion-stock-showrooms.html">Gérer les stocks →</a></div></details></div>
     <div hidden><span id="ipTotal"></span><span id="stock"></span><span id="delivered"></span><span id="plannedKpi"></span></div>
@@ -199,4 +200,4 @@ body.industrial.dashboard-page{--base:#f3f5f8!important;--ink:#14273b!important;
 </div>
 <div class="overlay"><aside class="side" data-nav></aside></div>
 <footer class="pro-site-footer"><div class="footer-brand"><strong>HANGCHA</strong><i>|</i><strong>SBI</strong><span>Lifting Your Business</span></div><div class="footer-links"><span>Chariots élévateurs</span><i>|</i><span>Pièces</span><i>|</i><span>Service après-vente</span><i>|</i><span>Partout en Algérie</span></div><div class="footer-country">🇩🇿</div></footer>
-<script src="js/shell.js?v=20261227-mobile3"></script><script defer src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script><script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script><script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script><script src="maintenance-config.js?v=7"></script><script>function dashboardGlobalSearch(){const el=document.getElementById("dashboardSearch");const q=(el?.value||"").trim();if(!q){el?.focus();window.__openDashboardSearch?.();return false;}window.location.href="recherche.html?q="+encodeURIComponent(q);return false;}</script><script src="js/app.js?v=20261226-sync1"></script><script src="js/showroom-state.js"></script><script>initPage(dashboardPage())</script><script src="js/button-icons.js?v=68.0"></script><script src="js/search-suggestions.js?v=20261029-scroll-close"></script><script src="js/mobile-fiche-popup.js?v=67.43"></script></body></html>
+<script src="js/shell.js?v=20261227-mobile3"></script><script defer src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script><script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script><script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script><script src="maintenance-config.js?v=7"></script><script>function dashboardGlobalSearch(){const el=document.getElementById("dashboardSearch");const q=(el?.value||"").trim();if(!q){el?.focus();window.__openDashboardSearch?.();return false;}window.location.href="recherche.html?q="+encodeURIComponent(q);return false;}</script><script src="js/app.js?v=20261227-fv1"></script><script src="js/first-view.js?v=1"></script><script src="js/showroom-state.js"></script><script>initPage(dashboardPage())</script><script src="js/button-icons.js?v=68.0"></script><script src="js/search-suggestions.js?v=20261029-scroll-close"></script><script src="js/mobile-fiche-popup.js?v=67.43"></script></body></html>

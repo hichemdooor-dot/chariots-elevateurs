@@ -2320,7 +2320,7 @@ async function dashboardPage(){
 
   if(!dataLoadError){sbiShortcuts();sbiOverview();sbiLoadAgenda()}
   if(dataLoadError){
-    for(const id of ['sxMetrics','sxTasks','sxMonths'])if(document.getElementById(id))document.getElementById(id).textContent='Données indisponibles';
+    for(const id of ['sxMetrics','sxTasks','sxMonths','fvHero','fvToday'])if(document.getElementById(id))document.getElementById(id).textContent='Données indisponibles';
     const msg='Erreur de chargement des chariots : '+friendlySupabaseError(dataLoadError);
     if($('#latestRows'))$('#latestRows').innerHTML=`<tr><td colspan="5" class="dash-empty">${esc(msg)}</td></tr>`;
     if($('#activityList'))$('#activityList').innerHTML='<div class="dash-empty">Données indisponibles.</div>';
@@ -3420,6 +3420,13 @@ async function chariotsPage(){
     const sf=$('#statusFilter')?.value||'';
     const location=stockFilter?.value||'';
     if(sf==='stock')rows=rows.filter(isStock);
+    if(sf==='planned'){
+      const today=localISODateGlobal();
+      const bookings=new Set(DELIVERY_PLANS.filter(p=>p.date>=today).map(p=>String(p.qr)));
+      rows=rows.filter(c=>!isDelivered(c)&&bookings.has(String(c.qr_id)));
+    }
+    if(sf==='showroom')rows=rows.filter(c=>!isDelivered(c)&&/^(stock )?showroom( |$)/.test(normalizeStatus(c.stock)));
+    if(sf==='incomplete')rows=rows.filter(sbiIncompleteRecord);
     if(sf==='month')rows=rows.filter(c=>isDelivered(c)&&String(c.delivery_date||'').startsWith(localISODateGlobal().slice(0,7)));
     if(sf==='delivered')rows=rows.filter(isDelivered);
     if(sf==='reserved')rows=rows.filter(c=>normalizeStatus(c.status)==='reserve');
@@ -3461,6 +3468,7 @@ async function chariotsPage(){
     const pagination=rows.length>pageSize ? '<nav class="chariot-pagination" aria-label="Pagination des chariots"><span class="chariot-pagination-range">'+rangeText+'</span><div class="chariot-pagination-controls"><button type="button" class="btn light chariot-page-btn" data-page="'+(currentPage-1)+'" '+(currentPage===1?'disabled':'')+'>‹ Précédent</button><span class="chariot-page-number">Page '+currentPage+' / '+totalPages+'</span><button type="button" class="btn light chariot-page-btn" data-page="'+(currentPage+1)+'" '+(currentPage===totalPages?'disabled':'')+'>Suivant ›</button></div></nav>' : '';
     $('#list').innerHTML=(pageRows.length?renderChariotTable(pageRows,'',pageSize):'<div class="empty">Aucun résultat.</div>')+pagination;
     applySbiFleetColumnVisibility($('#list'));
+    window.SbiFirst?.parc(pageRows);
     $('#list').querySelectorAll('[data-page]').forEach(button=>{button.onclick=()=>{const next=Number(button.dataset.page);if(Number.isFinite(next)&&next>=1&&next<=totalPages&&next!==currentPage){currentPage=next;render();}}});
   }
   $('#extraOptionsFilter')?.addEventListener('change',()=>{currentPage=1;render()});
@@ -4912,7 +4920,7 @@ async function deliveredPage(){
   },['chariots']);
   window.__SBI_DELIVERED_LIVE_TIMER=window.__SBI_DELIVERED_LIVE_TIMER||setInterval(async()=>{if(document.visibilityState==='hidden'||sbiHasFocusedEditor()||sbiHasActiveInventory())return;try{await loadChariots();render()}catch(e){}},30000);
 }
-async function qrPage(){if(!await session())return;await loadChariots();const sel=$('#qrSelect');const rows=[...CHARIOTS].sort((a,b)=>Number(b.id)-Number(a.id));sel.innerHTML='<option value="">Choisir un chariot...</option>'+rows.map(c=>`<option value="${esc(c.qr_id)}">${esc(c.qr_id)} — ${esc(chariotReference(c))} — ${esc(c.engine||'')} — ${esc(fmtCapacity(c.capacity))}</option>`).join('');sel.value=rows[0]?.qr_id||'';renderQR(sel.value);sel.onchange=()=>renderQR(sel.value)}
+async function qrPage(){if(!await session())return;await loadChariots();const sel=$('#qrSelect');const rows=[...CHARIOTS].sort((a,b)=>Number(b.id)-Number(a.id));sel.innerHTML='<option value="">Choisir un chariot...</option>'+rows.map(c=>`<option value="${esc(c.qr_id)}">${esc(c.qr_id)} — ${esc(chariotReference(c))} — ${esc(c.engine||'')} — ${esc(fmtCapacity(c.capacity))}</option>`).join('');const target=new URLSearchParams(location.search).get('id');sel.value=target?(rows.find(c=>String(c.qr_id)===target)?.qr_id||''):(rows[0]?.qr_id||'');renderQR(sel.value);sel.onchange=()=>renderQR(sel.value)}
 function renderQR(id){const box=$('#qr');if(!box)return;box.innerHTML='';const c=CHARIOTS.find(x=>x.qr_id===id);if(!c){$('#qrLabel').textContent='';return}const url=location.origin+location.pathname.replace('qr-codes.html','chariot.html')+'?id='+encodeURIComponent(id);new QRCode(box,{text:url,width:220,height:220,correctLevel:QRCode.CorrectLevel.M});$('#qrLabel').textContent=id}
 function printSelectedQrCode(){const box=$('#qr');const source=box?.querySelector('canvas,img');if(!source){alert('QR code introuvable.');return}const src=source.tagName.toLowerCase()==='canvas'?source.toDataURL('image/png'):source.src;const w=window.open('','_blank','width=600,height=700');if(!w){alert('Autorisez les fenêtres popup.');return}w.document.write(`<html><head><title>QR Code</title><style>@page{margin:0}body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center}img{width:70mm;height:70mm}</style></head><body><img src="${src}"></body></html>`);w.document.close();w.onload=()=>{w.print();setTimeout(()=>w.close(),300)}}
 let GLOBAL_HISTORY_ROWS=[];
@@ -5856,15 +5864,22 @@ async function globalSearchPage(){
 
 
 
+function sbiIncompleteRecord(c){
+  const fields=['chassis','serial_number','engine_number','engine','client','capacity','lifting_height','mast_type','fork_dimension','tire_type','color','status'];
+  return fields.some(k=>!(k==='client'&&normalizeStatus(c.status)==='en stock')&&['','—','-','–','n/a','na','null','undefined','aucun','none'].includes(String(c[k]??'').trim().toLowerCase()));
+}
 function sbiFleetQuickFilters(){
   const select=$('#statusFilter'),bar=$('#sbiFleetToolbar');
   if(!bar||!select||$('#sxQuick'))return;
   select.add(new Option('Livrés ce mois','month'));
+  select.add(new Option('Planifiés','planned'));
+  select.add(new Option('Showroom','showroom'));
+  select.add(new Option('À contrôler','incomplete'));
   const choice=new URLSearchParams(location.search).get('vue');
   if(choice&&[...select.options].some(o=>o.value===choice))select.value=choice;
   const tabs=document.createElement('div');tabs.id='sxQuick';tabs.className='sx-tabs';
   const sync=()=>{for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.value===select.value))};
-  for(const [value,label] of [['','Tous'],['stock','En stock'],['reserved','Réservés'],['preparation','Préparation'],['ready','Prêts'],['delivered','Livrés']]){
+  for(const [value,label] of [['','Tous'],['stock','Disponible'],['planned','Planifié'],['showroom','Showroom'],['incomplete','Contrôle'],['reserved','Réservés'],['preparation','Préparation'],['ready','Prêts'],['delivered','Livrés']]){
     const b=document.createElement('button');b.type='button';b.textContent=label;b.value=value;
     b.onclick=()=>{select.value=value;select.dispatchEvent(new Event('change',{bubbles:true}))};tabs.append(b);
   }
@@ -5933,8 +5948,7 @@ function sbiOverview(plans,offline){
   const open=(sbiOverview.plans||[]).filter(p=>fleet.has(String(p.qr))&&!isDelivered(fleet.get(String(p.qr)))&&p.date<=today)
     .sort((a,b)=>String(a.date+a.time).localeCompare(String(b.date+b.time)));
   const late=open.filter(p=>p.date<today);
-  const fields=['chassis','serial_number','engine_number','engine','client','capacity','lifting_height','mast_type','fork_dimension','tire_type','color','status'];
-  const missing=CHARIOTS.filter(c=>fields.some(k=>!(k==='client'&&normalizeStatus(c.status)==='en stock')&&['','—','-','–','n/a','na','null','undefined','aucun','none'].includes(String(c[k]??'').trim().toLowerCase()))).length;
+  const missing=CHARIOTS.filter(sbiIncompleteRecord).length;
   const tasks=agenda?.filter(p=>p.date===today&&p.status!=='Prêt / Terminé'&&!open.some(o=>o.agendaId&&String(o.agendaId)===String(p.id)))||[];
   const delivery=p=>`<li><a href="chariot.html?id=${encodeURIComponent(p.qr)}">${esc(p.date===today?p.time||'Aujourd’hui':formatPlannedDate(p.date))} · ${esc(chariotReference(fleet.get(String(p.qr))))}</a></li>`;
   $('#sxTasks').innerHTML=`<strong>Aujourd’hui</strong> · <a href="agenda-planning.html">Agenda</a> · <a href="planning-livraisons.html">Livraisons</a>
@@ -5942,6 +5956,7 @@ function sbiOverview(plans,offline){
     ${late.length?'<details><summary>⚠ '+late.length+' livraison(s) en retard</summary><ol>'+late.map(delivery).join('')+'</ol></details>':''}
     <ol>${open.filter(p=>p.date===today).map(delivery).join('')}${tasks.map(t=>'<li><a href="agenda-planning.html">'+esc([t.time,t.title||t.kind,t.chassis].filter(Boolean).join(' · '))+'</a></li>').join('')}</ol>
     ${agenda===null?'Agenda indisponible':''}`;
+  if($('#fvHero'))window.SbiFirst?.dashboard({fleet,open,late,today,missing,tasks,agenda,plans:sbiOverview.plans,offline:sbiOverview.offline});
 }
 
 

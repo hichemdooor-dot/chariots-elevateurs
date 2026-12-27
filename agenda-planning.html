@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="fr">
-<head>
+<head><link rel="stylesheet" href="css/first-view.css?v=1" media="screen">
 <script id="sbi-emergency-maintenance-guard">
 (function(){
   var page=(location.pathname.split('/').pop()||'index.html');
@@ -82,7 +82,7 @@
 <header class="ip-bar-top top"><button class="menu-btn mobile-only" type="button" onclick="toggleMenu()" aria-label="Ouvrir le menu">☰</button><div class="brand">SBI</div><div class="avatar">S</div></header><div class="ip-top-space" aria-hidden="true"></div>
 <div class="layout"><aside class="side desktop" data-nav></aside><main class="content agenda-page">
   <div id="agendaDemoBanner" class="agenda-demo-banner">MODE APERÇU — données de démonstration. Les modifications restent dans ce navigateur et ne sont pas envoyées à Supabase.</div>
-<h1 class="agenda-title">Agenda &amp; Planning</h1>
+<h1 class="agenda-title">Planning</h1><section id="fvWeek" aria-label="Semaine"></section><h2>Agenda opérationnel</h2>
 <nav id="tabs" aria-label="Planning"><button aria-pressed="true">Modification</button><button aria-pressed="false">Préparation</button><button aria-pressed="false">Dépannage</button></nav>
 <div class="tools"><input id="find" type="search" aria-label="Rechercher" placeholder="Rechercher…"><div class="orderTools"><label for="sortBy">Trier par</label><select id="sortBy"></select><button id="reverse" class="agenda-btn" hidden>↑</button></div><button class="agenda-btn primary" id="add" disabled>+ Ajouter</button></div>
 <div id="notice" role="status">Chargement…</div>
@@ -93,7 +93,7 @@
 <footer>Agenda opérationnel SBI · Données enregistrées dans l’application · © 2026 BENOUATAS INDUSTRIE</footer>
 <script src="js/shell.js?v=20261227-mobile3"></script>
 <script src="maintenance-config.js?v=agenda-20261028-v6"></script>
-<script src="js/app.js?v=20261226-workspace"></script>
+<script src="js/app.js?v=20261227-fv1"></script><script src="js/first-view.js?v=1"></script>
 <script>
 (function(){
 "use strict";
@@ -410,10 +410,20 @@ function updateSort(){
  $("reverse").title=direction===1?"Passer en ordre décroissant":"Passer en ordre croissant";
  $("reverse").setAttribute("aria-label",$("reverse").title);
 }
+const drawWeek=window.SbiFirst?.week($("fvWeek"),date=>{
+ const day=[...queue,...items.filter(i=>i.kind==="depannage")].filter(i=>i.date===date&&!["Annulée","Reportée"].includes(i.status));
+ return day.map(i=>{
+  const c=machineFor(i.planQr||i.chassis);
+  return {time:i.time,label:c?[c.qr_id,fmtCapacity(c.capacity)].join(" · "):i.chassis||i.title||kinds[i.kind]?.label,
+   sub:[kinds[i.kind]?.label||i.kind,i.destination||i.title].filter(Boolean).join(" · "),state:i.status,
+   url:c&&!DEMO?"chariot.html?id="+encodeURIComponent(c.qr_id):""};
+ });
+});
 function render(){
  if(sharedLoadError){$("add").disabled=true;notice(sharedLoadError,true);return}
  $("add").disabled=false;
  renderQueue();
+ drawWeek?.();
  const q=$("find").value.trim().toLowerCase();
  const cols=tabColumns[tab];
  const matches=i=>(i.kind==="depannage"?2:i.kind==="modification"?0:1)===tab&&Object.values(i).join(" ").toLowerCase().includes(q);

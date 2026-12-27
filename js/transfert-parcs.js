@@ -2,13 +2,37 @@
    Dedicated transfer tables; receipt creates fleet records transactionally in Supabase. */
 async function transfertParcsPage(){
   const $=id=>document.getElementById(id);
-  let transfers=[],allTransferLines=[],entryLines=[],busy=false,editingTransferId=null;
+  let transfers=[],linesByTransfer=new Map(),entryLines=[],busy=false,editingTransferId=null;
   const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const userName=()=>typeof getUserDisplayName==='function'?getUserDisplayName():(currentUser?.email||'Utilisateur SBI');
   const normalize=s=>String(s||'').trim().toLocaleUpperCase('fr').replace(/\s+/g,' ');
-  const transferLines=id=>allTransferLines.filter(x=>x.transfer_id===id);
+  const transferLines=id=>linesByTransfer.get(id)||[];
   const pending=()=>transfers.filter(x=>x.status==='En attente de réception');
   const received=()=>transfers.filter(x=>x.status==='Réceptionné');
+  if(typeof isAdmin==='function'&&!isAdmin()){
+    $('parkWorkspace').hidden=true;
+    $('refreshTransfer').disabled=true;
+    $('printBlankTransfer').disabled=true;
+    $('parkNotice').textContent='Accès administrateur requis pour créer et réceptionner les transferts.';
+    return;
+  }
+  const tabs=[...document.querySelectorAll('#parkWorkspace .cs-nav button')];
+  function showPanel(id){
+    tabs.forEach(tab=>{
+      const panel=$(tab.getAttribute('aria-controls'));
+      panel.hidden=panel.id!==id;
+      tab.setAttribute('aria-pressed',String(!panel.hidden));
+    });
+  }
+  tabs.forEach(tab=>tab.addEventListener('click',()=>showPanel(tab.getAttribute('aria-controls'))));
+
+  // The mobile labels and desktop headings share the same column definitions.
+  function table(headings,rows,empty){
+    if(!rows.length)return '<div class="transfer-empty">'+empty+'</div>';
+    return '<table class="cs-table"><thead><tr>'+headings.map(h=>'<th scope="col">'+h+'</th>').join('')+
+      '</tr></thead><tbody>'+rows.map(cells=>'<tr>'+cells.map((cell,i)=>
+        '<td data-label="'+headings[i]+'">'+cell+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+  }
   function parseLines(){
     const items=entryLines.map((x,index)=>({...x,line:index+1}));
     const errors=[],seen=new Set();
@@ -22,10 +46,17 @@ async function transfertParcsPage(){
   }
   function updatePreview(){
     const parsed=parseLines(),items=parsed.items;
-    $('manualPreview').innerHTML=parsed.errors.length
-      ?'<span class="transfer-error">'+parsed.errors.map(esc).join('<br>')+'</span>'
-      :items.length?'<b>'+items.length+' châssis prêt(s) à être transféré(s).</b><table><thead><tr><th>N°</th><th>CHÂSSIS</th><th>MOTEUR</th><th>CAPACITÉ</th><th>ACTION</th></tr></thead><tbody>'+items.map((x,i)=>'<tr><td>'+(i+1)+'</td><td><b>'+esc(x.chassis)+'</b></td><td>'+esc(x.engine||'—')+'</td><td>'+esc(x.capacity||'—')+'</td><td><div class="line-actions"><button type="button" data-line-print="'+i+'">Imprimer</button><button type="button" data-line-edit="'+i+'">Modifier</button><button type="button" data-line-remove="'+i+'">Supprimer</button></div></td></tr>').join('')+'</tbody></table>'
-      :'Aucun châssis ajouté.';
+    $('draftCount').textContent=items.length+' châssis';
+    const rows=items.map((x,i)=>[
+      i+1,'<b>'+esc(x.chassis)+'</b>',esc(x.engine||'—'),esc(x.capacity||'—'),
+      `<div class="park-actions">
+        <button class="btn light" type="button" data-line-print="${i}">Imprimer</button>
+        <button class="btn light" type="button" data-line-edit="${i}">Modifier</button>
+        <button class="btn light" type="button" data-line-remove="${i}">Supprimer</button>
+      </div>`
+    ]);
+    $('manualPreview').innerHTML=(parsed.errors.length?'<p class="transfer-error" role="alert">'+parsed.errors.map(esc).join('<br>')+'</p>':'')+
+      table(['N°','Châssis','Moteur','Capacité','Actions'],rows,'Aucun châssis ajouté.');
     $('createManualTransfer').disabled=busy||!items.length||parsed.errors.length>0;
   }
   function addOrUpdateLine(){
@@ -46,29 +77,72 @@ async function transfertParcsPage(){
     $('entryChassis').focus();
   }
   async function load(){
-    $('pendingList').innerHTML='<div class="transfer-empty">Chargement...</div>';
-    $('historyList').innerHTML='<div class="transfer-empty">Chargement...</div>';
-    const [t,l]=await Promise.all([
-      supabaseClient.from('transferts_parcs').select('*').order('dispatched_at',{ascending:false}),
-      supabaseClient.from('transferts_parcs_lignes').select('*').order('created_at',{ascending:true})
-    ]);
-    if(t.error)throw t.error;if(l.error)throw l.error;
-    transfers=t.data||[];allTransferLines=l.data||[];render();
+    $('refreshTransfer').disabled=true;
+    $('parkNotice').textContent='';
+    try{
+      const [t,l]=await Promise.all([
+        supabaseClient.from('transferts_parcs').select('*').order('dispatched_at',{ascending:false}),
+        supabaseClient.from('transferts_parcs_lignes').select('*').order('created_at',{ascending:true})
+      ]);
+      if(t.error)throw t.error;if(l.error)throw l.error;
+      transfers=t.data||[];
+      linesByTransfer.clear();
+      for(const line of l.data||[]){
+        if(!linesByTransfer.has(line.transfer_id))linesByTransfer.set(line.transfer_id,[]);
+        linesByTransfer.get(line.transfer_id).push(line);
+      }
+      render();
+    }catch(e){
+      $('parkNotice').textContent='Impossible de charger les transferts : '+(e.message||e);
+      for(const id of ['pendingList','parkHistoryList'])$(id).textContent='Données indisponibles. Utilisez Actualiser pour réessayer.';
+      for(const id of ['pendingCount','receivedCount','createdCount'])$(id).textContent='—';
+    }finally{$('refreshTransfer').disabled=false}
   }
   function render(){
     const wait=pending(),done=received();
     $('pendingCount').textContent=wait.length;
     $('receivedCount').textContent=done.length;
     $('createdCount').textContent=done.reduce((n,t)=>n+transferLines(t.id).filter(x=>x.qr_id).length,0);
-    $('pendingList').innerHTML=wait.length?'<table class="transfer-table"><thead><tr><th>N° TRANSFERT</th><th>DATE</th><th>CHÂSSIS / MOTEUR</th><th>QUANTITÉ</th><th>ÉTABLI PAR</th><th>ACTION</th></tr></thead><tbody>'+wait.map(t=>{
-      const items=transferLines(t.id);
-      return '<tr><td><b>'+esc(t.transfer_number)+'</b></td><td>'+esc(new Date(t.dispatched_at).toLocaleString('fr-FR'))+'</td><td>'+items.map(x=>esc(x.chassis)+(x.engine?' · '+esc(x.engine):'')).join('<br>')+'</td><td>'+items.length+'</td><td>'+esc(t.created_by_name||'—')+'</td><td><div class="transfer-actions"><button class="btn light" type="button" data-edit="'+esc(t.id)+'">Modifier</button><button class="btn light" type="button" data-cancel="'+esc(t.id)+'">Annuler</button><button class="btn light transfer-print" type="button" data-print="'+esc(t.id)+'">Imprimer</button><button class="btn transfer-receive" type="button" data-receive="'+esc(t.id)+'">Confirmer réception</button></div></td></tr>';
-    }).join('')+'</tbody></table>':'<div class="transfer-empty">Aucun transfert en attente de réception.</div>';
-    $('historyList').innerHTML=done.length?'<table class="transfer-table"><thead><tr><th>N° TRANSFERT</th><th>DATE TRANSFERT</th><th>DATE RÉCEPTION</th><th>CHÂSSIS</th><th>QR ID CRÉÉS</th><th>RÉSULTAT</th><th>RÉCEPTIONNÉ PAR</th><th>ACTION</th></tr></thead><tbody>'+done.map(t=>{
-      const items=transferLines(t.id);
-      return '<tr><td><b>'+esc(t.transfer_number)+'</b></td><td>'+esc(new Date(t.dispatched_at).toLocaleString('fr-FR'))+'</td><td>'+esc(t.received_at?new Date(t.received_at).toLocaleString('fr-FR'):'—')+'</td><td>'+items.map(x=>esc(x.chassis)).join('<br>')+'</td><td>'+items.map(x=>esc(x.qr_id||'—')).join('<br>')+'</td><td>'+items.map(x=>esc(x.status||'—')).join('<br>')+'</td><td>'+esc(t.received_by||'—')+'</td><td><button class="btn light transfer-print" type="button" data-history-print="'+esc(t.id)+'">Réimprimer</button></td></tr>';
-    }).join('')+'</tbody></table>':'<div class="transfer-empty">Aucun transfert réceptionné pour le moment.</div>';
+    renderList(false);renderList(true);
   }
+  function renderList(history){
+    const prefix=history?'parkHistory':'pending';
+    const query=normalize($(prefix+'Search').value);
+    if($('parkNotice').textContent)return;
+    const date=value=>value?esc(new Date(value).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})):'—';
+    const headings=history?['Transfert','Dates','Châssis et QR ID','Réceptionné par','Action']:
+      ['Transfert','Châssis et moteur','Établi par','Actions'];
+    const rows=[];
+    for(const t of history?received():pending()){
+      const items=transferLines(t.id);
+      if(query&&![t.transfer_number,t.created_by_name,t.received_by].some(v=>normalize(v).includes(query))&&
+        !items.some(x=>[x.chassis,x.engine,x.qr_id].some(v=>normalize(v).includes(query))))continue;
+      const ref='<strong>'+esc(t.transfer_number)+'</strong><small>'+items.length+' châssis</small>';
+      const id=esc(t.id);
+      if(history){
+        const units=items.map(x=>`<div class="park-unit"><strong>${esc(x.chassis)}</strong>
+          QR ID · ${esc(x.qr_id||'—')}<small>${esc(x.status||'—')}</small></div>`).join('');
+        rows.push(['<div>'+ref+'</div>',`<div class="park-times"><div><small>Départ</small>${date(t.dispatched_at)}</div>
+          <div><small>Réception</small>${date(t.received_at)}</div></div>`,
+          '<div>'+units+'</div>',esc(t.received_by||'—'),
+          `<div class="park-actions"><button class="btn light" type="button" data-history-print="${id}">Réimprimer</button></div>`]);
+      }else{
+        const units=items.map(x=>'<div class="park-unit"><b>'+esc(x.chassis)+'</b>'+esc(x.engine||'—')+'</div>').join('');
+        rows.push([`<div>${ref}<small>${date(t.dispatched_at)}</small></div>`,
+          '<div>'+units+'</div>',esc(t.created_by_name||'—'),
+          `<div class="park-actions">
+            <button class="btn light" type="button" data-edit="${id}">Modifier</button>
+            <button class="btn light" type="button" data-cancel="${id}">Annuler</button>
+            <button class="btn light" type="button" data-print="${id}">Imprimer</button>
+            <button class="btn primary" type="button" data-receive="${id}">Confirmer la réception</button>
+          </div>`]);
+      }
+    }
+    $(prefix+'List').innerHTML=table(headings,rows,query?'Aucun transfert trouvé.':
+      history?'Aucun transfert réceptionné pour le moment.':'Aucun transfert en attente de réception.');
+  }
+  $('pendingSearch').addEventListener('input',()=>renderList(false));
+  $('parkHistorySearch').addEventListener('input',()=>renderList(true));
   function printSheet(transfer,blank=false,selectedLine=null){
     const sourceItems=blank?[{chassis:'',engine:'',capacity:'',_printNo:1}]:selectedLine?[selectedLine]:transferLines(transfer.id).map((x,i)=>({...x,_printNo:i+1}));
     // Each chassis gets two identical copies side by side on its own A4 landscape page.
@@ -119,18 +193,32 @@ async function transfertParcsPage(){
   function resetEditor(){
     editingTransferId=null;entryLines=[];$('entryChassis').value='';$('entryEngine').value='';$('entryCapacity').value='';
     $('addChassisLine').textContent='+ Ajouter';delete $('addChassisLine').dataset.editIndex;
-    $('createManualTransfer').textContent='Enregistrer le transfert & imprimer';
+    $('createManualTransfer').textContent='Enregistrer et imprimer';
+    $('prepareTitle').textContent='Préparer un transfert';
+    $('exitEdit').hidden=true;
     updatePreview();
   }
   function editTransfer(id){
     const t=transfers.find(x=>x.id===id);
     if(!t||t.status!=='En attente de réception'){alert('Ce transfert ne peut plus être modifié.');return}
+    if(busy)return;
+    if(editingTransferId===id){showPanel('parkPrepare');$('exitEdit').focus();return}
+    if((editingTransferId||entryLines.length||$('entryChassis').value.trim())&&
+      !confirm('Remplacer la saisie en cours par le transfert '+t.transfer_number+' ?'))return;
+    resetEditor();
     editingTransferId=id;
+    showPanel('parkPrepare');
+    $('prepareTitle').textContent='Modifier le transfert '+t.transfer_number;
+    $('exitEdit').hidden=false;
     entryLines=transferLines(id).map(x=>({chassis:x.chassis,engine:x.engine||'',capacity:x.capacity||''}));
     $('createManualTransfer').textContent='Enregistrer les modifications';
-    $('manualPreview').scrollIntoView({behavior:'smooth',block:'center'});
     updatePreview();
+    $('exitEdit').focus();
   }
+  $('exitEdit').addEventListener('click',()=>{
+    if(busy||!confirm('Quitter sans enregistrer les modifications ?'))return;
+    resetEditor();showPanel('parkReceive');$('pendingSearch').focus();
+  });
   async function createOrUpdateTransfer(){
     if(busy)return;
     const parsed=parseLines();
@@ -146,12 +234,16 @@ async function transfertParcsPage(){
       if(existing)result=await supabaseClient.rpc('update_parc_transfer',{p_transfer_id:existing.id,p_items:payload});
       else result=await supabaseClient.rpc('create_parc_transfer',{p_items:payload,p_created_by_name:userName(),p_notes:null});
       if(result.error)throw result.error;
-      resetEditor();await load();
+      resetEditor();$('pendingSearch').value='';showPanel('parkReceive');
+      tabs.find(tab=>tab.getAttribute('aria-controls')==='parkReceive').focus();
+      await load();
+      if($('parkNotice').textContent){alert('Transfert enregistré. Actualisez les transferts pour retrouver sa fiche.');return}
       if(!existing){const latest=transfers[0];if(latest)printSheet(latest)}
     }catch(e){alert('Le transfert n’a pas été enregistré : '+(e.message||e))}
     finally{busy=false;updatePreview()}
   }
   async function cancelTransfer(id){
+    if(busy)return;
     const t=transfers.find(x=>x.id===id);
     if(!t||t.status!=='En attente de réception'){alert('Ce transfert ne peut plus être annulé.');return}
     if(!confirm('Annuler définitivement le transfert '+t.transfer_number+' ? Aucun chariot ne sera ajouté au stock.'))return;
@@ -175,7 +267,9 @@ async function transfertParcsPage(){
     try{
       const {data,error}=await supabaseClient.rpc('receive_parc_transfer',{p_transfer_id:id,p_received_by:receiver.trim()});
       if(error)throw error;
+      if(editingTransferId===id)resetEditor();
       await load();
+      if($('parkNotice').textContent){alert('Réception enregistrée. Actualisez les transferts pour voir le détail.');return}
       const receivedLines=transferLines(id);
       const skipped=receivedLines.filter(x=>x.status==='Ignoré - Déjà présent dans SBI').length;
       alert(Number(data)+' chariot(s) enregistré(s) dans SBI, emplacement « Préparation Sortie ».\n'+skipped+' châssis ignoré(s) car déjà présent(s) dans SBI.');
@@ -247,28 +341,26 @@ async function transfertParcsPage(){
   $('manualPreview').addEventListener('click',e=>{
     const print=e.target.closest('[data-line-print]');if(print){const index=Number(print.dataset.linePrint);const item=entryLines[index];if(item)printSheet(null,false,{...item,_printNo:index+1});return}
     const edit=e.target.closest('[data-line-edit]');if(edit){editLine(Number(edit.dataset.lineEdit));return}
-    const remove=e.target.closest('[data-line-remove]');if(remove){entryLines.splice(Number(remove.dataset.lineRemove),1);updatePreview()}
+    const remove=e.target.closest('[data-line-remove]');if(remove){
+      const index=Number(remove.dataset.lineRemove),button=$('addChassisLine'),editing=Number(button.dataset.editIndex);
+      entryLines.splice(index,1);
+      if(editing===index){
+        delete button.dataset.editIndex;button.textContent='+ Ajouter';
+        $('entryChassis').value='';$('entryEngine').value='';$('entryCapacity').value='';
+      }else if(editing>index)button.dataset.editIndex=String(editing-1);
+      updatePreview();
+    }
   });
   $('printBlankTransfer').addEventListener('click',()=>printSheet(null,true));
   $('createManualTransfer').addEventListener('click',createOrUpdateTransfer);
-  $('refreshTransfer').addEventListener('click',()=>load().catch(e=>alert('Erreur de chargement : '+(e.message||e))));
+  $('refreshTransfer').addEventListener('click',()=>{if(!busy)load()});
   $('pendingList').addEventListener('click',e=>{
     const edit=e.target.closest('[data-edit]');if(edit){editTransfer(edit.dataset.edit);return}
     const cancel=e.target.closest('[data-cancel]');if(cancel){cancelTransfer(cancel.dataset.cancel);return}
     const print=e.target.closest('[data-print]');if(print){const t=transfers.find(x=>x.id===print.dataset.print);if(t)printSheet(t);return}
     const receive=e.target.closest('[data-receive]');if(receive)confirmReceipt(receive.dataset.receive);
   });
-  $('historyList').addEventListener('click',e=>{const print=e.target.closest('[data-history-print]');if(!print)return;const t=transfers.find(x=>x.id===print.dataset.historyPrint);if(t)printSheet(t)});
-  if(typeof isAdmin==='function'&&!isAdmin()){
-    $('manualPreview').textContent='Accès administrateur requis pour créer et réceptionner les transferts.';
-    $('createManualTransfer').disabled=true;return;
-  }
+  $('parkHistoryList').addEventListener('click',e=>{const print=e.target.closest('[data-history-print]');if(!print)return;const t=transfers.find(x=>x.id===print.dataset.historyPrint);if(t)printSheet(t)});
   updatePreview();
-  try{await load()}catch(e){
-    console.error('Erreur de chargement des transferts SBI:',e);
-    const message='Impossible de charger les transferts : '+esc(e.message||e);
-    $('pendingList').innerHTML='<div class="transfer-empty transfer-error">'+message+'</div>';
-    $('historyList').innerHTML='<div class="transfer-empty transfer-error">'+message+'</div>';
-    $('pendingCount').textContent='—';$('receivedCount').textContent='—';$('createdCount').textContent='—';
-  }
+  await load();
 }

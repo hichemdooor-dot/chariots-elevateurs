@@ -61,14 +61,14 @@ function initSbiNavigation(){
 .sm-heading{font:700 10px/1.4 Arial;letter-spacing:1.45px;text-transform:uppercase;padding:15px 11px 6px;color:var(--muted)}
 .sm-empty{color:var(--muted);font-size:13px;text-align:center}
 .sm-host .nav-group,.sm-host .nav-group-items{background:none!important;border:none!important;box-shadow:none!important;padding:0!important;margin:0!important}
-.sm-host :is(.nav-group-toggle,a:not(.sm-profile),.sm-scan,.sm-theme){
+.sm-host :is(.nav-group-toggle,a:not(.sm-profile),.sm-scan,.sm-theme,.sm-update){
  display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:10px!important;min-height:44px!important;height:auto!important;width:100%!important;box-sizing:border-box!important;
  font:600 13px/1.35 Arial,sans-serif!important;letter-spacing:normal!important;text-transform:none!important;white-space:normal!important;text-align:left!important;
  border:0!important;border-radius:11px!important;margin:2px 0!important;padding:10px!important;box-shadow:none!important;color:var(--text)!important;-webkit-text-fill-color:currentColor!important;background:transparent!important;text-decoration:none!important}
 .sm-host :is(.nav-group-label,a>span:not(.sm-avatar)){color:inherit!important;font:inherit!important;white-space:normal!important;letter-spacing:inherit!important;text-transform:none!important}
 .sm-host :is(svg,.ip-group-icon,.nav-svg){width:20px!important;height:20px!important;min-width:20px!important;flex:0 0 20px!important;margin:0!important;color:var(--muted)!important}
 .sm-host .nav-group-chevron,.sm-profile svg{width:15px!important;height:15px!important;min-width:15px!important;flex-basis:15px!important;margin-left:auto!important}
-.sm-host :is(.nav-group-toggle,a,.sm-scan,.sm-theme):hover{background:var(--wash)!important}
+.sm-host :is(.nav-group-toggle,a,.sm-scan,.sm-theme,.sm-update):hover{background:var(--wash)!important}
 .sm-host :is(a.active,.nav-group:has(a.active)>.nav-group-toggle){background:var(--tint)!important;color:var(--accent)!important}
 .sm-host :is(.is-open>.nav-group-toggle,.is-open>.nav-group-toggle svg,.active svg,.sm-scan svg){color:var(--accent)!important}
 .sm-host .nav-group:not(.is-open,.sm-direct)>.nav-group-items{display:none!important}
@@ -87,6 +87,20 @@ function initSbiNavigation(){
 .sm-theme[aria-checked=true] i{background:#ea580c}
 .sm-theme[aria-checked=true] i:before{transform:translateX(13px)}
 .sm-theme:disabled{opacity:.6}
+.sm-update{cursor:pointer}
+.sm-update:disabled{cursor:wait}
+.sm-update:focus-visible{outline:2px solid var(--accent)!important;outline-offset:-2px}
+.sm-update small,.sm-update-status{display:block;color:var(--muted)!important;-webkit-text-fill-color:currentColor!important;font:500 11.5px/1.4 Arial,sans-serif!important;letter-spacing:normal!important;text-transform:none!important}
+.sm-update small{margin-top:2px;font-variant-numeric:tabular-nums}
+.sm-update-status{padding:0 8px 7px 40px;text-align:left;overflow-wrap:anywhere}
+.sm-update-status:empty{display:none}
+.sm-update-status[data-state=ok]{color:#08734a!important}
+.ip-dark .sm-update-status[data-state=ok]{color:#74ddb3!important}
+.sm-update-status[data-state=error],.sm-host .sm-update[aria-busy=true] svg{color:var(--accent)!important}
+@media(prefers-reduced-motion:no-preference){
+  .sm-update[aria-busy=true] svg{animation:smRotate 1s linear infinite}
+  @keyframes smRotate{to{transform:rotate(360deg)}}
+}
 @media(max-width:800px){.side.desktop.sm-host{display:none!important}}
 @media(min-width:801px){
 .sidebar-rail:not(.sidebar-hover-expanded) .sm-side:not(.dashboard-mobile-drawer) :is(.sm-head,.sm-heading,.sm-count,.nav-group-label,.nav-group-chevron,.sm-footer span,.sm-theme i,.sm-scan span,.sm-direct a span){display:none!important}
@@ -109,7 +123,7 @@ function initSbiNavigation(){
     transition:transform .22s cubic-bezier(.2,.75,.25,1),box-shadow .22s ease-out!important;
   }
 }
-@media(max-height:570px){
+@media(max-height:640px){
 .sm-host{overflow-y:auto!important}
 .sm-host .dash-menu{flex:none!important;overflow:visible!important}
 }
@@ -186,7 +200,23 @@ function initSbiNavigation(){
       footer.innerHTML='<button type="button" class="sm-theme" role="switch">'+svg('M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12z')+'<span>Mode sombre</span><i></i></button>';
       footer.firstElementChild.onclick=()=>theme.click();
     }
-    footer.append(menu.querySelector('.logout-link'));
+    const update=document.createElement('button');
+    update.type='button';
+    update.className='sm-update';
+    update.title='Vérifier les mises à jour';
+    update.setAttribute('aria-label',update.title);
+    update.setAttribute('aria-describedby','sm-version-'+index+' sm-status-'+index);
+    update.innerHTML=svg('M20 11a8 8 0 0 0-14-4L3 10m0-6v6h6M4 13a8 8 0 0 0 14 4l3-3m0 6v-6h-6')+
+      '<span><span class="sm-update-label">Vérifier les mises à jour</span><small id="sm-version-'+index+'">Version 4.3</small></span>';
+    const status=document.createElement('span');
+    status.className='sm-update-status';
+    status.id='sm-status-'+index;
+    status.setAttribute('role','status');
+    update.onclick=()=>{
+      if(window.SbiUpdates)window.SbiUpdates.check();
+      else status.textContent='Vérification indisponible. Réessayez dans un instant.';
+    };
+    footer.append(update,status,menu.querySelector('.logout-link'));
     menu.querySelector('.nav-separator').remove();
     host.append(footer);
     const input=host.querySelector('.sm-search input');
@@ -1056,7 +1086,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 
 
 /* SBI PWA — shared registration and install prompt */
-(function(){var s=document.createElement('script');s.src='js/pwa.js?v=3';s.defer=true;(document.head||document.documentElement).appendChild(s)})();
+(function(){var s=document.createElement('script');s.src='js/pwa.js?v=4';s.defer=true;(document.head||document.documentElement).appendChild(s)})();
 
 
 

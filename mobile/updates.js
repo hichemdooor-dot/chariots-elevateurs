@@ -6,7 +6,10 @@
   const repo = 'hichemdooor-dot/chariots-elevateurs';
   const endpoint = 'https://api.github.com/repos/' + repo + '/releases?per_page=100';
   const cacheKey = 'sbi-preview-check-v1';
-  let webVersion, info, busy = false, available, message = '', state = '';
+  // Stamped into the signed web bundle by CI, including for offline launches.
+  const bundledVersion = '__SBI_WEB_VERSION__';
+  const webVersion = /^0[.]1[.][0-9]+$/.test(bundledVersion) ? bundledVersion : '';
+  let info, busy = false, available, message = '', state = '';
 
   function newer(a, b) {
     const left = a.split('.').map(Number), right = b.split('.').map(Number);
@@ -41,7 +44,7 @@
 
   function render() {
     const label = available ? 'Voir la version '+available.version : 'Vérifier les mises à jour';
-    const version = info ? 'Version '+info.version+(webVersion ? ' · Web '+webVersion : '') : 'Version Android';
+    const version = info ? 'Version '+info.version : 'Version Android';
     for (const button of document.querySelectorAll('.sm-update')) {
       button.disabled = busy;
       button.setAttribute('aria-busy',String(busy));
@@ -120,7 +123,6 @@
       if (available && candidate.runtime && SbiWeb) {
         available = null;
         const status = await SbiWeb.stage({version:candidate.version,runtime:candidate.runtime});
-        if (status.active > Number(info.build)-1) webVersion = '0.1.'+status.active;
         if (status.state !== 'apk') {
           state = 'ok';
           message = status.state === 'pending' ? 'Mise à jour prête au prochain démarrage.' :
@@ -142,7 +144,10 @@
     if (prompt) manual ? showUpdate() : promptIfIdle();
   }
 
-  window.SbiUpdates = {check:()=>check(true)};
+  window.SbiUpdates = {
+    check:()=>check(true),
+    versions:()=>({apk:info?.version,web:webVersion || info?.version.split('-')[0]})
+  };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',()=>check(),{once:true});
   else check();
   window.addEventListener('online',()=>check());

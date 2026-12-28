@@ -61,14 +61,14 @@ function initSbiNavigation(){
 .sm-heading{font:700 10px/1.4 Arial;letter-spacing:1.45px;text-transform:uppercase;padding:15px 11px 6px;color:var(--muted)}
 .sm-empty{color:var(--muted);font-size:13px;text-align:center}
 .sm-host .nav-group,.sm-host .nav-group-items{background:none!important;border:none!important;box-shadow:none!important;padding:0!important;margin:0!important}
-.sm-host :is(.nav-group-toggle,a:not(.sm-profile),.sm-scan,.sm-theme,.sm-update){
+.sm-host :is(.nav-group-toggle,a:not(.sm-profile),.sm-scan,.sm-theme,.sm-update,.sm-about){
  display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:10px!important;min-height:44px!important;height:auto!important;width:100%!important;box-sizing:border-box!important;
  font:600 13px/1.35 Arial,sans-serif!important;letter-spacing:normal!important;text-transform:none!important;white-space:normal!important;text-align:left!important;
  border:0!important;border-radius:11px!important;margin:2px 0!important;padding:10px!important;box-shadow:none!important;color:var(--text)!important;-webkit-text-fill-color:currentColor!important;background:transparent!important;text-decoration:none!important}
 .sm-host :is(.nav-group-label,a>span:not(.sm-avatar)){color:inherit!important;font:inherit!important;white-space:normal!important;letter-spacing:inherit!important;text-transform:none!important}
 .sm-host :is(svg,.ip-group-icon,.nav-svg){width:20px!important;height:20px!important;min-width:20px!important;flex:0 0 20px!important;margin:0!important;color:var(--muted)!important}
 .sm-host .nav-group-chevron,.sm-profile svg{width:15px!important;height:15px!important;min-width:15px!important;flex-basis:15px!important;margin-left:auto!important}
-.sm-host :is(.nav-group-toggle,a,.sm-scan,.sm-theme,.sm-update):hover{background:var(--wash)!important}
+.sm-host :is(.nav-group-toggle,a,.sm-scan,.sm-theme,.sm-update,.sm-about):hover{background:var(--wash)!important}
 .sm-host :is(a.active,.nav-group:has(a.active)>.nav-group-toggle){background:var(--tint)!important;color:var(--accent)!important}
 .sm-host :is(.is-open>.nav-group-toggle,.is-open>.nav-group-toggle svg,.active svg,.sm-scan svg){color:var(--accent)!important}
 .sm-host .nav-group:not(.is-open,.sm-direct)>.nav-group-items{display:none!important}
@@ -87,7 +87,17 @@ function initSbiNavigation(){
 .sm-theme[aria-checked=true] i{background:#ea580c}
 .sm-theme[aria-checked=true] i:before{transform:translateX(13px)}
 .sm-theme:disabled{opacity:.6}
-.sm-update{cursor:pointer}
+.sm-update,.sm-about{cursor:pointer}
+.sm-about:focus-visible{outline:2px solid var(--accent)!important}
+dialog.sm-info{width:min(350px,90vw);max-height:85dvh;overflow:auto;box-sizing:border-box;margin:auto;border:1px solid var(--edge);border-radius:20px;padding:22px;background:var(--paper);color:var(--text);font:14px/1.5 Arial,sans-serif;box-shadow:0 18px 60px #061b3533;text-align:left}
+.sm-info::backdrop{background:rgba(4,18,31,.55)}
+.sm-info h2{font:700 20px/1.3 Arial,sans-serif;margin:0;color:var(--text)}
+.sm-info p{color:var(--muted);font-size:13px;margin:4px 0 12px}
+.sm-info dl{margin:18px 0}
+.sm-info dl div{display:flex;justify-content:space-between;gap:14px;padding:11px 0;border-top:1px solid var(--edge)}
+.sm-info dt{color:var(--muted)}
+.sm-info dd{margin:0;text-align:right;overflow-wrap:anywhere;font-weight:600;font-variant-numeric:tabular-nums}
+.sm-info button{cursor:pointer;width:100%;min-height:44px;border:none;border-radius:12px;background:var(--tint);color:var(--accent);font-weight:700}
 .sm-update:disabled{cursor:wait}
 .sm-update:focus-visible{outline:2px solid var(--accent)!important;outline-offset:-2px}
 .sm-update small,.sm-update-status{display:block;color:var(--muted)!important;-webkit-text-fill-color:currentColor!important;font:500 11.5px/1.4 Arial,sans-serif!important;letter-spacing:normal!important;text-transform:none!important}
@@ -216,7 +226,48 @@ function initSbiNavigation(){
       if(window.SbiUpdates)window.SbiUpdates.check();
       else status.textContent='Vérification indisponible. Réessayez dans un instant.';
     };
-    footer.append(update,status,menu.querySelector('.logout-link'));
+    const about=document.createElement('button');
+    about.type='button';
+    about.className='sm-about';
+    about.title='À propos de SBI';
+    about.setAttribute('aria-label',about.title);
+    about.setAttribute('aria-haspopup','dialog');
+    about.innerHTML=svg('M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v6m0-10v.5')+'<span>À propos de SBI</span>';
+    about.onclick=()=>{
+      const dialog=document.createElement('dialog');
+      dialog.className='sm-info';
+      dialog.setAttribute('aria-labelledby','sm-info-title-'+index);
+      dialog.innerHTML='<h2 id="sm-info-title-'+index+'">À propos de SBI</h2>'+
+        '<p>Gestion des chariots élévateurs</p><dl></dl><p role="status"></p><button type="button" autofocus>Fermer</button>';
+      const renderInfo=()=>{
+        const list=dialog.querySelector('dl');
+        list.replaceChildren();
+        const row=(label,value)=>{
+          const pair=document.createElement('div'),term=document.createElement('dt'),detail=document.createElement('dd');
+          term.textContent=label;
+          detail.textContent=value;
+          pair.append(term,detail);
+          list.append(pair);
+        };
+        if(window.Capacitor?.isNativePlatform?.()){
+          const versions=window.SbiUpdates?.versions?.();
+          row('Version APK',versions?.apk || 'Chargement…');
+          row('Version web active',versions?.web || 'Chargement…');
+        }else{
+          row('Version web',update.querySelector('small').textContent.replace(/^Version /,''));
+        }
+        dialog.querySelector('[role=status]').textContent=update.disabled?'Vérification en cours…':status.textContent;
+      };
+      const watcher=new MutationObserver(renderInfo);
+      watcher.observe(footer,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled']});
+      dialog.onclose=()=>{watcher.disconnect();dialog.remove()};
+      dialog.querySelector('button').onclick=()=>dialog.close();
+      dialog.onkeydown=e=>{if(e.key==='Escape')e.stopPropagation()};
+      side.append(dialog);
+      renderInfo();
+      dialog.showModal();
+    };
+    footer.append(update,status,about,menu.querySelector('.logout-link'));
     menu.querySelector('.nav-separator').remove();
     host.append(footer);
     const input=host.querySelector('.sm-search input');

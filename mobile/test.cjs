@@ -189,3 +189,12 @@ test('signed web updates skip APK prompts, preserve cache and fall back on incom
     if(state==='pending') assert.match(a.buttons[0].nextElementSibling.textContent,/prochain démarrage/);
   }
 });
+
+test('About identifies the loaded web release independently of the APK offline',async()=>{
+  const a=androidUpdates({online:false});
+  await a.start();
+  const info=a.context.SbiUpdates.versions();
+  assert.equal(info.apk,'0.1.2-preview');
+  assert.equal(info.web,process.env.VERSION || '0.1.2');
+  assert.equal(a.calls.length,0);
+});

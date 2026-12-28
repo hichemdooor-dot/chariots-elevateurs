@@ -42,6 +42,7 @@ jobs:
         run: |
           set -euo pipefail
           npm ci --ignore-scripts --no-audit --no-fund
+          sed -i "s/__SBI_WEB_VERSION__/$VERSION/g" updates.js
           SBI_FIREBASE_ANDROID_JSON="${SBI_CLIENT}" npm run sync
           test -s android/app/google-services.json
           node -e "const c=require('./android/app/google-services.json');if(c.project_info.project_id!=='sbi-android'||!c.client.some(x=>x.client_info.android_client_info.package_name==='dz.benouatas.sbi.preview'))process.exit(1)"

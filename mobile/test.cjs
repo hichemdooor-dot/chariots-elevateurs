@@ -1,0 +1,136 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const read = name => fs.readFileSync('www/'+name, 'utf8');
+const site = 'https://hichemdooor-dot.github.io/chariots-elevateurs/';
+
+test('all SBI screens and static references are packaged locally', () => {
+  for (const file of fs.readdirSync('..').filter(f=>f.endsWith('.html') && f !== 'testxlsx.html')) {
+    const src = read(file);
+    assert.ok(src.includes('<script src="js/refresh.js"></script>'), file);
+    assert.match(src, /<head><script src="js\/android.js">/, file);
+    assert.doesNotMatch(src, /<script[^>]+src=["']https?:/i);
+    for (const [,url] of src.matchAll(/(?:src|href)="([^"]+)"/g)) {
+      if (/^[\w.-]+[\/\w.%-]*\.(js|css|html|svg|jpg|png|webp)(?:\?|$)/.test(url))
+        assert.ok(fs.existsSync('www/'+decodeURIComponent(url.split('?')[0])), file+' -> '+url);
+    }
+    if (src.includes('emergency=')) assert.ok(src.includes(site+'maintenance-config.js?emergency='));
+  }
+  for (const name of ['supabase','tests','service-worker.js','.github']) assert.ok(!fs.existsSync('www/'+name));
+  assert.doesNotMatch(read('js/app.js')+read('js/pwa.js'), /serviceWorker.register/);
+});
+test('public share links and printed QR codes never use the local app origin', () => {
+  assert.equal(read('js/app.js').split(site+'chariot.html').length-1,2);
+  assert.ok(read('fiche-livraison.html').includes(site+'digital-business-card/index.html'));
+  assert.ok(read('js/app.js').includes(site+'maintenance-config.js'));
+});
+function phone() {
+  const calls = [], listeners = {};
+  const App = {addListener(k,f){ listeners[k]=f; }, minimizeApp(){calls.push('minimize')}};
+  const BarcodeScanner = {isGoogleBarcodeScannerModuleAvailable:async()=>({available:true}),
+    scan:async()=>({barcodes:[{rawValue:site+'chariot.html?id=CH-002'}]})};
+  const context = { URL, Capacitor:{ isNativePlatform:()=>true, Plugins:{App,BarcodeScanner} },
+    document:{addEventListener(k,f){ listeners[k]=f; },querySelector(){},body:{classList:{contains:()=>false}}},
+    addEventListener(){}, history:{back(){calls.push('back')}},
+    location:{pathname:'/chariots.html',href:'https://localhost/chariots.html',assign(path){calls.push(path)}}};
+  context.window=context.top=context;
+  vm.createContext(context);
+  vm.runInContext(read('js/android.js'),context);
+  vm.runInContext(read('js/industrial.js').split('return {open,reader,keyFor};')[0]+'return {open,reader,keyFor};})();',context);
+  const scan = () => listeners.click({preventDefault(){},stopImmediatePropagation(){},
+    target:{closest:()=>({onclick:()=>calls.push('fallback')})}});
+  return {context, calls, listeners, scan, BarcodeScanner};
+}
+test('Back closes dialogs first, navigates, then minimizes at the dashboard', () => {
+  const {listeners,context,calls}=phone();
+  context.document.querySelector=()=>({close(){calls.push('close')}});
+  listeners.backButton({canGoBack:true});
+  context.document.querySelector=()=>null;
+  listeners.backButton({canGoBack:true});
+  context.location.pathname='/dashboard.html';
+  listeners.backButton({canGoBack:true});
+  assert.deepEqual(calls,['close','back','minimize']);
+});
+test('native QR scan passes only a validated machine ID to the existing detail page', async () => {
+  const {scan,calls,BarcodeScanner}=phone();
+  await Promise.all([scan(),scan()]);
+  BarcodeScanner.scan=async()=>({barcodes:[{rawValue:'javascript:alert(1)'}]});
+  await scan();
+  BarcodeScanner.scan=async()=>{throw Error('scan canceled.')};
+  await scan();
+  BarcodeScanner.isGoogleBarcodeScannerModuleAvailable=async()=>({available:false});
+  await scan();
+  assert.deepEqual(calls,['chariot.html?id=CH-002','fallback','fallback']);
+});
+test('existing rules for inventory, Planning and Showrooms are retained', () => {
+  for (const file of ['js/central-stock.js','js/showroom-state.js','js/industrial.js'])
+    assert.equal(read(file),fs.readFileSync('../'+file,'utf8'));
+  for (const file of ['agenda-planning.html','inventaire-stock.html'])
+    assert.equal(read(file).split('<body').at(-1).replaceAll('js/vendor/sheet.js','https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js'),
+      fs.readFileSync('../'+file,'utf8').split('<body').at(-1));
+});
+
+function androidUpdates({versions=['0.1.0-'],accept=false,online=true}={}) {
+  const calls=[], listeners={}, downloads=[], prompts=[], storage=new Map();
+  const buttons=[0,1].map(()=> {
+    const small={},label={},status={dataset:{}};
+    return {small,label,nextElementSibling:status,setAttribute(){},querySelector:s=>s==='small'?small:label};
+  });
+  const releases=versions.map((v,i)=>{
+    const tag_name=i?'android-v'+v:'v4.3.1', name='SBI-Android-'+v+'.apk';
+    return {tag_name,assets:[{name,size:5000,state:'uploaded',browser_download_url:
+      'https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/'+tag_name+'/'+name}]};
+  });
+  const App={getInfo:async()=>({id:'dz.benouatas.sbi.preview',version:'0.1.2-preview',build:'3'}),
+    addListener:(k,f)=>listeners[k]=f};
+  const context={Capacitor:{isNativePlatform:()=>true,Plugins:{App}},navigator:{onLine:online},
+    location:{pathname:'/dashboard.html',assign:url=>downloads.push(url)},addEventListener:(k,f)=>listeners[k]=f,
+    document:{readyState:'loading',addEventListener:(k,f)=>listeners[k]=f,querySelectorAll:()=>buttons,querySelector:()=>null},
+    localStorage:storage,sessionStorage:storage,confirm:msg=>{prompts.push(msg);return accept},
+    fetch:async url=>{calls.push(url);return {ok:true,json:async()=>releases}},setInterval(){},setTimeout,clearTimeout,AbortController};
+  storage.getItem=k=>storage.get(k); storage.setItem=(k,v)=>storage.set(k,v);
+  context.window=context.top=context;
+  vm.runInNewContext(read('js/pwa.js'),context);
+  return {calls,listeners,buttons,downloads,prompts,releases,context,start:listeners.DOMContentLoaded,manual:context.SbiUpdates.check};
+}
+
+test('Android shows the native version in both menus and ignores the misleading web tag',async()=>{
+  const a=androidUpdates();
+  await a.start(); await a.listeners.resume();
+  assert.equal(a.calls.length,1);
+  await a.manual();
+  assert.equal(a.calls.length,2);
+  assert.equal(a.prompts.length,0);
+  for(const b of a.buttons){
+    assert.equal(b.small.textContent,'Version 0.1.2-preview');
+    assert.equal(b.nextElementSibling.textContent,'SBI est à jour.');
+  }
+});
+test('Android prompts once, compares numbers correctly and only downloads on request',async()=>{
+  const a=androidUpdates({versions:['0.1.0-','0.1.10-preview','0.1.3','0.1.99']});
+  a.releases[3].draft=true;
+  await a.start();await a.listeners.resume();
+  assert.equal(a.prompts.length,1);
+  assert.match(a.prompts[0],/0\.1\.10/);
+  assert.equal(a.downloads.length,0);
+  await a.manual();
+  assert.deepEqual(a.downloads,[a.releases[1].assets[0].browser_download_url]);
+  const b=androidUpdates({versions:['0.1.3'],accept:true});
+  await b.start();
+  assert.deepEqual(b.downloads,[b.releases[0].assets[0].browser_download_url]);
+});
+test('Android refuses untrusted download links, offline checks and missing APKs',async()=>{
+  const a=androidUpdates({versions:['0.1.3'],online:false});
+  await a.start();await a.manual();
+  assert.match(a.buttons[0].nextElementSibling.textContent,/Hors ligne/);
+  assert.equal(a.calls.length,0);
+  a.context.navigator.onLine=true;
+  a.releases[0].assets[0].browser_download_url='https://example.com/test.apk';
+  await a.manual();
+  assert.match(a.buttons[0].nextElementSibling.textContent,/impossible/);
+  a.releases.length=0;
+  await a.manual();
+  assert.equal(a.buttons[0].nextElementSibling.dataset.state,'error');
+  assert.equal(a.downloads.length,0);
+});

@@ -1,0 +1,9 @@
+{
+  "appId": "dz.benouatas.sbi",
+  "appName": "SBI",
+  "webDir": "www",
+  "backgroundColor": "#0b2940",
+  "server": { "androidScheme": "https", "cleartext": false },
+  "android": { "allowMixedContent": false, "webContentsDebuggingEnabled": false },
+  "plugins": { "SystemBars": { "insetsHandling": "native" } }
+}

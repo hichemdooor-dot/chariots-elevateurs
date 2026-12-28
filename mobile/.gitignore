@@ -1,0 +1,11 @@
+/node_modules/
+/android/
+/www/
+/.cache/
+*.apk
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.idsig
+/google-services.json

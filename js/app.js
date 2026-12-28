@@ -4358,7 +4358,7 @@ async function newPage(){
     }catch(error){console.warn('Préremplissage du prochain chariot impossible.',error)}
   }
   setupAllowMissingIdentifiersOption(old);
-  const deleteBtn=document.querySelector('#chariotForm .btn.danger');
+  const deleteBtn=document.getElementById('deleteChariotButton');
   if(!isAdmin()){
     if(clientField){clientField.value='';clientField.disabled=true;clientField.title='L’affectation d’un client est réservée à l’administrateur.'}
     if(deleteBtn)deleteBtn.style.display='none';
@@ -4741,11 +4741,21 @@ async function saveChariotRecord(){
   p.chassis=normalizeSbiChassis(p.chassis);
   const required=[['engine',special?'Modèle':'Type de moteur'],['capacity','Capacité']];if(special){if(!allowMissingIdentifiers)required.unshift(['serial_number','N° de série']);}else{if(!allowMissingIdentifiers)required.unshift(['chassis','N° châssis']);required.unshift(['color','Couleur']);}
   if(!special)required.push(['fork_dimension','Fourche'],['tire_type','Type de pneu']);if(special&&!trans)required.push(['lifting_height','Hauteur de levage']);if(allowMissingIdentifiers&&!oldId)required.unshift(['client','Client']);
-  for(const [k,label] of required)if(!String(p[k]||'').trim()){alert(label+' obligatoire.');return}
+  function revealField(name){
+    const control=f.elements.namedItem(name);
+    const panel=control?.closest('details');
+    if(panel)panel.open=true;
+    control?.focus();
+    control?.scrollIntoView({block:'center'});
+  }
+  for(const [k,label] of required)if(!String(p[k]||'').trim()){
+    revealField(k);
+    alert(label+' obligatoire.');return
+  }
   const allowedEngines=SBI_STANDARD_ENGINE_CAPACITY_CHOICES[String(p.capacity||'').trim()];if(!special&&allowedEngines&&!allowedEngines.includes(String(p.engine||'').trim().toLocaleUpperCase('fr'))){alert('Pour '+p.capacity+', choisissez un type moteur : '+allowedEngines.join(', ')+'.');return}
   if(special){p.chassis='';p.color='';if(mainCentre){p.capacity='1.5T';p.lifting_height='3.5M';}if(!trans){const allowed=p.capacity==='2T'?['3.5M','4M']:p.capacity==='1.5T'?['3M','3.5M']:[];if(!allowed.includes(String(p.lifting_height||''))){alert('Hauteur incompatible avec la capacité du gerbeur.');return}}p.engine_number='';p.fork_dimension='';p.mast_type='';p.tire_type='';if(trans)p.lifting_height='';}
   const old=CHARIOTS.find(c=>String(c.qr_id)===String(oldId));
-  if(!oldId&&selectedCommercial==='__custom__'&&!manualCommercial){alert('Saisissez le nom du commercial.');return}
+  if(!oldId&&selectedCommercial==='__custom__'&&!manualCommercial){revealField('commercial_responsable_custom');alert('Saisissez le nom du commercial.');return}
   if(oldId&&!isAdmin()){alert('La modification d’un chariot est réservée à l’administrateur.');return}
   // Normalisation définitive : le nom du client est toujours stocké en MAJUSCULES.
   p.client=String(p.client||'').trim().toUpperCase();

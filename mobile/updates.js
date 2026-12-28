@@ -15,6 +15,12 @@
   }
 
   // The legacy v4.3.1 tag actually carries Android 0.1.0. Ignore tag numbers.
+  function changes(body) {
+    const section = String(body || '').replace(/\r/g,'').split('## Nouveautés\n')[1] || '';
+    return section.split('\n\n')[0].split('\n').filter(line=>line.startsWith('- '))
+      .slice(0,5).map(line=>'• '+line.slice(2,142)).join('\n');
+  }
+
   function latest(releases) {
     if (!Array.isArray(releases)) throw Error('Invalid response');
     let best;
@@ -25,7 +31,7 @@
         if (!match || asset.state !== 'uploaded' || !(asset.size > 0)) continue;
         const url = 'https://github.com/'+repo+'/releases/download/'+release.tag_name+'/'+asset.name;
         if (url !== asset.browser_download_url) continue;
-        if (!best || newer(match[1], best.version)) best = {version:match[1], url};
+        if (!best || newer(match[1], best.version)) best = {version:match[1], url, notes:changes(release.body)};
       }
     }
     if (!best) throw Error('No Android release');
@@ -33,7 +39,7 @@
   }
 
   function render() {
-    const label = available ? 'Télécharger la version '+available.version : 'Vérifier les mises à jour';
+    const label = available ? 'Voir la version '+available.version : 'Vérifier les mises à jour';
     const version = info ? 'Version '+info.version : 'Version Android';
     for (const button of document.querySelectorAll('.sm-update')) {
       button.disabled = busy;
@@ -51,6 +57,11 @@
     // Capacitor sends external HTTPS navigation to the system browser.
     if (available) location.assign(available.url);
   }
+  function showUpdate() {
+    const notes = available.notes || 'Aucun détail fourni pour cette version.';
+    if (confirm('SBI Android '+available.version+' est disponible.\n\nNouveautés\n'+notes+
+        '\n\nTélécharger l’APK pour l’installer ?')) download();
+  }
   function promptIfIdle() {
     if (!available || document.hidden || !['/','/index.html','/dashboard.html'].includes(location.pathname)
         || document.querySelector('.overlay.open,dialog[open],#activeInventory:not([hidden]),input:focus,textarea:focus')) return;
@@ -59,11 +70,11 @@
       if (sessionStorage.getItem(key)) return;
       sessionStorage.setItem(key,'1');
     } catch { return; }
-    if (confirm('SBI Android '+available.version+' est disponible. Télécharger l’APK pour l’installer ?')) download();
+    showUpdate();
   }
   async function check(manual = false) {
     if (busy || document.hidden) return;
-    if (manual && available && navigator.onLine) return download();
+    if (manual && available && navigator.onLine) return showUpdate();
     busy = true;
     state = '';
     message = manual ? 'Vérification en cours…' : '';
@@ -92,18 +103,18 @@
           candidate = latest(releases);
           const release = releases.find(r=>r.assets?.some(a=>a.browser_download_url===candidate.url));
           try { localStorage.setItem(cacheKey, JSON.stringify({time:Date.now(),build:info.build,
-            release:{tag_name:release.tag_name,assets:release.assets.filter(a=>a.browser_download_url===candidate.url)}})); } catch {}
+            release:{body:release.body?.slice(0,1600),tag_name:release.tag_name,assets:release.assets.filter(a=>a.browser_download_url===candidate.url)}})); } catch {}
         } finally { clearTimeout(timer); }
       }
       available = newer(candidate.version, info.version.split('-')[0]) ? candidate : null;
       state = 'ok';
       message = available ? 'Mise à jour Android disponible.' : manual ? 'SBI est à jour.' : '';
-      prompt = !manual && !!available;
+      prompt = !!available;
     } catch {
       message = manual ? (navigator.onLine ? 'Vérification impossible. Réessayez.' : 'Hors ligne. Reconnectez-vous.') : '';
       state = manual ? 'error' : '';
     } finally { busy=false; render(); }
-    if (prompt) promptIfIdle();
+    if (prompt) manual ? showUpdate() : promptIfIdle();
   }
 
   window.SbiUpdates = {check:()=>check(true)};

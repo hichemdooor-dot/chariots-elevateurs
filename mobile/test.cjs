@@ -110,12 +110,18 @@ test('Android shows the native version in both menus and ignores the misleading 
 test('Android prompts once, compares numbers correctly and only downloads on request',async()=>{
   const a=androidUpdates({versions:['0.1.0-','0.1.10-preview','0.1.3','0.1.99']});
   a.releases[3].draft=true;
+  a.releases[1].body='## Nouveautés\n- Affichage du moteur\n\nSHA-256 — abc';
   await a.start();await a.listeners.resume();
   assert.equal(a.prompts.length,1);
   assert.match(a.prompts[0],/0\.1\.10/);
   assert.equal(a.downloads.length,0);
   await a.manual();
-  assert.deepEqual(a.downloads,[a.releases[1].assets[0].browser_download_url]);
+  assert.equal(a.prompts.length,2);
+  for (const prompt of a.prompts) {
+    assert.match(prompt,/Affichage du moteur/);
+    assert.doesNotMatch(prompt,/SHA-256/);
+  }
+  assert.equal(a.downloads.length,0);
   const b=androidUpdates({versions:['0.1.3'],accept:true});
   await b.start();
   assert.deepEqual(b.downloads,[b.releases[0].assets[0].browser_download_url]);

@@ -124,7 +124,44 @@ body.industrial.dashboard-page{--base:#f3f5f8!important;--ink:#14273b!important;
 }
 
 </style>
-<link rel="stylesheet" href="css/industrial.css?v=20261227-mobile3"><script defer src="js/industrial.js?v=20261227-mobile3"></script></head><body class="industrial dashboard-page professional-dashboard">
+<link rel="stylesheet" href="css/industrial.css?v=20261227-mobile3"><script defer src="js/industrial.js?v=20261227-mobile3"></script><style media="screen">
+/* Use the panel width because desktop dashboards also have narrow columns. */
+.latest-panel{container:recent / inline-size;min-width:0}
+#latestRows .dash-client,#latestRows .dash-client strong{color:var(--ink);font-size:12px;line-height:1.4;max-width:none}
+#latestRows .dash-client{opacity:.85}
+#latestRows .dash-chariot-link,#latestRows .dash-status{box-sizing:border-box;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+@container recent (min-width: 721px){
+  .latest-panel table.dash-table{table-layout:auto!important}
+  #latestRows td:last-child{white-space:nowrap!important;width:auto!important}
+}
+@container recent (max-width: 720px){
+  .latest-panel .section-heading{flex-wrap:wrap;gap:6px}
+  .latest-panel .section-heading a{white-space:nowrap}
+  .latest-panel .table-scroll,.latest-panel table.dash-table,#latestRows{
+    display:block!important;width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box
+  }
+  .latest-panel table.dash-table thead{display:none!important}
+  #latestRows tr{
+    display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    gap:10px 12px;align-items:center;padding:14px 0;box-sizing:border-box
+  }
+  #latestRows tr+tr{border-top:1px solid var(--line)}
+  body.professional-dashboard .latest-panel #latestRows tr td{
+    display:block!important;width:auto!important;min-width:0!important;max-width:none!important;
+    height:auto!important;white-space:normal!important;overflow-wrap:anywhere;line-height:1.4;
+    border:0!important;padding:0!important;text-align:left!important
+  }
+  #latestRows td:first-child{grid-column:1/-1}
+  #latestRows .dash-chariot-link b{font-size:16px}
+  #latestRows td:nth-child(2)::before,#latestRows td:nth-child(3)::before,#latestRows td:nth-child(5)::before{
+    display:block;font-size:11px;font-weight:600;opacity:.8
+  }
+  #latestRows td:nth-child(2)::before{content:"Moteur"}
+  #latestRows td:nth-child(3)::before{content:"Capacité"}
+  #latestRows td:nth-child(5)::before{content:"Date"}
+}
+</style>
+</head><body class="industrial dashboard-page professional-dashboard">
 <div id="licenseGate" class="license-gate"><div class="license-inner"><img src="assets/sbi-benouatas-logo.webp?v=20261015f"><div class="license-loader"></div><h2>Vérification de la licence...</h2><div id="licenseInfo" class="license-info">Vérification en cours...</div></div></div>
 <div class="dashboard-shell">
   <aside class="dash-sidebar">

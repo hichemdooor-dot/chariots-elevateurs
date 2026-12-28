@@ -71,7 +71,7 @@ test('existing rules for inventory, Planning and Showrooms are retained', () => 
       fs.readFileSync('../'+file,'utf8').split('<body').at(-1));
 });
 
-function androidUpdates({versions=['0.1.0-'],accept=false,online=true}={}) {
+function androidUpdates({versions=['0.1.0-'],accept=false,online=true,SbiPush}={}) {
   const calls=[], listeners={}, downloads=[], prompts=[], storage=new Map();
   const buttons=[0,1].map(()=> {
     const small={},label={},status={dataset:{}};
@@ -84,7 +84,7 @@ function androidUpdates({versions=['0.1.0-'],accept=false,online=true}={}) {
   });
   const App={getInfo:async()=>({id:'dz.benouatas.sbi.preview',version:'0.1.2-preview',build:'3'}),
     addListener:(k,f)=>listeners[k]=f};
-  const context={Capacitor:{isNativePlatform:()=>true,Plugins:{App}},navigator:{onLine:online},
+  const context={Capacitor:{isNativePlatform:()=>true,Plugins:{App,SbiPush}},navigator:{onLine:online},
     location:{pathname:'/dashboard.html',assign:url=>downloads.push(url)},addEventListener:(k,f)=>listeners[k]=f,
     document:{readyState:'loading',addEventListener:(k,f)=>listeners[k]=f,querySelectorAll:()=>buttons,querySelector:()=>null},
     localStorage:storage,sessionStorage:storage,confirm:msg=>{prompts.push(msg);return accept},
@@ -139,4 +139,39 @@ test('Android refuses untrusted download links, offline checks and missing APKs'
   await a.manual();
   assert.equal(a.buttons[0].nextElementSibling.dataset.state,'error');
   assert.equal(a.downloads.length,0);
+});
+
+test('Android alerts carry the latest verified download and notes even away from dashboard',async()=>{
+  const alerts=[];
+  const a=androidUpdates({versions:['0.1.3','0.1.19-preview'], SbiPush:{
+    async notifyUpdate(release){alerts.push(release);return {handled:true}}
+  }});
+  a.context.location.pathname='/nouveau-chariot.html';
+  const newest=a.releases[1];
+  newest.tag_name='android-v0.1.19';
+  const url='https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.19/SBI-Android-0.1.19-preview.apk';
+  newest.assets[0].browser_download_url=url;
+  newest.body='## Nouveautés\n- Nouveau formulaire\n\nSHA-256 — abc';
+  await a.start();
+  assert.equal(alerts[0].url,url);
+  assert.equal(alerts[0].version,'0.1.19');
+  assert.equal(alerts[0].notes,'• Nouveau formulaire');
+  a.context.location.pathname='/dashboard.html';
+  await a.listeners.resume();
+  assert.equal(a.prompts.length,0);
+  assert.equal(a.downloads.length,0);
+  await a.manual();
+  assert.equal(a.prompts.length,1);
+  assert.equal(alerts.length,2);
+});
+test('Android retains in-app prompts when alerts are disabled and never notifies for an untrusted APK',async()=>{
+  const a=androidUpdates({versions:['0.1.5-preview'],SbiPush:{async notifyUpdate(){return {handled:false}}}});
+  await a.start();
+  assert.equal(a.prompts.length,1);
+  const calls=[];
+  const b=androidUpdates({versions:['0.1.8-preview'],SbiPush:{async notifyUpdate(r){calls.push(r)}}});
+  b.releases[0].assets[0].browser_download_url='https://example.com/other.apk';
+  await b.start();
+  assert.equal(calls.length,0);
+  assert.equal(b.downloads.length,0);
 });

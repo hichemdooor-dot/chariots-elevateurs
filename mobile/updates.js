@@ -2,7 +2,7 @@
 (() => {
   const cap = window.Capacitor;
   if (!cap?.isNativePlatform() || window.top !== window || window.SbiUpdates) return;
-  const { App } = cap.Plugins;
+  const { App, SbiPush } = cap.Plugins;
   const repo = 'hichemdooor-dot/chariots-elevateurs';
   const endpoint = 'https://api.github.com/repos/' + repo + '/releases?per_page=100';
   const cacheKey = 'sbi-preview-check-v1';
@@ -53,9 +53,18 @@
     }
   }
 
+  async function notifyUpdate(release) {
+    try {
+      const result = await SbiPush?.notifyUpdate(release || {version:''});
+      return result?.handled === true;
+    } catch { return false; }
+  }
   function download() {
     // Capacitor sends external HTTPS navigation to the system browser.
-    if (available) location.assign(available.url);
+    if (available) {
+      void notifyUpdate(null);
+      location.assign(available.url);
+    }
   }
   function showUpdate() {
     const notes = available.notes || 'Aucun détail fourni pour cette version.';
@@ -109,7 +118,9 @@
       available = newer(candidate.version, info.version.split('-')[0]) ? candidate : null;
       state = 'ok';
       message = available ? 'Mise à jour Android disponible.' : manual ? 'SBI est à jour.' : '';
-      prompt = !!available;
+      // One automatic alert per release. Manual checks always show the release notes.
+      if (!available) await notifyUpdate(null);
+      else prompt = manual || !(await notifyUpdate(available));
     } catch {
       message = manual ? (navigator.onLine ? 'Vérification impossible. Réessayez.' : 'Hors ligne. Reconnectez-vous.') : '';
       state = manual ? 'error' : '';

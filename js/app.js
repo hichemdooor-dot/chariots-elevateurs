@@ -4172,7 +4172,23 @@ async function renderMaintenanceHistory(){const box=$('#history');if(!box||!curr
 async function addMaintenance(){if(!requireValidLicense()||!requireAdmin())return;if(!current){alert('Sélectionnez un chariot.');return}if(!currentUser){alert('Connectez-vous.');return}const types=[...document.querySelectorAll('#typeMultiOptions input:checked')].map(x=>x.value).join(', '),travaux=$('#travaux')?.value.trim()||'';if(!types&&!travaux){alert('Sélectionnez un type de modification ou indiquez les détails.');return}const {error}=await supabaseClient.from('maintenance').insert({qr_id:current.qr_id,date:$('#date')?.value||new Date().toISOString().slice(0,10),technicien:$('#technicien')?.value.trim()||currentUser.email,type:types,travaux,created_by:currentUser.id});if(error){alert('Erreur : '+error.message);return}
 document.querySelectorAll('#typeMultiOptions input').forEach(x=>x.checked=false);if($('#travaux'))$('#travaux').value='';await renderMaintenanceHistory()}
 async function deleteMaintenance(id){if(!requireAdmin())return;if(!confirm('Supprimer définitivement cette intervention ?'))return;const {error}=await supabaseClient.from('maintenance').delete().eq('id',id);if(error)alert('Erreur : '+error.message);else await renderMaintenanceHistory()}
-function nextQr(){let n=Math.max(0,...CHARIOTS.map(c=>Number(String(c.qr_id||'').match(/^CH-(\d+)$/i)?.[1]||0)))+1;return'CH-'+String(n).padStart(4,'0')}
+async function insertNewChariot(payload, inventory){
+  let last=0;
+  for(let attempt=0;attempt<5;attempt++){
+    const rows=inventory ?? await readSbiMachineIdentities();
+    for(const row of rows){
+      const match=/^CH-(\d+)$/i.exec(row.qr_id);
+      if(match)last=Math.max(last,Number(match[1]));
+    }
+    if(!Number.isSafeInteger(++last))throw new Error('Numéro QR hors limite.');
+    payload.qr_id='CH-'+String(last).padStart(4,'0');
+    const result=await supabaseClient.from('chariots').insert({...payload});
+    const error=result.error;
+    if(error?.code!=='23505'||!String(error.message).includes('chariots_qr_id_key'))return result;
+    inventory=null;
+  }
+  throw new Error('Plusieurs créations simultanées. Réessayez sans quitter le formulaire.');
+}
 const CHARIOT_DESTINATION_WILAYAS=[["01","Adrar"],["02","Chlef"],["03","Laghouat"],["04","Oum El Bouaghi"],["05","Batna"],["06","Béjaïa"],["07","Biskra"],["08","Béchar"],["09","Blida"],["10","Bouira"],["11","Tamanrasset"],["12","Tébessa"],["13","Tlemcen"],["14","Tiaret"],["15","Tizi Ouzou"],["16","Alger"],["17","Djelfa"],["18","Jijel"],["19","Sétif"],["20","Saïda"],["21","Skikda"],["22","Sidi Bel Abbès"],["23","Annaba"],["24","Guelma"],["25","Constantine"],["26","Médéa"],["27","Mostaganem"],["28","M'Sila"],["29","Mascara"],["30","Ouargla"],["31","Oran"],["32","El Bayadh"],["33","Illizi"],["34","Bordj Bou Arréridj"],["35","Boumerdès"],["36","El Tarf"],["37","Tindouf"],["38","Tissemsilt"],["39","El Oued"],["40","Khenchela"],["41","Souk Ahras"],["42","Tipaza"],["43","Mila"],["44","Aïn Defla"],["45","Naâma"],["46","Aïn Témouchent"],["47","Ghardaïa"],["48","Relizane"],["49","Timimoun"],["50","Bordj Badji Mokhtar"],["51","Ouled Djellal"],["52","Béni Abbès"],["53","In Salah"],["54","In Guezzam"],["55","Touggourt"],["56","Djanet"],["57","El M'Ghair"],["58","El Meniaa"],["59","Aflou"],["60","Barika"],["61","El Kantara"],["62","Bir El Ater"],["63","El Aricha"],["64","Ksar Chellala"],["65","Aïn Oussara"],["66","Messaad"],["67","Ksar El Boukhari"],["68","Bou Saâda"],["69","El Abiodh Sidi Cheikh"]];
 function setupChariotDestinationField(old){
   const valueField=document.querySelector('[name="destination"]'),input=document.getElementById('destinationSearch'),box=document.getElementById('destinationOptions');
@@ -4282,7 +4298,8 @@ async function newPage(){
   setSelectedSbiExtraOptions(savedExtraOptions);
   initSbiExtraOptionsManager();
   if(old){editingQrId=old.qr_id;$('#formTitle').textContent='Modifier '+old.qr_id;for(const [k,v] of Object.entries(old)){const el=document.querySelector(`[name="${k}"]`);if(el)el.value=v??''}const forkValue=String(old.fork_dimension||'').trim();const forkParts=forkValue.match(/^(.*?)\s*\(longueur\)\s*·\s*(.*?)\s*\(écartement\)$/i);const forkOption=forkParts?forkParts[1].trim():forkValue.replace(/\s*\((?:longueur|écartement)\)\s*$/i,'').trim();const forkField=document.querySelector('[name="fork_dimension"]');if(forkField)forkField.value=forkOption}
-  else{$('[name="qr_id"]').value=nextQr();editingQrId=null;}
+  else{$('[name="qr_id"]').placeholder='Attribué à l’enregistrement';editingQrId=null;}
+  document.getElementById('deleteChariotButton')?.style.setProperty('display',old?'inline-flex':'none','important');
   const commercialField=document.getElementById('commercialResponsibleSelect');
   const commercialCustom=document.getElementById('commercialResponsibleCustom');
   if(commercialField){
@@ -4764,9 +4781,9 @@ async function saveChariotRecord(){
     else if(['4.3m','4.5m','6m'].includes(heightRule))p.mast_type='TRIPLEX';
   }
   delete p.status_display;
-  let duplicate;
+  let duplicate,inventory;
   if(sbiMachineKey(p) && (!old || sbiMachineKey(old)!==sbiMachineKey(p))){
-    const inventory=await readSbiMachineIdentities();
+    inventory=await readSbiMachineIdentities();
     const original=oldId?inventory.find(c=>String(c.qr_id)===String(oldId)):null;
     duplicate=findSbiDuplicate(p,original,inventory);
   }
@@ -4775,8 +4792,8 @@ async function saveChariotRecord(){
   // Keep the date when editing other fields, but clear it when a delivered
   // forklift is moved back to any earlier workflow stage.
   p.delivery_date=deliveryDateAfterStatusEdit(old,p.status,p.delivery_date);
-  p.qr_id=p.qr_id||nextQr();
-  const {error}=oldId?await supabaseClient.from('chariots').update(p).eq('qr_id',oldId):await supabaseClient.from('chariots').insert(p);
+  if(oldId)p.qr_id=oldId;
+  const {error}=oldId?await supabaseClient.from('chariots').update(p).eq('qr_id',oldId):await insertNewChariot(p,inventory);
   if(error){alert('Erreur : '+error.message);return}
   try{await saveSbiExtraOptions(p.qr_id,selectedExtraOptions)}catch(e){console.error('Options supplémentaires non enregistrées',e);alert('Chariot enregistré, mais les options supplémentaires n’ont pas pu être enregistrées : '+(e.message||'erreur inconnue'));}
   // Store the forecast independently in maintenance history; do not alter delivery_date or the Supabase schema.

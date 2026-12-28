@@ -145,7 +145,7 @@
   }
 
   function addIcon(el) {
-    if (!(el instanceof Element) || hasIcon(el) || el.matches('.sbi-typeahead-item')) return;
+    if (!(el instanceof Element) || hasIcon(el) || el.matches('.sbi-typeahead-item, .sbi-picker button, [role=listbox] [role=option]')) return;
     const iconName = chooseIcon(el);
     if (el.matches('.detail-history-toggle')) {
       const symbol = el.querySelector('.detail-history-symbol');

@@ -20,3 +20,19 @@ if (document.currentScript?.src && !document.querySelector('script[data-sbi-draf
   recovery.dataset.sbiDrafts = '1';
   document.head.appendChild(recovery);
 }
+
+// All screens, including the packaged Android pages, use this entry point.
+// Leave native controls available if the shared stylesheet cannot load.
+if (document.currentScript?.src && !document.getElementById('sbi-picker-style')) {
+  const base = document.currentScript.src;
+  const sheet = document.createElement('link');
+  sheet.id = 'sbi-picker-style';
+  sheet.rel = 'stylesheet';
+  sheet.href = new URL('../css/pickers.css?v=1', base).href;
+  sheet.onload = () => {
+    const script = document.createElement('script');
+    script.src = new URL('pickers.js?v=1', base).href;
+    document.head.appendChild(script);
+  };
+  document.head.appendChild(sheet);
+}

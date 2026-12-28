@@ -10,7 +10,13 @@
   }
 
   App.addListener('backButton', ({ canGoBack }) => {
-    const modal = document.querySelector('dialog[open]');
+    // A detail page may itself contain the edit form. Dismiss the innermost
+    // picker before closing the fiche or navigating back.
+    let page = document;
+    while (page.activeElement?.tagName === 'IFRAME' && page.activeElement.contentDocument) {
+      page = page.activeElement.contentDocument;
+    }
+    const modal = page.querySelector('dialog.sbi-picker[open]') || document.querySelector('dialog[open]');
     if (modal) return modal.close();
     const close = document.querySelector('#sbiMobileFichePopup.sbi-popup-open #sbiMobileFichePopupClose');
     if (close) return close.click();

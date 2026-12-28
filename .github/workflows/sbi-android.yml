@@ -1,0 +1,117 @@
+name: SBI Android
+on:
+  push:
+    branches: [main, 'feat/sbi-android-*']
+    tags: ['android-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Check tag and install Android SDK components
+        working-directory: mobile
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./package.json').version")
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "android-v$version" ]]; then
+            echo "::error::Expected android-v$version"
+            exit 1
+          fi
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;35.0.0" "build-tools;36.0.0"
+      - name: Prepare Capacitor, test and assemble unsigned APK
+        working-directory: mobile
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run sync
+          npm test
+          cd android
+          bash gradlew --no-daemon -Pandroid.precompileDependenciesResources=false :app:assembleRelease
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: unsigned-${{ github.run_id }}-${{ github.run_attempt }}
+          path: mobile/android/app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  sign:
+    needs: build
+    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'android-v')
+    environment: android-signing
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: unsigned-${{ github.run_id }}-*
+          path: incoming
+      - name: Validate package and align APK
+        run: |
+          set -euo pipefail
+          version=${GITHUB_REF_NAME#android-v}
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          sdk="$ANDROID_HOME/build-tools/36.0.0"
+          if [[ ! -x "$sdk/apksigner" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;36.0.0'
+          fi
+          echo "$sdk" >> "$GITHUB_PATH"
+          file=$(find incoming -type f -name app-release-unsigned.apk | sort -V | tail -1)
+          test -f "$file"
+          header=$("$sdk/aapt" dump badging "$file")
+          [[ "$header" == "package: name='dz.benouatas.sbi.preview' versionCode='"* ]]
+          [[ "${header%%$'\n'*}" == *" versionName='$version-preview'"* ]]
+          [[ "$header" != *application-debuggable* ]]
+          "$sdk/zipalign" -f -P 16 4 "$file" aligned.apk
+          mkdir signed
+      - name: Sign with the original SBI preview key
+        env:
+          SBI_KEYSTORE_B64: ${{ secrets.SBI_KEYSTORE_B64 }}
+          SBI_STORE_PASSWORD: ${{ secrets.SBI_STORE_PASSWORD }}
+          SBI_KEY_PASSWORD: ${{ secrets.SBI_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          : "${SBI_KEYSTORE_B64:?Missing SBI_KEYSTORE_B64}" "${SBI_STORE_PASSWORD:?Missing SBI_STORE_PASSWORD}"
+          export SBI_KEY_PASSWORD="${SBI_KEY_PASSWORD:-$SBI_STORE_PASSWORD}"
+          keyfile=$(mktemp "$RUNNER_TEMP/sbi.XXXXXXXX")
+          trap 'rm -f "$keyfile"' EXIT
+          printf '%s' "$SBI_KEYSTORE_B64" | base64 --decode > "$keyfile"
+          unset SBI_KEYSTORE_B64
+          apksigner sign --ks "$keyfile" --ks-type PKCS12 --ks-key-alias sbi-preview \
+            --ks-pass env:SBI_STORE_PASSWORD --key-pass env:SBI_KEY_PASSWORD \
+            --v4-signing-enabled false --out candidate.apk aligned.apk
+      - name: Require the original 0.1.0 certificate
+        run: |
+          set -euo pipefail
+          expected=58111b1d38b38d6f6d5d0c367df962db9cdaae5afa97c7aaedd8f5dd02ff39c6
+          cert=$(apksigner verify --print-certs candidate.apk)
+          grep -Fxq "Signer #1 certificate SHA-256 digest: $expected" <<< "$cert" || {
+            echo "::error::Signing certificate does not match SBI Android 0.1.0"
+            exit 1
+          }
+          zipalign -c -P 16 4 candidate.apk
+          mv candidate.apk "signed/SBI-Android-${GITHUB_REF_NAME#android-v}-preview.apk"
+          cd signed
+          sha256sum *.apk | tee SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: SBI-signed-${{ github.ref_name }}-${{ github.run_attempt }}
+          path: signed/
+          if-no-files-found: error
+          retention-days: 30

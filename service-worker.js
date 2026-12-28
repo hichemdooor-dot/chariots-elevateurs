@@ -6,6 +6,8 @@ const CORE_URLS = [
   "./manifest.webmanifest",
   "./offline-fleet.html",
   "./js/theme-init.js?v=1",
+  "./css/pickers.css?v=1",
+  "./js/pickers.js?v=1",
   "./js/drafts.js?v=1",
   "./css/standalone-theme.css?v=20261227-mobile3",
   "./assets/sbi-pwa-icon.svg",

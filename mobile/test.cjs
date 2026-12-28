@@ -212,7 +212,7 @@ test('Android home shows actionable fleet filters, today and overdue deliveries 
       document:{documentElement:{classList:{add:key=>classes.add(key),contains:key=>classes.has(key)}},
         addEventListener(){},getElementById:id=>nodes[id]},
       CHARIOTS:[],addEventListener(){},esc:s=>String(s).replaceAll('<','&lt;'),
-      normalizeStatus:s=>s,isStock:c=>c.status==='en stock',sbiOpenIssues:c=>c.issues||[],
+      normalizeStatus:s=>s,isStock:c=>c.status==='en stock',isDelivered:c=>c.status==='livre',sbiOpenIssues:c=>c.issues||[],
       displayChariotClient:c=>c.client,chariotReference:c=>c.chassis,
       fmtCapacity:n=>n+' T',formatPlannedDate:d=>d
     };
@@ -231,7 +231,8 @@ test('Android home shows actionable fleet filters, today and overdue deliveries 
   }
   const {render,nodes:{fvHero,fvToday},fleet}=dashboard('dashboard.html');
   render(data);
-  assert.doesNotMatch(fvHero.innerHTML,/Parc total|vue=issues/);
+  assert.match(fvHero.innerHTML,/class="fv-hero" href="chariots\.html".*assets\/sbi-forklift\.svg.*Parc total.*<strong>0<\/strong>/s);
+  assert.doesNotMatch(fvHero.innerHTML,/vue=issues/);
   assert.match(fvToday.innerHTML,/Aucune opération/);
   render({...data,offline:true,agenda:null});
   assert.match(fvToday.innerHTML,/offline-fleet.html/);
@@ -241,11 +242,26 @@ test('Android home shows actionable fleet filters, today and overdue deliveries 
   fleet.push(machine,{status:'en stock'},{status:'preparation livraison'});
   const late={date:'2026-12-27',qr:machine.qr_id};
   render({...data,fleet:new Map([[machine.qr_id,machine]]),late:[late],
+    plans:[{date:today,qr:machine.qr_id},{date:today,qr:machine.qr_id}],
     open:[late,{qr:machine.qr_id,date:today,time:'11:00'}],tasks:[{title:'Préparation',time:'09:00'}]});
   for(const view of ['stock','preparation','ready','issues'])assert.ok(fvHero.innerHTML.includes('chariots.html?vue='+view+'"'));
+  assert.equal(fvHero.innerHTML.match(/class="fv-hero"/g).length,1);
+  assert.match(fvHero.innerHTML,/<strong>3<\/strong>.*fv-meter.*1 dispo\..*1 planifiés.*0 showroom.*1 autres/s);
   assert.equal(fvHero.innerHTML.match(/<b>1<\/b>/g).length,3);
   assert.match(fvToday.innerHTML,/1 livraison en retard/);
   assert.doesNotMatch(fvToday.innerHTML,/#sxTasks/);
   assert.match(fvToday.innerHTML,/chariot.html\?id=CH%202/);
   assert.match(fvToday.innerHTML,/09:00.*11:00.*A &lt; B.*HC01 · 3 T · Diesel/s);
+});
+
+test('Android dashboard packages the forklift and the four quick actions', () => {
+  assert.ok(fs.existsSync('www/assets/sbi-forklift.svg'));
+  const actions=read('dashboard.html').match(/<h2>Actions rapides<\/h2>\s*<nav class="db-actions"[^>]*>([\s\S]*?)<\/nav>/);
+  assert.ok(actions);
+  assert.match(actions[1],/data-scan/);
+  for(const page of ['transfert-parcs','controle-informations','inventaire-stock']){
+    assert.ok(actions[1].includes('href="'+page+'.html"'));
+  }
+  const styles=read('css/first-view.css');
+  assert.doesNotMatch(styles,/\.apk-home[^{]*\.db-actions[^{]*\{[^}]*display:\s*none/);
 });

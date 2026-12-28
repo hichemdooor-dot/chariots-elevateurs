@@ -50,19 +50,20 @@ window.SbiFirst=(()=>{
    const colors=['#32c497','#ff792e','#75a7ff','#8296ae'];
    const labels=['dispo.','planifiés','showroom','autres'];
    const stat=(key,n,text,link,tip)=>`<a href="${link}" title="${tip}"><span><i>${icon(key,19)}</i>${icon('next',14)}</span><b>${n}</b><small>${text}</small></a>`;
-   el('fvHero').innerHTML=`<a class="fv-hero" href="chariots.html">${illustration}
+   const banner=`<a class="fv-hero" href="chariots.html">${illustration}
     <span>Parc total</span><strong>${CHARIOTS.length}</strong><small>Machines enregistrées</small>
     <b>Explorer le parc →</b>
     <div class="fv-meter">${counts.map((n,i)=>n?'<i style="flex:'+n+';background:'+colors[i]+'"></i>':'').join('')}</div>
-    <div class="fv-legend">${labels.map((s,i)=>'<span><i style="background:'+colors[i]+'"></i>'+(i===1&&!plans?'—':counts[i])+' '+s+'</span>').join('')}</div></a>
+    <div class="fv-legend">${labels.map((s,i)=>'<span><i style="background:'+colors[i]+'"></i>'+(i===1&&!plans?'—':counts[i])+' '+s+'</span>').join('')}</div></a>`;
+   el('fvHero').innerHTML=banner+(compact?androidSummary(counts[0],pending):`
     <div class="fv-stats">${stat('truck',plans?due.length:'—','Livraisons','planning-livraisons.html','Livraisons du jour')}${stat('check',counts[0],'Disponibles','chariots.html?vue=stock','Parc disponible')}${stat('alert',missing,'À contrôler','controle-informations.html','Fiches incomplètes')}</div>
-    <a class="fv-machine" style="display:flex;align-items:center;gap:10px;margin-top:10px" href="chariots.html?vue=issues"><span style="color:var(--fire)">${icon('alert',18)}</span><b style="flex:1">Anomalies en attente</b><strong>${pending}</strong>${icon('next',16)}</a>`;
+    <a class="fv-machine" style="display:flex;align-items:center;gap:10px;margin-top:10px" href="chariots.html?vue=issues"><span style="color:var(--fire)">${icon('alert',18)}</span><b style="flex:1">Anomalies en attente</b><strong>${pending}</strong>${icon('next',16)}</a>`);
  }
- function renderAndroidSummary(pending){
+ function androidSummary(available,pending){
    const count=status=>CHARIOTS.filter(c=>normalizeStatus(c.status)===status).length;
    const tile=(key,view,n,label)=>`<a href="chariots.html?vue=${view}"><span><i>${icon(key,19)}</i><b>${n}</b></span><small>${label}</small></a>`;
-   el('fvHero').innerHTML=`<nav class="fv-stats" aria-label="Parc machines">
-     ${tile('fleet','stock',CHARIOTS.filter(isStock).length,'Disponibles')}
+   return `<nav class="fv-stats" aria-label="Parc machines">
+     ${tile('fleet','stock',available,'Disponibles')}
      ${tile('check','preparation',count('preparation livraison'),'En préparation')}
      ${tile('truck','ready',count('pret a livrer'),'Prêts à livrer')}
    </nav>`+(pending?`<a class="apk-issues" href="chariots.html?vue=issues">${icon('alert',18)}${pending} anomalie${pending>1?'s':''} en attente${icon('next',16)}</a>`:'');
@@ -70,8 +71,7 @@ window.SbiFirst=(()=>{
  function dashboard({fleet,open,late,today,missing,tasks,agenda,plans,offline}){
    const pending=CHARIOTS.reduce((n,c)=>n+sbiOpenIssues(c).length,0);
    const due=open.filter(p=>p.date===today);
-   if(compact)renderAndroidSummary(pending);
-   else renderFleetSummary({plans,today,due,missing,pending});
+   renderFleetSummary({plans,today,due,missing,pending});
    const events=due.map(p=>{
      const c=fleet.get(String(p.qr));
      if(compact){

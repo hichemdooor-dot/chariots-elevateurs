@@ -186,13 +186,16 @@ body.industrial{--base:#f3f5f8!important;--ink:#142337!important;--paper:#fff!im
 /* Android home. The shared dashboard keeps its data, menu badges and sync hooks. */
 @layer firstView {
  @media screen {
-  .apk-home :is(.ip-title a,.db-actions,.db-overview>div:first-child>h2,
+  .apk-home :is(.ip-title a,
     .db-caption:not(:first-child),.db-activity,#fvMore,.db-tools,.db-reports,
     .dashboard-grid-main,.quick-actions,.pro-site-footer){display:none!important}
   .apk-home .db-overview{grid-template-columns:minmax(0,1fr);gap:20px}
   .apk-home .dashboard-page .ip-title{margin:17px 0 13px!important}
   .apk-home #dashboardSearch::placeholder{color:var(--fv-muted)!important;font-size:14px!important;opacity:1!important}
-  .apk-home .fv-stats{margin:0;gap:8px}
+  .apk-home .fv-stats{margin:10px 0 0;gap:8px}
+  .apk-home .db-overview>div:first-child>h2{margin:18px 0 10px!important}
+  .apk-home .db-actions{padding:11px 4px}
+  .apk-home .db-actions :is(button,a){min-height:48px;overflow-wrap:anywhere}
   .apk-home .fv-stats a{padding:12px 10px}
   .apk-home .fv-stats b{margin:0;font-size:22px!important}
   .apk-home .fv-stats small{margin-top:9px;font-weight:600;overflow-wrap:anywhere}
@@ -214,6 +217,8 @@ body.industrial{--base:#f3f5f8!important;--ink:#142337!important;--paper:#fff!im
   .apk-home .db-caption a{padding:12px 0;margin:-12px 0}
   .apk-home #sxPending{overflow-wrap:anywhere}
   @media(max-width:360px){
+   .apk-home .fv-hero{padding:16px}
+   .apk-home .fv-legend{display:grid;grid-template-columns:1fr 1fr;gap:6px}
    .apk-home .fv-stats a{padding:10px 7px}
    .apk-home .fv-stats b{font-size:19px!important}
    .apk-home .fv-stats i{width:28px;height:28px}

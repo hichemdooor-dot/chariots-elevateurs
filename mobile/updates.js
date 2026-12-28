@@ -2,11 +2,11 @@
 (() => {
   const cap = window.Capacitor;
   if (!cap?.isNativePlatform() || window.top !== window || window.SbiUpdates) return;
-  const { App, SbiPush } = cap.Plugins;
+  const { App, SbiPush, SbiWeb } = cap.Plugins;
   const repo = 'hichemdooor-dot/chariots-elevateurs';
   const endpoint = 'https://api.github.com/repos/' + repo + '/releases?per_page=100';
   const cacheKey = 'sbi-preview-check-v1';
-  let info, busy = false, available, message = '', state = '';
+  let webVersion, info, busy = false, available, message = '', state = '';
 
   function newer(a, b) {
     const left = a.split('.').map(Number), right = b.split('.').map(Number);
@@ -31,7 +31,8 @@
         if (!match || asset.state !== 'uploaded' || !(asset.size > 0)) continue;
         const url = 'https://github.com/'+repo+'/releases/download/'+release.tag_name+'/'+asset.name;
         if (url !== asset.browser_download_url) continue;
-        if (!best || newer(match[1], best.version)) best = {version:match[1], url, notes:changes(release.body)};
+        if (!best || newer(match[1], best.version)) best = {version:match[1], url, notes:changes(release.body),
+          runtime:release.assets.map(a=>a.state==='uploaded' && /^SBI-Web-([a-f0-9]{64})[.]bin$/.exec(a.name)?.[1]).find(Boolean)};
       }
     }
     if (!best) throw Error('No Android release');
@@ -40,7 +41,7 @@
 
   function render() {
     const label = available ? 'Voir la version '+available.version : 'Vérifier les mises à jour';
-    const version = info ? 'Version '+info.version : 'Version Android';
+    const version = info ? 'Version '+info.version+(webVersion ? ' · Web '+webVersion : '') : 'Version Android';
     for (const button of document.querySelectorAll('.sm-update')) {
       button.disabled = busy;
       button.setAttribute('aria-busy',String(busy));
@@ -112,10 +113,23 @@
           candidate = latest(releases);
           const release = releases.find(r=>r.assets?.some(a=>a.browser_download_url===candidate.url));
           try { localStorage.setItem(cacheKey, JSON.stringify({time:Date.now(),build:info.build,
-            release:{body:release.body?.slice(0,1600),tag_name:release.tag_name,assets:release.assets.filter(a=>a.browser_download_url===candidate.url)}})); } catch {}
+            release:{body:release.body?.slice(0,1600),tag_name:release.tag_name,assets:release.assets.filter(a=>a.browser_download_url===candidate.url || a.name==='SBI-Web-'+candidate.runtime+'.bin')}})); } catch {}
         } finally { clearTimeout(timer); }
       }
       available = newer(candidate.version, info.version.split('-')[0]) ? candidate : null;
+      if (available && candidate.runtime && SbiWeb) {
+        available = null;
+        const status = await SbiWeb.stage({version:candidate.version,runtime:candidate.runtime});
+        if (status.active > Number(info.build)-1) webVersion = '0.1.'+status.active;
+        if (status.state !== 'apk') {
+          state = 'ok';
+          message = status.state === 'pending' ? 'Mise à jour prête au prochain démarrage.' :
+            manual ? (status.state === 'busy' ? 'Validation en cours…' : 'SBI est à jour.') : '';
+          await notifyUpdate(null);
+          return;
+        }
+        available = candidate;
+      }
       state = 'ok';
       message = available ? 'Mise à jour Android disponible.' : manual ? 'SBI est à jour.' : '';
       // One automatic alert per release. Manual checks always show the release notes.

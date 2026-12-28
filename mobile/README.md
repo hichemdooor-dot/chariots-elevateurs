@@ -2,6 +2,14 @@
 
 This folder builds a separate Capacitor app from the SBI pages in the repository root. Android 8.0 or newer and a current Android System WebView are required. Its package ID is `dz.benouatas.sbi.preview`.
 
+## Automatic updates
+
+The main branch workflow versions and signs both the full APK and a compressed web bundle. Install the first OTA-capable APK over the previous version. The menu checks GitHub on launch and resume with a one-hour cache. A manual check bypasses the cache. The native plugin downloads compatible bundles while SBI is open. The download includes all bundled pages and scripts except js/vendor, which is copied from the APK. Size depends on the whole web bundle.
+
+The app verifies the signed envelope with its installed certificate, checks the runtime fingerprint and release number, and extracts into private storage. A new activity starts the trial. If startup fails to confirm within 45 seconds or the process dies during the trial, SBI returns to the last confirmed version or the built-in pages. The failed release can still be installed as an APK. This check covers startup only. Database changes and edits are never rolled back by the updater.
+
+For a device check, install the baseline APK, then publish a web-only change. Check for updates, wait for the ready message, fully close SBI and relaunch. Confirm the Web version in the menu and re-open in airplane mode. Native changes require installing the latest APK. Keep the same signing identity and increment the release number for fixes.
+
 ## Build locally
 
 Install Node 24, JDK 21 and the Android SDK with platform 36 and build tools 35 and 36. Set ANDROID_HOME and JAVA_HOME. From this directory on Linux or macOS run the following commands.
@@ -29,7 +37,7 @@ Keep signing keys out of Git. An in-place Android update requires the same signi
 - Tap the scanner and use a known machine label. Where Google Code Scanner is unavailable, verify camera permissions, image import and manual lookup. Inventory keeps the continuous camera scanner.
 - Check shared machine links and printed QR links from a second phone. They should start with the public SBI site address.
 - Check printing and saving PDF, Excel and CSV files. The Android document picker handles generated files up to 24 MiB. Browser popup printing, OCR and large exports need device checks. Use the website if a popup workflow is unavailable.
-- Test sign-out and reopening. The existing site maintenance checks read the live configuration. Site updates require rebuilding and installing a new APK. Data sync still requires network access.
+- Test sign-out and reopening. The existing site maintenance checks read the live configuration. Compatible web updates are staged locally from signed GitHub releases. Data sync still requires network access.
 
 ## Android alerts
 

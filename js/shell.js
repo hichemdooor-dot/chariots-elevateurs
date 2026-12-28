@@ -1188,3 +1188,22 @@ document.addEventListener('DOMContentLoaded',()=>{
   }
 });
 
+
+
+// Keep the outgoing screen for an internal profile navigation only.
+// The browser owns the snapshot and the normal history entry.
+if (window === window.top && 'onpageswap' in window && !new URLSearchParams(location.search).has('token')) {
+  const style = document.createElement('style');
+  style.textContent = '@view-transition { navigation: auto; }';
+  document.head.appendChild(style);
+  window.addEventListener('pageswap', event => {
+    if (!event.viewTransition) return;
+    const url = event.activation?.entry?.url;
+    const next = url && new URL(url);
+    if (!next || next.origin !== location.origin || !next.pathname.endsWith('/chariot.html') ||
+        !next.searchParams.get('id') || next.searchParams.has('token') ||
+        event.activation.navigationType === 'traverse') {
+      event.viewTransition.skipTransition();
+    }
+  });
+}

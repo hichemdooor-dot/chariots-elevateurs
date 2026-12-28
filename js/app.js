@@ -4113,9 +4113,11 @@ async function publicSharedChariotPage(){
 }
 
 async function detailPage(){
-  if(!await session())return;
-  await loadChariots();
-  try{await loadDeliveryPlans()}catch(e){DELIVERY_PLANS=readCachedDeliveryPlans()}
+  if(!await session())return false;
+  await Promise.all([
+    loadChariots(),
+    loadDeliveryPlans().catch(()=>{DELIVERY_PLANS=readCachedDeliveryPlans()})
+  ]);
   const params=new URLSearchParams(location.search);
   const id=params.get('id');
   const from=params.get('from');
@@ -4168,18 +4170,25 @@ async function detailPage(){
     });
     detailActions.appendChild(shareButton);
   }
-  let commercialInfo={name:''};try{commercialInfo=await getChariotCommercial(current.qr_id)}catch(e){console.warn('Lecture du commercial responsable impossible',e)}
-  const planned=getDeliveryPlan(current.qr_id),plannedDate=planned?.date?formatPlannedDate(planned.date):'—',plannedTime=planned?.time||'—',plannedDriver=planned?.driver||'—',plannedDestination=planned?.destination||'—';
-  let initialPlannedDeliveryDate='—';
-  try{
-    const {data,error}=await supabaseClient.from('maintenance').select('travaux,created_at').eq('qr_id',current.qr_id).eq('type','Date prévue livraison').order('created_at',{ascending:false}).limit(1);
-    if(error)throw error;
-    const raw=data?.[0]?.travaux||'';
+  // These journal entries are independent. Keep a separate fallback for each.
+  async function latestEntry(type){
     try{
-      const saved=JSON.parse(raw);
-      if(saved?.planned_delivery_date)initialPlannedDeliveryDate=formatPlannedDate(saved.planned_delivery_date);
-    }catch(_){}
-  }catch(error){console.warn('Lecture de la date prévue initiale impossible',error)}
+      const {data,error}=await supabaseClient.from('maintenance').select('travaux,created_at')
+        .eq('qr_id',current.qr_id).eq('type',type).order('created_at',{ascending:false}).limit(1);
+      if(error)throw error;
+      return JSON.parse(data?.[0]?.travaux||'{}')||{};
+    }catch(error){console.warn('Lecture impossible : '+type,error);return {}}
+  }
+  const [commercialInfo,initialPlan,extras]=await Promise.all([
+    getChariotCommercial(current.qr_id).catch(error=>{
+      console.warn('Lecture du commercial responsable impossible',error);return {name:''};
+    }),
+    latestEntry('Date prévue livraison'),
+    latestEntry('Options supplémentaires')
+  ]);
+  const savedExtraOptions=Array.isArray(extras.options)?extras.options:[];
+  const initialPlannedDeliveryDate=initialPlan.planned_delivery_date?formatPlannedDate(initialPlan.planned_delivery_date):'—';
+  const planned=getDeliveryPlan(current.qr_id),plannedDate=planned?.date?formatPlannedDate(planned.date):'—',plannedTime=planned?.time||'—',plannedDriver=planned?.driver||'—',plannedDestination=planned?.destination||'—';
   const planDeliveryButton=$('#planDeliveryAction');
   if(planDeliveryButton){
     if(isAdmin()&&!isDelivered(current)){
@@ -4208,7 +4217,6 @@ async function detailPage(){
     return `<div class="detail-kv"><span class="detail-kv-label">${esc(label)}</span><strong>${esc(safeValue)}</strong></div>`;
   };
   const group=(key,title,rows)=>`<section class="detail-panel detail-panel--${key}"><header class="detail-panel-head"><span class="detail-panel-icon">${icon(key)}</span><h2>${esc(title)}</h2></header><div class="detail-panel-values">${rows.map(([label,value,kind])=>field(label,value,kind||'')).join('')}</div></section>`;
-  let savedExtraOptions=[];try{const {data,error}=await supabaseClient.from('maintenance').select('travaux,created_at').eq('qr_id',current.qr_id).eq('type','Options supplémentaires').order('created_at',{ascending:false}).limit(1);if(error)throw error;const parsed=JSON.parse(data?.[0]?.travaux||'{}');savedExtraOptions=Array.isArray(parsed.options)?parsed.options:[]}catch(error){console.warn('Lecture des options supplémentaires impossible',error)}
   const specialEquipment=isSbiHandlingEquipment(current.engine);
   const groups=[
     group('identification','Identification',specialEquipment?[
@@ -5414,7 +5422,13 @@ function setupUppercaseTextInputs(){
   document.addEventListener('change',e=>apply(e.target),true);
   document.querySelectorAll('input,textarea').forEach(apply);
 }
-async function initPage(pageTask){if(!(await enforceMaintenance()))return;if(!(await getSession())){location.href=maintenanceEnabled()?'maintenance.html':'index.html';return}startSbiGlobalSync();applyLicenseCache();await (typeof pageTask==='function'?pageTask():pageTask);setupUppercaseTextInputs();if(currentUser&&typeof renderConnectedUser==='function')renderConnectedUser();try{await startSbiPresence()}catch(e){console.warn('Présence SBI indisponible',e)}verifyLicense()}
+async function initPage(pageTask){if(!(await enforceMaintenance()))return;if(!(await getSession())){location.href=maintenanceEnabled()?'maintenance.html':'index.html';return}startSbiGlobalSync();applyLicenseCache();await (typeof pageTask==='function'?pageTask():pageTask);await finishSbiPage()}
+async function finishSbiPage(){
+  setupUppercaseTextInputs();
+  if(currentUser&&typeof renderConnectedUser==='function')renderConnectedUser();
+  try{await startSbiPresence()}catch(e){console.warn('Présence SBI indisponible',e)}
+  verifyLicense();
+}
 
 
 async function deliveryPlanningPage(){

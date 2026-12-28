@@ -13,6 +13,7 @@
   var css = `
 #${ROOT_ID}{position:fixed!important;inset:0!important;z-index:2147483000!important;display:none!important;align-items:stretch!important;justify-content:center!important;padding:0!important;margin:0!important;background:rgba(7,20,35,.72)!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important}
 #${ROOT_ID}.sbi-popup-open{display:flex!important}
+#${ROOT_ID}.sbi-popup-pending{visibility:hidden!important;opacity:0!important;pointer-events:none!important}
 #${ROOT_ID} .sbi-popup-dialog{display:flex!important;flex-direction:column!important;width:100%!important;height:100vh!important;height:100dvh!important;max-height:100dvh!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:#f4f8fc!important;overflow:hidden!important;box-shadow:none!important}
 #${ROOT_ID} .sbi-popup-head{position:relative!important;z-index:2147483001!important;display:flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;min-height:60px!important;padding:8px 12px!important;padding-top:max(8px,env(safe-area-inset-top,0px))!important;background:#fff!important;border:0!important;border-bottom:1px solid #cbd9e6!important;box-shadow:0 2px 10px rgba(12,35,58,.15)!important}
 #${ROOT_ID} .sbi-popup-title{display:block!important;flex:1 1 auto!important;min-width:0!important;margin:0!important;padding:0!important;color:#163a60!important;font-family:Arial,Helvetica,sans-serif!important;font-size:15px!important;font-weight:800!important;line-height:1.3!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
@@ -79,6 +80,25 @@ html.sbi-mobile-fiche-popup-lock,html.sbi-mobile-fiche-popup-lock body{overflow:
     }
     return id || 'Fiche chariot';
   }
+  // A profile can still be fetching data after the iframe load event.
+  // Keep the list visible and allow Back/Escape to cancel the pending request.
+  var pendingTimer;
+  function revealPopup() {
+    if (!popup.classList.contains('sbi-popup-open')) return;
+    clearTimeout(pendingTimer);
+    popup.classList.remove('sbi-popup-pending');
+    popup.setAttribute('aria-hidden', 'false');
+    document.documentElement.classList.add('sbi-mobile-fiche-popup-lock');
+    try { closeButton.focus({ preventScroll: true }); } catch (_) { closeButton.focus(); }
+  }
+  function checkProfile() {
+    if (!popup.classList.contains('sbi-popup-pending')) return;
+    const doc = frame.contentDocument;
+    if (!doc || doc.URL === 'about:blank') return;
+    if (doc.documentElement.dataset.profileState !== 'pending') revealPopup();
+  }
+  frame.addEventListener('sbi-profile-ready', checkProfile);
+  frame.addEventListener('load', checkProfile);
   function openPopup(link) {
     var url;
     try { url = new URL(link.href, document.baseURI); } catch (_) { return; }
@@ -88,14 +108,22 @@ html.sbi-mobile-fiche-popup-lock,html.sbi-mobile-fiche-popup-lock body{overflow:
     title.textContent = 'Fiche chariot — ' + findLabel(link, id);
     if (url.pathname.endsWith('/fiche-livraison.html')) { url.searchParams.set('qr', id); }
     else { url.searchParams.set('id', id); url.searchParams.set('popup', '1'); }
-    frame.src = url.href;
+    const waitForProfile = url.origin === location.origin && url.pathname.endsWith('/chariot.html');
+    clearTimeout(pendingTimer);
+    popup.classList.toggle('sbi-popup-pending', waitForProfile);
     popup.classList.add('sbi-popup-open');
-    popup.setAttribute('aria-hidden', 'false');
-    document.documentElement.classList.add('sbi-mobile-fiche-popup-lock');
-    try { closeButton.focus({ preventScroll: true }); } catch (_) { closeButton.focus(); }
+    frame.src = url.href;
+    if (waitForProfile) {
+      pendingTimer = setTimeout(() => {
+        closePopup();
+        window.alert('Impossible de charger la fiche. Veuillez réessayer.');
+      }, 20000);
+    } else revealPopup();
   }
   function closePopup() {
     if (!popup.classList.contains('sbi-popup-open')) return;
+    clearTimeout(pendingTimer);
+    popup.classList.remove('sbi-popup-pending');
     popup.classList.remove('sbi-popup-open');
     popup.setAttribute('aria-hidden', 'true');
     frame.src = 'about:blank';

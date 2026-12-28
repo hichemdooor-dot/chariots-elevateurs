@@ -17,7 +17,15 @@ window.SbiFirst=(()=>{
  const illustration='<img class="fv-lift" alt="" src="assets/sbi-forklift.svg">';
  const picture=c=>isSbiHandlingEquipment(c.engine)?icon('fleet',42):illustration;
  const ref=c=>chariotReference(c)||c.qr_id;
- const name=c=>[c.model||c.modele||c.engine||'Chariot',fmtCapacity(c.capacity)].filter(x=>x&&x!=='—').join(' · ');
+ function cardIdentity(c){
+   const chassis=String(c.chassis||'').trim();
+   const serial=String(c.serial_number||'').trim();
+   const reference=!chassis&&serial&&isSbiHandlingEquipment(c.engine)
+     ? 'N° série '+serial : 'N° châssis '+(chassis||'—');
+   return `<b>${esc(displayChariotClient(c)||'Client non renseigné')}</b>
+     <small>${esc(reference)} · ${esc(c.qr_id)}</small>
+     <small>Capacité ${esc(fmtCapacity(c.capacity))} · Moteur ${esc(String(c.engine||'').trim()||'—')}</small>`;
+ }
  const status=s=>['en stock','pret a livrer','pret','pret / termine','livre'].includes(normalizeStatus(s))?'green':normalizeStatus(s)==='reserve'?'blue':'orange';
  const badge=s=>`<span class="fv-badge ${status(s)}">${esc(s||'—')}</span>`;
  const route=c=>'chariot.html?id='+encodeURIComponent(c.qr_id);
@@ -82,7 +90,7 @@ window.SbiFirst=(()=>{
    const grid=document.createElement('div');
    grid.className='fv-cards';
    grid.innerHTML=rows.map(c=>`<a class="fv-machine" href="${route(c)}">
-      <div><span class="fv-thumb">${picture(c)}</span><div><b>${esc(ref(c))}</b><small>${esc([c.qr_id,name(c)].join(' · '))}</small>${badge(c.status)}</div>${icon('next',18)}</div>
+      <div><span class="fv-thumb">${picture(c)}</span><div>${cardIdentity(c)}${badge(c.status)}</div>${icon('next',18)}</div>
       <footer><span>${icon('pin',15)} ${esc(stockLabel(c.stock)||'—')}</span><strong>Ouvrir la fiche →</strong></footer></a>`).join('');
    list.prepend(grid);
  }

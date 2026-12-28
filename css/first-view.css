@@ -67,7 +67,9 @@ body.industrial{--base:#f3f5f8!important;--ink:#142337!important;--paper:#fff!im
 .fv-machine>div,.fv-machine>footer{display:flex;gap:10px;align-items:center}
 .fv-machine>div>div{flex:1;min-width:0;overflow-wrap:anywhere}
 .fv-machine b{font:700 14px/1.6 Arial;color:var(--ink)!important}
-.fv-machine small{font-size:11px}
+.fv-machine small{font-size:12px;white-space:normal;overflow-wrap:anywhere}
+.fv-machine b{display:block;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:420px){.fv-machine .fv-thumb{width:62px;height:62px}}
 .fv-machine .fv-badge{margin-top:6px}
 .fv-thumb{width:85px;height:78px;background:linear-gradient(140deg,#f2f5f9,#e5eaf0);display:grid;place-items:center;border-radius:12px;flex:none}
 .fv-thumb img{width:95%;height:90%}

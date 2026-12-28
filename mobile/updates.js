@@ -8,6 +8,7 @@
   const cacheKey = 'sbi-preview-check-v1';
   // Stamped into the signed web bundle by CI, including for offline launches.
   const bundledVersion = '__SBI_WEB_VERSION__';
+  const releaseNotes = /* SBI_NOTES */[];
   const webVersion = /^0[.]1[.][0-9]+$/.test(bundledVersion) ? bundledVersion : '';
   let info, busy = false, available, message = '', state = '';
 
@@ -146,7 +147,7 @@
 
   window.SbiUpdates = {
     check:()=>check(true),
-    versions:()=>({apk:info?.version,web:webVersion || info?.version.split('-')[0]})
+    versions:()=>({notes:releaseNotes.slice(),apk:info?.version,web:webVersion || info?.version.split('-')[0]})
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',()=>check(),{once:true});
   else check();

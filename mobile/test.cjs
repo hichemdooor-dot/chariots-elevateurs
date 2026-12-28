@@ -196,6 +196,9 @@ test('About identifies the loaded web release independently of the APK offline',
   const info=a.context.SbiUpdates.versions();
   assert.equal(info.apk,'0.1.2-preview');
   assert.equal(info.web,process.env.VERSION || '0.1.2');
+  assert.ok(Array.isArray(info.notes));
+  assert.ok(info.notes.every(note=>typeof note==='string' && note.length>0));
+  if(process.env.GITHUB_EVENT_NAME==='push') assert.ok(info.notes.length);
   assert.equal(a.calls.length,0);
 });
 

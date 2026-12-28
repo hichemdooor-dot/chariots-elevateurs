@@ -97,6 +97,10 @@ dialog.sm-info{width:min(350px,90vw);max-height:85dvh;overflow:auto;box-sizing:b
 .sm-info dl div{display:flex;justify-content:space-between;gap:14px;padding:11px 0;border-top:1px solid var(--edge)}
 .sm-info dt{color:var(--muted)}
 .sm-info dd{margin:0;text-align:right;overflow-wrap:anywhere;font-weight:600;font-variant-numeric:tabular-nums}
+.sm-info h3{margin:0 0 8px;font:700 15px/1.4 Arial,sans-serif;color:var(--text)}
+.sm-info ul{padding:0 0 0 18px;margin:0 0 16px;list-style:disc;overflow-wrap:anywhere}
+.sm-info li+li{margin-top:7px}
+.sm-info li::marker{color:var(--accent)}
 .sm-info button{cursor:pointer;width:100%;min-height:44px;border:none;border-radius:12px;background:var(--tint);color:var(--accent);font-weight:700}
 .sm-update:disabled{cursor:wait}
 .sm-update:focus-visible{outline:2px solid var(--accent)!important;outline-offset:-2px}
@@ -253,6 +257,16 @@ dialog.sm-info{width:min(350px,90vw);max-height:85dvh;overflow:auto;box-sizing:b
           const versions=window.SbiUpdates?.versions?.();
           row('Version APK',versions?.apk || 'Chargement…');
           row('Version web active',versions?.web || 'Chargement…');
+          if(versions?.web && versions.notes?.length && !dialog.querySelector('h3')){
+            const title=document.createElement('h3'),changes=document.createElement('ul');
+            title.textContent='Nouveautés de la version '+versions.web;
+            for(const note of versions.notes){
+              const item=document.createElement('li');
+              item.textContent=note;
+              changes.append(item);
+            }
+            list.after(title,changes);
+          }
         }else{
           row('Version web',update.querySelector('small').textContent.replace(/^Version /,''));
         }

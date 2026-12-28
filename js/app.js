@@ -27,7 +27,48 @@ if(!window.supabase?.createClient){
   if(loginMessage)loginMessage.textContent='Le service de connexion ne s’est pas chargé. Actualisez la page. Si le problème persiste, vérifiez le réseau ou le bloqueur de scripts.';
   throw new Error('SBI startup: Supabase JavaScript library unavailable');
 }
+// Recover a server-rejected JWT once, including when the device clock is behind.
+let sbiRenewal=null;
+async function sbiSessionFetch(input,init){
+  const url=new URL(input.url||input,location.href);
+  if(url.origin!==new URL(SUPABASE_URL).origin||!url.pathname.startsWith('/rest/v1/'))return fetch(input,init);
+  const request=new Request(input,init);
+  const auth=request.headers.get('authorization');
+  if(!auth||auth==='Bearer '+SUPABASE_PUBLISHABLE_KEY)return fetch(request);
+  let owner;
+  try{
+    const saved=JSON.parse(sbiAuthStorage.getItem(SBI_AUTH_STORAGE_KEY));
+    if('Bearer '+saved?.access_token===auth)owner=saved.user?.id;
+  }catch(_){}
+  const response=await fetch(request.clone());
+  if(response.status!==401)return response;
+  const expired=async res=>res.status===401&&/JWT expired|token has expired/i.test(await res.clone().text());
+  if(!await expired(response))return response;
+  try{
+    if(!sbiRenewal){
+      sbiRenewal=(async()=>{
+        const existing=(await supabaseClient.auth.getSession()).data?.session;
+        if(!existing)return null;
+        if('Bearer '+existing.access_token!==auth)return owner&&existing.user?.id===owner?existing:null;
+        const {data,error}=await supabaseClient.auth.refreshSession();
+        if(error)throw error;
+        return data.session;
+      })().finally(()=>{sbiRenewal=null});
+    }
+    const renewed=await sbiRenewal;
+    if(renewed&&owner&&renewed.user?.id===owner&&'Bearer '+renewed.access_token!==auth){
+      request.headers.set('authorization','Bearer '+renewed.access_token);
+      const result=await fetch(request);
+      if(!await expired(result))return result;
+    }
+  }catch(error){
+    if(!error?.status||error.status>=500||error.status===429)return response;
+  }
+  if(!location.pathname.endsWith('/index.html')&&!location.pathname.endsWith('/'))location.replace('index.html?expired=1');
+  return response;
+}
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{
+  global:{fetch:sbiSessionFetch},
   auth:{
     persistSession:true,
     autoRefreshToken:true,
@@ -537,6 +578,11 @@ async function restoreLoginSession(){
   }
   try{
     applyLicenseCache();
+    if(new URLSearchParams(location.search).get('expired')==='1'){
+      verifyLicense();
+      alert('Session expirée. Veuillez vous reconnecter.');
+      return;
+    }
     const hasSession=await getSession();
     if(!hasSession){verifyLicense();return}
     location.replace('dashboard.html');

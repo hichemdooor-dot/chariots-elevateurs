@@ -1,11 +1,12 @@
 /* SBI PWA service worker — cache only same-origin app shell resources. */
 const RELEASE = new URL(self.location.href).searchParams.get("v") || "local";
-const CACHE_NAME = "sbi-pwa-shell-v7-" + RELEASE;
+const CACHE_NAME = "sbi-pwa-shell-v8-" + RELEASE;
 const OFFLINE_URL = new URL("./offline-fleet.html", self.registration.scope).toString();
 const CORE_URLS = [
   "./manifest.webmanifest",
   "./offline-fleet.html",
   "./js/theme-init.js?v=1",
+  "./js/drafts.js?v=1",
   "./css/standalone-theme.css?v=20261227-mobile3",
   "./assets/sbi-pwa-icon.svg",
   "./css/style.css",

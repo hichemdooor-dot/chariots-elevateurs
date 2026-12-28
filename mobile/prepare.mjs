@@ -50,7 +50,7 @@ for (const file of [...fs.readdirSync('www'), ...fs.readdirSync('www/js').map(f=
     if (file === 'offline-fleet.html' && !src.includes('<head>')) {
       src = src.replace('<meta charset', '<head><meta charset').replace('</style>', '</style></head>');
     }
-    src = src.replace(/<head\b[^>]*>/i, '$&<script src="js/android.js"></script><script src="js/refresh.js"></script>')
+    src = src.replace(/<head\b[^>]*>/i, '$&<script src="js/android.js"></script><script src="js/refresh.js"></script><script defer data-sbi-drafts="1" src="js/drafts.js?v=1"></script>')
       .replaceAll("new URL('maintenance-config.js?emergency='+Date.now(),location.href)", "new URL('"+site+"maintenance-config.js?emergency='+Date.now())")
       .replace("location.origin+location.pathname.replace('fiche-livraison.html','digital-business-card/index.html')", "'"+site+"digital-business-card/index.html'");
   }

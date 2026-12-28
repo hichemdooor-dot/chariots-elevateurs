@@ -12,3 +12,11 @@
     }
   } catch { /* Auth will retry when the page is ready. */ }
 })();
+
+// Load recovery on standalone pages too. Android already includes the local script.
+if (document.currentScript?.src && !document.querySelector('script[data-sbi-drafts]')) {
+  const recovery = document.createElement('script');
+  recovery.src = new URL('drafts.js?v=1', document.currentScript.src).href;
+  recovery.dataset.sbiDrafts = '1';
+  document.head.appendChild(recovery);
+}

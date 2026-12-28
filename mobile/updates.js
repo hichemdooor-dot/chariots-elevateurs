@@ -2,9 +2,11 @@
 (() => {
   const cap = window.Capacitor;
   if (!cap?.isNativePlatform() || window.top !== window || window.SbiUpdates) return;
-  const { App, SbiPush, SbiWeb } = cap.Plugins;
+  const { App, SbiPush, SbiWeb, CapacitorHttp } = cap.Plugins;
   const repo = 'hichemdooor-dot/chariots-elevateurs';
-  const endpoint = 'https://api.github.com/repos/' + repo + '/releases?per_page=100';
+  const releasePage = 'https://github.com/' + repo + '/releases';
+  const endpoint = 'https://api.github.com/repos/' + repo + '/releases?per_page=10';
+  const retryKey = 'sbi-update-retry-after';
   const cacheKey = 'sbi-preview-check-v1';
   // Stamped into the signed web bundle by CI, including for offline launches.
   const bundledVersion = '__SBI_WEB_VERSION__';
@@ -41,6 +43,30 @@
     }
     if (!best) throw Error('No Android release');
     return best;
+  }
+
+  // Keep WebView network errors separate from invalid release data.
+  function checkStatus(status) {
+    if (status === 403 || status === 429) throw Error('limited');
+    if (status !== 200) throw Error('unreachable');
+  }
+  async function readReleases() {
+    const controller = new AbortController();
+    const timer = setTimeout(()=>controller.abort(),8000);
+    try {
+      const response = await fetch(endpoint,{cache:'no-store',credentials:'omit',signal:controller.signal});
+      if (!response.ok) checkStatus(response.status);
+      return await response.json();
+    } catch (error) {
+      if (error.message === 'limited' || !navigator.onLine) throw error;
+    } finally { clearTimeout(timer); }
+
+    // Use the same public endpoint through Android when WebView cannot read it.
+    if (!CapacitorHttp?.get) throw Error('unreachable');
+    const result = await CapacitorHttp.get({url:endpoint,connectTimeout:5000,readTimeout:8000,
+      headers:{Accept:'application/vnd.github+json'},responseType:'json'}).catch(()=>null);
+    checkStatus(result?.status);
+    return typeof result.data === 'string' ? JSON.parse(result.data) : result.data;
   }
 
   function render() {
@@ -93,7 +119,7 @@
     state = '';
     message = manual ? 'Vérification en cours…' : '';
     render();
-    let prompt = false;
+    let prompt = false, offerReleases = false;
     try {
       info ||= await App.getInfo();
       if (info.id !== 'dz.benouatas.sbi.preview' || !/^\d+\.\d+\.\d+(?:-preview)?$/.test(info.version)) throw Error('Wrong channel');
@@ -108,22 +134,40 @@
         } catch {}
       }
       if (!candidate) {
-        const controller = new AbortController();
-        const timer = setTimeout(()=>controller.abort(),12000);
+        // Every SBI page loads this updater. Avoid repeating a failed request on each navigation.
+        if (!manual) {
+          try {
+            const wait = Number(localStorage.getItem(retryKey))-Date.now();
+            if (wait > 0 && wait <= 300000) return;
+          } catch {}
+        }
+        let releases;
+        try { releases = await readReleases(); }
+        catch (error) {
+          offerReleases = manual && navigator.onLine;
+          try { localStorage.setItem(retryKey,String(Date.now()+300000)); } catch {}
+          throw error;
+        }
+        candidate = latest(releases);
+        const release = releases.find(r=>r.assets?.some(a=>a.browser_download_url===candidate.url));
         try {
-          const response = await fetch(endpoint,{cache:'no-store',credentials:'omit',signal:controller.signal});
-          if (!response.ok) throw Error('GitHub unavailable');
-          const releases = await response.json();
-          candidate = latest(releases);
-          const release = releases.find(r=>r.assets?.some(a=>a.browser_download_url===candidate.url));
-          try { localStorage.setItem(cacheKey, JSON.stringify({time:Date.now(),build:info.build,
-            release:{body:release.body?.slice(0,1600),tag_name:release.tag_name,assets:release.assets.filter(a=>a.browser_download_url===candidate.url || a.name==='SBI-Web-'+candidate.runtime+'.bin')}})); } catch {}
-        } finally { clearTimeout(timer); }
+          localStorage.setItem(cacheKey, JSON.stringify({time:Date.now(),build:info.build,
+            release:{body:release.body?.slice(0,1600),tag_name:release.tag_name,assets:release.assets.filter(a=>a.browser_download_url===candidate.url || a.name==='SBI-Web-'+candidate.runtime+'.bin')}}));
+          localStorage.removeItem(retryKey);
+        } catch {}
       }
       available = newer(candidate.version, info.version.split('-')[0]) ? candidate : null;
       if (available && candidate.runtime && SbiWeb) {
         available = null;
-        const status = await SbiWeb.stage({version:candidate.version,runtime:candidate.runtime});
+        let status;
+        try {
+          status = await SbiWeb.stage({version:candidate.version,runtime:candidate.runtime});
+        } catch {
+          // A verified release exists even when the signed bundle could not be prepared.
+          // Leave the native validation intact. Only offer the checked APK, never an unverified bundle.
+          if (!navigator.onLine) throw Error('Offline');
+          status = {state:'apk'};
+        }
         if (status.state !== 'apk') {
           state = 'ok';
           message = status.state === 'pending' ? 'Mise à jour prête au prochain démarrage.' :
@@ -138,10 +182,19 @@
       // One automatic alert per release. Manual checks always show the release notes.
       if (!available) await notifyUpdate(null);
       else prompt = manual || !(await notifyUpdate(available));
-    } catch {
-      message = manual ? (navigator.onLine ? 'Vérification impossible. Réessayez.' : 'Hors ligne. Reconnectez-vous.') : '';
-      state = manual ? 'error' : '';
+    } catch (error) {
+      if (manual) {
+        state = 'error';
+        message = !navigator.onLine ? 'Hors ligne. Reconnectez-vous.' :
+          error.message === 'limited' ? 'Accès à GitHub limité. Réessayez plus tard.' :
+          offerReleases ? 'Connexion à GitHub impossible.' :
+          error.message === 'Wrong channel' ? 'Version Android non reconnue.' :
+          'Vérification impossible. Aucun APK SBI valide.';
+      }
     } finally { busy=false; render(); }
+    if (offerReleases && !document.hidden && confirm(message+'\n\nOuvrir les versions officielles de SBI sur GitHub ?')) {
+      location.assign(releasePage);
+    }
     if (prompt) manual ? showUpdate() : promptIfIdle();
   }
 

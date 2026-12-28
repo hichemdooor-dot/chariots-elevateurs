@@ -71,7 +71,7 @@ test('existing rules for inventory, Planning and Showrooms are retained', () => 
       fs.readFileSync('../'+file,'utf8').split('<body').at(-1));
 });
 
-function androidUpdates({versions=['0.1.0-'],accept=false,online=true,SbiPush,SbiWeb}={}) {
+function androidUpdates({versions=['0.1.0-'],accept=false,online=true,SbiPush,SbiWeb,CapacitorHttp}={}) {
   const calls=[], listeners={}, downloads=[], prompts=[], storage=new Map();
   const buttons=[0,1].map(()=> {
     const small={},label={},status={dataset:{}};
@@ -84,12 +84,12 @@ function androidUpdates({versions=['0.1.0-'],accept=false,online=true,SbiPush,Sb
   });
   const App={getInfo:async()=>({id:'dz.benouatas.sbi.preview',version:'0.1.2-preview',build:'3'}),
     addListener:(k,f)=>listeners[k]=f};
-  const context={Capacitor:{isNativePlatform:()=>true,Plugins:{App,SbiPush,SbiWeb}},navigator:{onLine:online},
+  const context={Capacitor:{isNativePlatform:()=>true,Plugins:{App,SbiPush,SbiWeb,CapacitorHttp}},navigator:{onLine:online},
     location:{pathname:'/dashboard.html',assign:url=>downloads.push(url)},addEventListener:(k,f)=>listeners[k]=f,
     document:{readyState:'loading',addEventListener:(k,f)=>listeners[k]=f,querySelectorAll:()=>buttons,querySelector:()=>null},
     localStorage:storage,sessionStorage:storage,confirm:msg=>{prompts.push(msg);return accept},
     fetch:async url=>{calls.push(url);return {ok:true,json:async()=>releases}},setInterval(){},setTimeout,clearTimeout,AbortController};
-  storage.getItem=k=>storage.get(k); storage.setItem=(k,v)=>storage.set(k,v);
+  storage.getItem=k=>storage.get(k); storage.removeItem=k=>storage.delete(k); storage.setItem=(k,v)=>storage.set(k,v);
   context.window=context.top=context;
   vm.runInNewContext(read('js/pwa.js'),context);
   return {calls,listeners,buttons,downloads,prompts,releases,context,start:listeners.DOMContentLoaded,manual:context.SbiUpdates.check};
@@ -264,4 +264,58 @@ test('Android dashboard packages the forklift and the four quick actions', () =>
   }
   const styles=read('css/first-view.css');
   assert.doesNotMatch(styles,/\.apk-home[^{]*\.db-actions[^{]*\{[^}]*display:\s*none/);
+});
+
+test('Android retries a failed WebView request through the native client and validates the same feed',async()=>{
+  for(const valid of [true,false]){
+    const native=[];
+    const a=androidUpdates({versions:['0.1.36-preview'],accept:true,CapacitorHttp:{async get(opts){
+      native.push(opts.url);
+      return {status:200,data:JSON.stringify(a.releases)};
+    }}});
+    const asset=a.releases[0].assets[0];
+    if(!valid) asset.browser_download_url='https://example.org/SBI.apk';
+    a.context.fetch=async()=>{throw Error('Failed to fetch')};
+    await a.manual();
+    assert.deepEqual(native,['https://api.github.com/repos/hichemdooor-dot/chariots-elevateurs/releases?per_page=10']);
+    assert.deepEqual(a.downloads,valid?[asset.browser_download_url]:[]);
+    assert.equal(a.prompts.length,valid?1:0);
+  }
+});
+
+test('Android limits automatic retries and offers only the project release page on a manual network failure',async()=>{
+  for(const status of [403,429,503]){
+    let calls=0, retries=0;
+    const a=androidUpdates({accept:true,CapacitorHttp:{async get(){retries++;throw Error('Unavailable')}}});
+    a.context.fetch=async()=>{calls++;return {ok:false,status}};
+    await a.start(); await a.listeners.resume();
+    assert.equal(calls,1);
+    assert.equal(a.prompts.length,0);
+    await a.manual();
+    assert.equal(calls,2);
+    assert.equal(retries,status===503?2:0);
+    assert.match(a.prompts[0],status===503?/Connexion à GitHub impossible/:/limité/);
+    assert.deepEqual(a.downloads,['https://github.com/hichemdooor-dot/chariots-elevateurs/releases']);
+    assert.equal(a.buttons[0].disabled,false);
+    a.context.fetch=async()=>({ok:true,json:async()=>a.releases});
+    await a.manual();
+    assert.equal(a.buttons[0].nextElementSibling.textContent,'SBI est à jour.');
+  }
+});
+
+test('A failed signed bundle offers the validated APK and requires confirmation',async()=>{
+  for(const accept of [false,true]){
+    const a=androidUpdates({accept,versions:['0.1.0-','0.1.36-preview'],SbiWeb:{
+      async stage(){throw Error('Mise à jour différée')}
+    }});
+    const release=a.releases[1];
+    release.tag_name='android-v0.1.36';
+    const url='https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.36/SBI-Android-0.1.36-preview.apk';
+    release.assets[0].browser_download_url=url;
+    release.assets.push({name:'SBI-Web-'+'a'.repeat(64)+'.bin',state:'uploaded'});
+    await a.manual();
+    assert.match(a.prompts[0],/0\.1\.36.*APK/s);
+    assert.deepEqual(a.downloads,accept?[url]:[]);
+    assert.equal(a.buttons[0].label.textContent,'Voir la version 0.1.36');
+  }
 });

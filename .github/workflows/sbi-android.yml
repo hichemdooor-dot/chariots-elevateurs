@@ -1,9 +1,7 @@
 name: SBI Android
 on:
   push:
-    branches: [main, 'feat/sbi-android-*']
-    tags: ['android-v*']
-  workflow_dispatch:
+    branches: ['build/sbi-android-012-6d9c0fa7-2']
 
 permissions:
   contents: read
@@ -15,6 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          ref: 6d9c0fa7ebf268212c9452953b949563b403fa69
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
@@ -41,9 +40,18 @@ jobs:
           set -euo pipefail
           npm ci --ignore-scripts --no-audit --no-fund
           SBI_FIREBASE_ANDROID_JSON="${SBI_CLIENT}" npm run sync
+          test -s android/app/google-services.json
+          node -e "const c=require('./android/app/google-services.json');if(c.project_info.project_id!=='sbi-android'||!c.client.some(x=>x.client_info.android_client_info.package_name==='dz.benouatas.sbi.preview'))process.exit(1)"
           npm test
           cd android
           bash gradlew --no-daemon -Pandroid.precompileDependenciesResources=false :app:assembleRelease
+          python3 - <<'PY'
+          import json, pathlib, xml.etree.ElementTree as ET
+          client = json.load(open('app/google-services.json'))
+          expected = next(x['client_info']['mobilesdk_app_id'] for x in client['client'] if x['client_info']['android_client_info']['package_name']=='dz.benouatas.sbi.preview')
+          assert any(e.text == expected for p in pathlib.Path('app/build/generated').rglob('values.xml') for e in ET.parse(p).findall(".//string[@name='google_app_id']")), 'Firebase resource mismatch'
+          print('Verified generated SBI Firebase app ID')
+          PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: unsigned-${{ github.run_id }}-${{ github.run_attempt }}
@@ -53,7 +61,7 @@ jobs:
 
   sign:
     needs: build
-    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'android-v')
+    if: github.ref == 'refs/heads/build/sbi-android-012-6d9c0fa7-2' && github.event.created == true
     environment: android-signing
     runs-on: ubuntu-24.04
     timeout-minutes: 12
@@ -66,7 +74,7 @@ jobs:
       - name: Validate package and align APK
         run: |
           set -euo pipefail
-          version=${GITHUB_REF_NAME#android-v}
+          version=0.1.2
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           sdk="$ANDROID_HOME/build-tools/36.0.0"
           if [[ ! -x "$sdk/apksigner" ]]; then
@@ -108,12 +116,12 @@ jobs:
             exit 1
           }
           zipalign -c -P 16 4 candidate.apk
-          mv candidate.apk "signed/SBI-Android-${GITHUB_REF_NAME#android-v}-preview.apk"
+          mv candidate.apk "signed/SBI-Android-0.1.2-preview.apk"
           cd signed
           sha256sum *.apk | tee SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: SBI-signed-${{ github.ref_name }}-${{ github.run_attempt }}
+          name: SBI-signed-android-v0.1.2-${{ github.run_attempt }}
           path: signed/
           if-no-files-found: error
           retention-days: 30

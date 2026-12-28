@@ -147,11 +147,11 @@ body.chariot-editor main.content {max-width:1600px!important; min-width:0; color
   #chariotForm .sbi-extra-option:has(:checked){background:var(--wash)!important;border-color:var(--accent)!important}
   .ip-dark #chariotForm #ce-qr{background:transparent!important;border:none!important}
   .ip-dark #chariotForm :is(#sbiExtraOptionsManager,#destinationOptions,.chariot-destination-empty),
-  .ip-dark #sbiBulkImportCard :is(.sbi-camera-ocr,table,th,td){
+  .ip-dark #sbiBulkImportCard :is(table,th,td){
     color:var(--ink)!important;background:var(--paper)!important;border-color:var(--line)!important;
   }
   .ip-dark #chariotForm :is(.chariot-destination-option span,.sbi-extra-options-admin small),
-  .ip-dark #sbiBulkImportCard :is(.sbi-bulk-hint,.sbi-bulk-head p){color:var(--muted)!important}
+  .ip-dark #sbiBulkImportCard p{color:var(--muted)!important}
   body.chariot-editor.sbi-chariot-editor-popup :is(.ip-mobile,.ip-top-space){display:none!important}
 }
 @media(max-width:800px){
@@ -226,4 +226,60 @@ body.industrial.chariot-editor{overflow-x:clip!important;overflow-y:visible!impo
 .ip-dark .chariot-editor #sbiTypeaheadPanel :is(small,.sbi-typeahead-empty,.sbi-typeahead-arrow){color:var(--muted)}
 .ip-dark .chariot-editor #sbiTypeaheadPanel :is(.sbi-typeahead-mark,button:hover,button.is-active){
   background:var(--wash);color:var(--accent);
+}
+
+/* Scan and spreadsheet tools share the review layout. */
+@layer industrial {
+  .chariot-editor .ce-tools button[aria-expanded="true"],
+  #sbiBulkImportCard .ce-pick{
+    color:var(--accent)!important;background:var(--wash)!important;border:1px solid var(--accent)!important
+  }
+  #sbiBulkImportCard .ce-close{
+    background:transparent!important;color:var(--muted)!important;border:0!important
+  }
+  #sbiBulkImportCard :is(.error,.invalid){color:#ac231c!important}
+  .ip-dark #sbiBulkImportCard :is(.error,.invalid){color:#ffaaa6!important}
+  #sbiBulkImportCard .valid{color:var(--accent)!important}
+  #sbiBulkImportCard :is(#sbiOcrAdd,[data-confirm]){background:#007567!important;color:white!important}
+  #sbiBulkImportCard [data-cancel]{background:var(--base)!important;color:var(--ink)!important}
+  #sbiBulkImportCard :is(input,select){
+    background:var(--paper)!important;color:var(--ink)!important;border:1px solid var(--control)!important
+  }
+}
+#sbiBulkImportCard{
+  position:relative;box-sizing:border-box;min-width:0;max-width:100%;margin:0 0 16px;
+  padding:16px;border:1px solid var(--line);border-radius:14px;overflow-wrap:anywhere
+}
+#sbiBulkImportCard h2{font:750 18px/1.35 Inter,Arial,sans-serif;margin:0 40px 4px 0;color:var(--ink)}
+#sbiBulkImportCard p,.sbi-bulk-status,.ce-filename,#sbiOcrText div{
+  font-size:14px;line-height:1.45;margin:0;color:var(--muted);white-space:pre-line
+}
+#sbiBulkImportCard section>p{padding-right:15px}
+#sbiBulkImportCard :is(.ce-close,.ce-pick){
+  display:flex;align-items:center;justify-content:center;gap:9px;cursor:pointer;
+  font:bold 14px Inter,Arial,sans-serif;border-radius:10px;min-height:44px;
+}
+#sbiBulkImportCard .ce-close{position:absolute;right:6px;top:5px;width:44px;padding:0}
+#sbiBulkImportCard .ce-pick{margin-top:12px;width:100%;max-width:380px}
+#sbiBulkImportCard button:disabled{cursor:default;opacity:.55}
+#sbiBulkImportCard details,.ce-filename:not(:empty),.sbi-bulk-status:not(:empty),.sbi-bulk-preview{margin-top:10px}
+#sbiBulkImportCard summary{cursor:pointer;font-size:14px;line-height:1.5;font-weight:650;padding:6px 0}
+#sbiOcrText div{max-height:160px;overflow:auto}
+.sbi-bulk-extra-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:10px;padding:12px 0}
+.sbi-bulk-extra-row label{display:grid;gap:5px;min-width:0;font-size:13px;font-weight:600}
+#sbiBulkImportCard :is(input,select){
+  min-width:0;width:100%;min-height:42px;padding:8px;border-radius:8px;font-size:15px;box-sizing:border-box
+}
+.sbi-bulk-summary{font-weight:700;font-size:14px;margin-bottom:8px}
+.sbi-bulk-table-wrap{max-width:100%;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.sbi-bulk-table{border-collapse:collapse;min-width:100%;font-size:13px}
+.sbi-bulk-table :is(th,td){padding:8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.sbi-bulk-table th{background:var(--base);position:sticky;top:0}
+#sbiBulkImportCard .sbi-bulk-table :is(input,select){min-width:135px}
+.sbi-bulk-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+@media(max-width:700px){
+  #sbiBulkImportCard{padding:14px}
+  #sbiBulkImportCard .ce-pick{max-width:none}
+  .sbi-bulk-actions button,#sbiOcrAdd{width:100%;justify-content:center}
+  #sbiOcrFields{grid-template-columns:repeat(2,minmax(0,1fr))}
 }

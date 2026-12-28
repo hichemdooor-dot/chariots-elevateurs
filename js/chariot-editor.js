@@ -59,18 +59,32 @@ const refreshChariotEditor = (() => {
   }, true);
   new MutationObserver(refresh).observe(form.querySelector('.sbi-extra-options-grid'), {childList:true});
 
-  // Launch the existing OCR / spreadsheet flow directly from the heading.
+  // Keep each draft mounted when switching tools or closing the panel.
   const card = document.getElementById('sbiBulkImportCard');
-  const panel = document.getElementById('sbiBulkPanel');
-  const toggle = document.getElementById('sbiBulkToggle');
-  for (const button of document.querySelectorAll('.ce-tools button')) {
+  const tools = document.querySelectorAll('.ce-tools button');
+  const panelFor = button => document.getElementById(button.getAttribute('aria-controls'));
+  function showTool(active) {
+    card.hidden = !active;
+    for (const button of tools) {
+      button.setAttribute('aria-expanded', String(button === active));
+      panelFor(button).hidden = button !== active;
+    }
+  }
+  for (const button of tools) {
+    const panel = panelFor(button);
+    const input = panel.querySelector('input[type=file]');
+    const pick = panel.querySelector('.ce-pick');
+    pick.addEventListener('click', () => input.click());
     button.addEventListener('click', () => {
-      card.hidden = false;
-      if (panel.hidden) toggle.click();
-      document.getElementById(button.dataset.picker).click();
+      if (!panel.hidden) return showTool(null);
+      showTool(button);
+      if (!panel.hasAttribute('data-started')) pick.click();
     });
   }
-  toggle.addEventListener('click', () => queueMicrotask(() => {card.hidden = panel.hidden;}));
+  card.querySelector('.ce-close').addEventListener('click', () => {
+    document.querySelector('.ce-tools [aria-expanded="true"]')?.focus();
+    showTool(null);
+  });
   return refresh;
 })();
 

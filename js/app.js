@@ -1559,7 +1559,7 @@ function parseDeliveryEvent(row){
   try{
     const payload=JSON.parse(String(row?.travaux||'{}'));
     if(!payload||!payload.qr)return null;
-    return {source:payload.source,agendaId:payload.agendaId,id:String(payload.id||row.id),qr:String(payload.qr),date:String(payload.date||row.date||''),time:String(payload.time||''),driver:String(payload.driver||''),destination:String(payload.destination||''),note:String(payload.note||''),created_at:row.created_at||'',created_by:row.created_by||null};
+    return {groupId:payload.groupId,source:payload.source,agendaId:payload.agendaId,id:String(payload.id||row.id),qr:String(payload.qr),date:String(payload.date||row.date||''),time:String(payload.time||''),driver:String(payload.driver||''),destination:String(payload.destination||''),note:String(payload.note||''),created_at:row.created_at||'',created_by:row.created_by||null};
   }catch(e){
     return null;
   }
@@ -5528,7 +5528,7 @@ async function deliveryPlanningPage(){
     overlay.querySelectorAll('[data-move-date]').forEach(btn=>btn.addEventListener('click',async()=>{const date=btn.dataset.moveDate;if(!date||date===currentDate){close();return}close();await movePlanToDate(id,date)}));
     setTimeout(()=>overlay.querySelector(`[data-move-date="${CSS.escape(currentDate)}"]`)?.focus(),20);
   }
-  async function movePlanToDate(id,newDate){if(!requireAdmin())return;const p=plans.find(x=>String(x.id)===String(id));if(!p||!newDate||String(p.date)===String(newDate))return;planningLocalMutationUntil=Date.now()+4000;const c=getMachine(p.qr);const payload={source:p.source,agendaId:p.agendaId,id:String(p.id),qr:String(p.qr),date:String(newDate),time:String(p.time||''),driver:String(p.driver||''),destination:String(p.destination||''),note:String(p.note||'')};const oldDate=String(p.date||'');const label=c?.chassis||p.qr;if(!confirm(`Déplacer la livraison ${label} du ${formatLong(oldDate)} au ${formatLong(newDate)} ?`))return;const now=new Date().toISOString();const {error}=await supabaseClient.from('maintenance').insert({qr_id:p.qr,date:newDate,technicien:getUserDisplayName(),type:'Planification livraison',travaux:JSON.stringify(payload),created_by:currentUser?.id||null});if(error){alert('Erreur : '+friendlySupabaseError(error));return}try{await supabaseClient.from('maintenance').insert({qr_id:p.qr,date:newDate,technicien:getUserDisplayName(),type:'Modification planification livraison',travaux:`Date : ${oldDate||'—'} → ${newDate}`,created_by:currentUser?.id||null})}catch(e){console.warn('Historique déplacement non enregistré',e)}try{await loadDeliveryPlans()}catch(e){}syncPlans(DELIVERY_PLANS);selectedDate=newDate;weekStart=startOfWeek(parseDate(newDate));renderWeek();renderList();toastPlanning(`Livraison ${label} déplacée au ${formatLong(newDate)}`)}
+  async function movePlanToDate(id,newDate){if(!requireAdmin())return;const p=plans.find(x=>String(x.id)===String(id));if(!p||!newDate||String(p.date)===String(newDate))return;planningLocalMutationUntil=Date.now()+4000;const c=getMachine(p.qr);const payload={groupId:p.groupId,source:p.source,agendaId:p.agendaId,id:String(p.id),qr:String(p.qr),date:String(newDate),time:String(p.time||''),driver:String(p.driver||''),destination:String(p.destination||''),note:String(p.note||'')};const oldDate=String(p.date||'');const label=c?.chassis||p.qr;if(!confirm(`Déplacer la livraison ${label} du ${formatLong(oldDate)} au ${formatLong(newDate)} ?`))return;const now=new Date().toISOString();const {error}=await supabaseClient.from('maintenance').insert({qr_id:p.qr,date:newDate,technicien:getUserDisplayName(),type:'Planification livraison',travaux:JSON.stringify(payload),created_by:currentUser?.id||null});if(error){alert('Erreur : '+friendlySupabaseError(error));return}try{await supabaseClient.from('maintenance').insert({qr_id:p.qr,date:newDate,technicien:getUserDisplayName(),type:'Modification planification livraison',travaux:`Date : ${oldDate||'—'} → ${newDate}`,created_by:currentUser?.id||null})}catch(e){console.warn('Historique déplacement non enregistré',e)}try{await loadDeliveryPlans()}catch(e){}syncPlans(DELIVERY_PLANS);selectedDate=newDate;weekStart=startOfWeek(parseDate(newDate));renderWeek();renderList();toastPlanning(`Livraison ${label} déplacée au ${formatLong(newDate)}`)}
   async function deliverPlanned(qr,id){if(!requireAdminForDelivery())return;const c=getMachine(qr);if(!c)return alert('Chariot introuvable.');if(isDelivered(c))return;const plan=plans.find(x=>String(x.id)===String(id))||getDeliveryPlan(qr);const details=await openDeliveryConfirmation(c,plan);if(!details)return;const now=new Date(),deliveryDate=String(details.date||'').trim()||localISODateGlobal(now);const ok=await transitionChariotStatus(qr,'Livré','Workflow livraison',{deliveryDate,allowDirectDelivery:true});if(!ok)return;try{await saveDeliveryConfirmationToStock(qr,plan,details);plans=[...DELIVERY_PLANS]}catch(e){console.warn('Entrée du planning après livraison non enregistrée',e);alert('La livraison est confirmée, mais son ajout au « Planning des livraisons » n’a pas pu être enregistré. Vérifiez la connexion puis actualisez le planning.')}cacheDeliveryPlans(plans);renderWeek();renderList()}
   function fillDeliverySuggestions(){const drivers=[...new Set(plans.map(p=>String(p.driver||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));const destinations=[...new Set(plans.map(p=>String(p.destination||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));if(els.driverOptions)els.driverOptions.innerHTML=drivers.map(v=>`<option value="${esc(v)}"></option>`).join('');if(els.destinationOptions)els.destinationOptions.innerHTML=destinations.map(v=>`<option value="${esc(v)}"></option>`).join('')}
   await loadDeliveryDrivers();
@@ -5654,16 +5654,18 @@ async function deliveryPlanningPage(){
         }
         planHistory=changed.join(' • ');
       }
-      const savedPayloads=[];
-      const groupId='dg_'+Date.now()+'_'+Math.random().toString(36).slice(2,7);
-      for(let index=0;index<selectedQrs.length;index++){
-        const selectedQr=selectedQrs[index];
-        const itemPayload={...payload,id:index===0?logicalId:('dp_'+Date.now()+'_'+Math.random().toString(36).slice(2,8)),qr:selectedQr,groupId};
-        const result=await supabaseClient.from('maintenance').insert({qr_id:selectedQr,date,technicien:getUserDisplayName(),type:'Planification livraison',travaux:JSON.stringify(itemPayload),created_by:currentUser?.id||null});
-        if(result.error){alert('Erreur lors de la planification de '+(getMachine(selectedQr)?.chassis||selectedQr)+' : '+friendlySupabaseError(result.error)+'\nLes chariots déjà enregistrés restent planifiés.');break}
-        savedPayloads.push(itemPayload);
+      const groupId=previous?.groupId||('dg_'+Date.now()+'_'+Math.random().toString(36).slice(2,10));
+      const savedPayloads=selectedQrs.map((selectedQr,index)=>({
+        ...payload,id:index===0?logicalId:logicalId+'_'+index,qr:selectedQr,groupId
+      }));
+      const result=await supabaseClient.from('maintenance').insert(savedPayloads.map(item=>({
+        qr_id:item.qr,date,technicien:getUserDisplayName(),type:'Planification livraison',
+        travaux:JSON.stringify(item),created_by:currentUser?.id||null
+      })));
+      if(result.error){
+        alert('Planification impossible : '+friendlySupabaseError(result.error)+'\nAucune modification de cette sélection n’a été enregistrée.');
+        return;
       }
-      if(!savedPayloads.length)return;
       if(edit&&previous?.source==='agenda-planning'&&previous.agendaId){
         // Update the Agenda's own logical record as well, so both pages stay in sync.
         try{

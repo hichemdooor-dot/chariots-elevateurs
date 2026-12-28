@@ -17,15 +17,240 @@
     head.appendChild(theme);
   }
 
-  if ("serviceWorker" in navigator && location.protocol === "https:") {
-    window.addEventListener("load", function () {
-      navigator.serviceWorker.register(new URL("./service-worker.js", document.baseURI), { scope: "./" })
-        .then(registration => {
-          registration.update().catch(() => {});
-          console.info("[SBI PWA] Service worker registered:", registration.scope);
-        })
-        .catch(error => console.warn("[SBI PWA] Service worker registration failed:", error));
-    }, { once: true });
+  // GitHub Pages renders sbi-release.txt on every deployment, including HTML/CSS-only edits.
+  // Keep the displayed build tied to this page, even while another build is downloading.
+  const workers = navigator.serviceWorker;
+  const canUpdate = workers && window.isSecureContext && window.top === window.self;
+  const workerURL = new URL("./service-worker.js", document.baseURI);
+  const releasePattern = /^\d{10,}-[a-f0-9]{0,64}$/i;
+  let controller = workers?.controller;
+  let currentRelease = installedRelease();
+  let pending = false;
+  let edited = false;
+  let checking = null;
+  let manualBusy = false;
+  let lastActivity = Date.now();
+  let retry;
+
+  function installedRelease() {
+    const value = controller && new URL(controller.scriptURL).searchParams.get("v");
+    return releasePattern.test(value) ? value : "";
+  }
+
+  // Pages run 2207 was the last unnumbered 4.3 build. Use the same counter
+  // for every device, including devices that skipped several deployments.
+  const pagesWorkflow = 352413335;
+  const versionBase = 2207;
+  const versionKey = "sbi-pages-version";
+  let patch = null;
+  let readingVersion = false;
+
+  function displayVersion(button) {
+    const version = patch === null ? "Version 4.3" : "Version 4.3." + patch;
+    const label = button.querySelector(".sm-update-label").textContent;
+    button.querySelector("small").textContent = version;
+    button.title = [label, version, button.nextElementSibling.textContent].filter(Boolean).join(" · ");
+  }
+
+  // A version lookup must never block installation, reload the page or
+  // overwrite a message from the manual update check.
+  async function loadVersion() {
+    const release = currentRelease;
+    const revision = release.split("-")[1];
+    if (patch !== null || readingVersion || !/^[a-f0-9]{40}$/i.test(revision)) return;
+    let number;
+    try {
+      const cached = JSON.parse(localStorage.getItem(versionKey));
+      if (cached?.release === release) number = cached.number;
+    } catch (_) {}
+    if (!Number.isSafeInteger(number) || number < versionBase) {
+      if (!navigator.onLine || document.hidden) return;
+      readingVersion = true;
+      try {
+        const url = new URL("https://api.github.com/repos/hichemdooor-dot/chariots-elevateurs/actions/runs");
+        url.searchParams.set("head_sha", revision);
+        url.searchParams.set("per_page", "10");
+        const response = await fetch(url, {
+          credentials:"omit", referrerPolicy:"no-referrer", signal:globalThis.AbortSignal?.timeout?.(8000)
+        });
+        if (!response.ok) return;
+        const {workflow_runs} = await response.json();
+        const run = workflow_runs.find(item => item.workflow_id === pagesWorkflow
+          && item.head_sha === revision && item.conclusion === "success");
+        number = run?.run_number;
+        if (!Number.isSafeInteger(number) || number < versionBase || release !== currentRelease) return;
+        try { localStorage.setItem(versionKey, JSON.stringify({release, number})); } catch (_) {}
+      } catch (_) {
+        // Keep the series visible and retry on a later update check.
+        return;
+      } finally {
+        readingVersion = false;
+      }
+    }
+    patch = number - versionBase;
+    for (const button of document.querySelectorAll(".sm-update")) displayVersion(button);
+  }
+
+  function displayStatus(message = "", state = "") {
+    let label = "Vérifier les mises à jour";
+    if (pending && !edited) label = "Actualiser maintenant";
+    if (pending && state !== "error") {
+      state = "ok";
+      message = edited
+        ? "Mise à jour prête. Enregistrez vos modifications puis changez de page."
+        : "Mise à jour prête.";
+    }
+    for (const button of document.querySelectorAll(".sm-update")) {
+      button.disabled = manualBusy;
+      button.setAttribute("aria-busy", String(manualBusy));
+      button.setAttribute("aria-label", label);
+      button.querySelector(".sm-update-label").textContent = label;
+      const status = button.nextElementSibling;
+      status.dataset.state = state;
+      status.textContent = message;
+      displayVersion(button);
+    }
+  }
+
+  function inUse() {
+    return document.activeElement?.matches("input,textarea,select,[contenteditable]")
+      || document.querySelector("dialog[open],#activeInventory:not([hidden]),[aria-busy=true]:not(.sm-update)")
+      || Array.from(document.querySelectorAll('[role="dialog"],.modal,.showroom-edit-modal'))
+        .some(node => node.getClientRects().length);
+  }
+
+  function applyUpdate(immediate = false) {
+    clearTimeout(retry);
+    if (!pending || edited || document.hidden || !navigator.onLine) return;
+    if (inUse() || (!immediate && (Date.now() - lastActivity < 15000 || document.querySelector(".overlay.open")))) {
+      if (immediate) displayStatus("Terminez l’opération en cours avant d’actualiser.", "error");
+      retry = setTimeout(applyUpdate, 3000);
+      return;
+    }
+    pending = false;
+    location.reload();
+  }
+
+  function onControllerChange() {
+    const next = workers.controller;
+    if (!next || next === controller) return;
+    // clients.claim() on a first installation is not an upgrade.
+    if (controller) pending = true;
+    controller = next;
+    if (!pending) {
+      currentRelease = installedRelease();
+      loadVersion();
+    }
+    displayStatus();
+    applyUpdate();
+  }
+
+  function waitForActivation(worker) {
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => finish(false), 45000);
+      function finish(success) {
+        clearTimeout(timer);
+        worker.removeEventListener("statechange", inspect);
+        if (success) resolve();
+        else reject(new Error("Installation interrompue"));
+      }
+      function inspect() {
+        if (worker.state === "activated") finish(true);
+        else if (worker.state === "redundant") finish(false);
+      }
+      worker.addEventListener("statechange", inspect);
+      inspect();
+    });
+  }
+
+  async function readRelease(manual) {
+    const releaseURL = new URL("./sbi-release.txt", document.baseURI);
+    if (manual) releaseURL.searchParams.set("check", Date.now());
+    const response = await fetch(releaseURL, {cache:"no-store", signal:globalThis.AbortSignal?.timeout?.(15000)});
+    const release = response.ok ? (await response.text()).trim() : "";
+    const url = new URL(workerURL);
+    if (releasePattern.test(release)) {
+      // Different CDN edges may briefly serve the previous deployment.
+      if (parseInt(installedRelease(), 10) > parseInt(release, 10)) return false;
+      url.searchParams.set("v", release);
+    } else if (controller) {
+      // Keep static previews working without downgrading a versioned registration.
+      const registration = await workers.getRegistration();
+      await registration?.update();
+      return false;
+    }
+    if (controller?.scriptURL !== url.href) {
+      const registration = await workers.register(url, {scope:"./", updateViaCache:"none"});
+      const candidate = registration?.installing || registration?.waiting || registration?.active;
+      if (candidate && candidate.scriptURL === url.href) await waitForActivation(candidate);
+      onControllerChange();
+    }
+    return !!currentRelease && currentRelease === release;
+  }
+
+  // Automatic and manual requests share one network check and one installation.
+  function checkForUpdate(manual = false) {
+    loadVersion();
+    if (document.hidden || !navigator.onLine) return Promise.resolve(false);
+    if (!checking) {
+      checking = readRelease(manual).catch(error => {
+        console.warn("[SBI PWA] Vérification de mise à jour différée", error);
+        return false;
+      }).finally(() => { checking = null; });
+    }
+    return checking;
+  }
+
+  async function checkManually() {
+    if (manualBusy) return;
+    if (!canUpdate) return displayStatus("Vérification indisponible dans ce navigateur.", "error");
+    if (!navigator.onLine) return displayStatus("Hors ligne. Reconnectez-vous pour vérifier.", "error");
+    if (pending && !edited) return applyUpdate(true);
+    manualBusy = true;
+    displayStatus("Vérification en cours…");
+    const current = await checkForUpdate(true);
+    manualBusy = false;
+    if (pending) displayStatus();
+    else if (current) displayStatus("SBI est à jour.", "ok");
+    else displayStatus("Vérification impossible. Réessayez.", "error");
+  }
+
+  window.SbiUpdates = {check:checkManually};
+  // The shell and this script can finish in either order.
+  displayStatus();
+  if (document.readyState !== "complete") {
+    document.addEventListener("DOMContentLoaded", () => displayStatus(), {once:true});
+  }
+
+  if (canUpdate) {
+    // Never replace a draft after its field loses focus.
+    function protectEdit(event) {
+      if (!edited && !event.target.closest?.(".sm-search")) {
+        edited = true;
+        if (pending) displayStatus();
+      }
+    }
+    document.addEventListener("input", protectEdit, true);
+    document.addEventListener("change", protectEdit, true);
+    for (const name of ["pointerdown", "keydown", "scroll", "submit"]) {
+      document.addEventListener(name, () => { lastActivity = Date.now(); }, { capture: true, passive: true });
+    }
+    workers.addEventListener("controllerchange", onControllerChange);
+    function resume() {
+      onControllerChange();
+      applyUpdate();
+      checkForUpdate();
+    }
+    if (document.readyState === "complete") checkForUpdate();
+    else {
+      // Show the cached version without waiting for images or other page assets.
+      loadVersion();
+      window.addEventListener("load", () => checkForUpdate(), { once: true });
+    }
+    window.addEventListener("online", resume);
+    window.addEventListener("pageshow", event => { if (event.persisted) resume(); });
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) resume(); });
+    setInterval(checkForUpdate, 5 * 60 * 1000);
   }
 
   let installPrompt = null;

@@ -155,6 +155,8 @@ async function controleFichesPage(){
  function handleRowClick(event){if(event.target.closest('.audit-row-fiche-link'))return;const row=event.target.closest('.audit-click-row');if(row)activateFicheFromRow(row)}
  function handleRowKeyboard(event){if(event.key!=='Enter'&&event.key!==' ')return;const row=event.target.closest('.audit-click-row');if(!row)return;event.preventDefault();activateFicheFromRow(row)}
  el.table.addEventListener('click',handleRowClick);el.mobile.addEventListener('click',handleRowClick);el.table.addEventListener('keydown',handleRowKeyboard);el.mobile.addEventListener('keydown',handleRowKeyboard);
+ const machineQR=new URLSearchParams(location.search).get('qr');
+ if(machineQR){el.search.value=machineQR;el.filter.value='all'}
  el.search.addEventListener('input',render);el.filter.addEventListener('change',render);el.reset.addEventListener('click',()=>{el.search.value='';el.filter.value='all';render()});el.refresh.addEventListener('click',refresh);el.exportAll.addEventListener('click',()=>exportRows(visibleRows,'controle-fiches-chariots.xlsx'));el.exportMissing.addEventListener('click',()=>exportRows(visibleRows.filter(item=>!item.isComplete),'fiches-chariots-incompletes.xlsx'));
  await refresh();
 }

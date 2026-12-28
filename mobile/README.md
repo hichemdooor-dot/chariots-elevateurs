@@ -32,3 +32,19 @@ Keep signing keys out of Git. An in-place Android update requires the same signi
 - Test sign-out and reopening. The existing site maintenance checks read the live configuration. Site updates require rebuilding and installing a new APK. Data sync still requires network access.
 
 This preview does not add background push, biometric login or an offline write queue.
+
+## Android 0.1.1 preview
+
+The package stays at `dz.benouatas.sbi.preview` with version code 2. It includes the updated interface, swipe drawer, faster fleet display, native scanner and an Android version check. It does not install web deployments as native updates.
+
+To upgrade 0.1.0 in place, run this command in the mobile folder on the computer holding the original preview private key. Use the unsigned release build and replace the last two arguments with the keystore path and alias. Enter passwords only at the local prompts.
+
+```sh
+bash sign-preview.sh android/app/build/outputs/apk/release/app-release-unsigned.apk /path/to/preview.jks alias
+```
+
+The script verifies the original signing certificate before exporting the signed APK. Its SHA-256 fingerprint is `58111b1d38b38d6f6d5d0c367df962db9cdaae5afa97c7aaedd8f5dd02ff39c6`. The APK only contains the public certificate. Check the original build machine, private backups or signing environment for the keystore. Never commit the key or passwords.
+
+Install over 0.1.0 without uninstalling. Test the above checklist and both menu versions on a phone. After verification, publish the signed asset as `SBI-Android-0.1.1-preview.apk` under a new GitHub release tagged `android-v0.1.1`. Keep the previous release available. The 0.1.0 client requires a manual download to receive this first update.
+
+For later versions, bump both version and androidVersionCode in package.json and refresh the lockfile. Update the signing script's version checks and filename. Keep the asset pattern `SBI-Android-X.Y.Z-preview.apk`. The app uses numeric APK filename versions because the historical GitHub tag v4.3.1 hosts Android 0.1.0. Checks use the most recent 100 public releases on launch and resume with a one-hour cache. The menu button bypasses the cache. A prompt on the login page or dashboard offers the newer APK once per session. The system browser handles downloads and the user confirms Android installation.

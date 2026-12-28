@@ -69,3 +69,67 @@ test('existing rules for inventory, Planning and Showrooms are retained', () => 
     assert.equal(read(file).split('<body').at(-1).replaceAll('js/vendor/sheet.js','https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js'),
       fs.readFileSync('../'+file,'utf8').split('<body').at(-1));
 });
+
+function androidUpdates({versions=['0.1.0-'],accept=false,online=true}={}) {
+  const calls=[], listeners={}, downloads=[], prompts=[], storage=new Map();
+  const buttons=[0,1].map(()=> {
+    const small={},label={},status={dataset:{}};
+    return {small,label,nextElementSibling:status,setAttribute(){},querySelector:s=>s==='small'?small:label};
+  });
+  const releases=versions.map((v,i)=>{
+    const tag_name=i?'android-v'+v:'v4.3.1', name='SBI-Android-'+v+'.apk';
+    return {tag_name,assets:[{name,size:5000,state:'uploaded',browser_download_url:
+      'https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/'+tag_name+'/'+name}]};
+  });
+  const App={getInfo:async()=>({id:'dz.benouatas.sbi.preview',version:'0.1.1-preview',build:'2'}),
+    addListener:(k,f)=>listeners[k]=f};
+  const context={Capacitor:{isNativePlatform:()=>true,Plugins:{App}},navigator:{onLine:online},
+    location:{pathname:'/dashboard.html',assign:url=>downloads.push(url)},addEventListener:(k,f)=>listeners[k]=f,
+    document:{readyState:'loading',addEventListener:(k,f)=>listeners[k]=f,querySelectorAll:()=>buttons,querySelector:()=>null},
+    localStorage:storage,sessionStorage:storage,confirm:msg=>{prompts.push(msg);return accept},
+    fetch:async url=>{calls.push(url);return {ok:true,json:async()=>releases}},setInterval(){},setTimeout,clearTimeout,AbortController};
+  storage.getItem=k=>storage.get(k); storage.setItem=(k,v)=>storage.set(k,v);
+  context.window=context.top=context;
+  vm.runInNewContext(read('js/pwa.js'),context);
+  return {calls,listeners,buttons,downloads,prompts,releases,context,start:listeners.DOMContentLoaded,manual:context.SbiUpdates.check};
+}
+
+test('Android shows the native version in both menus and ignores the misleading web tag',async()=>{
+  const a=androidUpdates();
+  await a.start(); await a.listeners.resume();
+  assert.equal(a.calls.length,1);
+  await a.manual();
+  assert.equal(a.calls.length,2);
+  assert.equal(a.prompts.length,0);
+  for(const b of a.buttons){
+    assert.equal(b.small.textContent,'Version 0.1.1-preview');
+    assert.equal(b.nextElementSibling.textContent,'SBI est à jour.');
+  }
+});
+test('Android prompts once, compares numbers correctly and only downloads on request',async()=>{
+  const a=androidUpdates({versions:['0.1.0-','0.1.10-preview','0.1.2','0.1.99']});
+  a.releases[3].draft=true;
+  await a.start();await a.listeners.resume();
+  assert.equal(a.prompts.length,1);
+  assert.match(a.prompts[0],/0\.1\.10/);
+  assert.equal(a.downloads.length,0);
+  await a.manual();
+  assert.deepEqual(a.downloads,[a.releases[1].assets[0].browser_download_url]);
+  const b=androidUpdates({versions:['0.1.2'],accept:true});
+  await b.start();
+  assert.deepEqual(b.downloads,[b.releases[0].assets[0].browser_download_url]);
+});
+test('Android refuses untrusted download links, offline checks and missing APKs',async()=>{
+  const a=androidUpdates({versions:['0.1.2'],online:false});
+  await a.start();await a.manual();
+  assert.match(a.buttons[0].nextElementSibling.textContent,/Hors ligne/);
+  assert.equal(a.calls.length,0);
+  a.context.navigator.onLine=true;
+  a.releases[0].assets[0].browser_download_url='https://example.com/test.apk';
+  await a.manual();
+  assert.match(a.buttons[0].nextElementSibling.textContent,/impossible/);
+  a.releases.length=0;
+  await a.manual();
+  assert.equal(a.buttons[0].nextElementSibling.dataset.state,'error');
+  assert.equal(a.downloads.length,0);
+});

@@ -61,14 +61,14 @@ function initSbiNavigation(){
 .sm-heading{font:700 10px/1.4 Arial;letter-spacing:1.45px;text-transform:uppercase;padding:15px 11px 6px;color:var(--muted)}
 .sm-empty{color:var(--muted);font-size:13px;text-align:center}
 .sm-host .nav-group,.sm-host .nav-group-items{background:none!important;border:none!important;box-shadow:none!important;padding:0!important;margin:0!important}
-.sm-host :is(.nav-group-toggle,a:not(.sm-profile),.sm-scan,.sm-theme){
+.sm-host :is(.nav-group-toggle,a:not(.sm-profile),.sm-scan,.sm-theme,.sm-update){
  display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:10px!important;min-height:44px!important;height:auto!important;width:100%!important;box-sizing:border-box!important;
  font:600 13px/1.35 Arial,sans-serif!important;letter-spacing:normal!important;text-transform:none!important;white-space:normal!important;text-align:left!important;
  border:0!important;border-radius:11px!important;margin:2px 0!important;padding:10px!important;box-shadow:none!important;color:var(--text)!important;-webkit-text-fill-color:currentColor!important;background:transparent!important;text-decoration:none!important}
 .sm-host :is(.nav-group-label,a>span:not(.sm-avatar)){color:inherit!important;font:inherit!important;white-space:normal!important;letter-spacing:inherit!important;text-transform:none!important}
 .sm-host :is(svg,.ip-group-icon,.nav-svg){width:20px!important;height:20px!important;min-width:20px!important;flex:0 0 20px!important;margin:0!important;color:var(--muted)!important}
 .sm-host .nav-group-chevron,.sm-profile svg{width:15px!important;height:15px!important;min-width:15px!important;flex-basis:15px!important;margin-left:auto!important}
-.sm-host :is(.nav-group-toggle,a,.sm-scan,.sm-theme):hover{background:var(--wash)!important}
+.sm-host :is(.nav-group-toggle,a,.sm-scan,.sm-theme,.sm-update):hover{background:var(--wash)!important}
 .sm-host :is(a.active,.nav-group:has(a.active)>.nav-group-toggle){background:var(--tint)!important;color:var(--accent)!important}
 .sm-host :is(.is-open>.nav-group-toggle,.is-open>.nav-group-toggle svg,.active svg,.sm-scan svg){color:var(--accent)!important}
 .sm-host .nav-group:not(.is-open,.sm-direct)>.nav-group-items{display:none!important}
@@ -87,6 +87,20 @@ function initSbiNavigation(){
 .sm-theme[aria-checked=true] i{background:#ea580c}
 .sm-theme[aria-checked=true] i:before{transform:translateX(13px)}
 .sm-theme:disabled{opacity:.6}
+.sm-update{cursor:pointer}
+.sm-update:disabled{cursor:wait}
+.sm-update:focus-visible{outline:2px solid var(--accent)!important;outline-offset:-2px}
+.sm-update small,.sm-update-status{display:block;color:var(--muted)!important;-webkit-text-fill-color:currentColor!important;font:500 11.5px/1.4 Arial,sans-serif!important;letter-spacing:normal!important;text-transform:none!important}
+.sm-update small{margin-top:2px;font-variant-numeric:tabular-nums}
+.sm-update-status{padding:0 8px 7px 40px;text-align:left;overflow-wrap:anywhere}
+.sm-update-status:empty{display:none}
+.sm-update-status[data-state=ok]{color:#08734a!important}
+.ip-dark .sm-update-status[data-state=ok]{color:#74ddb3!important}
+.sm-update-status[data-state=error],.sm-host .sm-update[aria-busy=true] svg{color:var(--accent)!important}
+@media(prefers-reduced-motion:no-preference){
+  .sm-update[aria-busy=true] svg{animation:smRotate 1s linear infinite}
+  @keyframes smRotate{to{transform:rotate(360deg)}}
+}
 @media(max-width:800px){.side.desktop.sm-host{display:none!important}}
 @media(min-width:801px){
 .sidebar-rail:not(.sidebar-hover-expanded) .sm-side:not(.dashboard-mobile-drawer) :is(.sm-head,.sm-heading,.sm-count,.nav-group-label,.nav-group-chevron,.sm-footer span,.sm-theme i,.sm-scan span,.sm-direct a span){display:none!important}
@@ -94,7 +108,22 @@ function initSbiNavigation(){
 .sidebar-rail:not(.sidebar-hover-expanded) .sm-side:not(.dashboard-mobile-drawer) :is(.nav-group-toggle,.sm-scan,.sm-direct a,.sm-footer>* ){justify-content:center!important}
 .sidebar-rail:not(.sidebar-hover-expanded) .sm-side:not(.dashboard-mobile-drawer) .nav-group:not(.sm-direct) .nav-group-items{display:none!important}
 }
-@media(max-height:570px){
+#mobileMenu.open,#mobileMenu.open>.dashboard-mobile-drawer{transition:none!important}
+#mobileMenu.open{
+  background:rgba(4,18,31,calc(.52 * var(--sm-progress,0)))!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+#mobileMenu.open>.dashboard-mobile-drawer{
+  transform:translate3d(calc((var(--sm-progress,0) - 1) * 100%),0,0)!important;
+  box-shadow:8px 0 28px rgba(0,0,0,calc(.24 * var(--sm-progress,0)))!important;
+}
+@media(prefers-reduced-motion:no-preference){
+  #mobileMenu.open:not(.sm-dragging){transition:background-color .22s ease-out!important}
+  #mobileMenu.open:not(.sm-dragging)>.dashboard-mobile-drawer{
+    transition:transform .22s cubic-bezier(.2,.75,.25,1),box-shadow .22s ease-out!important;
+  }
+}
+@media(max-height:640px){
 .sm-host{overflow-y:auto!important}
 .sm-host .dash-menu{flex:none!important;overflow:visible!important}
 }
@@ -171,7 +200,23 @@ function initSbiNavigation(){
       footer.innerHTML='<button type="button" class="sm-theme" role="switch">'+svg('M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12z')+'<span>Mode sombre</span><i></i></button>';
       footer.firstElementChild.onclick=()=>theme.click();
     }
-    footer.append(menu.querySelector('.logout-link'));
+    const update=document.createElement('button');
+    update.type='button';
+    update.className='sm-update';
+    update.title='Vérifier les mises à jour';
+    update.setAttribute('aria-label',update.title);
+    update.setAttribute('aria-describedby','sm-version-'+index+' sm-status-'+index);
+    update.innerHTML=svg('M20 11a8 8 0 0 0-14-4L3 10m0-6v6h6M4 13a8 8 0 0 0 14 4l3-3m0 6v-6h-6')+
+      '<span><span class="sm-update-label">Vérifier les mises à jour</span><small id="sm-version-'+index+'">Version 4.3</small></span>';
+    const status=document.createElement('span');
+    status.className='sm-update-status';
+    status.id='sm-status-'+index;
+    status.setAttribute('role','status');
+    update.onclick=()=>{
+      if(window.SbiUpdates)window.SbiUpdates.check();
+      else status.textContent='Vérification indisponible. Réessayez dans un instant.';
+    };
+    footer.append(update,status,menu.querySelector('.logout-link'));
     menu.querySelector('.nav-separator').remove();
     host.append(footer);
     const input=host.querySelector('.sm-search input');
@@ -313,22 +358,101 @@ function wireNavGroups(root=document){
     });
   });
 }
+let mobileDrawer;
 function toggleMenu(force){
-  const overlay=document.querySelector('.overlay');
-  if(!overlay)return;
-  const open=typeof force==='boolean'?force:!overlay.classList.contains('open');
-  overlay.classList.toggle('open',open);
-  document.body.classList.toggle('menu-open',open);
-  const btn=document.querySelector('.menu-btn');
-  if(btn){
-    btn.setAttribute('aria-expanded',open?'true':'false');
-    btn.setAttribute('aria-label',open?'Fermer le menu':'Ouvrir le menu');
-    btn.classList.toggle('is-open',open);
+  mobileDrawer?.(force);
+}
+function initMobileDrawer(){
+  const overlay=document.getElementById('mobileMenu');
+  const side=overlay?.querySelector('.dashboard-mobile-drawer');
+  if(!side)return;
+  const mobile=matchMedia('(max-width:800px), (hover:none) and (pointer:coarse)');
+  const reduced=matchMedia('(prefers-reduced-motion:reduce)');
+  const buttons=document.querySelectorAll('.menu-btn,#ipMenu');
+  let open=false,gesture=null,closeTimer;
+  const progress=value=>overlay.style.setProperty('--sm-progress',Math.max(0,Math.min(1,value)));
+  function mount(){
+    clearTimeout(closeTimer);
+    overlay.classList.add('open');
+    // Measure once after display:none, before starting the slide.
+    return side.offsetWidth;
   }
-  if(open){
-    const first=overlay.querySelector('.nav a');
-    if(first) first.setAttribute('tabindex','0');
+  function hide(){
+    if(!open&&!gesture?.dragging)overlay.classList.remove('open');
   }
+  function setOpen(next){
+    const dragged=gesture?.dragging;
+    resetGesture();
+    if(next===open&&!dragged)return;
+    open=next;
+    if(open)mount();
+    overlay.classList.remove('sm-dragging');
+    progress(open?1:0);
+    document.body.classList.toggle('menu-open',open);
+    side.inert=!open;
+    for(const button of buttons){
+      button.setAttribute('aria-expanded',String(open));
+      if(button.id==='ipMenu')continue;
+      button.setAttribute('aria-label',open?'Fermer le menu':'Ouvrir le menu');
+      button.classList.toggle('is-open',open);
+    }
+    if(!open){
+      if(reduced.matches||!mobile.matches)hide();
+      else closeTimer=setTimeout(hide,260);
+    }
+  }
+  mobileDrawer=force=>setOpen(typeof force==='boolean'?force:!open);
+  for(const button of buttons){
+    button.setAttribute('aria-controls',overlay.id);
+    button.setAttribute('aria-expanded','false');
+  }
+  side.inert=true;
+  side.addEventListener('transitionend',event=>{
+    if(event.target===side&&event.propertyName==='transform')hide();
+  });
+  function resetGesture(){
+    document.removeEventListener('touchmove',move,true);
+    gesture=null;
+  }
+  function cancel(){setOpen(open)}
+  function start(event){
+    if(gesture)cancel();
+    if(!mobile.matches||event.touches.length!==1||window.top!==window.self)return;
+    const touch=event.touches[0],target=event.target;
+    if(open ? !overlay.contains(target) : touch.clientX>44)return;
+    if(target.closest('input,textarea,select,[contenteditable],video,canvas,dialog,[role="dialog"],.modal,.chariot-table-wrap'))return;
+    if(!open&&document.querySelector('dialog[open],.sbi-popup-open,.cs-modal-open,.public-share-mode'))return;
+    gesture={x:touch.clientX,y:touch.clientY,started:event.timeStamp,dragging:false};
+    // Only a potential edge swipe needs a cancellable listener. Leave normal scrolling alone.
+    document.addEventListener('touchmove',move,{capture:true,passive:false});
+  }
+  function move(event){
+    const touch=event.touches[0];
+    if(!gesture||event.touches.length!==1||!event.cancelable)return cancel();
+    const dx=touch.clientX-gesture.x,dy=touch.clientY-gesture.y;
+    if(!gesture.dragging){
+      if(Math.max(Math.abs(dx),Math.abs(dy))<8)return;
+      if((open ? -dx : dx)<=Math.abs(dy)*1.3)return resetGesture();
+      gesture.dragging=true;
+      overlay.classList.add('sm-dragging');
+      gesture.width=mount();
+    }
+    event.preventDefault();
+    progress((open?1:0)+dx/gesture.width);
+  }
+  function end(event){
+    if(!gesture?.dragging)return resetGesture();
+    if(event.cancelable)event.preventDefault();
+    const distance=(event.changedTouches[0].clientX-gesture.x)*(open?-1:1);
+    const flick=distance>=36&&distance/(event.timeStamp-gesture.started)>.45;
+    const commit=distance>=gesture.width*.32||flick;
+    setOpen(commit ? !open : open);
+  }
+  document.addEventListener('touchstart',start,{passive:true,capture:true});
+  document.addEventListener('touchend',end,{passive:false,capture:true});
+  document.addEventListener('touchcancel',cancel,{passive:true,capture:true});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel()});
+  window.addEventListener('resize',()=>{if(!mobile.matches)setOpen(false);else cancel()});
 }
 function closeMobileMenu(){toggleMenu(false)}
 function handleMobileNavClick(e){
@@ -390,7 +514,7 @@ function initDashboardHoverSidebar(){
   window.addEventListener('resize',syncMode);
 }
 function toggleSidebar(force){
-  if(window.innerWidth<=800){toggleMenu(force);return}
+  if(matchMedia('(max-width:800px), (hover:none) and (pointer:coarse)').matches){toggleMenu(force);return}
   // Clicking the dashboard menu button pins the sidebar open; clicking again returns it to hover mode.
   const pinned=typeof force==='boolean'?!force:!document.body.classList.contains('sidebar-pinned');
   document.body.classList.toggle('sidebar-pinned',pinned);
@@ -760,7 +884,6 @@ document.addEventListener('DOMContentLoaded',()=>{
     initSiteGlobalSearch();
     if(typeof initDashboardGlobalSearch==='function')initDashboardGlobalSearch();
   }
-  document.querySelectorAll('.menu-btn').forEach(btn=>{btn.setAttribute('aria-expanded','false');btn.setAttribute('aria-controls','mobileMenu');});
   document.querySelectorAll('.overlay').forEach((ov,i)=>{
     const side=ov.querySelector('.side');
     const close=side?.querySelector('.mobile-drawer-close');
@@ -788,22 +911,6 @@ document.addEventListener('DOMContentLoaded',()=>{
       }
     });
   });
-  document.querySelectorAll('.overlay').forEach((ov)=>{
-    const side=ov.querySelector('.dashboard-mobile-drawer');
-    if(!side) return;
-    let touchStartX=0, touchStartY=0;
-    side.addEventListener('touchstart',(e)=>{
-      const t=e.changedTouches?.[0];
-      if(!t) return;
-      touchStartX=t.clientX; touchStartY=t.clientY;
-    },{passive:true});
-    side.addEventListener('touchend',(e)=>{
-      const t=e.changedTouches?.[0];
-      if(!t) return;
-      const dx=t.clientX-touchStartX, dy=t.clientY-touchStartY;
-      if(dx < -70 && Math.abs(dx) > Math.abs(dy)*1.2) closeMobileMenu();
-    },{passive:true});
-  });
   document.querySelectorAll('.brand').forEach(el=>{el.innerHTML='<img class="site-logo" src="assets/sbi-benouatas-logo.webp?v=20261015f" alt="SBI BENOUATAS INDUSTRIE · ALGÉRIE">';});
   document.querySelectorAll('.avatar').forEach(el=>{
     const wrap=document.createElement('div');
@@ -818,12 +925,11 @@ document.addEventListener('DOMContentLoaded',()=>{
   nav();
   initSbiNavigation();
   initDashboardHoverSidebar();
+  initMobileDrawer();
   document.querySelectorAll('.overlay').forEach(ov=>{
     ov.addEventListener('click',e=>{if(e.target===ov)closeMobileMenu()});
-    ov.querySelectorAll('.nav a').forEach(a=>a.addEventListener('click',()=>closeMobileMenu()));
   });
   document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMobileMenu()});
-  window.addEventListener('resize',()=>{if(window.innerWidth>800)closeMobileMenu()});
 });
 
 
@@ -980,7 +1086,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 
 
 /* SBI PWA — shared registration and install prompt */
-(function(){var s=document.createElement('script');s.src='js/pwa.js?v=2';s.defer=true;(document.head||document.documentElement).appendChild(s)})();
+(function(){var s=document.createElement('script');s.src='js/pwa.js?v=5';s.defer=true;(document.head||document.documentElement).appendChild(s)})();
 
 
 

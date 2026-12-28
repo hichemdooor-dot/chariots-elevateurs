@@ -60,7 +60,8 @@ for (const file of [...fs.readdirSync('www'), ...fs.readdirSync('www/js').map(f=
       .replace("location.origin+location.pathname.replace('qr-codes.html','chariot.html')", "'"+site+"chariot.html'")
       .replace(/if\('serviceWorker' in navigator\)navigator.serviceWorker.register\([^;]+;/g,'');
   }
-  if (file === 'js/pwa.js') src = '// Standalone Android build.\n';
+  if (file === 'js/pwa.js') src = read('updates.js');
+  if (file === 'js/shell.js') src = src.replace('>Version 4.3</small>', '>Version Android</small>');
   write('www/'+file, src);
 }
 for (const [,name] of scripts) fs.copyFileSync('.cache/'+name, 'www/js/vendor/'+name);
@@ -76,7 +77,13 @@ function patch(file, from, to) {
   write(file, src.replace(from, to));
 }
 patch('android/variables.gradle','minSdkVersion = 24','minSdkVersion = 26');
-patch('android/app/build.gradle','versionName "1.0"', 'versionName "0.1.0-preview"\n        applicationIdSuffix ".preview"');
+const gradle = 'android/app/build.gradle';
+const {version, androidVersionCode} = JSON.parse(read('package.json'));
+if (!/^\d+\.\d+\.\d+$/.test(version) || !Number.isSafeInteger(androidVersionCode) || androidVersionCode < 2) throw Error('Invalid Android version');
+const updated = read(gradle).replace(/versionCode \d+/, 'versionCode '+androidVersionCode)
+  .replace(/versionName "[^"]+"(?:\s+applicationIdSuffix "\.preview")?/, 'versionName "'+version+'-preview"\n        applicationIdSuffix ".preview"');
+if (!updated.includes('versionCode '+androidVersionCode) || !updated.includes('applicationIdSuffix ".preview"')) throw Error('Unexpected version configuration');
+write(gradle, updated);
 patch(main+'AndroidManifest.xml','android:allowBackup="true"', 'android:allowBackup="false" android:usesCleartextTraffic="false"');
 patch(main+'AndroidManifest.xml','android:name=".MainActivity"', 'android:name=".MainActivity" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize"');
 patch(main+'AndroidManifest.xml','<!-- Permissions -->',`<uses-permission android:name="android.permission.CAMERA"/>

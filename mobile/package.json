@@ -1,7 +1,8 @@
 {
   "name": "sbi-android",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
+  "androidVersionCode": 2,
   "scripts": {
     "sync": "node prepare.mjs",
     "test": "node --test test.cjs",

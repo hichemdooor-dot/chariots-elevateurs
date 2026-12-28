@@ -1,5 +1,6 @@
 /* SBI PWA service worker — cache only same-origin app shell resources. */
-const CACHE_NAME = "sbi-pwa-shell-v6";
+const RELEASE = new URL(self.location.href).searchParams.get("v") || "local";
+const CACHE_NAME = "sbi-pwa-shell-v7-" + RELEASE;
 const OFFLINE_URL = new URL("./offline-fleet.html", self.registration.scope).toString();
 const CORE_URLS = [
   "./manifest.webmanifest",
@@ -16,13 +17,11 @@ const CORE_URLS = [
 
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
+    // Keep the previous worker and offline page if this release cannot be downloaded.
     const cache = await caches.open(CACHE_NAME);
-    await Promise.all(CORE_URLS.map(async path => {
-      try {
-        const response = await fetch(new Request(new URL(path, self.registration.scope), { cache: "reload" }));
-        if (response.ok && response.type === "basic") await cache.put(new URL(path, self.registration.scope), response);
-      } catch (_) {}
-    }));
+    await cache.addAll(CORE_URLS.map(path =>
+      new Request(new URL(path, self.registration.scope), { cache: "reload" })
+    ));
     await self.skipWaiting();
   })());
 });
@@ -37,38 +36,34 @@ self.addEventListener("activate", event => {
 
 self.addEventListener("fetch", event => {
   const request = event.request;
-  if (request.method !== "GET") return;
+  if (request.method !== "GET" || request.cache === "no-store") return;
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
+  if (url.origin !== self.location.origin || !url.href.startsWith(self.registration.scope)) return;
 
-  // Never intercept authentication or data APIs; this app uses Supabase on a separate origin.
+  // Revalidate the app even when an HTML page still references a previous ?v= URL.
   if (request.mode === "navigate") {
-    event.respondWith((async () => {
-      try {
-        const response = await fetch(request);
-        return response;
-      } catch (_) {
-        
-        return (await caches.match(OFFLINE_URL)) || Response.error();
-      }
-    })());
+    event.respondWith(fetch(request, { cache: "no-cache" }).catch(async () =>
+      (await caches.match(OFFLINE_URL, { cacheName: CACHE_NAME })) || Response.error()
+    ));
     return;
   }
 
-  // Cache only same-origin static assets. Network-first keeps deployments fresh;
-  // the cache is a fallback for previously visited resources while offline.
-  if (/\.(?:css|js|mjs|svg|png|webp|jpg|jpeg|woff2?)$/i.test(url.pathname) || url.pathname.endsWith(".webmanifest")) {
-    event.respondWith((async () => {
-      try {
-        const response = await fetch(request);
-        if (response && response.ok && response.type === "basic") {
-          const cache = await caches.open(CACHE_NAME);
-          await cache.put(request, response.clone());
-        }
-        return response;
-      } catch (_) {
-        return (await caches.match(request)) || (await caches.match(url.pathname, { ignoreSearch: true })) || Response.error();
-      }
-    })());
-  }
+  // Only static resources are cached. Authentication and Supabase data pass through.
+  if (!/\.(?:css|js|mjs|svg|png|webp|jpg|jpeg|woff2?|webmanifest)$/i.test(url.pathname)) return;
+  const code = /\.(?:css|js|mjs|webmanifest)$/i.test(url.pathname);
+  event.respondWith((async () => {
+    let response;
+    try {
+      response = await fetch(request, code ? { cache: "no-cache" } : {});
+    } catch (_) {
+      const cache = await caches.open(CACHE_NAME);
+      return (await cache.match(request)) || (await cache.match(request, { ignoreSearch: true })) || Response.error();
+    }
+    if (response.ok && response.type === "basic") {
+      // A storage quota error must not discard a successful network response.
+      const copy = response.clone();
+      event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.put(request, copy)).catch(() => {}));
+    }
+    return response;
+  })());
 });

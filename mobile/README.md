@@ -31,11 +31,22 @@ Keep signing keys out of Git. An in-place Android update requires the same signi
 - Check printing and saving PDF, Excel and CSV files. The Android document picker handles generated files up to 24 MiB. Browser popup printing, OCR and large exports need device checks. Use the website if a popup workflow is unavailable.
 - Test sign-out and reopening. The existing site maintenance checks read the live configuration. Site updates require rebuilding and installing a new APK. Data sync still requires network access.
 
-This preview does not add background push, biometric login or an offline write queue.
+## Android alerts
 
-## Android 0.1.1 preview
+Register the Android package `dz.benouatas.sbi.preview` in Firebase. Use the same Firebase project for both steps.
 
-The package stays at `dz.benouatas.sbi.preview` with version code 2. It includes the updated interface, swipe drawer, faster fleet display, native scanner and an Android version check. It does not install web deployments as native updates.
+1. Save the entire Android client google-services.json as the GitHub Actions repository secret `SBI_FIREBASE_ANDROID_JSON`. For local builds keep it in mobile/google-services.json. This configuration is embedded in the app. Never use a private key here.
+2. Enable the Firebase Cloud Messaging HTTP v1 API. Give a dedicated sender service account permission to send FCM messages. Store its JSON key only as the Supabase Edge Functions secret `SBI_FCM_SERVICE_ACCOUNT`. Keep it out of source control, chat and the Android build.
+3. Apply the sbi_android_push migration and deploy sbi-push with JWT verification off. The function consumes a random single-use ticket issued by the database, valid for five minutes. The migration targets the SBI project URL. Do not repeat this step on an already configured project.
+4. Build again with the client config. Untagged test builds can run without it. Release tags require it. Sign with the existing preview key.
+
+On the phone open Notifications, choose Activer les alertes Android and grant permission. With SBI in the background, use another test account to plan a delivery. Only enabled admins should get that alert. A Statut entry for a blocked or noncompliant machine alerts enabled users. The actor is excluded. No customer names or machine identifiers appear on the lock screen. Tapping opens SBI. Disable alerts or sign out and repeat to check suppression.
+
+Push is best effort. Unregistered tokens are removed and registrations expire after 30 days without refresh. If a message is missed, check the in-app inbox. This preview does not add biometrics or full offline editing.
+
+## Android 0.1.2 preview
+
+The package stays at `dz.benouatas.sbi.preview` with version code 3. It includes the updated interface, swipe drawer, faster fleet display, native scanner and an Android version check. It does not install web deployments as native updates.
 
 To upgrade 0.1.0 in place, run this command in the mobile folder on the computer holding the original preview private key. Use the unsigned release build and replace the last two arguments with the keystore path and alias. Enter passwords only at the local prompts.
 
@@ -45,6 +56,6 @@ bash sign-preview.sh android/app/build/outputs/apk/release/app-release-unsigned.
 
 The script verifies the original signing certificate before exporting the signed APK. Its SHA-256 fingerprint is `58111b1d38b38d6f6d5d0c367df962db9cdaae5afa97c7aaedd8f5dd02ff39c6`. The APK only contains the public certificate. Check the original build machine, private backups or signing environment for the keystore. Never commit the key or passwords.
 
-Install over 0.1.0 without uninstalling. Test the above checklist and both menu versions on a phone. After verification, publish the signed asset as `SBI-Android-0.1.1-preview.apk` under a new GitHub release tagged `android-v0.1.1`. Keep the previous release available. The 0.1.0 client requires a manual download to receive this first update.
+Install over 0.1.0 without uninstalling. Test the above checklist and both menu versions on a phone. After verification, publish the signed asset as `SBI-Android-0.1.2-preview.apk` under a new GitHub release tagged `android-v0.1.2`. Keep the previous release available. The 0.1.0 client requires a manual download to receive this first update.
 
 For later versions, bump both version and androidVersionCode in package.json and refresh the lockfile. Update the signing script's version checks and filename. Keep the asset pattern `SBI-Android-X.Y.Z-preview.apk`. The app uses numeric APK filename versions because the historical GitHub tag v4.3.1 hosts Android 0.1.0. Checks use the most recent 100 public releases on launch and resume with a one-hour cache. The menu button bypasses the cache. A prompt on the login page or dashboard offers the newer APK once per session. The system browser handles downloads and the user confirms Android installation.

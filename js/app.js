@@ -2,7 +2,55 @@ const SUPABASE_URL="https://hkakedonludcqjgjzkei.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_AQWeYHI3Xli_1iBKVr9EPg_8L8PR-Hc";
 const SBI_AUTH_STORAGE_KEY='sbi-supabase-auth';
 const SBI_REMEMBER_KEY='sbi-remember-login-v2';
+// Only server fleet snapshots belong here. Offline edits and drafts keep their original keys.
+let fleetDb, fleetMemory=new Map();
+function fleetStore(key,value){
+  if(!fleetDb)fleetDb=new Promise((resolve,reject)=>{
+    const open=indexedDB.open('sbi-fleet-cache',1);
+    open.onupgradeneeded=()=>open.result.createObjectStore('snapshots');
+    open.onerror=()=>reject(open.error);open.onblocked=()=>reject(new Error('Cache indisponible'));
+    open.onsuccess=()=>{const db=open.result;db.onversionchange=()=>{db.close();fleetDb=null};resolve(db)};
+  });
+  return fleetDb.then(db=>new Promise((resolve,reject)=>{
+    const tx=db.transaction('snapshots',value===undefined?'readonly':'readwrite');
+    const store=tx.objectStore('snapshots');
+    const req=value===undefined?store.get(key):store.put(value,key);
+    tx.oncomplete=()=>resolve(req.result);
+    tx.onabort=()=>reject(tx.error);
+  }));
+}
+async function migrateFleet(){
+  for(const key of Object.keys(localStorage)){
+    if(!/^sbi:fleet:[0-9a-f-]{36}$/i.test(key))continue;
+    try{
+      const raw=localStorage.getItem(key),snapshot=JSON.parse(raw);
+      if(!Array.isArray(snapshot?.rows)||!Number.isFinite(snapshot.savedAt))continue;
+      await fleetStore(key,raw);
+      if(localStorage.getItem(key)===raw)localStorage.removeItem(key);
+    }catch(_){} // A failed transaction must leave the source intact.
+  }
+}
+const fleetMigration=migrateFleet().catch(()=>{});
+function cacheFleet(){
+  if(!currentUser?.id)return;
+  const key='sbi:fleet:'+currentUser.id;
+  const raw=JSON.stringify({savedAt:Date.now(),rows:CHARIOTS});
+  fleetMemory.set(key,raw);
+  fleetMigration.then(()=>fleetStore(key,raw)).catch(()=>{});
+}
+async function preloadFleet(id){
+  const key='sbi:fleet:'+id;
+  try{
+    await fleetMigration;
+    const raw=localStorage.getItem(key)||await fleetStore(key);
+    if(raw&&!fleetMemory.has(key))fleetMemory.set(key,raw);
+  }catch(_){}
+}
+function storageWait(job){
+  return Promise.race([job,new Promise(resolve=>setTimeout(resolve,1200))]);
+}
 function sbiInitialRememberPreference(){
+  try{if(sessionStorage.getItem('sbi-auth-tab-only')==='1'&&sessionStorage.getItem(SBI_AUTH_STORAGE_KEY))return false}catch(_){}
   try{
     const saved=localStorage.getItem(SBI_REMEMBER_KEY);
     if(saved!==null)return saved==='true';
@@ -14,10 +62,24 @@ function sbiInitialRememberPreference(){
 let SBI_REMEMBER_LOGIN=sbiInitialRememberPreference();
 const sbiAuthStorage={
   getItem(key){try{return (SBI_REMEMBER_LOGIN?localStorage:sessionStorage).getItem(key)}catch(_){return null}},
-  setItem(key,value){
+  async setItem(key,value){
     const preferred=SBI_REMEMBER_LOGIN?localStorage:sessionStorage;
     const alternate=SBI_REMEMBER_LOGIN?sessionStorage:localStorage;
-    preferred.setItem(key,value);
+    try{preferred.setItem(key,value)}
+    catch(error){
+      if(!SBI_REMEMBER_LOGIN||key!==SBI_AUTH_STORAGE_KEY||error.name!=='QuotaExceededError')throw error;
+      await storageWait(fleetMigration);
+      try{preferred.setItem(key,value)}
+      catch(retry){
+        if(retry.name!=='QuotaExceededError')throw retry;
+        sessionStorage.setItem('sbi-auth-tab-only','1');
+        sessionStorage.setItem(key,value);
+        SBI_REMEMBER_LOGIN=false;
+        try{localStorage.removeItem(key);localStorage.setItem(SBI_REMEMBER_KEY,'false')}catch(_){}
+        console.warn('Stockage plein : session limitée à cet onglet.');
+        return;
+      }
+    }
     try{alternate.removeItem(key)}catch(_){}
   },
   removeItem(key){try{localStorage.removeItem(key)}catch(_){}try{sessionStorage.removeItem(key)}catch(_){}}
@@ -428,6 +490,7 @@ async function getSession(){
     if(error)throw error;
     currentUser=data.session?.user||null;
     if(!currentUser)return false;
+    await storageWait(preloadFleet(currentUser.id));
     currentUser.user_metadata=currentUser.user_metadata||{};
     try{
       const rolePromise=supabaseClient.rpc('get_my_sbi_status');
@@ -471,6 +534,7 @@ async function logUserConnection(action){
 }
 
 function setSbiRememberMode(remember){
+  try{sessionStorage.removeItem('sbi-auth-tab-only')}catch(_){}
   SBI_REMEMBER_LOGIN=!!remember;
   try{localStorage.setItem(SBI_REMEMBER_KEY,SBI_REMEMBER_LOGIN?'true':'false')}catch(_){ }
   // Avoid silently reusing a token from the other storage mode.
@@ -646,7 +710,7 @@ function ensureSbiExtraOptionsStyles(){
 const CHARIOT_SELECT_FIELDS='*';
 function hydrateCachedChariots(){
   try{
-    const cached=JSON.parse(localStorage.getItem('sbi:fleet:'+currentUser?.id)||'null');
+    const cached=JSON.parse(fleetMemory.get('sbi:fleet:'+currentUser?.id)||localStorage.getItem('sbi:fleet:'+currentUser?.id)||'null');
     if(!Array.isArray(cached?.rows))return false;
     CHARIOTS=cached.rows;
     return true;
@@ -671,7 +735,7 @@ async function loadChariots(){
       if(Number.isFinite(da)&&Number.isFinite(db)&&db!==da)return db-da;
       return Number(b.id||0)-Number(a.id||0);
     });
-    try{localStorage.setItem('sbi:fleet:'+currentUser?.id,JSON.stringify({savedAt:Date.now(),rows:CHARIOTS}))}catch(_){ }
+    try{cacheFleet()}catch(_){ }
     return CHARIOTS;
   }catch(primaryError){
     // Only use a fallback when the original query actually fails.
@@ -686,12 +750,12 @@ async function loadChariots(){
         if(Number.isFinite(da)&&Number.isFinite(db)&&db!==da)return db-da;
         return Number(b.id||0)-Number(a.id||0);
       });
-      try{localStorage.setItem('sbi:fleet:'+currentUser?.id,JSON.stringify({savedAt:Date.now(),rows:CHARIOTS}))}catch(_){ }
+      try{cacheFleet()}catch(_){ }
       return CHARIOTS;
     }catch(fallbackError){
       // Do not silently convert a connection/permission error into a fake 0.
       try{
-        const cached=JSON.parse(localStorage.getItem('sbi:fleet:'+currentUser?.id)||'null');
+        const cached=JSON.parse(fleetMemory.get('sbi:fleet:'+currentUser?.id)||localStorage.getItem('sbi:fleet:'+currentUser?.id)||'null');
         if(Array.isArray(cached?.rows)&&cached.rows.length){sbiSnapshot.live=0;CHARIOTS=cached.rows;return CHARIOTS}
       }catch(_){ }
       throw fallbackError||primaryError;
@@ -2027,7 +2091,7 @@ async function deleteChariotFromList(id){
   // chariotsPage() hydrates this cache first, so leaving the old row here
   // would make the deleted chariot reappear immediately after the refresh.
   CHARIOTS=CHARIOTS.filter(row=>String(row.qr_id)!==String(id));
-  try{localStorage.setItem('sbi:fleet:'+currentUser?.id,JSON.stringify({savedAt:Date.now(),rows:CHARIOTS}))}catch(_){}
+  try{cacheFleet()}catch(_){}
   toastCardUpdate(identity,'supprimé');
   await chariotsPage();
   return true;

@@ -319,3 +319,11 @@ test('A failed signed bundle offers the validated APK and requires confirmation'
     assert.equal(a.buttons[0].label.textContent,'Voir la version 0.1.36');
   }
 });
+
+test('Android home keeps the admin add button visible and opens quick creation', () => {
+  const title=read('dashboard.html').match(/<section class="ip-title">([\s\S]*?)<\/section>/)[1];
+  assert.match(title,/<a class="admin-only-nav hidden" aria-label="Ajouter un chariot" href="nouveau-chariot\.html">/);
+  const styles=read('css/first-view.css');
+  assert.doesNotMatch(styles,/\.apk-home[^{]*\.ip-title\s+a[^{]*\{[^}]*display:\s*none/);
+  assert.match(read('nouveau-chariot.html'),/get\('id'\) \? 'full' : 'quick'/);
+});

@@ -233,7 +233,22 @@ body{display:block!important;padding:0 18px 24px!important;background:#f3f6fa!im
 .manual-redesign .destination-native-select{position:absolute!important;width:1px!important;height:1px!important;min-height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
 .manual-redesign #mDestinationSearch{width:100%!important;min-height:46px!important;padding:10px 13px!important;border:1px solid #bdcfe2!important;border-radius:9px!important;background:#fff!important;color:#172f4b!important;font:15px Arial,sans-serif!important}
 .manual-redesign #mDestinationSearch:focus{outline:0;border-color:#3987df!important;box-shadow:0 0 0 3px rgba(35,126,221,.13)!important}
-.manual-redesign .fiche-wilaya-picker{position:relative;width:100%;min-width:0}.manual-redesign .fiche-wilaya-options{position:absolute;top:calc(100% + 5px);left:0;right:0;z-index:10040;max-height:min(42vh,320px);overflow-y:auto;background:#fff;border:1px solid #cbd9e5;border-radius:10px;box-shadow:0 10px 28px rgba(15,45,70,.2);overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.manual-redesign .fiche-wilaya-options[hidden]{display:none!important}.manual-redesign .fiche-wilaya-option{display:flex;width:100%;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;text-align:left;border:0;border-bottom:1px solid #edf1f5;background:#fff;color:#173b5a;font:inherit;cursor:pointer}.manual-redesign .fiche-wilaya-option:last-child{border-bottom:0}.manual-redesign .fiche-wilaya-option strong{font-size:14px;font-weight:700}.manual-redesign .fiche-wilaya-option span{font-size:12px;color:#627b95}.manual-redesign .fiche-wilaya-option:hover,.manual-redesign .fiche-wilaya-option:focus{background:#eef6ff;outline:none}.manual-redesign .fiche-wilaya-options::-webkit-scrollbar{width:9px}.manual-redesign .fiche-wilaya-options::-webkit-scrollbar-thumb{background:#9299a0;border-radius:8px;border:2px solid #fff}</style><style id="manual-scroll-guidance">
+.manual-redesign .fiche-wilaya-picker{position:relative;width:100%;min-width:0}.manual-redesign .fiche-wilaya-options{position:absolute;top:calc(100% + 5px);left:0;right:0;z-index:10040;max-height:min(42vh,320px);overflow-y:auto;background:#fff;border:1px solid #cbd9e5;border-radius:10px;box-shadow:0 10px 28px rgba(15,45,70,.2);overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.manual-redesign .fiche-wilaya-options[hidden]{display:none!important}.manual-redesign .fiche-wilaya-option{display:flex;width:100%;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;text-align:left;border:0;border-bottom:1px solid #edf1f5;background:#fff;color:#173b5a;font:inherit;cursor:pointer}.manual-redesign .fiche-wilaya-option:last-child{border-bottom:0}.manual-redesign .fiche-wilaya-option strong{font-size:14px;font-weight:700}.manual-redesign .fiche-wilaya-option span{font-size:12px;color:#627b95}.manual-redesign .fiche-wilaya-option:hover,.manual-redesign .fiche-wilaya-option:focus{background:#eef6ff;outline:none}.manual-redesign .fiche-wilaya-options::-webkit-scrollbar{width:9px}.manual-redesign .fiche-wilaya-options::-webkit-scrollbar-thumb{background:#9299a0;border-radius:8px;border:2px solid #fff}
+.manual-redesign .fiche-wilaya-options.opens-up{top:auto;bottom:calc(100% + 5px)}
+.manual-redesign .fiche-wilaya-option{touch-action:pan-y;min-height:46px}
+.manual-redesign .fiche-wilaya-option[aria-selected=true]{background:#dceeff;box-shadow:inset 4px 0 #1474be}
+body:has(#ficheWilayaOptions:not([hidden])) #manualScrollHint{visibility:hidden}
+@media(max-width:900px){
+ .manual-redesign #mDestinationSearch,.manual-redesign #mDestinationCustom{font-size:16px!important}
+ .manual-redesign .fiche-wilaya-option[data-wilaya] span{display:none}
+ .manual-redesign .fiche-wilaya-option[data-wilaya]{justify-content:center}
+}
+@media screen{
+ .ip-dark .manual-redesign :is(.fiche-wilaya-options,.fiche-wilaya-option){background:#152938;color:#eef6ff;border-color:#405b70}
+ .ip-dark .manual-redesign .fiche-wilaya-option:is(:focus,:hover,[aria-selected=true]){background:#244968;box-shadow:inset 4px 0 #60dbcd}
+ .ip-dark .manual-redesign .fiche-wilaya-option span{color:#bed3e3}
+}
+</style><style id="manual-scroll-guidance">
 #manualScrollHint{position:fixed;z-index:1000;right:18px;left:auto!important;bottom:18px;min-height:48px;display:flex;align-items:center;justify-content:center;gap:9px;padding:0 17px;border:1px solid #b8d3f4;border-radius:999px;background:#1769c2;color:#fff;box-shadow:0 5px 18px rgba(20,55,95,.24);cursor:pointer;font:700 14px/1.2 Arial,sans-serif;transition:background .18s,transform .18s}
 #manualScrollHint[hidden]{display:none!important}
 #manualScrollHint:hover,#manualScrollHint:focus-visible{background:#0e4f98;transform:translateY(-2px);outline:3px solid rgba(23,105,194,.2);outline-offset:2px}
@@ -257,8 +272,7 @@ body{display:block!important;padding:0 18px 24px!important;background:#f3f6fa!im
     <div class="manual-grid client-grid">
       <div><label for="mClient"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Nom du client</span></label><input id="mClient" list="savedClientNames" autocomplete="off" placeholder="NOM DU CLIENT" style="text-transform:uppercase"><datalist id="savedClientNames"></datalist></div>
       <div class="client-logo-field"><label for="mClientLogo"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg><span>Logo du client (facultatif)</span></label><input id="mClientLogo" type="file" accept="image/*"><small>Le logo est mémorisé dans ce navigateur pour ce client.</small><button type="button" id="removeClientLogo" class="soft-button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 10v6m4-6v6"/></svg>Supprimer le logo enregistré</button></div>
-      <div><label for="mDestinationSearch"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span>Destination</span></label><div class="fiche-wilaya-picker"><input id="mDestinationSearch" type="text" autocomplete="off" placeholder="Wilaya (numéro) ou adresse de livraison" aria-label="Rechercher une wilaya par numéro ou nom" aria-autocomplete="list" aria-controls="ficheWilayaOptions" aria-expanded="false"><div id="ficheWilayaOptions" class="fiche-wilaya-options" role="listbox" hidden></div></div>
-atalist>
+      <div><label for="mDestinationSearch"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span>Destination</span></label><div class="fiche-wilaya-picker"><input id="mDestinationSearch" type="text" autocomplete="off" role="combobox" enterkeyhint="done" maxlength="180" placeholder="N° de wilaya, nom ou adresse" aria-label="Rechercher une wilaya par numéro ou nom" aria-autocomplete="list" aria-controls="ficheWilayaOptions" aria-expanded="false"><div id="ficheWilayaOptions" aria-label="Destinations" class="fiche-wilaya-options" role="listbox" hidden></div></div>
         <select id="mDestination" class="destination-native-select" aria-hidden="true" tabindex="-1">
           <option value="">Choisir une wilaya…</option><option value="__empty__">Laisser vide</option>
           <option value="Adrar">01 — Adrar</option><option value="Chlef">02 — Chlef</option><option value="Laghouat">03 — Laghouat</option><option value="Oum El Bouaghi">04 — Oum El Bouaghi</option><option value="Batna">05 — Batna</option><option value="Béjaïa">06 — Béjaïa</option><option value="Biskra">07 — Biskra</option><option value="Béchar">08 — Béchar</option><option value="Blida">09 — Blida</option><option value="Bouira">10 — Bouira</option><option value="Tamanrasset">11 — Tamanrasset</option><option value="Tébessa">12 — Tébessa</option><option value="Tlemcen">13 — Tlemcen</option><option value="Tiaret">14 — Tiaret</option><option value="Tizi Ouzou">15 — Tizi Ouzou</option><option value="Alger">16 — Alger</option><option value="Djelfa">17 — Djelfa</option><option value="Jijel">18 — Jijel</option><option value="Sétif">19 — Sétif</option><option value="Saïda">20 — Saïda</option><option value="Skikda">21 — Skikda</option><option value="Sidi Bel Abbès">22 — Sidi Bel Abbès</option><option value="Annaba">23 — Annaba</option><option value="Guelma">24 — Guelma</option><option value="Constantine">25 — Constantine</option><option value="Médéa">26 — Médéa</option><option value="Mostaganem">27 — Mostaganem</option><option value="M’Sila">28 — M’Sila</option><option value="Mascara">29 — Mascara</option><option value="Ouargla">30 — Ouargla</option><option value="Oran">31 — Oran</option><option value="El Bayadh">32 — El Bayadh</option><option value="Illizi">33 — Illizi</option><option value="Bordj Bou Arréridj">34 — Bordj Bou Arréridj</option><option value="Boumerdès">35 — Boumerdès</option><option value="El Tarf">36 — El Tarf</option><option value="Tindouf">37 — Tindouf</option><option value="Tissemsilt">38 — Tissemsilt</option><option value="El Oued">39 — El Oued</option><option value="Khenchela">40 — Khenchela</option><option value="Souk Ahras">41 — Souk Ahras</option><option value="Tipaza">42 — Tipaza</option><option value="Mila">43 — Mila</option><option value="Aïn Defla">44 — Aïn Defla</option><option value="Naâma">45 — Naâma</option><option value="Aïn Témouchent">46 — Aïn Témouchent</option><option value="Ghardaïa">47 — Ghardaïa</option><option value="Relizane">48 — Relizane</option><option value="Timimoun">49 — Timimoun</option><option value="Bordj Badji Mokhtar">50 — Bordj Badji Mokhtar</option><option value="Ouled Djellal">51 — Ouled Djellal</option><option value="Béni Abbès">52 — Béni Abbès</option><option value="In Salah">53 — In Salah</option><option value="In Guezzam">54 — In Guezzam</option><option value="Touggourt">55 — Touggourt</option><option value="Djanet">56 — Djanet</option><option value="El M’Ghair">57 — El M’Ghair</option><option value="El Meniaa">58 — El Meniaa</option><option value="Aflou">59 — Aflou</option><option value="Barika">60 — Barika</option><option value="El Kantara">61 — El Kantara</option><option value="Bir El Ater">62 — Bir El Ater</option><option value="El Aricha">63 — El Aricha</option><option value="Ksar Chellala">64 — Ksar Chellala</option><option value="Aïn Ouessara">65 — Aïn Ouessara</option><option value="Messaad">66 — Messaad</option><option value="Ksar El Boukhari">67 — Ksar El Boukhari</option><option value="Bou Saâda">68 — Bou Saâda</option><option value="El Abiodh Sidi Cheikh">69 — El Abiodh Sidi Cheikh</option>
@@ -374,7 +388,9 @@ async function printDeliveryFiche(){
  const qr=new URLSearchParams(location.search).get('qr')||currentFicheAuditContext.qr_id||null;
  const chassis=String(currentFicheAuditContext.chassis_number||'').trim();
  const client=String(document.getElementById('mClient')?.value||currentFicheAuditContext.client_name||'').trim();
- const destination=String(document.getElementById('mDestinationCustom')?.value||document.getElementById('mDestination')?.value||currentFicheAuditContext.destination||'').trim();
+ destinationPicker.commit();
+ const destination=ficheDestinationValue();
+ showFicheDestination(destination);
  const meta=user.user_metadata||{};
  const userName=String((typeof getUserDisplayName==='function'?getUserDisplayName():'')||meta.full_name||meta.name||meta.display_name||user.email||'Utilisateur').trim();
  pendingPhysicalPrint={user_id:user.id,user_email:user.email||null,user_name:userName,qr_id:qr,chassis_number:chassis||null,client_name:client||null,destination:destination||null,print_type:'fiche_livraison'};
@@ -459,7 +475,6 @@ function saveClientName(value){
  refreshClientNameSuggestions();
 }
 function ficheText(value,fallback='—'){return String(value??'').trim()||fallback}
-function ficheDestinationForPaper(value,fallback='—'){return ficheText(value,fallback).replace(/^\s*\d{1,2}\s*[-–—]\s*/,'').trim()}
 function formatFicheHeight(value){const height=String(value??'').trim().replace(/\s*M$/i,'');return height?height+' M':''}
 function isSpecialHandlingModel(value){return ['GERBEUR ÉLECTRIQUE','GERBEUR ELECTRIQUE','GERBEUR MAIN CENTRE','TRANSPALETTE'].includes(String(value||'').trim().toLocaleUpperCase('fr'));}function setEngineDisplay(value){const name=String(value||'').trim();const isSpecial=isSpecialHandlingModel(name);const isTranspalette=name.toLocaleUpperCase('fr')==='TRANSPALETTE';const label=document.getElementById('engineLabel');const engine=document.getElementById('engine');const specs=document.querySelector('.specs');const mastLabel=document.getElementById('mastLabel');if(specs){specs.classList.toggle('special-layout',isSpecial);specs.classList.toggle('transpalette-layout',isTranspalette);}if(label){label.textContent=isSpecial?'MODÈLE':'MOTEUR';label.style.display='';}if(mastLabel)mastLabel.textContent=isSpecial?'HAUTEUR':'TYPE DE MÂT';if(engine){engine.textContent=ficheText(name);engine.style.display='';engine.style.fontSize=isTranspalette?'14pt':'';engine.style.whiteSpace=isTranspalette?'nowrap':'';engine.style.setProperty('--engine-print-size',isTranspalette?'14pt':'24pt');}}
 function clientLogoKey(name){return 'sbi-fiche-client-logo:'+String(name||'').trim().toLocaleUpperCase('fr')}
@@ -600,7 +615,7 @@ function setupShowroomBatch(batch,machines){
  set('mEquipmentType',first.equipment_type?'CHARIOT TÉLESCOPIQUE':'');
  set('mClient',batch.showroom||'');set('mDestination','__custom__');
  const dest=document.getElementById('mDestinationCustom');if(dest){dest.value=batch.address||batch.showroom||'';dest.hidden=false;}
- const search=document.getElementById('mDestinationSearch');if(search)search.value=batch.address||batch.showroom||'';
+ syncDestinationSearch('__custom__');
  set('mCapacity',fmtCapacity(first.capacity)||first.capacity);set('mEngine',first.engine);set('mMast',first.mast_type);set('mHeight',formatFicheHeight(first.lifting_height));
  const forkValue=String(first.fork_dimension||'').trim(),forkParts=forkValue.match(/^(.*?)\s*\(longueur\)\s*·\s*(.*?)\s*\(écartement\)$/i);
  set('mFork',forkParts?forkParts[1].trim():forkValue.replace(/\s*\((?:longueur|écartement)\)\s*$/i,'').trim());
@@ -638,7 +653,7 @@ async function loadDeliveryFiche(){
    }catch(e){console.error('Préparation des fiches showroom impossible',e);document.getElementById('sheet').innerHTML='<div class="error">Impossible de charger les chariots sélectionnés. Revenez au stock central et réessayez.</div>';return}}
    document.getElementById('manualPanel').classList.add('open');
    document.getElementById('client').textContent='NOM DU CLIENT';
-   document.getElementById('destination').textContent='DESTINATION';
+   showFicheDestination(ficheDestinationValue());
    
    document.getElementById('capacity').textContent='—';
    document.getElementById('engine').textContent='—';
@@ -681,7 +696,6 @@ async function loadDeliveryFiche(){
   updateTelehandlerFicheOptions();
   updateGerbeurHeightOption();
   applyManualFiche();
-  document.getElementById('destination').textContent=ficheDestinationForPaper(plan?.destination||c.destination||c.delivery_destination,'').toLocaleUpperCase('fr');
   document.getElementById('capacity').textContent=ficheText(fmtCapacity(c.capacity)||c.capacity);
   setEngineDisplay(ficheText(c.engine,''));
   document.getElementById('mast').textContent=isSpecialHandlingModel(c.engine)?ficheText(formatFicheHeight(c.lifting_height)):ficheText((c.mast_type||'')+(c.lifting_height?' '+formatFicheHeight(c.lifting_height):''));
@@ -696,55 +710,150 @@ function fitFicheText(){const sold=document.getElementById('sold'),showSold=docu
 function normalizeWilayaSearch(value){return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’']/g,' ').replace(/[^a-zA-Z0-9 ]/g,' ').replace(/\s+/g,' ').trim().toLocaleLowerCase('fr');}
 const ALGERIA_WILAYAS=[["01","Adrar"],["02","Chlef"],["03","Laghouat"],["04","Oum El Bouaghi"],["05","Batna"],["06","Béjaïa"],["07","Biskra"],["08","Béchar"],["09","Blida"],["10","Bouira"],["11","Tamanrasset"],["12","Tébessa"],["13","Tlemcen"],["14","Tiaret"],["15","Tizi Ouzou"],["16","Alger"],["17","Djelfa"],["18","Jijel"],["19","Sétif"],["20","Saïda"],["21","Skikda"],["22","Sidi Bel Abbès"],["23","Annaba"],["24","Guelma"],["25","Constantine"],["26","Médéa"],["27","Mostaganem"],["28","M’Sila"],["29","Mascara"],["30","Ouargla"],["31","Oran"],["32","El Bayadh"],["33","Illizi"],["34","Bordj Bou Arréridj"],["35","Boumerdès"],["36","El Tarf"],["37","Tindouf"],["38","Tissemsilt"],["39","El Oued"],["40","Khenchela"],["41","Souk Ahras"],["42","Tipaza"],["43","Mila"],["44","Aïn Defla"],["45","Naâma"],["46","Aïn Témouchent"],["47","Ghardaïa"],["48","Relizane"],["49","Timimoun"],["50","Bordj Badji Mokhtar"],["51","Ouled Djellal"],["52","Béni Abbès"],["53","In Salah"],["54","In Guezzam"],["55","Touggourt"],["56","Djanet"],["57","El M’Ghair"],["58","El Meniaa"],["59","Aflou"],["60","Barika"],["61","El Kantara"],["62","Bir El Ater"],["63","El Aricha"],["64","Ksar Chellala"],["65","Aïn Ouessara"],["66","Messaad"],["67","Ksar El Boukhari"],["68","Bou Saâda"],["69","El Abiodh Sidi Cheikh"]];
 function findWilayaFromSearch(value){
- const raw=String(value||'').trim();if(!raw)return null;
+ const raw=String(value||'').trim();
+ if(!raw)return null;
+ // A street number followed by an address is not a wilaya code.
+ const pair=raw.match(/^(\d{1,2})(?:\s*[-–—:]\s*(.+))?$/);
+ if(pair){
+  const code=pair[1].padStart(2,'0');
+  return ALGERIA_WILAYAS.find(([c,name])=>c===code&&(!pair[2]||normalizeWilayaSearch(pair[2])===normalizeWilayaSearch(name)))||null;
+ }
  const normalized=normalizeWilayaSearch(raw);
- const codeMatch=raw.match(/^\s*(\d{1,2})(?:\s*[-–—:]\s*.*)?$/);
- if(codeMatch){const code=String(Number(codeMatch[1])).padStart(2,'0');return ALGERIA_WILAYAS.find(w=>w[0]===code)||null;}
- return ALGERIA_WILAYAS.find(w=>normalizeWilayaSearch(w[1])===normalized)||null;
+ return ALGERIA_WILAYAS.find(([,name])=>normalizeWilayaSearch(name)===normalized)||null;
 }
 function syncDestinationSearch(value){
- const search=document.getElementById('mDestinationSearch');if(!search)return;
- if(value==='__empty__'){search.value='Laisser vide';return;}
- if(value==='__custom__'){search.value='Saisie manuelle';return;}
- const found=ALGERIA_WILAYAS.find(w=>w[1].toLocaleLowerCase('fr')===String(value||'').toLocaleLowerCase('fr'));
- search.value=found?found[0]+' — '+found[1]:(value||'');
+ const search=document.getElementById('mDestinationSearch');
+ const found=findWilayaFromSearch(value);
+ search.value=value==='__empty__'?'Laisser vide':value==='__custom__'?'Saisie manuelle':
+  found?found.join(' — '):(value||'');
 }
-function applyWilayaSearch(){
- const search=document.getElementById('mDestinationSearch'),select=document.getElementById('mDestination');if(!search||!select)return;
- const raw=search.value.trim();
- if(!raw){select.value='';select.dispatchEvent(new Event('change',{bubbles:true}));return;}
- const normalized=normalizeWilayaSearch(raw);
- if(normalized==='laisser vide'){select.value='__empty__';select.dispatchEvent(new Event('change',{bubbles:true}));return;}
- if(normalized==='saisie manuelle'){select.value='__custom__';select.dispatchEvent(new Event('change',{bubbles:true}));return;}
- const found=findWilayaFromSearch(raw);
- if(found){select.value=found[1];syncDestinationSearch(select.value);select.dispatchEvent(new Event('change',{bubbles:true}));}
+function ficheDestinationValue(){
+ const value=selectedOrCustom('mDestination');
+ if(document.getElementById('mDestination').value==='__custom__')return value;
+ return findWilayaFromSearch(value)?.[1]||value;
 }
-function selectedOrCustom(id){const el=document.getElementById(id);if(!el)return '';if(el.value==='__empty__')return '';if(el.value==='Autre…'||el.value==='__custom__')return (document.getElementById(id+'Custom')?.value||'').trim();return el.value.trim();}function updateTelehandlerFicheOptions(){const tele=document.getElementById('mEquipmentType')?.value==='CHARIOT TÉLESCOPIQUE';[['mCapacity','4T'],['mEngine','CUMMINS'],['mHeight','18M'],['mColor','Rouge']].forEach(([id,value])=>{const el=document.getElementById(id);if(!el)return;if(!el.dataset.originalOptions)el.dataset.originalOptions=el.innerHTML;if(tele){el.innerHTML='<option value="'+value+'">'+value+'</option>';el.value=value;}else if(el.dataset.originalOptions){const current=el.value;el.innerHTML=el.dataset.originalOptions;if(Array.from(el.options).some(option=>option.value===current))el.value=current;}});const specs=document.querySelector('.specs');if(specs){specs.classList.toggle('telehandler-layout',tele);const mastLabel=document.getElementById('mastLabel');if(mastLabel)mastLabel.textContent=tele?'HAUTEUR DE LEVAGE':'TYPE DE MÂT';}}
-function applyManualFiche(){updateTelehandlerFicheOptions();const client=document.getElementById('mClient').value.trim();const destination=selectedOrCustom('mDestination');const capacity=selectedOrCustom('mCapacity');const engine=selectedOrCustom('mEngine');const equipmentType=document.getElementById('mEquipmentType').value;const color=selectedOrCustom('mColor');const mastType=selectedOrCustom('mMast');const height=document.getElementById('mHeight').value.trim();const mast=isSpecialHandlingModel(engine)?height:[mastType,height].filter(Boolean).join(' ');const fork=selectedOrCustom('mFork');const extraOptions=document.getElementById('mOptions').value.trim();document.getElementById('extraOptionsText').textContent=extraOptions;document.getElementById('extraOptions').style.display=extraOptions?'block':'none';setClientDisplay(client||'CLIENT');document.getElementById('destination').textContent=ficheDestinationForPaper(destination,'').toLocaleUpperCase('fr');document.getElementById('capacity').textContent=capacity||'—';document.getElementById('equipmentType').textContent=equipmentType?'TÉLESCOPIQUE':'—';document.getElementById('color').textContent=color||'—';setEngineDisplay(engine);document.getElementById('mast').textContent=equipmentType?height||'—':mast||'—';document.getElementById('fork').textContent=fork||'—';document.title='Fiche livraison — '+(client||'SBI');fitFicheText();}
-function updateGerbeurHeightOption(){const engine=document.getElementById('mEngine');const height=document.getElementById('mHeight');if(!engine||!height)return;const model=engine.value.trim().toLocaleUpperCase('fr'),isGerbeur=model==='GERBEUR ÉLECTRIQUE'||model==='GERBEUR ELECTRIQUE',isTranspalette=model==='TRANSPALETTE';height.hidden=isTranspalette;if(isTranspalette)height.value='';const option=Array.from(height.options).find(o=>o.value==='3.5M');if(isGerbeur&&!option){const newOption=new Option('3.5M','3.5M');const before=Array.from(height.options).find(o=>o.value==='4M');height.add(newOption,before||null);}else if(!isGerbeur&&option){const wasSelected=height.value==='3.5M';option.remove();if(wasSelected){height.value='';applyManualFiche();}}}function renderFicheWilayaOptions(){
- const input=document.getElementById('mDestinationSearch'),list=document.getElementById('ficheWilayaOptions');if(!input||!list)return;
- const q=normalizeWilayaSearch(input.value);
- const matches=ALGERIA_WILAYAS.filter(([code,name])=>!q||normalizeWilayaSearch(code+' '+name).includes(q));
- const rows=matches.map(([code,name])=>'<button type="button" class="fiche-wilaya-option" role="option" data-wilaya="'+code+'"><strong>'+code+' - '+name+'</strong><span>Wilaya d’Algérie</span></button>');
- rows.push('<button type="button" class="fiche-wilaya-option" role="option" data-special="__empty__"><strong>Laisser vide</strong><span>Ne pas afficher de destination</span></button>');
- rows.push('<button type="button" class="fiche-wilaya-option" role="option" data-special="__custom__"><strong>Saisie manuelle</strong><span>Saisir une ville ou une adresse</span></button>');
- list.innerHTML=rows.join('');list.hidden=rows.length===0;input.setAttribute('aria-expanded',String(!list.hidden));
+function showFicheDestination(value){
+ document.getElementById('destination').textContent=value.toLocaleUpperCase('fr');
 }
-(function initFicheWilayaPicker(){
- const input=document.getElementById('mDestinationSearch'),list=document.getElementById('ficheWilayaOptions'),select=document.getElementById('mDestination');if(!input||!list||!select)return;
- input.addEventListener('focus',()=>renderFicheWilayaOptions());
- input.addEventListener('input',()=>renderFicheWilayaOptions());
+const destinationPicker=(()=>{
+ const input=document.getElementById('mDestinationSearch');
+ const list=document.getElementById('ficheWilayaOptions');
+ const select=document.getElementById('mDestination');
+ const custom=document.getElementById('mDestinationCustom');
+ let editing=false, active=-1;
+ function position(){
+  if(list.hidden)return;
+  const rect=input.getBoundingClientRect(), view=window.visualViewport;
+  const top=view?.offsetTop||0, height=view?.height||window.innerHeight;
+  const above=rect.top-top-12, below=top+height-rect.bottom-12;
+  const up=below<Math.min(240,list.scrollHeight)&&above>below;
+  list.classList.toggle('opens-up',up);
+  list.style.maxHeight=Math.max(48,Math.min(320,up?above:below))+'px';
+ }
+ function close(){
+  list.hidden=true;
+  input.setAttribute('aria-expanded','false');
+  input.removeAttribute('aria-activedescendant');
+  active=-1;
+ }
+ function open(){
+  const q=editing?normalizeWilayaSearch(input.value):'';
+  const matches=ALGERIA_WILAYAS.filter(([code,name])=>!q||normalizeWilayaSearch(code+' '+name).includes(q));
+  const exact=editing?findWilayaFromSearch(input.value):null;
+  if(exact&&matches[0]!==exact){
+   const index=matches.indexOf(exact);
+   if(index>=0)matches.splice(index,1);
+   matches.unshift(exact);
+  }
+  const rows=matches.map(([code,name])=>'<button type="button" tabindex="-1" class="fiche-wilaya-option" role="option" data-wilaya="'+code+'"><strong>'+code+' - '+name+'</strong><span>Wilaya d’Algérie</span></button>');
+  rows.push('<button type="button" tabindex="-1" class="fiche-wilaya-option" role="option" data-special="__empty__"><strong>Laisser vide</strong><span>Ne pas afficher de destination</span></button>');
+  rows.push('<button type="button" tabindex="-1" class="fiche-wilaya-option" role="option" data-special="__custom__"><strong>Saisie manuelle</strong><span>Saisir une ville ou une adresse</span></button>');
+  list.innerHTML=rows.join('');
+  Array.from(list.children).forEach((row,i)=>{row.id='ficheDestOption'+i;row.setAttribute('aria-selected','false')});
+  active=-1;
+  input.removeAttribute('aria-activedescendant');
+  input.setAttribute('aria-expanded','true');
+  list.hidden=false;
+  list.scrollTop=0;
+  position();
+ }
+ function choose(value,address='',focusManual=false){
+  editing=false;
+  close();
+  if(value==='__custom__')custom.value=address;
+  select.value=value;
+  select.dispatchEvent(new Event('change',{bubbles:true}));
+  if(focusManual)custom.focus();
+ }
+ function commit(){
+  if(!editing){close();return}
+  const raw=input.value.trim(), match=findWilayaFromSearch(raw);
+  if(!raw||match)choose(match?match[1]:'');
+  else if(normalizeWilayaSearch(raw)==='laisser vide')choose('__empty__');
+  else if(normalizeWilayaSearch(raw)==='saisie manuelle')choose('__custom__',select.value==='__custom__'?custom.value:'');
+  else choose('__custom__',raw);
+ }
+ function pick(row){
+  const value=row.dataset.special||ALGERIA_WILAYAS.find(([code])=>code===row.dataset.wilaya)?.[1];
+  if(!value)return;
+  const address=editing?input.value.trim():select.value==='__custom__'?custom.value:'';
+  choose(value,address,value==='__custom__');
+  if(value!=='__custom__')input.blur();
+ }
+ input.addEventListener('focus',()=>{open();input.select()});
+ input.addEventListener('click',()=>{if(list.hidden)open()});
+ input.addEventListener('input',()=>{
+  editing=true;
+  const raw=input.value.trim();
+  showFicheDestination(findWilayaFromSearch(raw)?.[1]||raw);
+  if(document.activeElement===input)open();
+  else commit();
+ });
+ input.addEventListener('blur',commit);
+ // Keep focus on the combobox until the click. Touch scrolling stays native.
+ list.addEventListener('pointerdown',e=>{if(e.target.closest('.fiche-wilaya-option'))e.preventDefault()});
  list.addEventListener('mousedown',e=>{if(e.target.closest('.fiche-wilaya-option'))e.preventDefault()});
  list.addEventListener('click',e=>{
-  const option=e.target.closest('.fiche-wilaya-option');if(!option)return;
-  if(option.dataset.wilaya){const found=ALGERIA_WILAYAS.find(w=>w[0]===option.dataset.wilaya);if(found)select.value=found[1];}
-  else if(option.dataset.special)select.value=option.dataset.special;
-  syncDestinationSearch(select.value);list.hidden=true;input.setAttribute('aria-expanded','false');select.dispatchEvent(new Event('change',{bubbles:true}));input.focus();
+  const row=e.target.closest('.fiche-wilaya-option');
+  if(row)pick(row);
  });
- input.addEventListener('keydown',e=>{if(e.key==='Escape'){list.hidden=true;input.setAttribute('aria-expanded','false')}});
- document.addEventListener('click',e=>{if(!e.target.closest('.fiche-wilaya-picker')){list.hidden=true;input.setAttribute('aria-expanded','false')}});
- input.addEventListener('blur',()=>setTimeout(()=>{if(list.hidden)return;const current=select.value;if(!findWilayaFromSearch(input.value)&&!['Laisser vide','Saisie manuelle'].includes(input.value.trim()))syncDestinationSearch(current);list.hidden=true;input.setAttribute('aria-expanded','false')},120));
+ input.addEventListener('keydown',e=>{
+  if(e.isComposing||e.keyCode===229)return;
+  if(e.key==='Escape'){
+   e.preventDefault();editing=false;close();
+   syncDestinationSearch(select.value);
+   showFicheDestination(ficheDestinationValue());
+  }else if(e.key==='Enter'){
+   e.preventDefault();
+   if(active>=0)pick(list.children[active]);
+   else{commit();input.blur()}
+  }else if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+   e.preventDefault();
+   if(list.hidden)open();
+   const options=list.children, down=e.key==='ArrowDown';
+   if(active>=0)options[active].setAttribute('aria-selected','false');
+   active=active<0?(down?0:options.length-1):Math.max(0,Math.min(options.length-1,active+(down?1:-1)));
+   const row=options[active];
+   row.setAttribute('aria-selected','true');
+   input.setAttribute('aria-activedescendant',row.id);
+   row.scrollIntoView({block:'nearest'});
+  }
+ });
+ document.addEventListener('click',e=>{if(!list.hidden&&!e.target.closest('.fiche-wilaya-picker'))commit()});
+ window.addEventListener('resize',position);
+ window.addEventListener('scroll',position,{passive:true});
+ window.visualViewport?.addEventListener('resize',position);
+ window.visualViewport?.addEventListener('scroll',position);
+ select.addEventListener('change',()=>{
+  custom.hidden=select.value!=='__custom__';
+  syncDestinationSearch(select.value);
+ });
+ syncDestinationSearch(select.value);
+ return {commit};
 })();
-document.getElementById('mDestination').addEventListener('change',()=>syncDestinationSearch(document.getElementById('mDestination').value));syncDestinationSearch(document.getElementById('mDestination').value);document.getElementById('mEngine').addEventListener('change',updateGerbeurHeightOption);updateGerbeurHeightOption();document.getElementById('mClientLogo').addEventListener('change',saveClientLogo);document.getElementById('mClient').addEventListener('change',()=>saveClientName(document.getElementById('mClient').value));document.getElementById('mClient').addEventListener('blur',()=>saveClientName(document.getElementById('mClient').value));refreshClientNameSuggestions();document.getElementById('removeClientLogo').addEventListener('click',async()=>{const name=document.getElementById('mClient').value.trim();if(!name){alert('Saisissez le nom du client.');return}try{await clientLogoDelete(clientLogoKey(name));try{localStorage.removeItem(clientLogoKey(name))}catch(e){}await setClientDisplay(name);document.getElementById('mClientLogo').value='';alert('Logo supprimé pour ce client dans ce navigateur.')}catch(e){console.error(e);alert('Impossible de supprimer le logo.')}});['sizeClient','sizeDestination','sizeStatus','sizeClientLogo'].forEach(id=>document.getElementById(id).addEventListener('input',fitFicheText));const showSoldStatus=document.getElementById('showSoldStatus');if(showSoldStatus){try{showSoldStatus.checked=localStorage.getItem('sbi:fiche:showSold')!=='false'}catch(e){}showSoldStatus.addEventListener('change',()=>{try{localStorage.setItem('sbi:fiche:showSold',String(showSoldStatus.checked))}catch(e){}fitFicheText();});}['mClient','mOptions','mDestinationCustom','mCapacityCustom','mMastCustom','mForkCustom'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('input',applyManualFiche);});document.getElementById('mEquipmentType').addEventListener('change',()=>{updateTelehandlerFicheOptions();applyManualFiche();});['mDestination','mCapacity','mEngine','mMast','mHeight','mFork','mColor'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('change',applyManualFiche);});['mDestination','mCapacity','mMast','mFork'].forEach(id=>{const el=document.getElementById(id);el.addEventListener('change',()=>{const custom=document.getElementById(id+'Custom');if(custom){custom.hidden=!(el.value==='Autre…'||el.value==='__custom__');if(!custom.hidden)custom.focus();}if(id==='mMast'){const height=document.getElementById('mHeight');if(height)height.hidden=false;}})});window.addEventListener('resize',()=>{fitFicheText();fitSheetOnScreen()});window.addEventListener('beforeprint',()=>{if(window.self!==window.top&&!document.body.classList.contains('qr-only-print'))document.body.classList.add('sbi-iframe-print');const sheet=document.getElementById('sheet');if(sheet)sheet.style.transform='none';['capacity','engine','mast','fork'].forEach(id=>{const el=document.getElementById(id);if(el)el.setAttribute('data-print-value',el.textContent.trim())});fitFicheText()});window.addEventListener('afterprint',()=>{document.body.classList.remove('sbi-iframe-print','showroom-batch-print');document.querySelectorAll('.batch-sheet').forEach(el=>el.remove());fitSheetOnScreen()});initPage(loadDeliveryFiche());
+function selectedOrCustom(id){const el=document.getElementById(id);if(!el)return '';if(el.value==='__empty__')return '';if(el.value==='Autre…'||el.value==='__custom__')return (document.getElementById(id+'Custom')?.value||'').trim();return el.value.trim();}function updateTelehandlerFicheOptions(){const tele=document.getElementById('mEquipmentType')?.value==='CHARIOT TÉLESCOPIQUE';[['mCapacity','4T'],['mEngine','CUMMINS'],['mHeight','18M'],['mColor','Rouge']].forEach(([id,value])=>{const el=document.getElementById(id);if(!el)return;if(!el.dataset.originalOptions)el.dataset.originalOptions=el.innerHTML;if(tele){el.innerHTML='<option value="'+value+'">'+value+'</option>';el.value=value;}else if(el.dataset.originalOptions){const current=el.value;el.innerHTML=el.dataset.originalOptions;if(Array.from(el.options).some(option=>option.value===current))el.value=current;}});const specs=document.querySelector('.specs');if(specs){specs.classList.toggle('telehandler-layout',tele);const mastLabel=document.getElementById('mastLabel');if(mastLabel)mastLabel.textContent=tele?'HAUTEUR DE LEVAGE':'TYPE DE MÂT';}}
+function applyManualFiche(){updateTelehandlerFicheOptions();const client=document.getElementById('mClient').value.trim();const destination=ficheDestinationValue();const capacity=selectedOrCustom('mCapacity');const engine=selectedOrCustom('mEngine');const equipmentType=document.getElementById('mEquipmentType').value;const color=selectedOrCustom('mColor');const mastType=selectedOrCustom('mMast');const height=document.getElementById('mHeight').value.trim();const mast=isSpecialHandlingModel(engine)?height:[mastType,height].filter(Boolean).join(' ');const fork=selectedOrCustom('mFork');const extraOptions=document.getElementById('mOptions').value.trim();document.getElementById('extraOptionsText').textContent=extraOptions;document.getElementById('extraOptions').style.display=extraOptions?'block':'none';setClientDisplay(client||'CLIENT');showFicheDestination(destination);document.getElementById('capacity').textContent=capacity||'—';document.getElementById('equipmentType').textContent=equipmentType?'TÉLESCOPIQUE':'—';document.getElementById('color').textContent=color||'—';setEngineDisplay(engine);document.getElementById('mast').textContent=equipmentType?height||'—':mast||'—';document.getElementById('fork').textContent=fork||'—';document.title='Fiche livraison — '+(client||'SBI');fitFicheText();}
+function updateGerbeurHeightOption(){const engine=document.getElementById('mEngine');const height=document.getElementById('mHeight');if(!engine||!height)return;const model=engine.value.trim().toLocaleUpperCase('fr'),isGerbeur=model==='GERBEUR ÉLECTRIQUE'||model==='GERBEUR ELECTRIQUE',isTranspalette=model==='TRANSPALETTE';height.hidden=isTranspalette;if(isTranspalette)height.value='';const option=Array.from(height.options).find(o=>o.value==='3.5M');if(isGerbeur&&!option){const newOption=new Option('3.5M','3.5M');const before=Array.from(height.options).find(o=>o.value==='4M');height.add(newOption,before||null);}else if(!isGerbeur&&option){const wasSelected=height.value==='3.5M';option.remove();if(wasSelected){height.value='';applyManualFiche();}}}
+document.getElementById('mEngine').addEventListener('change',updateGerbeurHeightOption);updateGerbeurHeightOption();document.getElementById('mClientLogo').addEventListener('change',saveClientLogo);document.getElementById('mClient').addEventListener('change',()=>saveClientName(document.getElementById('mClient').value));document.getElementById('mClient').addEventListener('blur',()=>saveClientName(document.getElementById('mClient').value));refreshClientNameSuggestions();document.getElementById('removeClientLogo').addEventListener('click',async()=>{const name=document.getElementById('mClient').value.trim();if(!name){alert('Saisissez le nom du client.');return}try{await clientLogoDelete(clientLogoKey(name));try{localStorage.removeItem(clientLogoKey(name))}catch(e){}await setClientDisplay(name);document.getElementById('mClientLogo').value='';alert('Logo supprimé pour ce client dans ce navigateur.')}catch(e){console.error(e);alert('Impossible de supprimer le logo.')}});['sizeClient','sizeDestination','sizeStatus','sizeClientLogo'].forEach(id=>document.getElementById(id).addEventListener('input',fitFicheText));const showSoldStatus=document.getElementById('showSoldStatus');if(showSoldStatus){try{showSoldStatus.checked=localStorage.getItem('sbi:fiche:showSold')!=='false'}catch(e){}showSoldStatus.addEventListener('change',()=>{try{localStorage.setItem('sbi:fiche:showSold',String(showSoldStatus.checked))}catch(e){}fitFicheText();});}['mClient','mOptions','mDestinationCustom','mCapacityCustom','mMastCustom','mForkCustom'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('input',applyManualFiche);});document.getElementById('mEquipmentType').addEventListener('change',()=>{updateTelehandlerFicheOptions();applyManualFiche();});['mDestination','mCapacity','mEngine','mMast','mHeight','mFork','mColor'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('change',applyManualFiche);});['mCapacity','mMast','mFork'].forEach(id=>{const el=document.getElementById(id);el.addEventListener('change',()=>{const custom=document.getElementById(id+'Custom');if(custom){custom.hidden=!(el.value==='Autre…'||el.value==='__custom__');if(!custom.hidden)custom.focus();}if(id==='mMast'){const height=document.getElementById('mHeight');if(height)height.hidden=false;}})});window.addEventListener('resize',()=>{fitFicheText();fitSheetOnScreen()});window.addEventListener('beforeprint',()=>{destinationPicker.commit();if(window.self!==window.top&&!document.body.classList.contains('qr-only-print'))document.body.classList.add('sbi-iframe-print');const sheet=document.getElementById('sheet');if(sheet)sheet.style.transform='none';['capacity','engine','mast','fork'].forEach(id=>{const el=document.getElementById(id);if(el)el.setAttribute('data-print-value',el.textContent.trim())});fitFicheText()});window.addEventListener('afterprint',()=>{document.body.classList.remove('sbi-iframe-print','showroom-batch-print');document.querySelectorAll('.batch-sheet').forEach(el=>el.remove());fitSheetOnScreen()});initPage(loadDeliveryFiche());
 </script>
 <script src="js/button-icons.js?v=68.0" defer></script></body></html>

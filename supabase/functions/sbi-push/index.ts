@@ -4,6 +4,23 @@ import { createClient } from "npm:@supabase/supabase-js@2.49.8";
 type Recipient = { uid: string; token: string; kind: string };
 const reply = (status: number) => new Response(null,{status});
 
+const alerts: Record<string,string> = {
+  machine: "Nouvelle machine ajoutée au parc",
+  showroom: "Nouveau transfert vers un showroom",
+  reminder: "Rappel de livraison dans 24 h",
+  apk: "Nouvelle mise à jour Android disponible"
+};
+
+function pushMessage({uid,token,kind}:Recipient) {
+  const android = {priority:"HIGH",ttl:"300s"};
+  if (!Object.hasOwn(alerts,kind)) return {token,data:{uid,kind},android};
+  // 0.1.2 treats all unknown data messages with uid as deliveries.
+  // Android displays the notification in the background. Updated clients
+  // use recipient in the foreground and check it against the active login.
+  return {token,data:{recipient:uid,kind},notification:{title:"SBI",body:alerts[kind]},
+    android:{...android,notification:{channel_id:"sbi_operations"}}};
+}
+
 // pg_net supplies a random one-use ticket. No request can specify recipients or content.
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return reply(405);
@@ -27,7 +44,7 @@ Deno.serve(async (req: Request) => {
     const results = await Promise.allSettled(data.map(async ({uid,token,kind}:Recipient)=>{
       const response = await fetch(url,{method:"POST",headers:{
         Authorization:"Bearer "+access,"Content-Type":"application/json"
-      },body:JSON.stringify({message:{token,data:{uid,kind},android:{priority:"HIGH",ttl:"300s"}}})});
+      },body:JSON.stringify({message:pushMessage({uid,token,kind})})});
       const result = await response.json();
       if (response.ok) return;
       if (result.error?.details?.some((d:{errorCode:string})=>d.errorCode==="UNREGISTERED")) {

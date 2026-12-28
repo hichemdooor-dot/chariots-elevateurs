@@ -419,6 +419,97 @@ function applyLicenseCache(){
     return true;
   }catch(_){return false}
 }
+// Mounted only after the shared session and licence checks.
+function syncChariotShortcut(){
+  if(document.readyState==='loading'){
+    document.addEventListener('DOMContentLoaded',syncChariotShortcut,{once:true});
+    return;
+  }
+  const page=location.pathname.split('/').pop();
+  const existing=document.getElementById('sbiQuickAdd');
+  if(!page || /^(index|login|maintenance|nouveau-chariot|print|impression)(\.html|$)/i.test(page) ||
+     window.top!==window || maintenanceEnabled() || !licenseValid || !isAdmin()){
+    existing?.remove();
+    return;
+  }
+  if(existing)return;
+  const link=document.createElement('a');
+  link.id='sbiQuickAdd';
+  link.href='nouveau-chariot.html';
+  link.setAttribute('aria-label','Nouveau chariot');
+  link.innerHTML='<svg width="23" height="23" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M12 5v14"/></svg><span>Nouveau chariot</span>';
+  const style=document.createElement('style');
+  style.textContent=`
+    #sbiQuickAdd{
+      position:fixed;z-index:950;right:calc(22px + env(safe-area-inset-right));
+      bottom:calc(20px + env(safe-area-inset-bottom) + var(--lift,0px));
+      display:inline-flex;align-items:center;justify-content:center;gap:8px;
+      height:50px;padding:0 18px;box-sizing:border-box;border-radius:26px;
+      color:white!important;background:#006d63!important;border:1px solid #ffffff50;
+      font:700 15px/1 Inter,Arial,sans-serif;text-decoration:none;box-shadow:0 5px 18px #001c3240;
+    }
+    #sbiQuickAdd:hover{background:#00554e!important}
+    #sbiQuickAdd:focus-visible{outline:3px solid #ed862f;outline-offset:3px}
+    .ip-dark #sbiQuickAdd{color:#042824!important;background:#60e1ce!important}
+    body:has(#sbiQuickAdd)::after{content:"";display:block;height:76px}
+    body.menu-open #sbiQuickAdd,
+    body:has(dialog[open],.overlay.open,.card-action-toast.show,[aria-modal=true]:not([hidden],.hidden,[hidden] *,.hidden *,[aria-hidden=true] *),
+      .sbi-chariot-edit-frame,.modal.show,.modal.open) #sbiQuickAdd{display:none!important}
+    @media(max-width:1000px){
+      #sbiQuickAdd{width:52px;height:52px;padding:0;right:calc(14px + env(safe-area-inset-right));
+        bottom:calc(12px + max(env(safe-area-inset-bottom),var(--nav,0px)) + var(--lift,0px))}
+      #sbiQuickAdd span,body:has(input:focus,textarea:focus,[contenteditable=true]:focus) #sbiQuickAdd{display:none!important}
+    }
+    @media print{#sbiQuickAdd,body:has(#sbiQuickAdd)::after{display:none!important}}
+  `;
+  document.head.append(style);
+  document.body.append(link);
+  let pending=false, lift=0;
+  function place(){
+    pending=false;
+    if(!link.isConnected)return;
+    const rect=link.getBoundingClientRect();
+    if(!rect.width)return;
+    const base=rect.bottom+lift;
+    let bottom=base;
+    // Test the original footprint, including controls under the floating link.
+    for(let pass=0;pass<3;pass++){
+      let next=bottom;
+      for(let x=rect.right-12;x>rect.left;x-=30){
+        for(const y of [bottom-10,bottom-rect.height+10]){
+          for(const el of document.elementsFromPoint(x,y)){
+            if(link.contains(el)||!el.matches('button,a,input,textarea,select,[role=button],.form-actions'))continue;
+            const box=el.getBoundingClientRect();
+            if(box.height<150)next=Math.min(next,box.top-10);
+          }
+        }
+      }
+      if(next===bottom||next<100)break;
+      bottom=next;
+    }
+    if(lift!==base-bottom){
+      lift=base-bottom;
+      link.style.setProperty('--lift',lift+'px');
+    }
+  }
+  function queue(){
+    if(!pending){pending=true;requestAnimationFrame(place)}
+  }
+  const nav=document.querySelector('.ip-mobile');
+  const resize=new ResizeObserver(()=>{
+    link.style.setProperty('--nav',(nav?.offsetHeight||0)+'px');
+    queue();
+  });
+  if(nav)resize.observe(nav);
+  resize.observe(document.body);
+  resize.observe(link);
+  document.addEventListener('scroll',queue,{passive:true,capture:true});
+  window.addEventListener('resize',queue);
+  link.addEventListener('click',event=>{
+    if(!isAdmin()||!licenseValid||maintenanceEnabled()){event.preventDefault();link.remove()}
+  });
+}
+
 async function verifyLicense(options={}){
   const gate=$('#licenseGate');
   if(!gate){
@@ -433,6 +524,7 @@ async function verifyLicense(options={}){
   // Never block the application on the licence check. A previously verified
   // licence is accepted immediately while Supabase is checked in background.
   const cachedOk=applyLicenseCache();
+  syncChariotShortcut();
   if(cachedOk && !showFailure){
     licenseValid=true;
     if(info)info.innerHTML='<div>Licence SBI valide. Vérification en arrière-plan...</div>';
@@ -455,6 +547,7 @@ async function verifyLicense(options={}){
       l=validateLicenseData(l);
       licenseValid=true;
       cacheLicense(l);sbiSnapshot();
+      syncChariotShortcut();
       if(info)info.innerHTML=`<div><b>Entreprise :</b> ${esc(l.company_name||'—')}</div><div><b>Statut :</b> <span style="color:#16803e;font-weight:800">Active</span></div><div><b>Expiration :</b> ${esc(l.expiration_date||'Sans expiration')}</div>`;
       hideGate();
       return true;

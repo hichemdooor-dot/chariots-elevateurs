@@ -5,20 +5,33 @@ const refreshChariotEditor = (() => {
   const panels = form.querySelectorAll('.ce-layout > details');
   const expanded = new Set([form.querySelector('.ce-identity')]);
 
+  const root = document.documentElement;
+  const modes = form.querySelectorAll('.ce-modes button');
+  const quick = () => root.dataset.editor === 'quick';
   function layout() {
+    for (const button of modes) {
+      button.setAttribute('aria-pressed', String(button.dataset.mode === root.dataset.editor));
+    }
     for (const panel of panels) {
-      panel.open = !mobile.matches || expanded.has(panel) || panel.contains(document.activeElement);
-      panel.querySelector('summary').tabIndex = mobile.matches ? 0 : -1;
+      panel.open = quick() || !mobile.matches || expanded.has(panel) || panel.contains(document.activeElement);
+      panel.querySelector('summary').tabIndex = !quick() && mobile.matches ? 0 : -1;
     }
   }
   for (const panel of panels) {
     panel.querySelector('summary').addEventListener('click', event => {
-      if (!mobile.matches) event.preventDefault();
+      if (quick() || !mobile.matches) event.preventDefault();
     });
     panel.addEventListener('toggle', () => {
-      if (!mobile.matches) return;
+      if (quick() || !mobile.matches) return;
       if (panel.open) expanded.add(panel);
       else expanded.delete(panel);
+    });
+  }
+  for (const button of modes) {
+    button.addEventListener('click', () => {
+      root.dataset.editor = button.dataset.mode;
+      layout();
+      refresh();
     });
   }
   mobile.addEventListener('change', layout);
@@ -37,6 +50,10 @@ const refreshChariotEditor = (() => {
   form.addEventListener('input', refresh);
   form.addEventListener('change', refresh);
   form.addEventListener('invalid', event => {
+    if (quick() && !event.target.getClientRects().length) {
+      root.dataset.editor = 'full';
+      layout();
+    }
     const panel = event.target.closest('details');
     if (panel) panel.open = true;
   }, true);

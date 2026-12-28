@@ -1,6 +1,6 @@
 /* SBI PWA service worker — cache only same-origin app shell resources. */
 const RELEASE = new URL(self.location.href).searchParams.get("v") || "local";
-const CACHE_NAME = "sbi-pwa-shell-v8-" + RELEASE;
+const CACHE_NAME = "sbi-pwa-shell-v9-" + RELEASE;
 const OFFLINE_URL = new URL("./offline-fleet.html", self.registration.scope).toString();
 const CORE_URLS = [
   "./manifest.webmanifest",

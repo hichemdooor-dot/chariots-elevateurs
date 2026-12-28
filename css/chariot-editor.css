@@ -158,3 +158,72 @@ body.chariot-editor main.content {max-width:1600px!important; min-width:0; color
   #chariotForm .ce-identity:has(#chassisFieldWrap[style*="display: none"]) #serialNumberFieldWrap{grid-column:1/-1}
   #chariotForm .form-actions .btn{flex-basis:auto!important}
 }
+
+/* Seul l'affichage change. Les deux modes partagent les mêmes contrôles. */
+.ce-modes {
+  display:flex; gap:4px; padding:4px; margin:0 0 14px; width:min(100%,440px);
+  background:var(--paper); border:1px solid var(--line); border-radius:13px;
+  box-sizing:border-box;
+}
+@layer industrial {
+  #chariotForm .ce-modes button {
+    display:flex!important; align-items:center; justify-content:center; gap:7px;
+    flex:1; min-width:0; padding:6px 3px!important; min-height:44px;
+    font:700 clamp(13px,3.5vw,15px)/1.2 Inter,Arial,sans-serif;
+    color:var(--ink)!important; background:transparent!important;
+    cursor:pointer; border:0!important; border-radius:9px!important; box-shadow:none!important;
+  }
+  #chariotForm .ce-modes button:is(:hover,:focus-visible){background:var(--wash)!important}
+  :root[data-editor=quick] #chariotForm .ce-modes button[data-mode=quick],
+  :root[data-editor=full] #chariotForm .ce-modes button[data-mode=full]{
+    background:#006e64!important; color:white!important;
+  }
+  .ip-dark #chariotForm :is(.chariot-destination-option,select option){
+    color:var(--ink)!important; background:var(--paper)!important;
+  }
+  .ip-dark #chariotForm :is(.chariot-destination-option):is(:hover,:focus-visible){
+    background:var(--wash)!important; color:var(--accent)!important;
+  }
+}
+.ce-modes svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+[data-editor=quick] #chariotForm :is(.ce-options,.ce-notes,#engineNumberFieldWrap,#mastFieldWrap,
+  .field:has(#destinationSearch,#ce-forecast,#ce-actual)){display:none!important}
+[data-editor=quick] .ce-layout{grid-template-areas:"identity preview" "spec assign";align-content:start}
+[data-editor=quick] .ce-preview{padding:9px}
+[data-editor=quick] .ce-spec{border-radius:0 0 14px 14px;border-bottom:1px solid var(--line)!important}
+[data-editor=quick] .ce-layout summary{font-size:17px;cursor:default}
+[data-editor=quick] .ce-grid{gap:10px;margin-top:10px}
+#chariotForm .ce-grid :is(input,select,textarea){scroll-margin-block:110px calc(100px + var(--ce-nav-height,0px))}
+@media(max-width:800px){
+  .ce-modes{width:100%;margin-bottom:10px}
+  [data-editor=quick] .ce-preview{order:1;padding:6px}
+  [data-editor=quick] .ce-layout summary{padding:10px 12px}
+  [data-editor=quick] .ce-grid{margin:0;padding:0 12px 12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  [data-editor=quick] .ce-spec{border-radius:12px}
+  [data-editor=quick] .ce-identity .field:nth-child(3){grid-column:auto}
+  [data-editor=quick] #serialNumberFieldWrap{grid-column:1/-1}
+  [data-editor=quick] #chariotForm .ce-identity:has(#chassisFieldWrap[style*="display: none"]) #serialNumberFieldWrap{grid-column:auto}
+}
+@media(max-width:350px){.ce-modes svg{display:none}}
+[data-editor=quick] .ce-layout summary:after{display:none!important}
+/* Keep the viewport as the sticky action bar's scrolling ancestor. */
+body.industrial.chariot-editor{overflow-x:clip!important;overflow-y:visible!important}
+@media(max-width:420px){
+  [data-editor=quick] .ce-identity .field:nth-child(3){grid-column:1/-1}
+  [data-editor=quick] #serialNumberFieldWrap{grid-column:auto}
+  [data-editor=quick] #chariotForm .ce-identity:has(#chassisFieldWrap[style*="display: none"]) #serialNumberFieldWrap{grid-column:1/-1}
+}
+@media(min-width:801px){
+  [data-editor=quick] .ce-preview img{height:94px}
+}
+@media(max-width:800px){
+  [data-editor=quick] .ce-preview img{display:none}
+}
+.ip-dark .chariot-editor #sbiTypeaheadPanel{
+  background:var(--paper);border-color:var(--line);color:var(--ink);
+}
+.ip-dark .chariot-editor #sbiTypeaheadPanel strong{color:var(--ink)}
+.ip-dark .chariot-editor #sbiTypeaheadPanel :is(small,.sbi-typeahead-empty,.sbi-typeahead-arrow){color:var(--muted)}
+.ip-dark .chariot-editor #sbiTypeaheadPanel :is(.sbi-typeahead-mark,button:hover,button.is-active){
+  background:var(--wash);color:var(--accent);
+}

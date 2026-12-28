@@ -3893,15 +3893,31 @@ async function performWorkflowAction(qrId,action){
   return false;
 }
 
-let SBI_OBSERVATION_POPUP_SHOWN_FOR=null;
-function showChariotObservationPopup(chariot){
+let observationRequest=0, closeActiveObservation=null;
+const seenObservations=new Map();
+async function showChariotObservationPopup(chariot){
+  const request=++observationRequest;
   const observation=String(chariot?.observations||'').trim();
-  if(!observation)return;
-  const observationKey=String(chariot?.qr_id||chariot?.qrId||chariot?.id||chariot?.chassis_number||chariot?.numero_chassis||observation);
-  if(SBI_OBSERVATION_POPUP_SHOWN_FOR===observationKey)return;
-  SBI_OBSERVATION_POPUP_SHOWN_FOR=observationKey;
+  const machine=chariot?.qr_id||chariot?.qrId||chariot?.id||chariot?.chassis_number||chariot?.numero_chassis||chariot?.chassis;
+  const key='sbi:observation:'+JSON.stringify([currentUser?.id,machine]);
+  const persist=Boolean(currentUser?.id&&machine);
+  if(!observation){
+    closeActiveObservation?.();
+    seenObservations.delete(key);
+    if(persist)try{localStorage.removeItem(key)}catch{}
+    return;
+  }
+  let fingerprint;
+  if(persist)try{
+    const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(observation));
+    fingerprint=btoa(String.fromCharCode(...new Uint8Array(bytes)));
+  }catch{}
+  if(request!==observationRequest)return;
+  const version=fingerprint||observation;
+  if(seenObservations.get(key)===version)return;
+  closeActiveObservation?.();
+  if(fingerprint)try{if(localStorage.getItem(key)===fingerprint)return}catch{}
   const rootId='sbiChariotObservationPopup';
-  document.getElementById(rootId)?.remove();
   const styleId=rootId+'Style';
   if(!document.getElementById(styleId)){
     const style=document.createElement('style');
@@ -3928,7 +3944,14 @@ function showChariotObservationPopup(chariot){
   root.innerHTML=`<section class="sbi-observation-dialog" role="dialog" aria-modal="true" aria-labelledby="sbiObservationTitle"><header class="sbi-observation-head"><div id="sbiObservationTitle" class="sbi-observation-heading">Observation du chariot</div><button type="button" class="sbi-observation-close" data-sbi-observation-close aria-label="Fermer">×</button></header><div class="sbi-observation-content"><p class="sbi-observation-machine">${esc(chariot.chassis||chariot.qr_id||'Chariot')}</p><p class="sbi-observation-text">${esc(observation)}</p></div><footer class="sbi-observation-actions"><button type="button" class="sbi-observation-confirm" data-sbi-observation-close>Fermer</button></footer></section>`;
   document.body.appendChild(root);
   const onKeyDown=event=>{if(event.key==='Escape')closePopup()};
-  const closePopup=()=>{root.remove();document.removeEventListener('keydown',onKeyDown)};
+  const closePopup=()=>{
+    root.remove();
+    document.removeEventListener('keydown',onKeyDown);
+    closeActiveObservation=null;
+  };
+  closeActiveObservation=closePopup;
+  seenObservations.set(key,version);
+  if(fingerprint)try{localStorage.setItem(key,fingerprint)}catch{}
   root.querySelectorAll('[data-sbi-observation-close]').forEach(button=>button.addEventListener('click',closePopup));
   root.addEventListener('click',event=>{if(event.target===root)closePopup()});
   document.addEventListener('keydown',onKeyDown);

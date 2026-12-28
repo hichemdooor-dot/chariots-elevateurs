@@ -20,11 +20,15 @@ window.SbiFirst=(()=>{
  function cardIdentity(c){
    const chassis=String(c.chassis||'').trim();
    const serial=String(c.serial_number||'').trim();
-   const reference=!chassis&&serial&&isSbiHandlingEquipment(c.engine)
-     ? 'N° série '+serial : 'N° châssis '+(chassis||'—');
+   const mast=String(c.mast_type||'').trim();
+   const reference=[
+     chassis||!isSbiHandlingEquipment(c.engine) ? 'N° châssis '+(chassis||'—') : '',
+     'N° série '+(serial||'—')
+   ].filter(Boolean).join(' · ');
    return `<b>${esc(displayChariotClient(c)||'Client non renseigné')}</b>
-     <small>${esc(reference)} · ${esc(c.qr_id)}</small>
-     <small>Capacité ${esc(fmtCapacity(c.capacity))} · Moteur ${esc(String(c.engine||'').trim()||'—')}</small>`;
+     <small>${esc(reference)}</small>
+     <small>Capacité ${esc(fmtCapacity(c.capacity))} · Moteur ${esc(String(c.engine||'').trim()||'—')}</small>
+     ${mast&&mast!=='—'?'<small>Type de mât '+esc(mast)+'</small>':''}`;
  }
  const status=s=>['en stock','pret a livrer','pret','pret / termine','livre'].includes(normalizeStatus(s))?'green':normalizeStatus(s)==='reserve'?'blue':'orange';
  const badge=s=>`<span class="fv-badge ${status(s)}">${esc(s||'—')}</span>`;

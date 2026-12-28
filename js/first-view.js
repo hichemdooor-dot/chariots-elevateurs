@@ -146,8 +146,9 @@ window.SbiFirst=(()=>{
    const base=encodeURIComponent(c.qr_id);
    links.innerHTML=(isAdmin()&&!isDelivered(c)?'<a href="gestion-stock-showrooms.html">Transférer</a>':'')+'<a href="controle-informations.html?qr='+base+'">Contrôler</a>';
    right.append(links);
-   const operations=document.createElement('details');operations.className='fv-operate';
-   operations.innerHTML='<summary>Actions et avancement</summary>';
+   const operations=document.createElement('section');operations.className='fv-operate';
+   operations.setAttribute('aria-labelledby','fvOperationsTitle');
+   operations.innerHTML='<h2 id="fvOperationsTitle" style="margin:0;font-size:inherit;font-weight:bold;color:var(--ink)">Actions et avancement</h2>';
    layout.after(operations);
    for(const node of [actions,el('assignStockBtn')?.parentElement])if(node)operations.append(node);
    const edit=el('edit');

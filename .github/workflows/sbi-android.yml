@@ -1,9 +1,7 @@
 name: SBI Android
 on:
   push:
-    branches: [main, 'feat/sbi-android-*']
-    tags: ['android-v*']
-  workflow_dispatch:
+    branches: ['build/sbi-android-013-6dd544e4']
 
 permissions:
   contents: read
@@ -15,6 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          ref: 6dd544e44181a4aefa24236cfb25fb0fa16660e0
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
@@ -41,9 +40,18 @@ jobs:
           set -euo pipefail
           npm ci --ignore-scripts --no-audit --no-fund
           SBI_FIREBASE_ANDROID_JSON="${SBI_CLIENT}" npm run sync
+          test -s android/app/google-services.json
+          node -e "const c=require('./android/app/google-services.json');if(c.project_info.project_id!=='sbi-android'||!c.client.some(x=>x.client_info.android_client_info.package_name==='dz.benouatas.sbi.preview'))process.exit(1)"
           npm test
           cd android
           bash gradlew --no-daemon -Pandroid.precompileDependenciesResources=false :app:assembleRelease
+          python3 - <<'PY'
+          import json, pathlib, xml.etree.ElementTree as ET
+          client = json.load(open('app/google-services.json'))
+          expected = next(x['client_info']['mobilesdk_app_id'] for x in client['client'] if x['client_info']['android_client_info']['package_name']=='dz.benouatas.sbi.preview')
+          assert any(e.text == expected for p in pathlib.Path('app/build/generated').rglob('values.xml') for e in ET.parse(p).findall(".//string[@name='google_app_id']")), 'Firebase resource mismatch'
+          print('Verified generated SBI Firebase app ID')
+          PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: unsigned-${{ github.run_id }}-${{ github.run_attempt }}
@@ -53,7 +61,7 @@ jobs:
 
   sign:
     needs: build
-    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'android-v')
+    if: github.ref == 'refs/heads/build/sbi-android-013-6dd544e4' && github.event.created == true
     environment: android-signing
     runs-on: ubuntu-24.04
     timeout-minutes: 12
@@ -66,7 +74,7 @@ jobs:
       - name: Validate package and align APK
         run: |
           set -euo pipefail
-          version=${GITHUB_REF_NAME#android-v}
+          version=0.1.3
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           sdk="$ANDROID_HOME/build-tools/36.0.0"
           if [[ ! -x "$sdk/apksigner" ]]; then
@@ -108,12 +116,69 @@ jobs:
             exit 1
           }
           zipalign -c -P 16 4 candidate.apk
-          mv candidate.apk "signed/SBI-Android-${GITHUB_REF_NAME#android-v}-preview.apk"
+          mv candidate.apk "signed/SBI-Android-0.1.3-preview.apk"
           cd signed
           sha256sum *.apk | tee SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: SBI-signed-${{ github.ref_name }}-${{ github.run_attempt }}
+          name: SBI-signed-android-v0.1.3-${{ github.run_attempt }}
           path: signed/
           if-no-files-found: error
           retention-days: 30
+
+  publish:
+    needs: sign
+    permissions:
+      contents: write
+    if: github.event.created == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: android-v0.1.3
+      TARGET: 6dd544e44181a4aefa24236cfb25fb0fa16660e0
+      APK: SBI-Android-0.1.3-preview.apk
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: SBI-signed-android-v0.1.3-${{ github.run_attempt }}
+      - name: Verify signed APK
+        run: |
+          set -euo pipefail
+          sha256sum -c SHA256SUMS
+          echo "SHA=$(sha256sum "$APK" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          unzip -p "$APK" assets/public/js/refresh.js > refresh.js
+          grep -q installAndroidRefresh refresh.js
+          sdk="$ANDROID_HOME/build-tools/36.0.0"
+          if [[ ! -x "$sdk/apksigner" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;36.0.0'
+          fi
+          "$sdk/apksigner" verify --print-certs "$APK" > cert.txt
+          grep -Fx 'Signer #1 certificate SHA-256 digest: 58111b1d38b38d6f6d5d0c367df962db9cdaae5afa97c7aaedd8f5dd02ff39c6' cert.txt
+      - name: Publish preview without changing latest stable release
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then exit 1; fi
+          if gh api "repos/$GH_REPO/git/ref/tags/$TAG" >/dev/null 2>&1; then exit 1; fi
+          cat > notes.md <<EOF
+          Mise à jour Android 0.1.3 • Version de test
+
+          Installez le fichier APK sur la version précédente sans désinstaller SBI.
+          En haut de chaque page, tirez vers le bas puis relâchez pour actualiser.
+
+          SHA-256 — $SHA
+          EOF
+          gh release create "$TAG" "$APK" --target "$TARGET" --title 'SBI Android 0.1.3 Preview' --notes-file notes.md --prerelease --latest=false
+      - name: Verify public updater feed and downloaded APK
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object.sha)" = "$TARGET"
+          url="https://github.com/$GH_REPO/releases/download/$TAG/$APK"
+          for delay in 1 3 6 12 24 36 60; do
+            if curl -fsSL "https://api.github.com/repos/$GH_REPO/releases?per_page=100" | jq -e --arg url "$url" 'any(.[] | select(.draft == false) | .assets[]; .browser_download_url == $url and .state == "uploaded")' ; then break; fi
+            sleep "$delay"
+          done
+          curl -fsSL "https://api.github.com/repos/$GH_REPO/releases?per_page=100" | jq -e --arg url "$url" 'any(.[] | select(.draft == false) | .assets[]; .browser_download_url == $url and .state == "uploaded")'
+          curl -fsSL --retry 4 --retry-all-errors --proto '=https' "$url" -o check.apk
+          echo "$SHA  check.apk" | sha256sum -c -

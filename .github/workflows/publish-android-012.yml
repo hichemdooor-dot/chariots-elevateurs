@@ -1,0 +1,61 @@
+name: Publish SBI Android 0.1.2
+on:
+  push:
+    branches: ['publish/sbi-android-012-18055946881']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    if: github.event.created == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: android-v0.1.2
+      TARGET: 6d9c0fa7ebf268212c9452953b949563b403fa69
+      APK: SBI-Android-0.1.2-preview.apk
+      SHA: 848189bf5f83e1518aafe499b18a78216d5bdc1474e4abcb9b335eda38e37776
+    steps:
+      - name: Verify signed artifact from successful build
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GH_REPO/actions/runs/52309009866 --jq .conclusion)" = success
+          gh api repos/$GH_REPO/actions/artifacts/18055946881/zip > signed.zip
+          echo '9853adca69fe4a5c78935c312bbf467dc55b30d49e848193f2edef58503215b2  signed.zip' | sha256sum -c -
+          unzip -p signed.zip "$APK" > "$APK"
+          echo "$SHA  $APK" | sha256sum -c -
+          sdk="$ANDROID_HOME/build-tools/36.0.0"
+          if [[ ! -x "$sdk/apksigner" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;36.0.0'
+          fi
+          "$sdk/apksigner" verify --print-certs "$APK" > cert.txt
+          grep -Fx 'Signer #1 certificate SHA-256 digest: 58111b1d38b38d6f6d5d0c367df962db9cdaae5afa97c7aaedd8f5dd02ff39c6' cert.txt
+      - name: Publish preview without changing latest stable release
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then exit 1; fi
+          if gh api "repos/$GH_REPO/git/ref/tags/$TAG" >/dev/null 2>&1; then exit 1; fi
+          cat > notes.md <<EOF
+          Mise à jour Android 0.1.2 • Version de test
+
+          Installez le fichier APK sur la version précédente sans désinstaller SBI.
+          Dans Notifications, choisissez « Activer les alertes Android » pour autoriser les notifications.
+          L’envoi des alertes de livraison et de blocage nécessite encore l’activation du serveur. Les notifications dans l’application restent disponibles.
+
+          SHA-256 — $SHA
+          EOF
+          gh release create "$TAG" "$APK" --target "$TARGET" --title 'SBI Android 0.1.2 Preview' --notes-file notes.md --prerelease --latest=false
+      - name: Verify public updater feed and downloaded APK
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object.sha)" = "$TARGET"
+          url="https://github.com/$GH_REPO/releases/download/$TAG/$APK"
+          for delay in 1 3 6 12 24 36 60; do
+            if curl -fsSL "https://api.github.com/repos/$GH_REPO/releases?per_page=100" | jq -e --arg url "$url" 'any(.[] | select(.draft == false) | .assets[]; .browser_download_url == $url and .state == "uploaded")' ; then break; fi
+            sleep "$delay"
+          done
+          curl -fsSL "https://api.github.com/repos/$GH_REPO/releases?per_page=100" | jq -e --arg url "$url" 'any(.[] | select(.draft == false) | .assets[]; .browser_download_url == $url and .state == "uploaded")'
+          curl -fsSL --retry 4 --retry-all-errors --proto '=https' "$url" -o check.apk
+          echo "$SHA  check.apk" | sha256sum -c -

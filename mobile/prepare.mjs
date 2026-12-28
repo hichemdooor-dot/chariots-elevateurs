@@ -54,6 +54,22 @@ for (const file of [...fs.readdirSync('www'), ...fs.readdirSync('www/js').map(f=
       .replaceAll("new URL('maintenance-config.js?emergency='+Date.now(),location.href)", "new URL('"+site+"maintenance-config.js?emergency='+Date.now())")
       .replace("location.origin+location.pathname.replace('fiche-livraison.html','digital-business-card/index.html')", "'"+site+"digital-business-card/index.html'");
   }
+  if (file === 'index.html') {
+    // Keep the shared form, session handlers and maintenance gate intact.
+    fs.copyFileSync('login.webp', 'www/assets/android-login.webp');
+    fs.copyFileSync('login.css', 'www/css/android-login.css');
+    fs.copyFileSync('login.js', 'www/js/android-login.js');
+    src = src.replace('</head>', '<link rel="stylesheet" href="css/android-login.css"><script defer src="js/android-login.js"></script></head>')
+      .replace(/<aside class="login-welcome-side"[\s\S]*?<\/aside>/, '')
+      .replace(/class="login-(?!submit-modern)[^"]+"/g, classes => classes.replaceAll('login-', 'apk-'))
+      .replace('class="industrial ip-standalone"', 'class="industrial ip-standalone apk-entry"')
+      .replace('<h1>Se connecter</h1>', '<h1><span>Connexion</span><span>Bienvenue sur SBI</span></h1>')
+      .replace('placeholder="Email"', 'placeholder="Adresse e-mail"')
+      .replace('Remember me', 'Se souvenir de moi')
+      .replace('SE CONNECTER', 'Se connecter')
+      .replace('</section>', '<small id="apkVersion"></small></section>');
+    if (!src.includes('class="apk-page"') || !src.includes('id="apkVersion"')) throw Error('Check Android login template');
+  }
   if (file === 'js/app.js') {
     src = src.replace("new URL('maintenance-config.js',location.href)", "new URL('"+site+"maintenance-config.js')")
       .replace("new URL('chariot.html',location.href)", "new URL('"+site+"chariot.html')")

@@ -13,11 +13,11 @@ if [ -n "${ANDROID_HOME:-}" ]; then
   export PATH="$ANDROID_HOME/build-tools/36.0.0:$PATH"
 fi
 manifest=$(aapt dump badging "$input")
-if ! grep -q "^package: name='dz.benouatas.sbi.preview' versionCode='2' versionName='0.1.1-preview'" <<<"$manifest"; then
-  echo 'Expected the SBI 0.1.1 preview package with version code 2.' >&2
+if ! grep -q "^package: name='dz.benouatas.sbi.preview' versionCode='3' versionName='0.1.2-preview'" <<<"$manifest"; then
+  echo 'Expected the SBI 0.1.2 preview package with version code 3.' >&2
   exit 1
 fi
-output=SBI-Android-0.1.1-preview.apk
+output=SBI-Android-0.1.2-preview.apk
 if [ -e "$output" ]; then echo "Already exists: $output" >&2; exit 1; fi
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT

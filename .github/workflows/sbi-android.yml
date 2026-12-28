@@ -35,10 +35,12 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;35.0.0" "build-tools;36.0.0"
       - name: Prepare Capacitor, test and assemble unsigned APK
         working-directory: mobile
+        env:
+          SBI_CLIENT: ${{ secrets.SBI_FIREBASE_ANDROID_JSON }}
         run: |
           set -euo pipefail
           npm ci --ignore-scripts --no-audit --no-fund
-          npm run sync
+          SBI_FIREBASE_ANDROID_JSON="${SBI_CLIENT}" npm run sync
           npm test
           cd android
           bash gradlew --no-daemon -Pandroid.precompileDependenciesResources=false :app:assembleRelease

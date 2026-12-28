@@ -60,12 +60,21 @@ for (const file of [...fs.readdirSync('www'), ...fs.readdirSync('www/js').map(f=
       .replace("location.origin+location.pathname.replace('qr-codes.html','chariot.html')", "'"+site+"chariot.html'")
       .replace(/if\('serviceWorker' in navigator\)navigator.serviceWorker.register\([^;]+;/g,'');
   }
+  if (file === 'js/app.js') {
+    for (const [needle, replacement] of [
+      ['verifyLicense();startSbiGlobalSync();return true', 'verifyLicense();startSbiGlobalSync();window.sbiPushStart(currentUser.id,supabaseClient);return true'],
+      ['async function logout(){', 'async function logout(){await window.sbiPushStop();']
+    ]) {
+      if (!src.includes(needle)) throw Error('SBI session hook missing');
+      src = src.replace(needle,replacement);
+    }
+  }
   if (file === 'js/pwa.js') src = read('updates.js');
   if (file === 'js/shell.js') src = src.replace('>Version 4.3</small>', '>Version Android</small>');
   write('www/'+file, src);
 }
 for (const [,name] of scripts) fs.copyFileSync('.cache/'+name, 'www/js/vendor/'+name);
-fs.copyFileSync('bridge.js','www/js/android.js');
+write('www/js/android.js', read('bridge.js')+'\n'+read('push.js'));
 
 if (!fs.existsSync('android')) cap('add', 'android');
 const main = 'android/app/src/main/';
@@ -90,10 +99,15 @@ patch(main+'AndroidManifest.xml','<!-- Permissions -->',`<uses-permission androi
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>`);
 patch(main+'AndroidManifest.xml','</application>',`    <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui" />
+<service android:name=".SbiMessagingService" android:exported="false">
+        <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter>
+    </service>
+    <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false"/>
     </application>`);
 patch(java+'MainActivity.java', 'extends BridgeActivity {}', `extends BridgeActivity {
     @Override public void onCreate(android.os.Bundle state) {
         registerPlugin(SbiDocuments.class);
+        registerPlugin(SbiPush.class);
         super.onCreate(state);
     }
 }`);
@@ -120,3 +134,19 @@ patch(res+'values/styles.xml','<item name="android:background">@drawable/splash<
         <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>`);
 cap('sync','android');
+
+// Use the Android client configuration only. Never package sender credentials.
+const clientFile = 'android/app/google-services.json';
+if (process.env.SBI_FIREBASE_ANDROID_JSON) write('google-services.json',process.env.SBI_FIREBASE_ANDROID_JSON);
+if (fs.existsSync('google-services.json')) {
+  const config = JSON.parse(read('google-services.json'));
+  if (!config.client?.some(c => c.client_info?.android_client_info?.package_name === 'dz.benouatas.sbi.preview')
+      || config.private_key) throw Error('Wrong Firebase Android client');
+  fs.copyFileSync('google-services.json',clientFile);
+} else {
+  fs.rmSync(clientFile,{force:true});
+  if (process.env.GITHUB_REF_TYPE === 'tag') throw Error('Firebase client required for release');
+}
+patch(gradle, 'dependencies {', `dependencies {
+    implementation 'com.google.firebase:firebase-messaging:24.1.2'`);
+for (const file of ['SbiPush.java','SbiMessagingService.java']) fs.copyFileSync(file,java+file);

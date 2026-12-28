@@ -1,11 +1,11 @@
 {
   "name": "sbi-android",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
-  "androidVersionCode": 2,
+  "androidVersionCode": 3,
   "scripts": {
     "sync": "node prepare.mjs",
-    "test": "node --test test.cjs",
+    "test": "node --test test.cjs push.test.cjs",
     "apk": "npm run sync && npm test && cd android && ./gradlew -Pandroid.precompileDependenciesResources=false assembleDebug"
   },
   "dependencies": {

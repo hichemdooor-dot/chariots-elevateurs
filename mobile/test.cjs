@@ -81,7 +81,7 @@ function androidUpdates({versions=['0.1.0-'],accept=false,online=true}={}) {
     return {tag_name,assets:[{name,size:5000,state:'uploaded',browser_download_url:
       'https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/'+tag_name+'/'+name}]};
   });
-  const App={getInfo:async()=>({id:'dz.benouatas.sbi.preview',version:'0.1.1-preview',build:'2'}),
+  const App={getInfo:async()=>({id:'dz.benouatas.sbi.preview',version:'0.1.2-preview',build:'3'}),
     addListener:(k,f)=>listeners[k]=f};
   const context={Capacitor:{isNativePlatform:()=>true,Plugins:{App}},navigator:{onLine:online},
     location:{pathname:'/dashboard.html',assign:url=>downloads.push(url)},addEventListener:(k,f)=>listeners[k]=f,
@@ -102,12 +102,12 @@ test('Android shows the native version in both menus and ignores the misleading 
   assert.equal(a.calls.length,2);
   assert.equal(a.prompts.length,0);
   for(const b of a.buttons){
-    assert.equal(b.small.textContent,'Version 0.1.1-preview');
+    assert.equal(b.small.textContent,'Version 0.1.2-preview');
     assert.equal(b.nextElementSibling.textContent,'SBI est à jour.');
   }
 });
 test('Android prompts once, compares numbers correctly and only downloads on request',async()=>{
-  const a=androidUpdates({versions:['0.1.0-','0.1.10-preview','0.1.2','0.1.99']});
+  const a=androidUpdates({versions:['0.1.0-','0.1.10-preview','0.1.3','0.1.99']});
   a.releases[3].draft=true;
   await a.start();await a.listeners.resume();
   assert.equal(a.prompts.length,1);
@@ -115,12 +115,12 @@ test('Android prompts once, compares numbers correctly and only downloads on req
   assert.equal(a.downloads.length,0);
   await a.manual();
   assert.deepEqual(a.downloads,[a.releases[1].assets[0].browser_download_url]);
-  const b=androidUpdates({versions:['0.1.2'],accept:true});
+  const b=androidUpdates({versions:['0.1.3'],accept:true});
   await b.start();
   assert.deepEqual(b.downloads,[b.releases[0].assets[0].browser_download_url]);
 });
 test('Android refuses untrusted download links, offline checks and missing APKs',async()=>{
-  const a=androidUpdates({versions:['0.1.2'],online:false});
+  const a=androidUpdates({versions:['0.1.3'],online:false});
   await a.start();await a.manual();
   assert.match(a.buttons[0].nextElementSibling.textContent,/Hors ligne/);
   assert.equal(a.calls.length,0);

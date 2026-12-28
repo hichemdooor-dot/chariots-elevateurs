@@ -3,6 +3,11 @@
   const cap = window.Capacitor;
   if (!cap?.isNativePlatform() || window.top !== window) return;
   const { App, BarcodeScanner, SbiDocuments } = cap.Plugins;
+  // Set the layout before the first paint, including on offline starts.
+  if (location.pathname.endsWith('/dashboard.html') &&
+      new URL(location.href).searchParams.get('vue') !== 'complete') {
+    document.documentElement.classList.add('apk-home');
+  }
 
   App.addListener('backButton', ({ canGoBack }) => {
     const modal = document.querySelector('dialog[open]');

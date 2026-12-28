@@ -198,3 +198,51 @@ test('About identifies the loaded web release independently of the APK offline',
   assert.equal(info.web,process.env.VERSION || '0.1.2');
   assert.equal(a.calls.length,0);
 });
+
+test('Android home shows actionable fleet filters, today and overdue deliveries only when needed', () => {
+  function dashboard(path, native=true) {
+    const classes=new Set();
+    const nodes={fvHero:{},fvToday:{querySelector:()=>null}};
+    const context={
+      URL, location:new URL('https://localhost/'+path),
+      Capacitor:{isNativePlatform:()=>native,Plugins:{App:{addListener(){}}}},
+      document:{documentElement:{classList:{add:key=>classes.add(key),contains:key=>classes.has(key)}},
+        addEventListener(){},getElementById:id=>nodes[id]},
+      CHARIOTS:[],addEventListener(){},esc:s=>String(s).replaceAll('<','&lt;'),
+      normalizeStatus:s=>s,isStock:c=>c.status==='en stock',sbiOpenIssues:c=>c.issues||[],
+      displayChariotClient:c=>c.client,chariotReference:c=>c.chassis,
+      fmtCapacity:n=>n+' T',formatPlannedDate:d=>d
+    };
+    context.window=context.top=context;
+    vm.createContext(context);
+    vm.runInContext(read('js/android.js'),context);
+    vm.runInContext(read('js/first-view.js'),context);
+    return {nodes,fleet:context.CHARIOTS,render:context.SbiFirst.dashboard};
+  }
+  const today='2026-12-28';
+  const data={today,plans:[],agenda:[],open:[],late:[],tasks:[],missing:0};
+  for(const [path,native] of [['dashboard.html?vue=complete',true],['dashboard.html',false]]){
+    const full=dashboard(path,native);
+    full.render(data);
+    assert.match(full.nodes.fvHero.innerHTML,/Parc total/);
+  }
+  const {render,nodes:{fvHero,fvToday},fleet}=dashboard('dashboard.html');
+  render(data);
+  assert.doesNotMatch(fvHero.innerHTML,/Parc total|vue=issues/);
+  assert.match(fvToday.innerHTML,/Aucune opération/);
+  render({...data,offline:true,agenda:null});
+  assert.match(fvToday.innerHTML,/offline-fleet.html/);
+  assert.match(fvToday.innerHTML,/Agenda indisponible/);
+  assert.doesNotMatch(fvToday.innerHTML,/Aucune opération/);
+  const machine={qr_id:'CH 2',client:'A < B',chassis:'HC01',capacity:3,engine:'Diesel',issues:['check'],status:'pret a livrer'};
+  fleet.push(machine,{status:'en stock'},{status:'preparation livraison'});
+  const late={date:'2026-12-27',qr:machine.qr_id};
+  render({...data,fleet:new Map([[machine.qr_id,machine]]),late:[late],
+    open:[late,{qr:machine.qr_id,date:today,time:'11:00'}],tasks:[{title:'Préparation',time:'09:00'}]});
+  for(const view of ['stock','preparation','ready','issues'])assert.ok(fvHero.innerHTML.includes('chariots.html?vue='+view+'"'));
+  assert.equal(fvHero.innerHTML.match(/<b>1<\/b>/g).length,3);
+  assert.match(fvToday.innerHTML,/1 livraison en retard/);
+  assert.doesNotMatch(fvToday.innerHTML,/#sxTasks/);
+  assert.match(fvToday.innerHTML,/chariot.html\?id=CH%202/);
+  assert.match(fvToday.innerHTML,/09:00.*11:00.*A &lt; B.*HC01 · 3 T · Diesel/s);
+});

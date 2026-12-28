@@ -1,6 +1,7 @@
 // Presentation only. Use SBI's existing permissions, fleet, schedule and workflow handlers.
 window.SbiFirst=(()=>{
  const el=id=>document.getElementById(id);
+ const compact=document.documentElement.classList.contains('apk-home');
  const paths={
  home:'M3 10 12 3l9 7v10H3z M9 20v-7h6v7',
  fleet:'M3 17V7h10v10M6 7V4h5v3M13 12h4l2 4M17 4v12h5M3 18H2M8 18h5M4 18a2 2 0 1 0 4 0a2 2 0 1 0-4 0M13 18a2 2 0 1 0 4 0a2 2 0 1 0-4 0',
@@ -37,9 +38,7 @@ window.SbiFirst=(()=>{
    const tag=url?'a':'div';
    return `<${tag} class="fv-event" ${url?'href="'+url+'"':''}><time>${esc(time||'—')}</time><i class="${status(state)}"></i><span><b>${esc(label)}</b><small>${esc(sub)}</small></span>${state?badge(state):''}${url?icon('next',14):''}</${tag}>`;
  }
- function dashboard({fleet,open,late,today,missing,tasks,agenda,plans,offline}){
-   const pending=CHARIOTS.reduce((n,c)=>n+sbiOpenIssues(c).length,0);
-   const due=open.filter(p=>p.date===today);
+ function renderFleetSummary({plans,today,due,missing,pending}){
    const planned=new Set((plans||[]).filter(p=>p.date>=today).map(p=>String(p.qr)));
    // Disjoint segments. Count each machine once, even with multiple bookings.
    const counts=[0,0,0,0];
@@ -58,15 +57,49 @@ window.SbiFirst=(()=>{
     <div class="fv-legend">${labels.map((s,i)=>'<span><i style="background:'+colors[i]+'"></i>'+(i===1&&!plans?'—':counts[i])+' '+s+'</span>').join('')}</div></a>
     <div class="fv-stats">${stat('truck',plans?due.length:'—','Livraisons','planning-livraisons.html','Livraisons du jour')}${stat('check',counts[0],'Disponibles','chariots.html?vue=stock','Parc disponible')}${stat('alert',missing,'À contrôler','controle-informations.html','Fiches incomplètes')}</div>
     <a class="fv-machine" style="display:flex;align-items:center;gap:10px;margin-top:10px" href="chariots.html?vue=issues"><span style="color:var(--fire)">${icon('alert',18)}</span><b style="flex:1">Anomalies en attente</b><strong>${pending}</strong>${icon('next',16)}</a>`;
+ }
+ function renderAndroidSummary(pending){
+   const count=status=>CHARIOTS.filter(c=>normalizeStatus(c.status)===status).length;
+   const tile=(key,view,n,label)=>`<a href="chariots.html?vue=${view}"><span><i>${icon(key,19)}</i><b>${n}</b></span><small>${label}</small></a>`;
+   el('fvHero').innerHTML=`<nav class="fv-stats" aria-label="Parc machines">
+     ${tile('fleet','stock',CHARIOTS.filter(isStock).length,'Disponibles')}
+     ${tile('check','preparation',count('preparation livraison'),'En préparation')}
+     ${tile('truck','ready',count('pret a livrer'),'Prêts à livrer')}
+   </nav>`+(pending?`<a class="apk-issues" href="chariots.html?vue=issues">${icon('alert',18)}${pending} anomalie${pending>1?'s':''} en attente${icon('next',16)}</a>`:'');
+ }
+ function dashboard({fleet,open,late,today,missing,tasks,agenda,plans,offline}){
+   const pending=CHARIOTS.reduce((n,c)=>n+sbiOpenIssues(c).length,0);
+   const due=open.filter(p=>p.date===today);
+   if(compact)renderAndroidSummary(pending);
+   else renderFleetSummary({plans,today,due,missing,pending});
    const events=due.map(p=>{
      const c=fleet.get(String(p.qr));
+     if(compact){
+       const label=displayChariotClient(c)||p.destination||'Livraison';
+       const info=[ref(c),c.capacity?fmtCapacity(c.capacity):'',c.engine].filter(Boolean).join(' · ');
+       return [p.time,event(p.time,label,info,'Livraison',route(c))];
+     }
      return [p.time,event(p.time,[c.qr_id,fmtCapacity(c.capacity)].join(' · '),['Livraison',p.destination||ref(c)].filter(Boolean).join(' · '),c.status,route(c))];
    });
    for(const a of tasks)events.push([a.time,event(a.time,a.title||a.kind,a.chassis||a.destination||'Agenda',a.status,'agenda-planning.html')]);
    const notes=[!plans?'Lecture du planning…':'',offline?'Hors ligne · données en cache':'',agenda===null?'Agenda indisponible':''].filter(Boolean);
-   el('fvToday').innerHTML=(late.length?'<a class="fv-overdue" href="#sxTasks">'+late.length+' livraison(s) en retard ↓</a>':'')+
+   let delays=late.length?'<a class="fv-overdue" href="#sxTasks">'+late.length+' livraison(s) en retard ↓</a>':'';
+   if(compact){
+     if(agenda===undefined)notes.push('Lecture de l’agenda…');
+     if(offline)notes.push('<a href="offline-fleet.html">Parc hors ligne</a>');
+     const expanded=el('fvToday').querySelector('details')?.open;
+     delays=late.length?`<details class="apk-late" ${expanded?'open':''}>
+       <summary>${late.length} livraison${late.length>1?'s':''} en retard</summary>
+       ${late.map(p=>{
+         const c=fleet.get(String(p.qr));
+         return event(formatPlannedDate(p.date),displayChariotClient(c)||p.destination||'Livraison',ref(c),'',route(c));
+       }).join('')}
+     </details>`:'';
+   }
+   el('fvToday').innerHTML=delays+
     events.sort((a,b)=>String(a[0]||'99').localeCompare(b[0]||'99')).map(x=>x[1]).join('')+
     (notes.length||!events.length?'<div class="fv-note">'+(notes.join(' · ')||'Aucune opération prévue aujourd’hui.')+'</div>':'');
+   if(compact)return;
    const overdue=el('fvToday').querySelector('.fv-overdue');
    if(overdue)overdue.onclick=()=>{el('fvMore').open=true;const details=el('sxTasks').querySelector('details');if(details)details.open=true};
  }
@@ -208,6 +241,15 @@ window.SbiFirst=(()=>{
    const brand=document.createElement('div');brand.className='fv-brand';
    brand.innerHTML='<b>SB<i>I</i></b><small>GESTION<br>DU PARC</small>';
    header.querySelector('.menu-btn')?.after(brand);
+   if(compact){
+     document.querySelector('.ip-title h1').textContent='Aujourd’hui';
+     document.querySelector('.db-caption h2').textContent='Programme';
+     const deliveries=document.querySelector('.db-caption a');
+     deliveries.href='planning-livraisons.html';
+     deliveries.textContent='Livraisons ›';
+     el('dashboardSearch').setAttribute('aria-label','Rechercher un chariot ou un client');
+     return;
+   }
    if(header.querySelector('.dashboard-search-shell,.sbi-global-search-wrap')||el('list')){
      const toggle=document.createElement('button');toggle.className='fv-search';toggle.type='button';toggle.innerHTML=icon('search');
      toggle.setAttribute('aria-label','Recherche');toggle.setAttribute('aria-expanded','false');

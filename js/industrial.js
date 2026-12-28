@@ -277,7 +277,8 @@ async function renderIndustrialStock(){
   const total=document.querySelector('#ipTotal');
   const stock=document.querySelector('#stock');
   const latest=document.querySelector('#latestRows');
-  if(!total||!stock||!latest)return;
+  // The compact Android home has no showroom report. Avoid its extra queries.
+  if(!total||!stock||!latest||document.documentElement.classList.contains('apk-home'))return;
   let timer;
   function refresh(){
     for(const badge of latest.querySelectorAll('.dash-status')){

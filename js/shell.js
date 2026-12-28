@@ -355,6 +355,7 @@ function menuHTML(){
     ${group('pilotage','Accueil',
       link('dashboard.html','Tableau de bord','<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'))}
     ${group('parc','Parc',
+      (window.Capacitor?.isNativePlatform?.()?link('offline-fleet.html','Parc hors ligne','<path d="M3 3l18 18M2 9l3-2m4-2q7-2 13 4M6 13l3-2m6 0 3 2m-9 4 3-2 3 2M12 20h.1"/>'):'')+
       link('chariots.html','Tous les engins','<path d="M3 16l2-7h10l5 4v3"/><path d="M5 16h14"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/><path d="M15 9V5h3v5"/>')+
       link('controle-informations.html','Contrôle des fiches','<path d="M8 3h8l4 4v14H4V3z"/><path d="M8 11h8M8 15h8M8 7h3"/>')+
       link('affectation.html','Affectation commerciale','<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M16 11h6"/>'))}
@@ -371,6 +372,7 @@ function menuHTML(){
       link('preparation-livraison.html','Préparation','<path d="M5 3h14v18H5zM8 12l3 3 5-6"/>')+
       link('planning-livraisons.html','Livraisons','<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M7 2v4M17 2v4M3 9h18"/><path d="M8 13h2M12 13h2M16 13h0M8 17h2M12 17h2"/>'))}
     ${group('documents','Documents',
+      (window.Capacitor?.isNativePlatform?.()?link('dashboard.html?vue=complete','Tableau de bord complet','<path d="M3 3v18h18M8 16v-5m5 5V5m5 11V8"/>'):'')+
       link('fiche-livraison.html','Fiche de livraison','<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v5h4M9 12h7M9 16h7"/>')+
       link('historique-impressions.html','Historique des impressions','<path d="M6 3h12v5H6z"/><path d="M6 17H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/><path d="M8 17h8"/>','admin-only-nav hidden'))}
     ${group('sav','SAV',

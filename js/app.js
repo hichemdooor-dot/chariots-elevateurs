@@ -1474,8 +1474,12 @@ async function transitionChariotStatus(qrId,nextStatus,reason='',options={}){
   else if(from==='livre'&&to!=='livre')payload.delivery_date=null;
   // Keep the modification timestamp consistent for every workflow transition.
   payload.updated_at=now.toISOString();
-  const {error}=await supabaseClient.from('chariots').update(payload).eq('qr_id',qrId);
+  const checked=to==='livre'?await sbiCheckDelivery(c):null;
+  if(to==='livre'&&!checked)return false;
+  const update=supabaseClient.from('chariots').update(payload).eq('qr_id',qrId);
+  const {error,data}=checked?await update.eq('updated_at',checked.updated_at).select('id').maybeSingle():await update;
   if(error){alert('Erreur : '+friendlySupabaseError(error));return false}
+  if(checked&&!data){alert('Fiche modifiée. Actualisez avant de confirmer la livraison.');return false}
   try{await supabaseClient.from('maintenance').insert({qr_id:qrId,date:localDateISO(now),technicien:getUserDisplayName(),type:'Statut',travaux:reason||`Statut : ${c.status||'—'} → ${nextStatus}`,created_by:currentUser.id})}catch(e){console.warn('Historique de statut non enregistré',e)}
   Object.assign(c,payload);
   if(['reserve','livre'].includes(to)&&String(c.client||'').trim()){
@@ -3630,6 +3634,7 @@ async function chariotsPage(){
     }
     if(sf==='showroom')rows=rows.filter(c=>!isDelivered(c)&&/^(stock )?showroom( |$)/.test(normalizeStatus(c.stock)));
     if(sf==='incomplete')rows=rows.filter(sbiIncompleteRecord);
+    if(sf==='issues')rows=rows.filter(c=>sbiOpenIssues(c).length);
     if(sf==='month')rows=rows.filter(c=>isDelivered(c)&&String(c.delivery_date||'').startsWith(localISODateGlobal().slice(0,7)));
     if(sf==='delivered')rows=rows.filter(isDelivered);
     if(sf==='reserved')rows=rows.filter(c=>normalizeStatus(c.status)==='reserve');
@@ -3986,11 +3991,104 @@ async function performWorkflowAction(qrId,action){
   return false;
 }
 
+// The original free-text note remains editable and counts as one check.
+const sbiIssueKinds={
+  repair:['À réparer','🔴'], missing:['Élément manquant','🟠'], check:['À vérifier','🟡']
+};
+function sbiIssues(c){
+  const items=Array.isArray(c?.observation_items)?c.observation_items.filter(x=>x&&typeof x.text==='string'&&Object.hasOwn(sbiIssueKinds,x.kind)):[];
+  const note=String(c?.observations||'').trim();
+  return note?[...items,{kind:'check',text:note,legacy:true}]:items;
+}
+function sbiOpenIssues(c){
+  return sbiIssues(c).filter(x=>!x.resolvedAt);
+}
+function sbiIssueLabel(x){
+  const [name,dot]=sbiIssueKinds[x.kind];
+  return dot+' '+name+' — '+x.text;
+}
+function sbiIssueText(c){
+  return sbiOpenIssues(c).map(sbiIssueLabel).join('\n\n');
+}
+function sbiIssueCards(c){
+  return sbiOpenIssues(c).map(x=>`<small style="display:block;margin-top:6px;overflow-wrap:anywhere">${esc(sbiIssueLabel(x))}</small>`).join('');
+}
+async function sbiCheckDelivery(c,changes){
+  try{
+    let row=c;
+    if(c?.qr_id){
+      const {data,error}=await withTimeout(supabaseClient.from('chariots').select('observations,observation_items,updated_at').eq('qr_id',c.qr_id).single(),8000);
+      if(error||!data)throw error;
+      row={...c,...data};
+    }
+    const warnings=new Set([sbiIssueText(row),changes?sbiIssueText({...row,...changes}):''].filter(Boolean));
+    if(warnings.size&&!confirm('Anomalies en attente · '+(row.chassis||row.serial_number||row.qr_id||'Chariot')+'\n\n'+[...warnings].join('\n\n')+'\n\nConfirmer la livraison malgré ces anomalies ?'))return null;
+    return row;
+  }catch{
+    alert('Impossible de vérifier les observations. Vérifiez la connexion et réessayez.');
+    return null;
+  }
+}
+function sbiRenderIssues(c){
+  const box=document.getElementById('sbiIssues');
+  if(!box)return;
+  const open=sbiOpenIssues(c),history=sbiIssues(c).filter(x=>x.resolvedAt).reverse();
+  const admin=isAdmin();
+  const entry=(x,i)=>`<article style="padding:10px 0;border-bottom:1px solid #8191a544">
+    <div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(sbiIssueLabel(x))}</div>
+    ${x.resolvedAt?'<small>🟢 Résolu · '+esc(new Date(x.resolvedAt).toLocaleString('fr-FR'))+' · '+esc(x.resolvedBy||'')+'</small>':
+    admin?'<button class="btn light" style="margin-top:8px" type="button" data-resolve="'+i+'">Marquer comme résolu</button>':''}</article>`;
+  box.innerHTML=`<strong>${open.length?'En attente ('+open.length+')':'Aucune anomalie en attente'}</strong>
+    ${open.map(entry).join('')}
+    ${admin?`<details style="margin:12px 0"><summary style="cursor:pointer">＋ Ajouter une observation</summary>
+      <form style="display:grid;gap:10px;margin-top:10px">
+      <select aria-label="Type d’anomalie">${Object.entries(sbiIssueKinds).map(([key,[name,dot]])=>'<option value="'+key+'">'+dot+' '+name+'</option>').join('')}</select>
+      <textarea aria-label="Observation" rows="3" maxlength="2000" placeholder="Décrire le problème…" required></textarea>
+      <button class="btn" type="submit">Enregistrer</button></form></details>`:''}
+    ${history.length?'<details style="margin-top:10px"><summary style="cursor:pointer">Historique des résolutions ('+history.length+')</summary>'+history.map(entry).join('')+'</details>':''}`;
+  if(!admin)return;
+  async function save(item,target){
+    if(box.inert||!requireValidLicense()||!requireAdmin())return;
+    box.inert=true;
+    try{
+      const now=new Date().toISOString();
+      const items=[...(c.observation_items||[])];
+      const patch={updated_at:now,observation_items:items};
+      if(target){
+        const closed={kind:target.kind,text:target.text,resolvedAt:now,resolvedBy:getUserDisplayName()};
+        if(target.legacy){patch.observations=null;items.push({...closed,text:c.observations})}
+        else items[items.indexOf(target)]={...target,...closed};
+      }else items.push({...item,createdAt:now,createdBy:getUserDisplayName()});
+      const {data,error}=await supabaseClient.from('chariots').update(patch).eq('id',c.id).eq('updated_at',c.updated_at)
+        .select('observations,observation_items,updated_at').maybeSingle();
+      if(error)throw error;
+      if(!data)return alert('La fiche a changé. Actualisez-la avant de réessayer.');
+      Object.assign(c,data);
+      const row=CHARIOTS.find(r=>r.id===c.id);
+      if(row){Object.assign(row,data);cacheFleet()}
+      sbiRenderIssues(c);
+      if(!sbiOpenIssues(c).length)showChariotObservationPopup(c);
+      sbiRealtimeNotice(target?'Observation résolue':'Observation ajoutée');
+    }catch(e){alert('Enregistrement impossible. '+friendlySupabaseError(e))}
+    finally{box.inert=false}
+  }
+  box.querySelectorAll('[data-resolve]').forEach(b=>b.onclick=()=>{
+    const item=open[Number(b.dataset.resolve)];
+    if(confirm('Marquer comme résolu ?\n\n'+sbiIssueLabel(item)))save(null,item);
+  });
+  const form=box.querySelector('form');
+  form.onsubmit=e=>{
+    e.preventDefault();
+    const text=form.querySelector('textarea').value.trim();
+    if(text)save({kind:form.querySelector('select').value,text});
+  };
+}
+
 let observationRequest=0, closeActiveObservation=null;
 const seenObservations=new Map();
 async function showChariotObservationPopup(chariot){
   const request=++observationRequest;
-  const observation=String(chariot?.observations||'').trim();
+  const observation=sbiIssueText(chariot);
   const machine=chariot?.qr_id||chariot?.qrId||chariot?.id||chariot?.chassis_number||chariot?.numero_chassis||chariot?.chassis;
   const key='sbi:observation:'+JSON.stringify([currentUser?.id,machine]);
   const persist=Boolean(currentUser?.id&&machine);
@@ -4240,7 +4338,7 @@ async function detailPage(){
 
   const [identificationGroup,characteristicsGroup,stockGroup,deliveryGroup]=groups;
   const extraOptionsPanel=`<section class="detail-panel detail-panel--extra-options"><header class="detail-panel-head"><span class="detail-panel-icon">${icon('characteristics')}</span><h2>Options supplémentaires</h2></header><div class="detail-panel-values">${savedExtraOptions.length?savedExtraOptions.map(option=>`<div class="detail-kv detail-kv-extra-option"><strong>${esc(option)}</strong><span class="detail-option-check" aria-label="Option présente">✓</span></div>`).join(''):'<div class="detail-observation-text">Aucune option sélectionnée.</div>'}</div></section>`;
-  $('#detail').innerHTML=`<div class="detail-dashboard-layout detail-layout-compact"><div class="detail-information-grid detail-information-grid--ordered">${identificationGroup}${characteristicsGroup}${stockGroup}${extraOptionsPanel}${deliveryGroup}</div><section class="detail-panel detail-panel--observations"><header class="detail-panel-head"><span class="detail-panel-icon">${icon('observations')}</span><h2>Observations</h2></header><div class="detail-observation-text">${esc(current.observations||'Aucune observation enregistrée.')}</div></section></div>`;
+  $('#detail').innerHTML=`<div class="detail-dashboard-layout detail-layout-compact"><div class="detail-information-grid detail-information-grid--ordered">${identificationGroup}${characteristicsGroup}${stockGroup}${extraOptionsPanel}${deliveryGroup}</div><section class="detail-panel detail-panel--observations"><header class="detail-panel-head"><span class="detail-panel-icon">${icon('observations')}</span><h2>Observations</h2></header><div id="sbiIssues" style="padding:12px;line-height:1.5;min-width:0"></div></section></div>`;
   const identificationPanel=document.querySelector('#detail .detail-panel--identification .detail-panel-head');
   const identificationActions=()=>{
     if(!identificationPanel)return null;
@@ -4260,6 +4358,7 @@ async function detailPage(){
       const button=document.createElement('button');button.id='editCommercialBtn';button.type='button';button.className='btn light';button.textContent='Modifier le commercial';button.onclick=()=>editChariotCommercial(current.qr_id);actions.appendChild(button);
     }
   }
+  sbiRenderIssues(current);
   showChariotObservationPopup(current);
   sbiMachinePanel(current);
 
@@ -4927,7 +5026,15 @@ async function saveChariotRecord(){
   // forklift is moved back to any earlier workflow stage.
   p.delivery_date=deliveryDateAfterStatusEdit(old,p.status,p.delivery_date);
   if(oldId)p.qr_id=oldId;
-  const {error}=oldId?await supabaseClient.from('chariots').update(p).eq('qr_id',oldId):await insertNewChariot(p,inventory);
+  if(isDelivered(p)&&!isDelivered(old)&&!await sbiCheckDelivery(old||{},p))return;
+  let error;
+  if(oldId){
+    let update=supabaseClient.from('chariots').update(p).eq('qr_id',oldId);
+    if(old?.updated_at)update=update.eq('updated_at',old.updated_at);
+    const saved=await update.select('id').maybeSingle();
+    if(!saved.error&&!saved.data){alert('Fiche modifiée. Actualisez avant de réessayer.');return}
+    error=saved.error;
+  }else ({error}=await insertNewChariot(p,inventory));
   if(error){alert('Erreur : '+error.message);return}
   try{await saveSbiExtraOptions(p.qr_id,selectedExtraOptions)}catch(e){console.error('Options supplémentaires non enregistrées',e);alert('Chariot enregistré, mais les options supplémentaires n’ont pas pu être enregistrées : '+(e.message||'erreur inconnue'));}
   // Store the forecast independently in maintenance history; do not alter delivery_date or the Supabase schema.
@@ -6144,11 +6251,12 @@ function sbiFleetQuickFilters(){
   select.add(new Option('Planifiés','planned'));
   select.add(new Option('Showroom','showroom'));
   select.add(new Option('À contrôler','incomplete'));
+  select.add(new Option('Anomalies en attente','issues'));
   const choice=new URLSearchParams(location.search).get('vue');
   if(choice&&[...select.options].some(o=>o.value===choice))select.value=choice;
   const tabs=document.createElement('div');tabs.id='sxQuick';tabs.className='sx-tabs';
   const sync=()=>{for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.value===select.value))};
-  for(const [value,label] of [['','Tous'],['stock','Disponible'],['planned','Planifié'],['showroom','Showroom'],['incomplete','Contrôle'],['reserved','Réservés'],['preparation','Préparation'],['ready','Prêts'],['delivered','Livrés']]){
+  for(const [value,label] of [['','Tous'],['issues','Anomalies'],['stock','Disponible'],['planned','Planifié'],['showroom','Showroom'],['incomplete','Contrôle'],['reserved','Réservés'],['preparation','Préparation'],['ready','Prêts'],['delivered','Livrés']]){
     const b=document.createElement('button');b.type='button';b.textContent=label;b.value=value;
     b.onclick=()=>{select.value=value;select.dispatchEvent(new Event('change',{bubbles:true}))};tabs.append(b);
   }

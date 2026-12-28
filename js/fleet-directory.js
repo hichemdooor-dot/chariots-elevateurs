@@ -117,6 +117,7 @@ function startFleetDirectory(){
     }
     if(sf==='showroom')rows=rows.filter(c=>!isDelivered(c)&&/^(stock )?showroom( |$)/.test(normalizeStatus(c.stock)));
     if(sf==='incomplete')rows=rows.filter(sbiIncompleteRecord);
+    if(sf==='issues')rows=rows.filter(c=>sbiOpenIssues(c).length);
     if(sf==='month')rows=rows.filter(c=>isDelivered(c)&&String(c.delivery_date||'').startsWith(localISODateGlobal().slice(0,7)));
     if(sf==='delivered')rows=rows.filter(isDelivered);
     if(sf==='reserved')rows=rows.filter(c=>normalizeStatus(c.status)==='reserve');

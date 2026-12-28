@@ -38,6 +38,7 @@ window.SbiFirst=(()=>{
    return `<${tag} class="fv-event" ${url?'href="'+url+'"':''}><time>${esc(time||'—')}</time><i class="${status(state)}"></i><span><b>${esc(label)}</b><small>${esc(sub)}</small></span>${state?badge(state):''}${url?icon('next',14):''}</${tag}>`;
  }
  function dashboard({fleet,open,late,today,missing,tasks,agenda,plans,offline}){
+   const pending=CHARIOTS.reduce((n,c)=>n+sbiOpenIssues(c).length,0);
    const due=open.filter(p=>p.date===today);
    const planned=new Set((plans||[]).filter(p=>p.date>=today).map(p=>String(p.qr)));
    // Disjoint segments. Count each machine once, even with multiple bookings.
@@ -55,7 +56,8 @@ window.SbiFirst=(()=>{
     <b>Explorer le parc →</b>
     <div class="fv-meter">${counts.map((n,i)=>n?'<i style="flex:'+n+';background:'+colors[i]+'"></i>':'').join('')}</div>
     <div class="fv-legend">${labels.map((s,i)=>'<span><i style="background:'+colors[i]+'"></i>'+(i===1&&!plans?'—':counts[i])+' '+s+'</span>').join('')}</div></a>
-    <div class="fv-stats">${stat('truck',plans?due.length:'—','Livraisons','planning-livraisons.html','Livraisons du jour')}${stat('check',counts[0],'Disponibles','chariots.html?vue=stock','Parc disponible')}${stat('alert',missing,'À contrôler','controle-informations.html','Fiches incomplètes')}</div>`;
+    <div class="fv-stats">${stat('truck',plans?due.length:'—','Livraisons','planning-livraisons.html','Livraisons du jour')}${stat('check',counts[0],'Disponibles','chariots.html?vue=stock','Parc disponible')}${stat('alert',missing,'À contrôler','controle-informations.html','Fiches incomplètes')}</div>
+    <a class="fv-machine" style="display:flex;align-items:center;gap:10px;margin-top:10px" href="chariots.html?vue=issues"><span style="color:var(--fire)">${icon('alert',18)}</span><b style="flex:1">Anomalies en attente</b><strong>${pending}</strong>${icon('next',16)}</a>`;
    const events=due.map(p=>{
      const c=fleet.get(String(p.qr));
      return [p.time,event(p.time,[c.qr_id,fmtCapacity(c.capacity)].join(' · '),['Livraison',p.destination||ref(c)].filter(Boolean).join(' · '),c.status,route(c))];
@@ -95,6 +97,7 @@ window.SbiFirst=(()=>{
    grid.className='fv-cards';
    grid.innerHTML=rows.map(c=>`<a class="fv-machine" href="${route(c)}">
       <div><span class="fv-thumb">${picture(c)}</span><div>${cardIdentity(c)}${badge(c.status)}</div>${icon('next',18)}</div>
+      ${sbiIssueCards(c)}
       <footer><span>${icon('pin',15)} ${esc(stockLabel(c.stock)||'—')}</span><strong>Ouvrir la fiche →</strong></footer></a>`).join('');
    list.prepend(grid);
  }

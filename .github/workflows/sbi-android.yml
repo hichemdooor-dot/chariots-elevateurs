@@ -94,6 +94,38 @@ jobs:
           [[ "$header" != *application-debuggable* ]]
           "$sdk/zipalign" -f -P 16 4 "$file" aligned.apk
           mkdir signed
+          runtime=$(python3 - "$file" web.zip "$VERSION" <<'PYWEB'
+          """Extract the exact release web tree, excluding pinned dependencies in the APK."""
+          from pathlib import Path
+          from zipfile import ZipFile, ZIP_DEFLATED
+          import re, sys
+
+          def pack(apk, output, version):
+              with ZipFile(apk) as source:
+                  runtime = source.read('assets/sbi-runtime').decode()
+                  assert re.fullmatch('[a-f0-9]{64}', runtime)
+                  prefix = 'assets/public/'
+                  paths = [p for p in source.namelist() if p.startswith(prefix)
+                           and not p.startswith(prefix+'js/vendor/') and not p.endswith('/')]
+                  assert 0 < len(paths) <= 3000
+                  assert sum(source.getinfo(p).file_size for p in paths) <= 64*1024**2
+                  with ZipFile(output, 'w', ZIP_DEFLATED, compresslevel=9) as bundle:
+                      bundle.writestr('sbi-release', 'SBI-WEB-1/'+runtime+'/'+version)
+                      for p in sorted(paths):
+                          name = p[len(prefix):]
+                          assert '\\' not in name and not {'', '.', '..'}.intersection(name.split('/'))
+                          bundle.writestr(name, source.read(p))
+                      for name in ('index.html','dashboard.html','js/app.js','js/android.js'):
+                          assert name in bundle.namelist()
+              assert Path(output).stat().st_size <= 16*1024**2
+              print(runtime)
+
+          if __name__ == '__main__':
+              pack(*sys.argv[1:])
+          PYWEB
+          )
+          [[ "$runtime" =~ ^[0-9a-f]{64}$ ]]
+          echo "WEB=SBI-Web-$runtime.bin" >> "$GITHUB_ENV"
       - name: Sign with the original SBI preview key
         env:
           SBI_KEYSTORE_B64: ${{ secrets.SBI_KEYSTORE_B64 }}
@@ -111,6 +143,38 @@ jobs:
           apksigner sign --ks "$keyfile" --ks-type PKCS12 --ks-key-alias sbi-preview \
             --ks-pass env:SBI_STORE_PASSWORD --key-pass env:SBI_KEY_PASSWORD \
             --v4-signing-enabled false --out candidate.apk aligned.apk
+          cat > SignWeb.java <<'JAVA'
+          import java.nio.file.*;
+          import java.security.*;
+          import java.io.*;
+          class SignWeb {
+              public static void main(String[] args) throws Exception {
+                  KeyStore store = KeyStore.getInstance("PKCS12");
+                  try (var in = Files.newInputStream(Path.of(args[0]))) {
+                      store.load(in, System.getenv("SBI_STORE_PASSWORD").toCharArray());
+                  }
+                  PrivateKey key = (PrivateKey)store.getKey("sbi-preview", System.getenv("SBI_KEY_PASSWORD").toCharArray());
+                  String algorithm = "SHA256with" + (key.getAlgorithm().equals("EC") ? "ECDSA" : "RSA");
+                  Signature signer = Signature.getInstance(algorithm);
+                  signer.initSign(key);
+                  byte[] payload = Files.readAllBytes(Path.of("web.zip"));
+                  byte[] context = "dz.benouatas.sbi.preview/web/1\n".getBytes("UTF-8");
+                  signer.update(context);
+                  signer.update(payload);
+                  byte[] signature = signer.sign();
+                  signer.initVerify(store.getCertificate("sbi-preview").getPublicKey());
+                  signer.update(context);
+                  signer.update(payload);
+                  if (!signer.verify(signature)) throw new SignatureException();
+                  try (var out = new DataOutputStream(new FileOutputStream(args[1]))) {
+                      out.writeInt(signature.length);
+                      out.write(signature);
+                      out.write(payload);
+                  }
+              }
+          }
+          JAVA
+          java SignWeb.java "$keyfile" "signed/$WEB"
       - name: Require the original 0.1.0 certificate
         run: |
           set -euo pipefail
@@ -123,7 +187,7 @@ jobs:
           zipalign -c -P 16 4 candidate.apk
           mv candidate.apk "signed/SBI-Android-$VERSION-preview.apk"
           cd signed
-          sha256sum *.apk | tee SHA256SUMS
+          sha256sum *.apk *.bin | tee SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         id: upload
         with:
@@ -192,7 +256,7 @@ jobs:
 
           SHA-256 — $SHA
           EOF
-          gh release create "$TAG" "$APK" --target "$TARGET" --title "SBI Android $VERSION Preview" --notes-file notes.md --prerelease --latest=false
+          gh release create "$TAG" "$APK" SBI-Web-*.bin --target "$TARGET" --title "SBI Android $VERSION Preview" --notes-file notes.md --prerelease --latest=false
       - name: Verify public updater feed and downloaded APK
         run: |
           set -euo pipefail
@@ -205,3 +269,6 @@ jobs:
           curl -fsSL "https://api.github.com/repos/$GH_REPO/releases?per_page=100" | jq -e --arg url "$url" 'any(.[] | select(.draft == false) | .assets[]; .browser_download_url == $url and .state == "uploaded")'
           curl -fsSL --retry 4 --retry-all-errors --proto '=https' "$url" -o check.apk
           echo "$SHA  check.apk" | sha256sum -c -
+          web=$(echo SBI-Web-*.bin)
+          curl -fsSL --retry 4 --retry-all-errors --proto '=https' "${url%/*}/$web" -o check.bin
+          cmp "$web" check.bin

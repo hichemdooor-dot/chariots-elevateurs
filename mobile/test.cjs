@@ -71,7 +71,7 @@ test('existing rules for inventory, Planning and Showrooms are retained', () => 
       fs.readFileSync('../'+file,'utf8').split('<body').at(-1));
 });
 
-function androidUpdates({versions=['0.1.0-'],accept=false,online=true,SbiPush}={}) {
+function androidUpdates({versions=['0.1.0-'],accept=false,online=true,SbiPush,SbiWeb}={}) {
   const calls=[], listeners={}, downloads=[], prompts=[], storage=new Map();
   const buttons=[0,1].map(()=> {
     const small={},label={},status={dataset:{}};
@@ -84,7 +84,7 @@ function androidUpdates({versions=['0.1.0-'],accept=false,online=true,SbiPush}={
   });
   const App={getInfo:async()=>({id:'dz.benouatas.sbi.preview',version:'0.1.2-preview',build:'3'}),
     addListener:(k,f)=>listeners[k]=f};
-  const context={Capacitor:{isNativePlatform:()=>true,Plugins:{App,SbiPush}},navigator:{onLine:online},
+  const context={Capacitor:{isNativePlatform:()=>true,Plugins:{App,SbiPush,SbiWeb}},navigator:{onLine:online},
     location:{pathname:'/dashboard.html',assign:url=>downloads.push(url)},addEventListener:(k,f)=>listeners[k]=f,
     document:{readyState:'loading',addEventListener:(k,f)=>listeners[k]=f,querySelectorAll:()=>buttons,querySelector:()=>null},
     localStorage:storage,sessionStorage:storage,confirm:msg=>{prompts.push(msg);return accept},
@@ -174,4 +174,18 @@ test('Android retains in-app prompts when alerts are disabled and never notifies
   await b.start();
   assert.equal(calls.length,0);
   assert.equal(b.downloads.length,0);
+});
+
+test('signed web updates skip APK prompts, preserve cache and fall back on incompatible builds',async()=>{
+  for (const state of ['pending','current','apk']) {
+    const runtime='a'.repeat(64), calls=[];
+    const a=androidUpdates({versions:['0.1.0-','0.1.33-preview'],SbiWeb:{stage: async r=>{
+      calls.push(r.runtime); return {state,active:3};
+    }}});
+    a.releases[1].assets.push({name:'SBI-Web-'+runtime+'.bin',state:'uploaded'});
+    await a.start(); await a.listeners.resume();
+    assert.deepEqual(calls,[runtime,runtime]);
+    assert.equal(a.prompts.length,state==='apk'?1:0);
+    if(state==='pending') assert.match(a.buttons[0].nextElementSibling.textContent,/prochain démarrage/);
+  }
 });

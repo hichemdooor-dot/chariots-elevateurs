@@ -75,7 +75,7 @@ for (const file of [...fs.readdirSync('www'), ...fs.readdirSync('www/js').map(f=
 }
 for (const [,name] of scripts) fs.copyFileSync('.cache/'+name, 'www/js/vendor/'+name);
 write('www/js/refresh.js', read('refresh.js'));
-write('www/js/android.js', read('bridge.js')+'\n'+read('push.js'));
+write('www/js/android.js', read('bridge.js')+'\n'+read('push.js')+'\n'+read('health.js'));
 
 if (!fs.existsSync('android')) cap('add', 'android');
 const main = 'android/app/src/main/';
@@ -112,6 +112,12 @@ patch(java+'MainActivity.java', 'extends BridgeActivity {}', `extends BridgeActi
         super.onCreate(state);
     }
 }`);
+patch(java+'MainActivity.java', '        super.onCreate(state);', `        registerPlugin(SbiWeb.class);
+        String web = SbiWeb.start(this);
+        if (web != null) bridgeBuilder.setServerPath(new com.getcapacitor.ServerPath(
+            com.getcapacitor.ServerPath.PathType.BASE_PATH, web));
+        super.onCreate(state);`);
+for (const file of ['SbiWeb.java','WebBundle.java']) fs.copyFileSync(file,java+file);
 fs.copyFileSync('SbiDocuments.java',java+'SbiDocuments.java');
 
 // Render the repository icon, leaving room for adaptive launcher masks.
@@ -151,3 +157,13 @@ if (fs.existsSync('google-services.json')) {
 patch(gradle, 'dependencies {', `dependencies {
     implementation 'com.google.firebase:firebase-messaging:24.1.2'`);
 for (const file of ['SbiPush.java','SbiMessagingService.java']) fs.copyFileSync(file,java+file);
+
+// Native or pinned library changes require a fresh APK. Ignore CI version bumps.
+const runtime = createHash('sha256');
+for (const file of [...fs.readdirSync('.').filter(f=>f.endsWith('.java') || f.startsWith('capacitor.config.')),
+    'prepare.mjs', 'package-lock.json', '../assets/sbi-pwa-icon.svg',
+    ...fs.readdirSync('www/js/vendor',{recursive:true}).map(f=>'www/js/vendor/'+f)].sort()) {
+  if (fs.statSync(file).isFile()) runtime.update(file).update(createHash('sha256').update(fs.readFileSync(file)).digest());
+}
+if (fs.existsSync(clientFile)) runtime.update(fs.readFileSync(clientFile));
+write(main+'assets/sbi-runtime', runtime.digest('hex'));

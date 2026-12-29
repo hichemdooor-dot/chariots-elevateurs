@@ -1,20 +1,20 @@
 [
   {
-    "tag_name": "android-v0.1.48",
+    "tag_name": "android-v0.1.49",
     "draft": false,
-    "body": "## Nouveautés\n- Display automatic Oran, Béjaïa and Alger logos on showroom delivery sheets\n\nMise à jour Android 0.1.48 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 5123aa0657d3e5b468f92e1ff83b0053c5b37a8a\n\nSHA-256 — c7ee970013846d55e7b4d5b2fedcd78f33d5b4b09e1161b4c4d706a486a2a911\n",
+    "body": "## Nouveautés\n- Show wilaya codes beside showroom destinations in previews and batch prints\n\nMise à jour Android 0.1.49 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 8d14d73220b9fb1350e92dffc40ef0ff65e25f04\n\nSHA-256 — 16495a790120a3ab164a2f6ce94248173003d552d69053b382d20cc97ff6bad2\n",
     "assets": [
       {
-        "name": "SBI-Android-0.1.48-preview.apk",
+        "name": "SBI-Android-0.1.49-preview.apk",
         "state": "uploaded",
         "size": 33215877,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.48/SBI-Android-0.1.48-preview.apk"
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.49/SBI-Android-0.1.49-preview.apk"
       },
       {
         "name": "SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin",
         "state": "uploaded",
-        "size": 5321725,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.48/SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin"
+        "size": 5321786,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.49/SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin"
       }
     ]
   }

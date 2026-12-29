@@ -1,20 +1,20 @@
 [
   {
-    "tag_name": "android-v0.1.45",
+    "tag_name": "android-v0.1.46",
     "draft": false,
-    "body": "## Nouveautés\n- Keep Parc column picker open when switching to Tableau\n\nMise à jour Android 0.1.45 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 0d6c44cdf6a5e2076a751843b3982a77ad4357a3\n\nSHA-256 — 5cf18cc75fcbbcdbb1082f964786b729dab1a84b483794870d0f813bd2cbad65\n",
+    "body": "## Nouveautés\n- Préserver les logos clients et attendre leur affichage avant impression des fiches et lots showroom\n\nMise à jour Android 0.1.46 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 6d80ce941cd037579f7a52ef262a2b78b1cd4a80\n\nSHA-256 — 617ab501cc15808a31c906b7bf013512fc5ee70688cac2324141ed438f382744\n",
     "assets": [
       {
-        "name": "SBI-Android-0.1.45-preview.apk",
+        "name": "SBI-Android-0.1.46-preview.apk",
         "state": "uploaded",
         "size": 33084721,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.45/SBI-Android-0.1.45-preview.apk"
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.46/SBI-Android-0.1.46-preview.apk"
       },
       {
         "name": "SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin",
         "state": "uploaded",
-        "size": 5190494,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.45/SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin"
+        "size": 5190829,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.46/SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin"
       }
     ]
   }

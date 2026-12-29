@@ -17,6 +17,8 @@
   const webVersion = /^0[.]1[.][0-9]+$/.test(bundledVersion) ? bundledVersion : '';
   let info, busy = false, available, message = '', state = '';
 
+  const apkVersion = () => info?.version.replace(/-preview$/, '');
+
   function newer(a, b) {
     const left = a.split('.').map(Number), right = b.split('.').map(Number);
     for (let i=0; i<3; i++) if (left[i] !== right[i]) return left[i] > right[i];
@@ -85,7 +87,7 @@
 
   function render() {
     const label = available ? 'Voir la version '+available.version : 'Vérifier les mises à jour';
-    const version = info ? 'Version '+info.version : 'Version Android';
+    const version = info ? 'Version '+apkVersion() : 'Version Android';
     for (const button of document.querySelectorAll('.sm-update')) {
       button.disabled = busy;
       button.setAttribute('aria-busy',String(busy));
@@ -171,7 +173,7 @@
         } catch {}
       }
       // A CDN edge can briefly serve an older mirror. Never offer a downgrade.
-      const installed = info.version.split('-')[0];
+      const installed = apkVersion();
       if (available && newer(available.version,candidate.version)) candidate = available;
       available = newer(candidate.version,installed) ? candidate : null;
       if (available && candidate.runtime && SbiWeb) {
@@ -217,7 +219,7 @@
 
   window.SbiUpdates = {
     check:()=>check(true),
-    versions:()=>({notes:releaseNotes.slice(),apk:info?.version,web:webVersion || info?.version.split('-')[0]})
+    versions:()=>({notes:releaseNotes.slice(),apk:apkVersion(),web:webVersion || apkVersion()})
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',()=>check(),{once:true});
   else check();

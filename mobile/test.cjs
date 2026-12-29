@@ -95,7 +95,7 @@ function androidUpdates({versions=['0.1.0-'],accept=false,online=true,SbiPush,Sb
   return {calls,listeners,buttons,downloads,prompts,releases,context,start:listeners.DOMContentLoaded,manual:context.SbiUpdates.check};
 }
 
-test('Android shows the native version in both menus and ignores the misleading web tag',async()=>{
+test('Android shows the numeric APK version in both menus and ignores the misleading web tag',async()=>{
   const a=androidUpdates();
   await a.start(); await a.listeners.resume();
   assert.equal(a.calls.length,1);
@@ -103,7 +103,7 @@ test('Android shows the native version in both menus and ignores the misleading 
   assert.equal(a.calls.length,2);
   assert.equal(a.prompts.length,0);
   for(const b of a.buttons){
-    assert.equal(b.small.textContent,'Version 0.1.2-preview');
+    assert.equal(b.small.textContent,'Version 0.1.2');
     assert.equal(b.nextElementSibling.textContent,'SBI est à jour.');
   }
 });
@@ -194,7 +194,7 @@ test('About identifies the loaded web release independently of the APK offline',
   const a=androidUpdates({online:false});
   await a.start();
   const info=a.context.SbiUpdates.versions();
-  assert.equal(info.apk,'0.1.2-preview');
+  assert.equal(info.apk,'0.1.2');
   assert.equal(info.web,process.env.VERSION || '0.1.2');
   assert.ok(Array.isArray(info.notes));
   assert.ok(info.notes.every(note=>typeof note==='string' && note.length>0));

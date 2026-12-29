@@ -1,20 +1,20 @@
 [
   {
-    "tag_name": "android-v0.1.43",
+    "tag_name": "android-v0.1.44",
     "draft": false,
-    "body": "## Nouveautés\n- Menu élargi, textes plus grands, contraste renforcé et barre de défilement plus discrète en modes clair et sombre.\n\nMise à jour Android 0.1.43 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — ae008e2400942f1b0cd2dd101b039d80a771a3d3\n\nSHA-256 — fb012fb739384fd282a84aca7367f520ec1c86282a183780e5bbae4ff0c035dd\n",
+    "body": "## Nouveautés\n- Vérification automatique toutes les cinq minutes lorsque SBI est ouvert et flux de secours si GitHub limite les requêtes.\n\nMise à jour Android 0.1.44 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 51a7a23a0b690310d9bc026f9edc0b91987f4b82\n\nSHA-256 — deb5161634fd6b3e6f0ddb81b240f6bf167ac8966c37489722829854c8b00f8e\n",
     "assets": [
       {
-        "name": "SBI-Android-0.1.43-preview.apk",
+        "name": "SBI-Android-0.1.44-preview.apk",
         "state": "uploaded",
         "size": 33084721,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.43/SBI-Android-0.1.43-preview.apk"
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.44/SBI-Android-0.1.44-preview.apk"
       },
       {
         "name": "SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin",
         "state": "uploaded",
-        "size": 5190296,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.43/SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin"
+        "size": 5190530,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.44/SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin"
       }
     ]
   }

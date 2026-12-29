@@ -183,7 +183,72 @@ body.industrial.dashboard-page{--base:#f3f5f8!important;--ink:#14273b!important;
 
     <section class="ip-title"><div><h1>Tableau de bord</h1><span hidden id="welcomeUser"></span><div id="dashDate"></div></div><a class="admin-only-nav hidden" aria-label="Ajouter un chariot" href="nouveau-chariot.html"><span aria-hidden="true">＋</span> Ajouter</a></section>
     <div id="sxPending" role="status"></div><style>#sxReminder[hidden]{display:none!important}</style><aside id="sxReminder" class="sx-panel" role="status" style="border-left:4px solid #ef9514" hidden></aside>
-    <div class="db-overview">
+    <style media="screen">
+@layer firstView {
+#workday{margin:0 0 24px;min-width:0;overflow-wrap:anywhere;--edge:1px solid var(--line);--shade:0 3px 10px #071c3410}
+#workday [hidden]{display:none!important}
+#workday :is(button,a){line-height:1.3; font-family:inherit;font-weight:700;font-size:13px;cursor:pointer;text-decoration:none!important;color:var(--ink)!important;background:var(--paper)!important;border:var(--edge)!important;border-radius:9px;padding:8px;display:flex;justify-content:center;align-items:center;min-height:40px;text-align:center;box-sizing:border-box}
+#workday :is(button,a):hover{border-color:var(--fire)!important}
+#workday [aria-pressed=true]{background:#112943!important;color:white!important;border-color:#486380!important}
+#workday h2,#workday h3{margin:0!important;color:var(--ink)!important;font-size:19px!important;line-height:1.3}
+#workday h3{font-size:14px!important;padding:11px 6px;display:flex;gap:6px;align-items:center}
+#workday h3:before{content:'';background:var(--tone);width:9px;height:9px;border-radius:50%;flex:none}
+#workday .wd-count{display:inline-block;padding:3px 7px;border-radius:7px;background:var(--base);font-size:13px;margin-left:6px;color:var(--ink)!important}
+#workday .wd-box,#workday article{background:var(--paper);border:var(--edge);box-shadow:var(--shade);border-radius:14px;padding:14px}
+#workday .wd-row{display:grid;grid-template-columns:90px 36px minmax(0,1fr) auto 156px;align-items:center;gap:14px;border-top:var(--edge);margin-top:10px;padding-top:10px}
+#workday .wd-row em{font-style:normal;padding:5px 8px;background:var(--chip)!important;color:var(--label)!important;font-size:12px;font-weight:750;border-radius:7px}
+#workday .wd-row svg{color:var(--label)!important;background:var(--chip);padding:6px;box-sizing:border-box;border-radius:9px}
+#workday :is(strong,time){font-size:15px;display:block;color:var(--ink)!important;font-weight:800}
+#workday small{display:block;margin:4px 0;color:var(--fv-muted)!important;font-size:13px;line-height:1.35}
+#workday .wd-head{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:20px 0 10px}
+#workday nav{display:flex;gap:4px}
+#workday .wd-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#workday .wd-col{border-radius:14px;padding:0 5px 5px;background:color-mix(in srgb,var(--tone) 11%,var(--base))}
+#workday article{padding:10px;margin-bottom:6px}
+#workday img{width:100%;height:106px;object-fit:contain;border-radius:8px;background:white;margin-bottom:5px}
+#workday article a,#workday .wd-more{margin-top:10px;width:100%}
+#workday .wd-meter{display:flex;gap:3px;margin-top:6px}
+#workday .wd-meter i{height:5px;border-radius:4px;background:var(--line);flex:1}
+#workday .wd-meter i.ok{background:#0aae93}
+#workday .wd-list{grid-template-columns:minmax(0,1fr)}
+#workday .wd-list article{display:grid;grid-template-columns:1fr 1fr 180px;align-items:center;gap:12px}
+#workday .wd-list img,#workday #wd-tabs,#workday #wd-back{display:none}
+@media(max-width:1100px){#workday .wd-grid:not(.wd-list){grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:800px){
+ #workday:not(.board) :is(.wd-grid,#wd-switch),#workday.board #wd-today,#workday.board #wd-open,#workday.board .wd-col:not(.selected){display:none!important}
+ #workday.board :is(#wd-tabs,#wd-back){display:flex}
+ #workday #wd-tabs{overflow:auto;margin-bottom:10px}
+ #workday #wd-tabs button{flex:1;white-space:nowrap}
+ #workday .wd-grid:not(.wd-list){grid-template-columns:minmax(0,1fr)}
+ #workday .wd-box{background:none;box-shadow:none;border:none;padding:0}
+ #workday .wd-row{grid-template-columns:30px 1fr auto;gap:8px;background:var(--paper);border:var(--edge);padding:12px;box-shadow:var(--shade);border-radius:13px}
+ #workday time{grid-column:1/3;grid-row:1}
+ #workday em{grid-column:3;grid-row:1}
+ #workday .wd-info{grid-column:2/4}
+ #workday .wd-row :is(a,button){grid-column:1/-1;color:var(--fv-link)!important;border-color:var(--fire)!important}
+ #workday :is(a,button){min-height:44px}
+ #workday article,#workday .wd-list article{display:grid;grid-template-columns:34% 1fr;gap:3px 10px;align-items:center}
+ #workday img{grid-row:1/4}
+ #workday .wd-list article{grid-template-columns:1fr}
+ #workday .wd-head{flex-wrap:wrap}
+ #workday #wd-open{flex:1}
+ #workday #wd-switch{flex:1}
+ #workday #wd-switch button{flex:1}
+}
+}
+</style>
+<section id="workday" hidden aria-label="Mon travail">
+ <div id="wd-today" class="wd-box"><h2>Mes priorités <span class="wd-count" id="wd-total"></span></h2>
+ <small id="wd-note" role="status"></small><div id="wd-rows"></div>
+ <button class="wd-more" id="wd-all"></button></div>
+ <div class="wd-head"><h2 id="wd-heading">Suivi de production</h2>
+ <button id="wd-back">← Mon travail</button>
+ <nav id="wd-switch" aria-label="Présentation"><button aria-pressed="true">Tableau</button><button aria-pressed="false">Liste</button></nav>
+ <button id="wd-open">Voir le tableau →</button></div>
+ <nav id="wd-tabs" aria-label="Étape de production"></nav>
+ <div id="wd-grid" class="wd-grid"></div>
+</section>
+<div class="db-overview">
       <div>
             <div id="fvHero" aria-live="polite">Chargement…</div>
         <h2>Actions rapides</h2>
@@ -237,4 +302,114 @@ body.industrial.dashboard-page{--base:#f3f5f8!important;--ink:#14273b!important;
 </div>
 <div class="overlay"><aside class="side" data-nav></aside></div>
 <footer class="pro-site-footer"><div class="footer-brand"><strong>HANGCHA</strong><i>|</i><strong>SBI</strong><span>Lifting Your Business</span></div><div class="footer-links"><span>Chariots élévateurs</span><i>|</i><span>Pièces</span><i>|</i><span>Service après-vente</span><i>|</i><span>Partout en Algérie</span></div><div class="footer-country">🇩🇿</div></footer>
-<script src="js/shell.js?v=20261227-mobile3"></script><script defer src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script><script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script><script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script><script src="maintenance-config.js?v=7"></script><script>function dashboardGlobalSearch(){const el=document.getElementById("dashboardSearch");const q=(el?.value||"").trim();if(!q){el?.focus();window.__openDashboardSearch?.();return false;}window.location.href="recherche.html?q="+encodeURIComponent(q);return false;}</script><script src="js/app.js?v=20261228-issues"></script><script src="js/first-view.js?v=20261228-issues"></script><script src="js/showroom-state.js"></script><script>initPage(dashboardPage())</script><script src="js/button-icons.js?v=68.0"></script><script src="js/search-suggestions.js?v=20261029-scroll-close"></script><script src="js/mobile-fiche-popup.js?v=67.43"></script></body></html>
+<script src="js/shell.js?v=20261227-mobile3"></script><script defer src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script><script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script><script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script><script src="maintenance-config.js?v=7"></script><script>function dashboardGlobalSearch(){const el=document.getElementById("dashboardSearch");const q=(el?.value||"").trim();if(!q){el?.focus();window.__openDashboardSearch?.();return false;}window.location.href="recherche.html?q="+encodeURIComponent(q);return false;}</script><script src="js/app.js?v=20261228-issues"></script><script src="js/first-view.js?v=20261228-issues"></script><script src="js/showroom-state.js"></script><script>
+// Daily work uses the same snapshot and permissions as the dashboard.
+(()=>{
+ const by=id=>document.getElementById('wd-'+id),root=document.getElementById('workday');
+ const mobile=matchMedia('(max-width:800px)'),heading=document.querySelector('.ip-title h1');
+ const stages=['Fabrication','Modification','Préparation','Prêt à livrer'];
+ const keys=['en fabrication','modification production','preparation livraison','pret a livrer'];
+ const tones=['#398bff','#f69717','#00ae9b','#39b56b'];
+ const limits=[1,1,1,1];
+ let snapshot,expanded=false,stage=-1,list=false,board=false,rows=[];
+ const link=c=>'chariot.html?id='+encodeURIComponent(c.qr_id);
+ const identity=c=>[chariotReference(c)||c.qr_id,displayChariotClient(c)].filter(Boolean).join(' · ');
+ const fields=p=>['date','time','driver','destination'].map(k=>!!String(p?.[k]||'').trim());
+ const symbols=['M12 21S4 14 4 9a8 8 0 0 1 16 0c0 5-8 12-8 12M9 9a3 3 0 1 0 6 0a3 3 0 1 0-6 0','M8 5H4v16h16V5h-4M8 3h8v5H8zM8 14l3 3 5-6','M2 17V6h12v11H8M14 10h4l4 5v2h-2M4 18a2 2 0 1 0 4 0a2 2 0 1 0-4 0M16 18a2 2 0 1 0 4 0a2 2 0 1 0-4 0'];
+ function title(){
+   heading.textContent=mobile.matches?(board?'Suivi de production':'Mon travail'):'Mon travail aujourd’hui';
+   by('heading').hidden=mobile.matches&&board;
+ }
+ document.addEventListener('DOMContentLoaded',title);
+ mobile.addEventListener('change',()=>{title();if(snapshot)render()});
+ function priorities(){
+   const {open,fleet,today,tasks,offline,plans,agenda}=snapshot;
+   const edit=isAdmin()&&!offline;
+   rows=open.map(p=>{
+     const c=fleet.get(String(p.qr)),late=p.date<today,ready=sbiReady(c),prep=normalizeStatus(c.status)===keys[2];
+     const missing=fields(p).lastIndexOf(false);
+     let label=ready?'Confirmer la livraison':prep?'Vérifier la préparation':'Suivre la production';
+     let action='Voir la fiche',url=link(c),step='';
+     if(missing>=0){
+       label='Compléter '+['la date','l’heure','le chauffeur','la destination'][missing];
+       if(edit){action='Compléter';url='planning-livraisons.html?qr='+encodeURIComponent(c.qr_id)}
+     }else if(edit&&p.eventId&&(ready||prep)){
+       step=ready?'deliver':'ready';action=ready?'Livrer et imprimer':'Vérifier';
+     }
+     return {c,p,step,url,label,action,info:identity(c),time:p.time,date:p.date,
+       state:late?'En retard':ready&&missing<0?'Prêt':'À contrôler',icon:missing>=0?0:ready?2:1};
+   });
+   for(const a of tasks)rows.push({date:a.date,time:a.time,label:a.title||a.kind,info:a.chassis||a.destination||'Agenda',state:a.status||'À faire',icon:1,url:'agenda-planning.html',action:'Voir l’agenda'});
+   rows.sort((a,b)=>(a.date+(a.time||'24')).localeCompare(b.date+(b.time||'24')));
+   by('total').textContent=rows.length;
+   by('note').textContent=[offline?'Hors ligne · données en cache':'',!plans?'Lecture du planning…':'',agenda===null?'Agenda indisponible':agenda===undefined?'Lecture de l’agenda…':''].filter(Boolean).join(' · ');
+   by('rows').innerHTML=rows.slice(0,expanded?rows.length:3).map((r,i)=>{
+     const late=r.date<today;
+     const palette=late?'--label:#a11d26;--chip:#ffe0df':r.state==='Prêt'?'--label:#086347;--chip:#cef6e3':'--label:#884609;--chip:#ffebc6';
+     return `<div class="wd-row" style="${palette}"><time>${late?esc(formatPlannedDate(r.date))+' ':''}${esc(r.time||'—')}</time>
+     <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="${symbols[r.icon]}"/></svg>
+     <div class="wd-info"><strong>${esc(r.label)}</strong><small>${esc(r.info)}</small></div><em>${esc(r.state)}</em>
+     ${r.step?'<button data-step="'+i+'">'+r.action+' →</button>':'<a href="'+r.url+'">'+r.action+' →</a>'}</div>`;
+   }).join('')||(!by('note').textContent?'<small>Aucune tâche en attente aujourd’hui.</small>':'');
+   by('all').hidden=rows.length<=3;
+   by('all').textContent=expanded?'Réduire':'Voir toutes les priorités ('+rows.length+')';
+ }
+ function render(){
+   const plans=new Map();
+   for(const p of snapshot.plans||[]){
+     const key=String(p.qr),prior=plans.get(key);
+     if(!prior||p.date<prior.date)plans.set(key,p);
+   }
+   const groups=stages.map(()=>[]);
+   for(const c of snapshot.fleet.values()){
+     const i=keys.indexOf(normalizeStatus(c.status));
+     if(i>=0)groups[i].push(c);
+   }
+   if(stage<0)stage=[2,0,1,3].find(i=>groups[i].length)??2;
+   by('tabs').innerHTML=stages.map((s,i)=>'<button data-stage="'+i+'" aria-pressed="'+(stage===i)+'">'+s+'</button>').join('');
+   by('grid').classList.toggle('wd-list',list);
+   by('grid').innerHTML=groups.map((group,i)=>{
+     const limit=mobile.matches||list?Math.max(10,limits[i]):limits[i];
+     const cards=group.slice(0,limit).map(c=>{
+       const marks=fields(plans.get(String(c.qr_id)));
+       const progress=snapshot.plans&&i>=2?`<div title="Date, heure, chauffeur et destination"><small>${marks.filter(Boolean).length} / 4 infos de livraison</small><div class="wd-meter">${marks.map(ok=>'<i class="'+(ok?'ok':'')+'"></i>').join('')}</div></div>`:'<div></div>';
+       return `<article><img loading="lazy" src="assets/chariot-editor.webp" alt=""><div><strong>${esc(chariotReference(c)||c.qr_id)}</strong>${esc(displayChariotClient(c)||'—')}<small>${esc([fmtCapacity(c.capacity),c.engine].filter(Boolean).join(' · '))}</small></div>${progress}<a href="${link(c)}">${i===2&&isAdmin()?'Vérifier la préparation':'Voir la fiche'} →</a></article>`;
+     }).join('');
+     return `<div class="wd-col ${stage===i?'selected':''}" style="--tone:${tones[i]}"><h3>${stages[i]} <span class="wd-count">${group.length}</span></h3>${cards||'<small>Aucun chariot</small>'}${group.length>limit?'<button class="wd-more" data-more="'+i+'">Voir plus ('+(group.length-limit)+')</button>':''}</div>`;
+   }).join('');
+   const tab=by('tabs').children[stage];
+   if(mobile.matches&&board)by('tabs').scrollLeft=tab.offsetLeft-by('tabs').offsetLeft-50;
+   by('open').textContent=!mobile.matches&&board?'Réduire ↑':'Voir le tableau →';
+ }
+ function toggle(){
+   board=!board;root.classList.toggle('board',board);
+   limits.fill(board?10:1);
+   title();render();
+   if(mobile.matches)window.scrollTo(0,0);
+ }
+ by('open').onclick=by('back').onclick=toggle;
+ by('all').onclick=()=>{expanded=!expanded;priorities()};
+ Array.from(by('switch').children).forEach((button,i)=>button.onclick=()=>{
+   list=!!i;
+   for(const item of by('switch').children)item.setAttribute('aria-pressed',String(item===button));
+   render();
+ });
+ root.addEventListener('click',async e=>{
+   const b=e.target.closest('button');if(!b)return;
+   if(b.dataset.stage!==undefined){stage=+b.dataset.stage;render()}
+   if(b.dataset.more!==undefined){const i=+b.dataset.more;limits[i]=Math.max(10,limits[i])+10;render()}
+   if(b.dataset.step!==undefined){
+     const r=rows[+b.dataset.step];
+     if(!r?.step||snapshot.offline||!isAdmin()||document.querySelector('#sbiDeliveryModal,#sbiReadinessModal'))return;
+     b.disabled=true;
+     try{if(await sbiSingleStep(r.c,r.step,r.p)&&!window.sbiPrintRedirect)location.reload()}
+     finally{b.disabled=false}
+   }
+ });
+ const previous=window.SbiFirst.dashboard;
+ window.SbiFirst.dashboard=data=>{
+   previous(data);
+   snapshot=data;root.hidden=false;title();priorities();render();
+ };
+})();
+</script><script>initPage(dashboardPage())</script><script src="js/button-icons.js?v=68.0"></script><script src="js/search-suggestions.js?v=20261029-scroll-close"></script><script src="js/mobile-fiche-popup.js?v=67.43"></script></body></html>

@@ -1736,6 +1736,8 @@ function compactWorkflowHtml(c){
 // Render row-action menus in the document body so table overflow cannot clip them.
 function closeSbiRowMenu(menu){
   if(!menu)return;
+  menu.__sbiRowObserver?.disconnect();
+  menu.__sbiRowObserver=null;
   menu.open=false;
   const panel=menu.__sbiPortaledPanel||menu.querySelector(':scope > .sbi-row-menu-panel');
   if(menu.__sbiPanelOrigin&&panel&&panel.parentNode===document.body){
@@ -1797,6 +1799,13 @@ if(!window.__SBI_ROW_MENU_PORTAL_BOUND){
       }
       menu.__sbiPortaledPanel=panel;
       if(panel.parentNode!==document.body)document.body.appendChild(panel);
+      // A fleet refresh can replace the row while its panel is still in body.
+      if(!menu.__sbiRowObserver){
+        menu.__sbiRowObserver=new MutationObserver(()=>{
+          if(!menu.isConnected)closeSbiRowMenu(menu);
+        });
+        menu.__sbiRowObserver.observe(document.body,{childList:true,subtree:true});
+      }
       requestAnimationFrame(()=>positionSbiRowMenu(menu));
     }else{
       closeSbiRowMenu(menu);
@@ -1805,8 +1814,10 @@ if(!window.__SBI_ROW_MENU_PORTAL_BOUND){
   window.addEventListener('resize',()=>{
     document.querySelectorAll('details.sbi-row-menu[open]').forEach(positionSbiRowMenu);
   },{passive:true});
-  window.addEventListener('scroll',()=>{
-    document.querySelectorAll('details.sbi-row-menu[open]').forEach(positionSbiRowMenu);
+  window.addEventListener('scroll',event=>{
+    document.querySelectorAll('details.sbi-row-menu[open]').forEach(menu=>{
+      if(menu.__sbiPortaledPanel&&!menu.__sbiPortaledPanel.contains(event.target))closeSbiRowMenu(menu);
+    });
   },true);
 }
 

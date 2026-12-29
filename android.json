@@ -1,20 +1,20 @@
 [
   {
-    "tag_name": "android-v0.1.50",
+    "tag_name": "android-v0.1.51",
     "draft": false,
-    "body": "## Nouveautés\n- Redesign delivery editor and A4 preview, preserve fork measurements and fix showroom pagination\n\nMise à jour Android 0.1.50 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — fa69acb31ed4b5b307d9717a6d7b95d7f830dac8\n\nSHA-256 — c6af6268cbb21cdd581e9cc965a09e0a92522ea15c684ad075140fcf988676af\n",
+    "body": "## Nouveautés\n- Remove duplicate navigation before SBI editor startup and clean up older popup layouts\n\nMise à jour Android 0.1.51 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 6eb046b9308729f0dce71ba8dce888e8610cf0d4\n\nSHA-256 — fd342a086b109db39b7446cdb847373000e12830caa036a633246cb4172f1e88\n",
     "assets": [
       {
-        "name": "SBI-Android-0.1.50-preview.apk",
+        "name": "SBI-Android-0.1.51-preview.apk",
         "state": "uploaded",
         "size": 33219973,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.50/SBI-Android-0.1.50-preview.apk"
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.51/SBI-Android-0.1.51-preview.apk"
       },
       {
         "name": "SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin",
         "state": "uploaded",
-        "size": 5325225,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.50/SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin"
+        "size": 5325780,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.51/SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin"
       }
     ]
   }

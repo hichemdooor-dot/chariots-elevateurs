@@ -58,24 +58,26 @@
        <summary><span>Contrôles de préparation</span><b id="prepCount">…</b></summary>
        <div class="prep-inner"><progress aria-label="Contrôles réalisés" max="6"></progress>
        <small>Facultatif · ${admin?'Ces contrôles ne bloquent pas la livraison.':'Lecture seule'}</small>
-       ${items.map(([key,name,go])=>`<div class="prep-line">
-         <label><input disabled type="checkbox" autocomplete="off" value="${key}">${name}</label>
+       ${items.map(([,name,go])=>`<div class="prep-line">
+         <label><input disabled type="checkbox" autocomplete="off">${name}</label>
          <button type="button" data-go="${go}" aria-label="Ouvrir · ${name}" title="Ouvrir · ${name}"><svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" aria-hidden="true"><path d="M5 2h9l5 5v15H5zM14 2v6h5M8 12h8M8 16h8"/></svg></button></div>`).join('')}
        <button type="button" id="prepContinue" hidden>Continuer les contrôles →</button></div>
      </details>
      <div class="prep-sync"><small role="status"></small><button type="button" id="prepRefresh">Actualiser</button></div>
      <div class="prep-links"><button type="button" data-go="docs">Documents</button><button type="button" data-go="history">Historique</button></div>`;
    right.prepend(root);
-   const inputs=[...root.querySelectorAll('input')],note=root.querySelector('[role=status]');
+   const inputs=[...root.querySelectorAll('.prep-line input[type=checkbox]')],note=root.querySelector('[role=status]');
+   // Bind each generated control once. Form helpers can rewrite input.value.
+   const keyFor=new Map(inputs.map((box,index)=>[box,items[index][0]]));
    const progress=root.querySelector('progress'),more=by('prepContinue'),refresh=by('prepRefresh');
    const table=()=>supabaseClient.from('sbi_preparation_checks');
    let records=new Map(),loaded=false,saving=false,reading=false,sequence=0,warning='';
    function valid(){return currentUser?.id===user&&String(current?.id)===machine&&root.isConnected}
    function paint(){
-     const count=inputs.filter(box=>records.get(box.value)?.done).length;
+     const count=inputs.filter(box=>records.get(keyFor.get(box))?.done).length;
      const writable=loaded&&admin&&navigator.onLine&&!saving;
      inputs.forEach(box=>{
-       box.checked=!!records.get(box.value)?.done;
+       box.checked=!!records.get(keyFor.get(box))?.done;
        box.disabled=!writable;
      });
      if(loaded)progress.value=count;
@@ -101,7 +103,7 @@
      }finally{reading=false;if(valid())paint()}
    }
    async function save(box){
-     const item=box.value,done=box.checked,prior=records.get(item);
+     const item=keyFor.get(box),done=box.checked,prior=records.get(item);
      if(!valid()||!loaded||saving||!navigator.onLine||!admin||!requireValidLicense()||!requireAdmin()){paint();return}
      saving=true;sequence++;warning='';paint();
      let reload=false;

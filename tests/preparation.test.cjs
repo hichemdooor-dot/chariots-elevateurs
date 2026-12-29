@@ -49,3 +49,22 @@ test('Counts confirmed items, preserves other items and reloads stale revisions'
  assert.equal(boxes[1].checked,true);
  assert.match(note.textContent,/simultanée/);
 });
+test('Preparation keys survive checkbox value changes across saves and refresh',async()=>{
+ const {boxes,nodes,rows}=await mount('preparation livraison');
+ const keys=['identity','configuration','production','tests','forks','delivery'];
+ for(const box of boxes){
+   box.value='on';
+   box.checked=true;
+   await box.onchange();
+ }
+ assert.deepEqual(rows.map(row=>row.item),keys);
+ await nodes.prepRefresh.onclick();
+ assert.equal(nodes.prepCount.textContent,'6 / 6 · 100 %');
+ for(const box of boxes){
+   box.checked=false;
+   await box.onchange();
+ }
+ assert.equal(rows.length,6);
+ assert.ok(rows.every(row=>!row.done&&row.revision===2));
+ assert.equal(nodes.prepCount.textContent,'0 / 6 · 0 %');
+});

@@ -531,11 +531,34 @@ async function waitForLogo(img){
  });
  if(!img.naturalWidth)throw new Error('Logo illisible');
 }
+function showroomLogoIndex(name){
+ const normalize=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toUpperCase();
+ const label=normalize(name);
+ if(!/^SHOWROOM\b/.test(label))return -1;
+ const city=label.replace(/^SHOWROOM[\s:–-]*/,'')||normalize(ficheDestinationValue());
+ return ['ORAN','BEJAIA','ALGER'].indexOf(city);
+}
+// Three square tiles, ordered from left to right.
+const showroomTiles=new Map();
+async function showroomLogoBlob(index){
+ if(showroomTiles.has(index))return showroomTiles.get(index);
+ const sprite=new Image();
+ sprite.src='assets/showrooms-v1.webp';
+ await waitForLogo(sprite);
+ const canvas=document.createElement('canvas');
+ const side=sprite.naturalHeight;
+ canvas.width=canvas.height=side;
+ canvas.getContext('2d').drawImage(sprite,index*side,0,side,side,0,0,side,side);
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve));
+ if(blob)showroomTiles.set(index,blob);
+ return blob;
+}
 async function setClientDisplay(name,printing=false){
  const el=document.getElementById('client');if(!el)return false;
- const requestId=++clientDisplayRequest,key=clientLogoKey(name);
+ const requestId=++clientDisplayRequest,key=clientLogoKey(name),tile=showroomLogoIndex(name);
+ const displayKey=key+'|'+tile;
  const current=el.querySelector('.client-logo');
- const same=current && current.dataset.logoKey===key;
+ const same=current && current.dataset.logoKey===displayKey;
  function showName(){
   el.classList.remove('logo-mode');
   el.textContent=String(name||'CLIENT').toLocaleUpperCase('fr');
@@ -549,12 +572,17 @@ async function setClientDisplay(name,printing=false){
    await waitForLogo(current);
    return requestId===clientDisplayRequest;
   }
-  const blob=await getClientLogoBlob(key);
+  let blob=await getClientLogoBlob(key).catch(error=>{
+   if(tile<0)throw error;
+   console.warn('Logo personnalisé inaccessible',error);
+   return null;
+  });
+  if(!blob&&tile>=0)blob=await showroomLogoBlob(tile);
   if(requestId!==clientDisplayRequest)return false;
   if(!blob){showName();return true}
   url=URL.createObjectURL(blob);
   const img=new Image();
-  img.className='client-logo';img.alt=String(name||'Logo client');img.dataset.logoKey=key;img.src=url;
+  img.className='client-logo';img.alt=String(name||'Logo client');img.dataset.logoKey=displayKey;img.src=url;
   await waitForLogo(img);
   if(requestId!==clientDisplayRequest)return false;
   el.classList.add('logo-mode');el.replaceChildren(img);

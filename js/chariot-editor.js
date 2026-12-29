@@ -39,6 +39,12 @@ const refreshChariotEditor = (() => {
 
   const field = name => form.elements.namedItem(name);
   function refresh() {
+    // The original photo has a fixed 3.5 t plate. Show only the selected tonnage.
+    const capacity = field('capacity');
+    const tonnes = capacity.closest('.field').style.display !== 'none'
+      && capacity.value.match(/^([0-9]+(?:[.,][0-9]+)?)\s*T/i);
+    form.querySelector('.ce-plate text').textContent = tonnes ? tonnes[1] + ' t' : '';
+    form.querySelector('.ce-tonnage').textContent = tonnes ? tonnes[1] + ' T' : '';
     const specs = ['capacity', 'engine', 'mast_type', 'lifting_height']
       .map(field).filter(el => el.closest('.field').style.display !== 'none')
       .map(el => el.value).filter(Boolean);

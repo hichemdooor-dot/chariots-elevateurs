@@ -1513,12 +1513,19 @@ function findSbiDuplicate(candidate,original,inventory=CHARIOTS){
 }
 function sbiFormMatch(candidate,original,inventory=CHARIOTS){
   const first=findSbiDuplicate(candidate,original,inventory);
-  if(!first || isSbiHandlingEquipment(candidate.engine))return {duplicate:first};
   const key=sbiMachineKey(candidate);
-  const matches=inventory.filter(c=>(!original || String(c.qr_id)!==String(original.qr_id)) && sbiMachineKey(c)===key);
+  if(!key || isSbiHandlingEquipment(candidate.engine) || (original && key===sbiMachineKey(original)))return {duplicate:first};
+  // Ajout direct allows the engine to be omitted. Only consider an unambiguous chassis.
+  const chassis=norm(normalizeSbiChassis(candidate.chassis));
+  const rows=inventory.filter(c=>(!original || String(c.qr_id)!==String(original.qr_id)) &&
+    norm(normalizeSbiChassis(c.chassis))===chassis);
+  const incomplete=original && norm(original.client) && rows.find(c=>!norm(c.engine) && normalizeStatus(c.stock)==='preparation sortie');
+  if(!first && !incomplete)return {};
+  if(incomplete && rows.length>1)return {duplicate:first||incomplete};
+  const matches=incomplete?[incomplete]:rows.filter(c=>sbiMachineKey(c)===key);
   const blocked=matches.find(c=>!isStock(c) || normalizeStatus(c.stock)==='fabrication' || c.assigned_from);
   if(blocked || matches.length!==1)return {duplicate:blocked||first};
-  return {available:first};
+  return {available:matches[0]};
 }
 // Recheck identities on save. Never fall back to cached data for this check.
 async function readSbiMachineIdentities(){
@@ -4808,7 +4815,7 @@ function setupLiveDuplicateGuard(old){
     if(box){
       box.hidden=!available;
       box.textContent=available?(old
-        ? 'Chariot disponible '+available.qr_id+' · Utilisez « Affecter depuis le stock ».'
+        ? 'Chariot disponible '+available.qr_id+(normalizeStatus(available.stock)==='preparation sortie'?' · Vérifiez l’affectation à l’enregistrement.':' · Utilisez « Affecter depuis le stock ».')
         : 'En stock sans client · La fiche '+available.qr_id+' sera réutilisée à l’enregistrement.'):'';
     }
     if(duplicate){
@@ -5038,6 +5045,12 @@ async function saveChariotRecord(){
     const original=oldId?inventory.find(c=>String(c.qr_id)===String(oldId)):null;
     ({duplicate,available}=sbiFormMatch(p,original,inventory));
     if(available && oldId){
+      const assign=document.getElementById('assignStockBtn');
+      if(normalizeStatus(available.stock)==='preparation sortie' && assign?.reviewStockMatch && !assign.disabled &&
+         (!norm(old?.chassis) || norm(old.chassis)===norm(available.chassis))){
+        await assign.reviewStockMatch(available);
+        return;
+      }
       alert('Chariot disponible '+available.qr_id+'. Pour conserver les deux historiques, utilisez « Affecter depuis le stock » sur la fiche initiale.');
       return;
     }

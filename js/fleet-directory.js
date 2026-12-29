@@ -156,9 +156,13 @@ function startFleetDirectory(){
     const pageRows=rows.slice(start,start+pageSize);
     const rangeText=rows.length?'Affichage '+(start+1)+'–'+Math.min(start+pageSize,rows.length)+' sur '+rows.length+' chariots':'';
     const pagination=rows.length>pageSize ? '<nav class="chariot-pagination" aria-label="Pagination des chariots"><span class="chariot-pagination-range">'+rangeText+'</span><div class="chariot-pagination-controls"><button type="button" class="btn light chariot-page-btn" data-page="'+(currentPage-1)+'" '+(currentPage===1?'disabled':'')+'>‹ Précédent</button><span class="chariot-page-number">Page '+currentPage+' / '+totalPages+'</span><button type="button" class="btn light chariot-page-btn" data-page="'+(currentPage+1)+'" '+(currentPage===totalPages?'disabled':'')+'>Suivant ›</button></div></nav>' : '';
+    const left=list.querySelector('.sbi-fleet-table-wrap')?.scrollLeft;
     $('#list').innerHTML=(pageRows.length?renderChariotTable(pageRows,'',pageSize):'<div class="empty">Aucun résultat.</div>')+pagination;
     applySbiFleetColumnVisibility($('#list'));
     window.SbiFirst?.parc(pageRows);
+    if(left&&pageRows.length&&matchMedia('(max-width: 800px)').matches){
+      list.querySelector('.sbi-fleet-table-wrap').scrollLeft=left;
+    }
     list.querySelectorAll('[data-page]').forEach(button=>{
       button.onclick=()=>{
         const next=Number(button.dataset.page);

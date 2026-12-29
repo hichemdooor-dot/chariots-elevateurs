@@ -106,6 +106,49 @@ window.SbiFirst=(()=>{
     events.sort((a,b)=>String(a[0]||'99').localeCompare(b[0]||'99')).map(x=>x[1]).join('')+
     (notes.length||!events.length?'<div class="fv-note">'+(notes.join(' · ')||'Aucune opération prévue aujourd’hui.')+'</div>':'');
  }
+ const mobileParc=matchMedia('(max-width: 800px)');
+ function orderParcTable(){
+   const table=el('list').querySelector('.sbi-fleet-table');
+   if(!table)return;
+   const priority=['serial','capacity','mast','engine'];
+   const order=mobileParc.matches?priority:table.desktopColumns;
+   if(!order)return;
+   // Move existing cells, keeping each action and the user's column visibility intact.
+   if(!table.desktopColumns)table.desktopColumns=Array.from(table.tHead.rows[0].cells,c=>c.dataset.fleetColumn);
+   for(const row of table.rows){
+     const cells=new Map(Array.from(row.cells,c=>[c.dataset.fleetColumn,c]));
+     if(!cells.has('reference')||!order.every(key=>cells.has(key)))continue;
+     if(mobileParc.matches)cells.get('reference').after(...order.map(key=>cells.get(key)));
+     else row.append(...order.map(key=>cells.get(key)));
+   }
+ }
+ function setupParcJump(bar,list){
+   const jump=document.createElement('select');
+   jump.id='fvJump';
+   jump.setAttribute('aria-label','Aller à une colonne');
+   bar.append(jump);
+   function update(){
+     if(!mobileParc.matches)return;
+     const headers=list.querySelectorAll('th[data-fleet-column]');
+     jump.replaceChildren(new Option('Aller à…',''));
+     for(const cell of headers){
+       if(cell.style.display!=='none')jump.add(new Option(cell.textContent,cell.dataset.fleetColumn));
+     }
+   }
+   jump.onchange=()=>{
+     const wrap=list.querySelector('.sbi-fleet-table-wrap');
+     const target=wrap?.querySelector('th[data-fleet-column="'+jump.value+'"]');
+     if(target){
+       const pinned=wrap.querySelector('th[data-fleet-column="reference"]');
+       wrap.scrollLeft=target===pinned?0:target.offsetLeft-pinned.offsetWidth;
+     }
+     jump.selectedIndex=0;
+   };
+   el('sbiFleetColumnsMenu')?.addEventListener('change',update);
+   mobileParc.addEventListener('change',()=>{orderParcTable();update()});
+   return update;
+ }
+ let updateParcJump;
  function parc(rows){
    const list=el('list');
    if(!el('fvMode')){
@@ -113,14 +156,23 @@ window.SbiFirst=(()=>{
      bar.className='fv-mode';bar.id='fvMode';
      bar.innerHTML='<button type="button" aria-pressed="true">Cartes</button><button type="button" aria-pressed="false">Tableau</button>';
      list.before(bar);
-     [...bar.children].forEach((button,i)=>button.onclick=()=>{
+     const buttons=[...bar.children];
+     const modeKey='sbi:parc:mobile-view';
+     buttons.forEach((button,i)=>button.onclick=()=>{
        list.classList.toggle('fv-table',!!i);
-       for(const b of bar.children)b.setAttribute('aria-pressed',String(b===button));
+       for(const b of buttons)b.setAttribute('aria-pressed',String(b===button));
+       if(mobileParc.matches){
+         try{localStorage.setItem(modeKey,i?'table':'cards')}catch{}
+       }
      });
+     updateParcJump=setupParcJump(bar,list);
+     if(mobileParc.matches){
+       try{if(localStorage.getItem(modeKey)==='table')buttons[1].onclick()}catch{}
+     }
      const add=el('sbiFleetAddSlot')?.querySelector('a');
      if(add&&add.lastChild?.nodeType===3)add.lastChild.textContent=' Ajouter';
      el('tableSearch').placeholder='Châssis, série, moteur, client, QR…';
-     el('sbiFleetColumnsBtn')?.addEventListener('click',()=>bar.lastElementChild.onclick());
+     el('sbiFleetColumnsBtn')?.addEventListener('click',()=>buttons[1].onclick());
      const scanner=document.createElement('button');
      scanner.className='fv-scan-field';scanner.type='button';scanner.setAttribute('aria-label','Scanner un code QR');scanner.innerHTML=icon('qr');
      scanner.onclick=()=>document.querySelector('.ip-tools [data-scan]')?.click();
@@ -128,6 +180,8 @@ window.SbiFirst=(()=>{
      const title=document.querySelector('.sbi-fleet-toolbar-top-label strong');
      if(title)title.textContent='Parc machines';
    }
+   orderParcTable();
+   updateParcJump();
    if(!rows.length)return;
    const grid=document.createElement('div');
    grid.className='fv-cards';

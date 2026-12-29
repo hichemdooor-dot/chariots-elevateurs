@@ -31,3 +31,97 @@
     max-width: 420px !important;
   }
 }
+/* Parc only. This layer takes precedence over the injected desktop dimensions. */
+@layer firstView {
+  #fvJump { display:none!important }
+  @media screen and (max-width:800px) {
+    #fvMode:has(+ #list.fv-table .sbi-fleet-table) #fvJump {
+      display:block!important;
+      margin-left:auto;
+      width:min(34vw,144px)!important;
+      min-width:0!important;
+      min-height:40px;
+      font:600 13px Arial,sans-serif;
+      color:var(--ink)!important;
+      background-color:var(--paper)!important;
+      border:1px solid var(--line)!important;
+      border-radius:10px;
+      padding:0 8px!important;
+    }
+    #fvMode button[aria-pressed=true] {
+      background:#174975!important;
+      border-color:#3874a9!important;
+    }
+    #list.fv-table .chariot-pagination {
+      background:var(--paper)!important;
+      border-color:var(--line)!important;
+      color:var(--fv-muted)!important;
+      padding:8px 6px;
+    }
+    #list.fv-table .chariot-page-number { color:var(--ink)!important }
+    #list.fv-table .chariot-page-btn {
+      background:var(--base)!important;
+      border-color:var(--line)!important;
+      color:var(--ink)!important;
+      min-height:42px!important;
+    }
+    #list.fv-table .sbi-fleet-table-wrap {
+      padding:0!important;
+      border-color:var(--line)!important;
+      scroll-padding-left:80px;
+    }
+    #list.fv-table .sbi-fleet-table {
+      width:max-content!important;
+      min-width:100%!important;
+      max-width:none!important;
+      table-layout:auto!important;
+      border-collapse:separate!important;
+      border-spacing:0!important;
+      font-variant-numeric:tabular-nums;
+    }
+    #list.fv-table tbody tr { height:auto!important }
+    #list.fv-table .chariot-table-empty-row { display:none!important }
+    #list.fv-table [data-fleet-column] {
+      width:auto!important;
+      min-width:0!important;
+      max-width:none!important;
+      padding:0 6px!important;
+      height:46px!important;
+      border-color:var(--line)!important;
+      font-size:13px!important;
+    }
+    #list.fv-table th[data-fleet-column] {
+      height:38px!important;
+      font-size:12px!important;
+      background:var(--base)!important;
+      color:var(--ink)!important;
+    }
+    #list.fv-table [data-fleet-column="reference"] {
+      position:sticky!important;
+      left:0!important;
+      z-index:3!important;
+      box-shadow:1px 0 var(--line),4px 0 6px #0718270d!important;
+    }
+    #list.fv-table td[data-fleet-column="reference"] {
+      background:var(--paper)!important;
+    }
+    #list.fv-table .chariot-table-chassis a {
+      display:flex!important;
+      align-items:center;
+      min-height:44px;
+      max-width:26vw;
+      white-space:normal!important;
+      overflow-wrap:anywhere;
+      font-size:14px!important;
+    }
+    #list.fv-table [data-fleet-column="actions"] { overflow:visible!important }
+    #list.fv-table .sbi-fleet-row-actions { max-width:none!important }
+    #list.fv-table .sbi-fleet-row-actions .sbi-fleet-row-button {
+      padding:0 7px!important;
+    }
+  }
+  @media screen and (max-width:350px) {
+    #list.fv-table [data-fleet-column] { padding:0 5px!important }
+    #list.fv-table .sbi-fleet-row-button .sbi-button-icon { display:none!important }
+  }
+}

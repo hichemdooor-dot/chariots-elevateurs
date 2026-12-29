@@ -1,20 +1,20 @@
 [
   {
-    "tag_name": "android-v0.1.69",
+    "tag_name": "android-v0.1.70",
     "draft": false,
-    "body": "## Nouveautés\n- Restore the embedded Hangcha/SBI header and print two A4 copies per delivery sheet, preserving QR-only reprints\n\nMise à jour Android 0.1.69 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 806d8b6a91660acc4adb00f4ec7fe28d1031f413\n\nSHA-256 — bd9af688b42ae9b6ac3677dbc08cc161542ea153190da87fc35ec164199f7b6f\n",
+    "body": "## Nouveautés\n- Planning avec filtre En retard, sélection explicite des chariots prêts et disponibilité des chauffeurs.\n- Contrôle avant livraison, dates prévue et réelle distinctes, livraison et impression en deux exemplaires.\n- Tableau de bord avec raccourcis, suivi des fiches incomplètes et accès aux documents et à l’historique.\n- Préparation directe ou modification en production, alertes ciblées et retour aux filtres du parc.\n- Archives de brouillons récupérables, état de synchronisation et actualisation sans alerte après une recherche.\n\nMise à jour Android 0.1.70 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 01e81cc39bbe22bb379ec13c9610a9f787558008\n\nSHA-256 — ef9808daabbb20a8c853cda3730f54d54b191e999d1cfa701d047cbab16ee08b\n",
     "assets": [
       {
-        "name": "SBI-Android-0.1.69-preview.apk",
+        "name": "SBI-Android-0.1.70-preview.apk",
         "state": "uploaded",
-        "size": 33318277,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.69/SBI-Android-0.1.69-preview.apk"
+        "size": 33322373,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.70/SBI-Android-0.1.70-preview.apk"
       },
       {
         "name": "SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin",
         "state": "uploaded",
-        "size": 5420658,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.69/SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin"
+        "size": 5425638,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.70/SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin"
       }
     ]
   }

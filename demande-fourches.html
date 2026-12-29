@@ -4,9 +4,12 @@
 <meta charset="utf-8"><script src="js/theme-init.js?v=1"></script><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="css/style.css?v=20261210-search-restore-v1">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<title>SBI — Demande de fourches</title>
+<title>SBI — Demandes au parc de production</title>
 <style>
 .df-wrap{max-width:900px;margin:0 auto}.df-card{background:#fff;border:1px solid #dce5ee;border-radius:14px;padding:20px}.df-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.df-grid label{display:grid;gap:6px;font-size:13px;font-weight:700;color:#52677d}.df-grid input,.df-grid select{box-sizing:border-box;width:100%;min-height:44px;padding:10px;border:1px solid #cbd8e5;border-radius:9px;font:inherit}.df-wide{grid-column:1/-1}.df-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}.df-hint{color:#64748b;font-size:13px;margin:8px 0}.df-print{display:none}
+.df-grid>label{min-width:0}
+.df-grid [hidden],.df-wrap [hidden]{display:none!important}
+.df-letter-body,.df-address,.df-signatures{overflow-wrap:anywhere}
 @media(max-width:650px){.df-grid{grid-template-columns:1fr}.df-wide{grid-column:auto}.df-card{padding:14px}}
 @media print{
  @page{size:A4 portrait;margin:18mm}
@@ -33,13 +36,21 @@
 <div id="licenseGate" class="license-gate"><div class="license-inner"><img src="assets/sbi-benouatas-logo.webp"><div class="license-loader"></div><h2>Vérification de la licence...</h2><div id="licenseInfo" class="license-info">Vérification en cours...</div></div></div>
 <header class="ip-bar-top top"><button class="menu-btn mobile-only" onclick="toggleMenu()">☰</button><div class="brand">SBI</div><div class="avatar">H</div></header><div class="ip-top-space" aria-hidden="true"></div>
 <div class="layout"><aside class="side desktop" data-nav></aside><main class="content">
-<div class="page-head"><div><h1 class="page-title">Demande de fourches</h1><div class="sub">Préparez une demande imprimable selon la capacité, la longueur et le nombre de palettes.</div></div></div>
+<div class="page-head"><div><h1 class="page-title">Demandes au parc de production</h1><div class="sub">Préparez une demande de fourches ou de matériel à imprimer.</div></div></div>
 <div class="df-wrap"><section class="df-card card">
 <div class="df-grid">
-<label>Capacité des fourches<select id="dfCapacity"><option>1.5 T</option><option>2 T</option><option>2.5 T</option><option selected>3 T</option><option>3.5 T</option><option>3.8 T</option><option>5 T</option><option>7 T</option><option>10 T</option><option>12 T</option></select></label>
-<label>Longueur des fourches<select id="dfLength"><option>1.00 m</option><option>1.07 m</option><option selected>1.20 m</option><option>1.22 m</option><option>1.37 m</option><option>1.50 m</option><option>1.60 m</option><option>1.80 m</option><option>2.00 m</option><option>2.50 m</option></select></label>
-<label>Quantité<select id="dfQuantity"><option value="01">01</option><option value="02">02</option><option value="03">03</option><option value="04">04</option><option value="05">05</option><option value="06">06</option><option value="07">07</option><option value="08">08</option><option value="09">09</option><option value="10">10</option></select></label>
-<label>Unité<select id="dfUnit"><option value="paire">Paire(s)</option><option value="palette" selected>Palette(s)</option></select></label>
+<label class="df-wide">Type de demande<select id="dfType">
+<option value="forks">Demande de fourches</option>
+<option value="production">Demande au parc de production</option>
+</select></label>
+<label class="df-wide" data-production hidden>Désignation du matériel<input id="dfItem" maxlength="100" placeholder="Ex. Filtre à huile" required disabled></label>
+<label data-production hidden>Quantité<input id="dfAmount" type="number" min="0.001" max="999999" step="0.001" value="1" required disabled></label>
+<label data-production hidden>Unité<input id="dfMeasure" maxlength="24" value="pièce(s)" placeholder="Ex. kg, litres, boîtes" required disabled></label>
+<label class="df-wide" data-production hidden>Précisions (facultatif)<input id="dfDetails" maxlength="180" placeholder="Référence, dimensions ou motif de la demande" disabled></label>
+<label data-forks>Capacité des fourches<select id="dfCapacity"><option>1.5 T</option><option>2 T</option><option>2.5 T</option><option selected>3 T</option><option>3.5 T</option><option>3.8 T</option><option>5 T</option><option>7 T</option><option>10 T</option><option>12 T</option></select></label>
+<label data-forks>Longueur des fourches<select id="dfLength"><option>1.00 m</option><option>1.07 m</option><option selected>1.20 m</option><option>1.22 m</option><option>1.37 m</option><option>1.50 m</option><option>1.60 m</option><option>1.80 m</option><option>2.00 m</option><option>2.50 m</option></select></label>
+<label data-forks>Quantité<select id="dfQuantity"><option value="01">01</option><option value="02">02</option><option value="03">03</option><option value="04">04</option><option value="05">05</option><option value="06">06</option><option value="07">07</option><option value="08">08</option><option value="09">09</option><option value="10">10</option></select></label>
+<label data-forks>Unité<select id="dfUnit"><option value="paire">Paire(s)</option><option value="palette" selected>Palette(s)</option></select></label>
 <label>Date<input id="dfDate" type="date"></label>
 <label>Nom du destinataire (À)<input id="dfToName" type="text" value="Maouch Rezik"></label>
 <label>Nom de l’expéditeur (De)<input id="dfFromName" type="text" value="Bouanani Hichem"></label>
@@ -56,13 +67,24 @@
 <div class="df-letter-head">
 <img id="dfBanner" hidden src="assets/hangcha-sbi-banner.svg" alt="Hangcha – SBI">
 <h1>SARL BENOUATAS INDUSTRIE</h1></div>
-<div class="df-address"><strong>À :</strong> <span id="dfPToName">Maouch Rezik</span><br><strong>De :</strong> <span id="dfPFromName">Bouanani Hichem</span> – Chef de parc</div>
+<div class="df-address"><div id="dfDateLine" hidden>Le <span id="dfPDate"></span></div><strong>À :</strong> <span id="dfPToName">Maouch Rezik</span><br><strong>De :</strong> <span id="dfPFromName">Bouanani Hichem</span> – Chef de parc</div>
+<div id="dfProductionLetter" hidden>
+<div class="df-subject">Objet : Demande de matériel au parc de production</div>
+<div class="df-letter-body">
+<p>Nous vous prions de bien vouloir mettre à notre disposition le matériel suivant :</p>
+<p class="df-item"><span id="dfPItem"></span> — <span id="dfPAmount"></span> <span id="dfPMeasure"></span></p>
+<p id="dfDetailsLine"><strong>Précisions :</strong> <span id="dfPDetails"></span></p>
+<p>Merci de bien vouloir prendre les dispositions nécessaires pour satisfaire cette demande.</p>
+</div>
+</div>
+<div id="dfForkLetter">
 <div class="df-subject">Objet : Demande de fourche <span id="dfPCapacity">3 T</span> (<span id="dfPQuantity">01</span> <span id="dfPUnit">palette</span>)</div>
 <div class="df-letter-body">
 <p>Nous vous prions de bien vouloir mettre à notre disposition les objets pour chariots élévateurs, selon les caractéristiques suivantes :</p>
 <p class="df-item">- Fourche <span id="dfPItemCapacity">3 T</span> <span id="dfPLength">1.20 m</span> (<span id="dfPItemQuantity">01</span> <span id="dfPItemUnit">palette</span>)</p>
 <p>Cette demande est destinée à répondre aux besoins du parc et aux opérations de préparation des chariots élévateurs.</p>
 <p>Merci de bien vouloir prendre les dispositions nécessaires pour satisfaire cette demande.</p>
+</div>
 </div>
 <table class="df-signatures"><thead><tr><th>Le Chef de parc</th><th>Responsable de production</th></tr></thead><tbody><tr><td><strong id="dfPSignFrom">Bouanani Hichem</strong><br><br>Signature :</td><td><strong id="dfPSignTo">Maouch Rezik</strong><br><br>Signature :</td></tr></tbody></table>
 </div>
@@ -74,7 +96,24 @@ async function demandeFourchesPage(){
  if(!await session())return;
  const $=id=>document.getElementById(id);
  const today=new Date();$('dfDate').value=[today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-');
+ const fields=['Item','Amount','Measure','Details'];
+ const production=()=>$('dfType').value==='production';
+ function setType(){
+  const general=production();
+  document.querySelectorAll('[data-production],[data-forks]').forEach(label=>{
+   label.hidden=label.hasAttribute('data-production')!==general;
+   label.querySelector('input,select').disabled=label.hidden;
+  });
+  update();
+ }
  function update(){
+  const general=production();
+  $('dfProductionLetter').hidden=!general;
+  $('dfForkLetter').hidden=general;
+  $('dfDateLine').hidden=!general||!$('dfDate').value;
+  $('dfPDate').textContent=$('dfDate').value.split('-').reverse().join('/');
+  fields.forEach(key=>$('dfP'+key).textContent=$('df'+key).value.trim());
+  $('dfDetailsLine').hidden=!$('dfDetails').value.trim();
   $('dfBanner').hidden=$('dfHeader').value!=='hangcha';
   const capacity=$('dfCapacity').value.trim()||'—';
   const length=$('dfLength').value.trim()||'—';
@@ -90,11 +129,23 @@ async function demandeFourchesPage(){
   $('dfPFromName').textContent=fromName;$('dfPSignFrom').textContent=fromName;
  }
  ['dfCapacity','dfLength','dfQuantity','dfUnit','dfHeader'].forEach(id=>$(id).addEventListener('change',update));
- ['dfToName','dfFromName'].forEach(id=>$(id).addEventListener('input',update));
- $('dfReset').addEventListener('click',()=>{$('dfHeader').value='standard';$('dfCapacity').value='3 T';$('dfLength').value='1.20 m';$('dfQuantity').value='01';$('dfUnit').value='palette';$('dfToName').value='Maouch Rezik';$('dfFromName').value='Bouanani Hichem';update()});
+ $('dfType').addEventListener('change',setType);
+ ['dfToName','dfFromName','dfDate',...fields.map(key=>'df'+key)].forEach(id=>$(id).addEventListener('input',update));
+ $('dfReset').addEventListener('click',()=>{
+  $('dfType').value='forks';
+  $('dfItem').value='';$('dfAmount').value='1';$('dfMeasure').value='pièce(s)';$('dfDetails').value='';
+  $('dfHeader').value='standard';
+  $('dfCapacity').value='3 T';$('dfLength').value='1.20 m';$('dfQuantity').value='01';$('dfUnit').value='palette';$('dfToName').value='Maouch Rezik';$('dfFromName').value='Bouanani Hichem';setType()});
  window.addEventListener('beforeprint',update);
  $('dfPrint').addEventListener('click',async()=>{
   update();
+  if(production()){
+   for(const key of ['Item','Amount','Measure']){
+    const input=$('df'+key);
+    input.setCustomValidity(input.value && !input.value.trim()?'Veuillez remplir ce champ.':'');
+    if(!input.reportValidity())return;
+   }
+  }
   const banner=$('dfBanner');
   if(!banner.hidden && !banner.naturalWidth){
    try{await banner.decode()}catch{
@@ -104,7 +155,7 @@ async function demandeFourchesPage(){
   }
   window.print();
  });
- update();
+ setType();
 }
 initPage(demandeFourchesPage());
 </script><script src="js/button-icons.js?v=68.0"></script></body></html>

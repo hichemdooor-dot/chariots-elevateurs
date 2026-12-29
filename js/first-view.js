@@ -106,7 +106,7 @@ window.SbiFirst=(()=>{
     events.sort((a,b)=>String(a[0]||'99').localeCompare(b[0]||'99')).map(x=>x[1]).join('')+
     (notes.length||!events.length?'<div class="fv-note">'+(notes.join(' · ')||'Aucune opération prévue aujourd’hui.')+'</div>':'');
  }
- const mobileParc=matchMedia('(max-width: 800px)');
+ let mobileParc;
  function orderParcTable(){
    const table=el('list').querySelector('.sbi-fleet-table');
    if(!table)return;
@@ -152,6 +152,7 @@ window.SbiFirst=(()=>{
  function parc(rows){
    const list=el('list');
    if(!el('fvMode')){
+     mobileParc=matchMedia('(max-width: 800px)');
      const bar=document.createElement('div');
      bar.className='fv-mode';bar.id='fvMode';
      bar.innerHTML='<button type="button" aria-pressed="true">Cartes</button><button type="button" aria-pressed="false">Tableau</button>';

@@ -2182,15 +2182,18 @@ async function deleteChariotFromList(id){
     alert('Aucun chariot n’a été supprimé. Vérifiez vos droits administrateur ou actualisez la liste.');
     return false;
   }
-  // Close the currently open three-dot popup immediately after successful deletion.
-  document.querySelectorAll('details.sbi-row-menu[open]').forEach(menu=>{menu.open=false});
-  // Remove the deleted record from the in-memory fleet and its local cache.
-  // chariotsPage() hydrates this cache first, so leaving the old row here
-  // would make the deleted chariot reappear immediately after the refresh.
+  // The database confirmed deletion. A view error must never invite a second delete.
   CHARIOTS=CHARIOTS.filter(row=>String(row.qr_id)!==String(id));
   try{cacheFleet()}catch(_){}
-  toastCardUpdate(identity,'supprimé');
-  await chariotsPage();
+  try{
+    document.querySelectorAll('details.sbi-row-menu[open]').forEach(closeSbiRowMenu);
+    toastCardUpdate(identity+' · '+id,'supprimé');
+    if(typeof window.__SBI_CHARIOT_LIST_REFRESH==='function')await window.__SBI_CHARIOT_LIST_REFRESH();
+    else location.reload();
+  }catch(error){
+    console.warn('Actualisation après suppression',error);
+    alert('Chariot '+id+' supprimé. Actualisez la page pour mettre à jour la liste.');
+  }
   return true;
 }
 function openChariotEditPopup(qrId){
@@ -6233,6 +6236,7 @@ async function globalSearchPage(){
   els.exportBtn?.addEventListener('click',exportCurrentResults);
   [els.query,els.from,els.to,els.statusFilter,els.stockFilter,els.engineFilter,els.capacityFilter,els.heightFilter,els.mastFilter,els.clientFilter,els.sortBy,els.sortOrder].forEach(el=>{el?.addEventListener('input',render);el?.addEventListener('change',render)});
   els.reset?.addEventListener('click',()=>{els.query.value='';els.from.value='';els.to.value='';if(els.clientFilter)els.clientFilter.value='';if(els.sortBy)els.sortBy.value='updated_at';if(els.sortOrder)els.sortOrder.value='desc';[els.statusFilter,els.stockFilter,els.engineFilter,els.capacityFilter,els.heightFilter,els.mastFilter].forEach(el=>{if(el)el.value=''});render();els.query.focus()});
+  window.__SBI_CHARIOT_LIST_REFRESH=async()=>{await loadChariots();render()};
   if(params.get('focusDate')==='1')setTimeout(()=>els.from.focus(),80);
   render();
 }

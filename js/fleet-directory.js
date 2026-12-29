@@ -159,7 +159,17 @@ function startFleetDirectory(){
     $('#list').innerHTML=(pageRows.length?renderChariotTable(pageRows,'',pageSize):'<div class="empty">Aucun résultat.</div>')+pagination;
     applySbiFleetColumnVisibility($('#list'));
     window.SbiFirst?.parc(pageRows);
-    $('#list').querySelectorAll('[data-page]').forEach(button=>{button.onclick=()=>{const next=Number(button.dataset.page);if(Number.isFinite(next)&&next>=1&&next<=totalPages&&next!==currentPage){currentPage=next;render();}}});
+    list.querySelectorAll('[data-page]').forEach(button=>{
+      button.onclick=()=>{
+        const next=Number(button.dataset.page);
+        if(!Number.isFinite(next)||next<1||next>totalPages||next===currentPage)return;
+        currentPage=next;
+        render();
+        const headerHeight=document.querySelector('.ip-bar-top')?.offsetHeight||0;
+        list.style.scrollMarginTop=(headerHeight+12)+'px';
+        list.scrollIntoView({block:'start',behavior:'instant'});
+      };
+    });
   }
   const filters=document.querySelectorAll('.sbi-filter-content select');
   function filterChanged(){

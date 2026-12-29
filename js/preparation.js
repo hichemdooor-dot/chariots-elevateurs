@@ -27,6 +27,8 @@
    }[status];
    const button=by('workflowAction');
    if(!advice||!button?.onclick)return ['Consulter le dossier','Vérifiez le statut du chariot.','Historique','history'];
+   // The ready action already lives in the persistent action bar.
+   if(status==='preparation livraison')return advice;
    return [...advice,button.textContent,'workflowAction'];
  }
  window.sbiPreparation=c=>{
@@ -53,7 +55,7 @@
    root.id='prep';root.setAttribute('data-no-draft','');
    root.innerHTML=`
      <div class="prep-next"><div><small>PROCHAINE ACTION</small><strong>${esc(title)}</strong>
-     <span>${esc(hint)}</span></div><button type="button" data-go="${target}">${esc(label)} →</button></div>
+     <span>${esc(hint)}</span></div>${target?`<button type="button" data-go="${target}">${esc(label)} →</button>`:''}</div>
      <details ${normalizeStatus(c.status)==='preparation livraison'?'open':''}>
        <summary><span>Contrôles de préparation</span><b id="prepCount">…</b></summary>
        <div class="prep-inner"><progress aria-label="Contrôles réalisés" max="6"></progress>
@@ -63,8 +65,7 @@
          <button type="button" data-go="${go}" aria-label="Ouvrir · ${name}" title="Ouvrir · ${name}"><svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" aria-hidden="true"><path d="M5 2h9l5 5v15H5zM14 2v6h5M8 12h8M8 16h8"/></svg></button></div>`).join('')}
        <button type="button" id="prepContinue" hidden>Continuer les contrôles →</button></div>
      </details>
-     <div class="prep-sync"><small role="status"></small><button type="button" id="prepRefresh">Actualiser</button></div>
-     <div class="prep-links"><button type="button" data-go="docs">Documents</button><button type="button" data-go="history">Historique</button></div>`;
+     <div class="prep-sync"><small role="status"></small><button type="button" id="prepRefresh">Actualiser</button></div>`;
    right.prepend(root);
    const inputs=[...root.querySelectorAll('.prep-line input[type=checkbox]')],note=root.querySelector('[role=status]');
    // Bind each generated control once. Form helpers can rewrite input.value.

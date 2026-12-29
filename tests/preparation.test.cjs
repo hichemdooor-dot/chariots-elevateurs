@@ -68,3 +68,10 @@ test('Preparation keys survive checkbox value changes across saves and refresh',
  assert.ok(rows.every(row=>!row.done&&row.revision===2));
  assert.equal(nodes.prepCount.textContent,'0 / 6 · 0 %');
 });
+test('Preparation leaves documents and history to tabs and the ready action to the dock',async()=>{
+ const {root,nodes}=await mount('preparation livraison',true);
+ assert.doesNotMatch(root.innerHTML,/prep-links|data-go="(docs|history|workflowAction)"/);
+ assert.match(root.innerHTML,/Vérifier la préparation/);
+ assert.equal(typeof nodes.workflowAction.onclick,'function');
+ assert.match((await mount('pret a livrer',true)).root.innerHTML,/data-go="workflowAction"/);
+});

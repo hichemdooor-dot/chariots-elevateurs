@@ -4809,13 +4809,26 @@ function setupLiveDuplicateGuard(old){
   const fields={chassis:form.querySelector('[name="chassis"]'),engine:form.querySelector('[name="engine"]')};
   let lastPopupKey='';
   let lastDuplicate=false;
-  const check=()=>{
+  let reviewTimer,reviewKey='';
+  const check=(event)=>{
     const chassis=norm(normalizeSbiChassis(fields.chassis?.value)),engine=norm(fields.engine?.value);
     const {duplicate,available}=sbiFormMatch({chassis,engine},old);
+    clearTimeout(reviewTimer);
+    const canAssign=old && norm(old.client) && (!norm(old.chassis)||norm(old.chassis)===chassis);
+    const key=canAssign && available ? JSON.stringify([chassis,engine,available.qr_id]) : '';
+    if(!key)reviewKey='';
+    if(event && key && key!==reviewKey){
+      reviewTimer=setTimeout(async()=>{
+        const assign=document.getElementById('assignStockBtn');
+        if(!assign?.reviewStockMatch || SBI_CHARIOT_SAVE_PENDING || document.getElementById('stockMatch')?.open)return;
+        reviewKey=key;
+        await assign.reviewStockMatch(available);
+      },350);
+    }
     if(box){
       box.hidden=!available;
       box.textContent=available?(old
-        ? 'Chariot disponible '+available.qr_id+(normalizeStatus(available.stock)==='preparation sortie'?' · Vérifiez l’affectation à l’enregistrement.':' · Utilisez « Affecter depuis le stock ».')
+        ? 'Chariot disponible '+available.qr_id+(canAssign?' · Vérifiez l’affectation avant de confirmer.':' · Vérifiez la fiche client.')
         : 'En stock sans client · La fiche '+available.qr_id+' sera réutilisée à l’enregistrement.'):'';
     }
     if(duplicate){
@@ -5046,7 +5059,7 @@ async function saveChariotRecord(){
     ({duplicate,available}=sbiFormMatch(p,original,inventory));
     if(available && oldId){
       const assign=document.getElementById('assignStockBtn');
-      if(normalizeStatus(available.stock)==='preparation sortie' && assign?.reviewStockMatch && !assign.disabled &&
+      if(assign?.reviewStockMatch &&
          (!norm(old?.chassis) || norm(old.chassis)===norm(available.chassis))){
         await assign.reviewStockMatch(available);
         return;

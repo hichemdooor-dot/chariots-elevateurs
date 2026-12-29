@@ -1,20 +1,20 @@
 [
   {
-    "tag_name": "android-v0.1.77",
+    "tag_name": "android-v0.1.78",
     "draft": false,
-    "body": "## Nouveautés\n- Fix delivery planning card contrast, read-only badges and responsive action layout\n\nMise à jour Android 0.1.77 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — ddd8ef545aec121ec09e844df88cf8b524e62a2d\n\nSHA-256 — 7e483112480da8a01ae40454d3285914eea92d5b61c0ce141a9e68c082484d1f\n",
+    "body": "## Nouveautés\n- Restore dark-mode contrast across seven SBI pages and prevent profile badge clipping\n\nMise à jour Android 0.1.78 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — abfda2a1c860311bf11db2342f2d45b521152366\n\nSHA-256 — 587a68730d14f3a483e5f632998f1162db6d5a6d80ea834ed25e4ef7019b90f2\n",
     "assets": [
       {
-        "name": "SBI-Android-0.1.77-preview.apk",
+        "name": "SBI-Android-0.1.78-preview.apk",
         "state": "uploaded",
         "size": 33330721,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.77/SBI-Android-0.1.77-preview.apk"
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.78/SBI-Android-0.1.78-preview.apk"
       },
       {
         "name": "SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin",
         "state": "uploaded",
-        "size": 5434248,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.77/SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin"
+        "size": 5434441,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.78/SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin"
       }
     ]
   }

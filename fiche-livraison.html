@@ -258,20 +258,90 @@ body:has(#ficheWilayaOptions:not([hidden])) #manualScrollHint{visibility:hidden}
 @media(max-width:900px){#manualScrollHint{right:12px;bottom:12px;min-height:46px;padding:0 14px;font-size:13px}}
 @media(prefers-reduced-motion:reduce){#manualScrollHint,#manualScrollHint .scroll-hint-arrow,#manualScrollHint .scroll-hint-copy{transition:none}}
 @media print{#manualScrollHint{display:none!important}}
-</style><link rel="stylesheet" href="css/industrial.css?v=20261227-mobile3"></head>
+</style><link rel="stylesheet" href="css/industrial.css?v=20261227-mobile3"><style>.deliverySerial{text-align:center;font:bold 16pt Arial;overflow-wrap:anywhere}
+.sheet .specs.telehandler-layout{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+.sheet .specs #fork{font-size:var(--fork-size,24pt)!important;white-space:normal!important;overflow-wrap:anywhere}
+@media screen{
+body.industrial{font-family:system-ui,sans-serif!important;padding:0 14px calc(96px + env(safe-area-inset-bottom))!important;grid-template-columns:minmax(380px,34%) minmax(0,1fr)!important}
+#deliveryHead,#deliveryTabs,#deliveryBar,#manualPanel{font:14px system-ui,sans-serif}
+#deliveryHead{grid-column:1/-1;background:#102b48;color:white;padding:16px;border-radius:0 0 22px 22px;margin:0 -14px 16px}
+.deliveryRow,#deliveryTabs,#deliveryBar{display:flex;align-items:center;gap:10px}
+.deliveryRow{font-size:19px;font-weight:700;max-width:1200px;margin:auto}
+.deliveryRow div{flex:1;overflow-wrap:anywhere}
+.deliveryRow a{display:grid;place-items:center;color:white;background:#ffffff16;border-radius:12px;width:40px;height:40px}
+.deliveryRow small{display:block;color:#bed1e6;font-size:12px;font-weight:400;margin-top:4px}
+#machineInfo{background:#ffffff0e;border:1px solid #ffffff20;border-radius:15px;padding:12px;margin-top:15px;font-size:15px}
+#machineInfo svg{width:53px;height:48px;fill:#06172a}
+#machineStatus:not(:empty){font-size:11px;color:#91e8c8;background:#174945;padding:6px 9px;border-radius:20px;max-width:32%}
+#deliveryHead a svg,#deliveryTabs svg,#deliveryBar svg,#manualPanel summary svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+#deliveryTabs{display:none;background:#e4eaf2;border-radius:13px;padding:4px;margin-bottom:14px}
+#deliveryBar{position:fixed;bottom:0;left:0;right:0;justify-content:center;z-index:1000;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:white;box-shadow:0 -4px 20px #122e4912}
+#deliveryBar button,#deliveryTabs button,#resetFiche{flex:1;max-width:240px;color:#1858a1;background:#edf3fb;font:650 14px system-ui;border:0;border-radius:11px;min-height:48px;cursor:pointer}
+#deliveryTabs button{max-width:none;min-height:40px;background:transparent;color:#586b82}
+#deliveryTabs button[aria-pressed=true]{background:white;color:#1756a1;box-shadow:0 2px 6px #172d4915}
+#deliveryBar #printFull{background:#185db5;color:white;flex:1.3}
+#deliveryBar #printQrOnlyButton{flex:0 0 48px;border:1px solid #dbe4ef;background:white}
+#deliveryBar button:disabled{opacity:.4;cursor:default}
+body #manualPanel{background:transparent!important;border:none!important;padding:0!important;margin:0!important;box-shadow:none!important}
+#manualPanel details{padding:0 0 14px;margin:0 0 13px}
+#manualPanel details:not([open]){padding:0}
+#manualPanel summary{display:flex;align-items:center;list-style:none;cursor:pointer;padding:15px;gap:10px;font-weight:700;color:#173455}
+summary::-webkit-details-marker{display:none}
+#manualPanel summary:after{content:'';border:solid #8697ac;border-width:0 2px 2px 0;transform:rotate(45deg);width:7px;height:7px;margin-left:auto}
+#manualPanel details[open] summary:after{transform:rotate(225deg)}
+#manualPanel summary svg{width:35px;height:35px;padding:8px;color:#2064bd;background:#eaf2ff;border-radius:11px}
+#manualPanel details:nth-child(2) summary svg{background:#e7f7f0;color:#16845d}
+#manualPanel details:nth-child(3) summary svg{background:#f1ecff;color:#7751c6}
+#manualPanel summary small{display:block;font-weight:400;color:#71839b;margin-top:4px;overflow-wrap:anywhere}
+#manualPanel details[open] summary small,#manualPanel .field-icon,#manualPanel [hidden],#manualPanel .client-logo-field small{display:none!important}
+#manualPanel .client-grid{grid-template-columns:1fr!important;gap:12px!important;padding:0 14px!important}
+#manualPanel .client-logo-field{order:3}
+#manualPanel .manual-grid label{font-size:13px!important;margin-bottom:4px!important}
+#manualPanel .manual-grid :is(input,select,textarea):not(.destination-native-select){background:#f8fafd!important;border:1px solid #dce3ec!important;border-radius:10px!important;font-size:14px!important;min-height:44px!important;padding:10px!important}
+#manualPanel .sold-toggle{border:0;margin:9px 14px 0;padding:0;font-size:13px;min-height:36px}
+#resetFiche,#draftStatus{display:block;text-align:center;margin:auto;padding:9px;font-size:12px}
+#logoThumb{max-height:45px;max-width:110px;object-fit:contain}
+#manualPanel .client-logo-field #mClientLogo{position:absolute;width:1px!important;opacity:0;min-height:1px!important;padding:0!important}
+#manualPanel .client-logo-field label{cursor:pointer;border:1px dashed #bbcee6;padding:10px;border-radius:10px;justify-content:space-between}
+#manualPanel .client-logo-field:focus-within label{outline:2px solid #347ac0}
+#manualPanel #removeClientLogo{background:transparent;color:#a53f43;font-size:12px;min-height:30px;margin:0}
+.sheet-column .sheet-heading{font:600 13px system-ui;padding:10px;text-align:center}
+@media(max-width:900px){
+#deliveryTabs{display:flex}
+body.industrial:not(.viewSheet) .sheet-column,body.industrial.viewSheet .manual-layout{display:none!important}
+}
+@media(min-width:901px){
+body.viewSheet .manual-layout{display:none!important}
+body.viewSheet .sheet-column{grid-column:1/-1!important;max-width:1100px!important;margin:auto!important}
+}
+html.ip-dark #manualPanel summary{color:#dae9ff}
+}
+@media print{
+ html:has(body.showroom-batch-print),body.showroom-batch-print,body.showroom-batch-print .sheet-column,body.showroom-batch-print .sheet-viewport{height:auto!important;max-height:none!important;overflow:visible!important;break-after:auto!important}
+ body.showroom-batch-print .sheet.batch-sheet{break-before:page!important}
+ body.qr-only-print .deliverySerial{display:none!important}
+}
+@media screen{
+ .sheet .specs:not(.special-layout):not(.telehandler-layout){grid-template-columns:repeat(4,minmax(0,1fr))}
+ #manualPanel .client-logo-field:has(#logoThumb[hidden]) #removeClientLogo{display:none!important}
+}
+@media print{body.industrial,body.industrial .sheet-column{margin:0!important;padding:0!important;background:white!important}}
+</style></head>
 <body class="industrial ip-standalone">
+<div id="deliveryHead">
+<div class="deliveryRow"><a href="chariots-prevus-livraison.html" aria-label="Retour"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M19 12H5m7-7-7 7 7 7"/></svg></a><div>Fiche de livraison<small>SBI · Gestion du parc</small></div>
+<a id="chariotHistoryLink" href="historique-impressions.html" aria-label="Historique des impressions" title="Historique des impressions"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-7L3 8m0-5v5h5M12 7v5l3 2"/></svg></a></div>
+<div class="deliveryRow" id="machineInfo">
+<svg viewBox="0 0 90 65" aria-hidden="true"><path fill="#ffb12a" d="M6 32h42l6 9v13H5zM10 24h16v12H7z"/><path fill="#89a6be" d="M19 29V5h24l11 27h-5L39 10H24v19z"/><path fill="#cedbe7" d="M56 3h5v53h24v4H56zM64 10h3v44h-3z"/><circle cx="16" cy="53" r="9"/><circle cx="45" cy="52" r="12"/><circle cx="16" cy="53" r="4" fill="#95a9bd"/><circle cx="45" cy="52" r="5" fill="#95a9bd"/></svg>
+<div><b id="machineName">Fiche manuelle</b><small id="machineRef"></small><small id="machineSpecs"></small></div><span id="machineStatus"></span></div></div>
+<div id="deliveryTabs"><button id="editTab" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20l5-1L21 7l-5-5L4 14zM13 5l5 5"/></svg> Édition</button><button id="viewTab" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z M15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0"/></svg> Aperçu A4</button></div>
 <div class="manual-layout">
 <section id="manualPanel" class="manual-panel manual-redesign">
-  <div class="manual-page-title">
-    <span class="manual-title-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/></svg></span>
-    <h2>Créer une fiche manuellement</h2>
-  </div>
-
   <section class="manual-section">
     <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Informations client</h3>
     <div class="manual-grid client-grid">
       <div><label for="mClient"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Nom du client</span></label><input id="mClient" list="savedClientNames" autocomplete="off" placeholder="NOM DU CLIENT" style="text-transform:uppercase"><datalist id="savedClientNames"></datalist></div>
-      <div class="client-logo-field"><label for="mClientLogo"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg><span>Logo du client (facultatif)</span></label><input id="mClientLogo" type="file" accept="image/*"><small>Le logo est mémorisé dans ce navigateur pour ce client.</small><button type="button" id="removeClientLogo" class="soft-button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 10v6m4-6v6"/></svg>Supprimer le logo enregistré</button></div>
+      <div class="client-logo-field"><label for="mClientLogo"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg><span>Logo du client (facultatif)</span></label><input id="mClientLogo" type="file" aria-label="Modifier le logo du client" accept="image/*"><small>Le logo est mémorisé dans ce navigateur pour ce client.</small><button type="button" id="removeClientLogo" class="soft-button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 10v6m4-6v6"/></svg>Supprimer le logo enregistré</button></div>
       <div><label for="mDestinationSearch"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span>Destination</span></label><div class="fiche-wilaya-picker"><input id="mDestinationSearch" type="text" autocomplete="off" role="combobox" enterkeyhint="done" maxlength="180" placeholder="N° de wilaya, nom ou adresse" aria-label="Rechercher une wilaya par numéro ou nom" aria-autocomplete="list" aria-controls="ficheWilayaOptions" aria-expanded="false"><div id="ficheWilayaOptions" aria-label="Destinations" class="fiche-wilaya-options" role="listbox" hidden></div></div>
         <select id="mDestination" class="destination-native-select" aria-hidden="true" tabindex="-1">
           <option value="">Choisir une wilaya…</option><option value="__empty__">Laisser vide</option>
@@ -279,7 +349,7 @@ body:has(#ficheWilayaOptions:not([hidden])) #manualScrollHint{visibility:hidden}
           <option value="__custom__">Saisie manuelle…</option>
         </select><input id="mDestinationCustom" type="text" maxlength="180" aria-label="Saisir la destination manuellement" placeholder="Saisir une ville, une adresse ou une destination" style="text-transform:uppercase" hidden></div>
     </div>
-  </section>
+<label class="sold-toggle" for="useLogo"><span>Afficher le logo à la place du nom</span><input id="useLogo" type="checkbox" checked><span class="toggle-track"></span></label>  </section>
 
   <section class="manual-section">
     <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17h13l2-5h3v5h-2"/><path d="M3 17V9h10l3 8M6 17a2 2 0 1 0 4 0m8 0a2 2 0 1 0 4 0"/><path d="M6 9V5h7l2 4"/></svg>Caractéristiques du chariot</h3>
@@ -288,8 +358,8 @@ body:has(#ficheWilayaOptions:not([hidden])) #manualScrollHint{visibility:hidden}
       <div><label for="mCapacity"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M6 19V9h12v10M9 9V5h6v4M9 13h6"/></svg><span>Capacité</span></label><select id="mCapacity"><option value="">Choisir une capacité…</option><option>1.5T</option><option>2T</option><option>1.8T</option><option>2.5T</option><option>3T</option><option>3.5T</option><option>3.8T</option><option>4T</option><option>5T</option><option>7T</option><option>10T</option><option>12T</option><option>Autre…</option></select><input id="mCapacityCustom" placeholder="Saisir la capacité" hidden></div>
       <div><label for="mEngine"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h3l2-3h8l2 3h3v8h-3l-2 3H8l-2-3H3z"/><circle cx="12" cy="14" r="3"/></svg><span>Type de moteur</span></label><select id="mEngine"><option value="">Choisir un moteur…</option><optgroup label="Électrique"><option>GERBEUR ÉLECTRIQUE</option><option>GERBEUR MAIN CENTRE</option><option>TRANSPALETTE</option><option>ÉLECTRIQUE</option></optgroup><optgroup label="Thermique"><option>ISUZU</option><option>MITSUBISHI</option><option>XINCHAI</option><option>YANMAR</option><option>CUMMINS</option><option>GPL</option></optgroup></select></div>
       <div><label for="mColor"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.5a2 2 0 0 0 1.4-3.4 1.8 1.8 0 0 1 1.3-3.1H18a3 3 0 0 0 3-3c0-4.7-4-8.5-9-8.5Z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7.5" r="1"/><circle cx="15" cy="8" r="1"/></svg><span>Couleur</span></label><select id="mColor"><option value="">Choisir une couleur…</option><option>Jaune</option><option>Orange</option><option>Rouge</option><option>Vert</option><option>Gris</option></select></div>
-      <div><label for="mFork"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v15h14M5 11h14M5 18l-2 3m16-3 2 3"/></svg><span>Dimension des fourches</span></label><select id="mFork"><option value="">Choisir une dimension…</option><option>1,2 m</option><option>1,07 m</option><option>0,92 m</option><option>1,5 m</option><option>2 m</option><option>2.5 m</option><option>Autre…</option></select><input id="mForkCustom" placeholder="Saisir la dimension des fourches" hidden></div>
-      <div><label for="mMast"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21V3m5 18V6m5 15V9M4 21h16M4 3h4"/></svg><span>Type de mât</span></label><select id="mMast"><option value="">Choisir un type de mât…</option><option>DUPLEX</option><option>TRIPLEX</option><option>Autre…</option></select><input id="mMastCustom" placeholder="Saisir le type de mât" hidden></div>
+      <div><label for="mFork"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v15h14M5 11h14M5 18l-2 3m16-3 2 3"/></svg><span>Longueur des fourches</span></label><select id="mFork"><option value="">Choisir une dimension…</option><option>1,2 m</option><option>1,07 m</option><option>0,92 m</option><option>1,5 m</option><option>2 m</option><option>2.5 m</option><option>Autre…</option></select><input id="mForkCustom" placeholder="Saisir la dimension des fourches" hidden></div>
+      <div><label for="mSpacing">Écartement</label><input id="mSpacing" placeholder="Ex. 1 m"></div><div><label for="mMast"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21V3m5 18V6m5 15V9M4 21h16M4 3h4"/></svg><span>Type de mât</span></label><select id="mMast"><option value="">Choisir un type de mât…</option><option>DUPLEX</option><option>TRIPLEX</option><option>Autre…</option></select><input id="mMastCustom" placeholder="Saisir le type de mât" hidden></div>
       <div><label for="mHeight"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V3m-6 6 6-6 6 6M5 21h14"/></svg><span>Hauteur de levage</span></label><select id="mHeight"><option value="">Hauteur de levage…</option><option>3M</option><option>3.5M</option><option>4M</option><option>4.3M</option><option>4.5M</option><option>6M</option><option>18M</option></select></div>
       <div class="full-width-field"><label for="mOptions"><svg class="field-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Options supplémentaires (facultatif)</span></label><textarea id="mOptions" rows="2" placeholder="Ex. : déplacement latéral, fourches spéciales, cabine, pneus pleins…"></textarea></div>
     </div>
@@ -304,21 +374,16 @@ body:has(#ficheWilayaOptions:not([hidden])) #manualScrollHint{visibility:hidden}
       <div class="range-card"><label for="sizeClientLogo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>Taille du logo client <span id="sizeClientLogoValue" class="size-value">90 %</span></label><input id="sizeClientLogo" type="range" min="30" max="100" value="90"></div>
     </div>
     <label class="sold-toggle" for="showSoldStatus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span>Afficher VENDU sur la fiche</span><input id="showSoldStatus" type="checkbox" checked><span class="toggle-track" aria-hidden="true"></span></label>
-  </section>
+<label class="sold-toggle" for="showSerial"><span>Afficher le n° de série / châssis</span><input id="showSerial" type="checkbox" ><span class="toggle-track"></span></label>  </section>
 
-  <section class="manual-section action-section">
-    <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></svg>Actions</h3>
-    <div class="redesign-actions">
-      <a href="chariots-prevus-livraison.html" class="back-action"><span aria-hidden="true">←</span> Retour</a>
-      <div class="action-buttons">
-        <a id="chariotHistoryLink" href="historique-impressions.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg>Historique impressions</a>
-        <button type="button" id="printQrOnlyButton" onclick="printDeliveryQrOnly()" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM19 14h2v2h-2zM19 19h2v2h-2zM14 19h3v2h-3z"/></svg>Réimprimer QR Code</button>
-        <button type="button" class="primary-action" onclick="printDeliveryFiche()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg>Imprimer / Enregistrer PDF</button>
-      </div>
-    </div>
-  </section>
-</section>
-</div><button type="button" id="manualScrollHint" aria-label="Faire défiler vers les options d’édition" title="Survolez pour voir les options d’édition"><span class="scroll-hint-arrow" aria-hidden="true">↓</span><span class="scroll-hint-copy">Voir les options d’édition</span></button><section class="sheet-column"><div class="sheet-heading">FICHE A4 — PAYSAGE</div><div id="sheetViewport" class="sheet-viewport">
+  <button id="resetFiche" type="button">↺ Réinitialiser la fiche</button>
+  <div id="draftStatus" role="status"></div>
+</section></div>
+<div id="deliveryBar">
+<button id="printQrOnlyButton" onclick="printDeliveryQrOnly()" disabled title="Réimprimer QR Code" aria-label="Réimprimer QR Code"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4M14 21h3m4 0v-1M21 14h-1M6 6h1v1H6zM17 6h1v1h-1zM6 17h1v1H6z"/></svg></button>
+<button id="flipView"><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z M15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0"/></svg> Aperçu</span><span hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20l5-1L21 7l-5-5L4 14zM13 5l5 5"/></svg> Modifier</span></button>
+<button id="printFull" onclick="printDeliveryFiche()" disabled title="Imprimer / Enregistrer PDF"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM17 11h1"/></svg> Imprimer</button>
+</div><section class="sheet-column"><div class="sheet-heading">A4 · Paysage — Copies et PDF dans le menu d’impression</div><div id="sheetViewport" class="sheet-viewport">
 <main id="sheet" class="sheet" aria-label="Fiche de livraison">
   <header class="brand" aria-label="SBI — BENOUATAS INDUSTRIE">
     <div class="brand-logo"><img class="brand-banner" src="assets/Bannière%20logos%20Hangcha%20et%20SBI.png" alt="HANGCHA Chariots élévateurs · SBI BENOUATAS INDUSTRIE"></div>
@@ -329,7 +394,7 @@ body:has(#ficheWilayaOptions:not([hidden])) #manualScrollHint{visibility:hidden}
   <div id="sold" class="sold">VENDU</div>
   
   <section id="extraOptions" style="display:none;white-space:pre-wrap;text-align:center;font-family:Arial,sans-serif;font-size:18pt;font-weight:700;color:#15345b;border:1px solid #d5dbe2;padding:2mm 3mm;overflow-wrap:anywhere"><div style="font-size:10pt;color:#d71920;margin-bottom:1mm">OPTIONS SUPPLÉMENTAIRES</div><div id="extraOptionsText"></div></section>
-  <section class="specs">
+  <div class="deliverySerial" hidden></div><section class="specs">
     <div class="spec"><div class="label">CAPACITÉ</div><div id="capacity" class="value">—</div></div>
     <div class="spec"><div id="engineLabel" class="label">MOTEUR</div><div id="engine" class="value">—</div></div>
     <div id="equipmentTypeSpec" class="spec"><div class="label">CATÉGORIE</div><div id="equipmentType" class="value">—</div></div>
@@ -350,27 +415,6 @@ body:has(#ficheWilayaOptions:not([hidden])) #manualScrollHint{visibility:hidden}
  </div>
 </div>
 <div id="physicalPrintStatus" hidden style="position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:99998;background:#166534;color:#fff;padding:12px 18px;border-radius:9px;font:700 14px Arial,sans-serif;max-width:90%;text-align:center"></div>
-<script>
-(function(){
- const hint=document.getElementById('manualScrollHint');
- const panel=document.getElementById('manualPanel');
- const actions=panel?.querySelector('.action-section');
- if(!hint||!panel||!actions)return;
- let scheduled=false;
- function updateHint(){
-  scheduled=false;
-  const rect=actions.getBoundingClientRect();
-  const needed=rect.top>window.innerHeight-90;
-  hint.hidden=!needed;
- }
- function scheduleUpdate(){if(scheduled)return;scheduled=true;requestAnimationFrame(updateHint);}
- hint.addEventListener('click',()=>actions.scrollIntoView({behavior:'smooth',block:'start'}));
- window.addEventListener('scroll',scheduleUpdate,{passive:true});
- window.addEventListener('resize',scheduleUpdate);
- if('ResizeObserver'in window)new ResizeObserver(scheduleUpdate).observe(panel);
- updateHint();
-})();
-</script>
 <script src="maintenance-config.js?v=7"></script><script src="js/app.js?v=20261210-global-recovery-v3"></script>
 <script>
 const CLIENT_NAMES_STORAGE_KEY='sbi-fiche-client-names-v1';
@@ -382,14 +426,16 @@ async function savePhysicalPrintHistory(payload){
  pendingPhysicalPrintSaved=true;
 }
 async function printDeliveryFiche(){
+ destinationPicker.commit();
  const user=typeof currentUser!=='undefined'?currentUser:null;
  if(!user?.id){alert('Connexion requise : impression non lancée afin de conserver la traçabilité.');return;}
  if(printDialogOpen||pendingPhysicalPrint){alert('Une impression est déjà en cours de confirmation.');return;}
  const qr=new URLSearchParams(location.search).get('qr')||currentFicheAuditContext.qr_id||null;
  const chassis=String(currentFicheAuditContext.chassis_number||'').trim();
- const client=String(document.getElementById('mClient')?.value||currentFicheAuditContext.client_name||'').trim();
- destinationPicker.commit();
+ const client=String(document.getElementById('mClient')?.value||'').trim();
  const destination=ficheDestinationValue();
+ if(byId('printFull').disabled)return;
+ if((!client||!destination)&&!confirm('Client ou destination manquant. Imprimer quand même ?'))return;
  showFicheDestination(destination);
  const meta=user.user_metadata||{};
  const userName=String((typeof getUserDisplayName==='function'?getUserDisplayName():'')||meta.full_name||meta.name||meta.display_name||user.email||'Utilisateur').trim();
@@ -414,6 +460,7 @@ async function printDeliveryFiche(){
  }
 }
 async function printDeliveryQrOnly(){
+ destinationPicker.commit();
  const user=typeof currentUser!=='undefined'?currentUser:null;
  if(!user?.id){alert('Connexion requise : réimpression non lancée afin de conserver la traçabilité.');return;}
  const wrap=document.getElementById('deliveryQr');
@@ -422,7 +469,7 @@ async function printDeliveryQrOnly(){
  const qr=new URLSearchParams(location.search).get('qr')||currentFicheAuditContext.qr_id||null;
  const meta=user.user_metadata||{};
  const userName=String((typeof getUserDisplayName==='function'?getUserDisplayName():'')||meta.full_name||meta.name||meta.display_name||user.email||'Utilisateur').trim();
- pendingPhysicalPrint={user_id:user.id,user_email:user.email||null,user_name:userName,qr_id:qr,chassis_number:String(currentFicheAuditContext.chassis_number||'').trim()||null,client_name:String(document.getElementById('mClient')?.value||currentFicheAuditContext.client_name||'').trim()||null,destination:String(currentFicheAuditContext.destination||'').trim()||null,print_type:'qr_code_reprint'};
+ pendingPhysicalPrint={user_id:user.id,user_email:user.email||null,user_name:userName,qr_id:qr,chassis_number:String(currentFicheAuditContext.chassis_number||'').trim()||null,client_name:String(document.getElementById('mClient')?.value||'').trim()||null,destination:ficheDestinationValue()||null,print_type:'qr_code_reprint'};
  printDialogOpen=true;pendingPhysicalPrintSaved=false;
  document.body.classList.add('qr-only-print');
  try{
@@ -565,6 +612,7 @@ async function setClientDisplay(name,printing=false){
   if(clientLogoObjectUrl)URL.revokeObjectURL(clientLogoObjectUrl);
   clientLogoObjectUrl='';
  }
+ if(!byId('useLogo').checked){showName();return true}
  if(!same)showName();
  let url='';
  try{
@@ -664,9 +712,10 @@ function applyShowroomBatchModel(sheet,machine,batch){
   const engine=String(machine.engine||'').trim().toLocaleUpperCase('fr'),transpalette=engine==='TRANSPALETTE',special=isSpecialHandlingModel(engine);
   specs.classList.toggle('special-layout',special);specs.classList.toggle('transpalette-layout',transpalette);
   specs.classList.toggle('telehandler-layout',!!machine.equipment_type);
-  const mastLabel=sheet.querySelector('#mastLabel');if(mastLabel)mastLabel.textContent=special?'HAUTEUR':machine.equipment_type?'HAUTEUR DE LEVAGE':'TYPE DE MÂT';
+  sheet.querySelector('#engineLabel').textContent=special?'MODÈLE':'MOTEUR';const mastLabel=sheet.querySelector('#mastLabel');if(mastLabel)mastLabel.textContent=special?'HAUTEUR':machine.equipment_type?'HAUTEUR DE LEVAGE':'TYPE DE MÂT';
  }
- const qr=sheet.querySelector('#deliveryQr');if(qr)qr.hidden=true;
+ if(sheet.classList.contains('batch-sheet'))sheet.querySelector('#extraOptions').style.display='none';
+ setSerial(sheet,machine);const qr=sheet.querySelector('#deliveryQr');if(qr)qr.hidden=true;
 }
 function setupShowroomBatch(batch,machines){
  if(!batch||!Array.isArray(machines)||!machines.length)return false;
@@ -678,12 +727,13 @@ function setupShowroomBatch(batch,machines){
  syncDestinationSearch('__custom__');
  set('mCapacity',fmtCapacity(first.capacity)||first.capacity);set('mEngine',first.engine);set('mMast',first.mast_type);set('mHeight',formatFicheHeight(first.lifting_height));
  const forkValue=String(first.fork_dimension||'').trim(),forkParts=forkValue.match(/^(.*?)\s*\(longueur\)\s*·\s*(.*?)\s*\(écartement\)$/i);
- set('mFork',forkParts?forkParts[1].trim():forkValue.replace(/\s*\((?:longueur|écartement)\)\s*$/i,'').trim());
+ byId('mSpacing').value=forkParts?forkParts[2].trim():/\(écartement\)$/i.test(forkValue)?forkValue.split('(')[0].trim():'';
+ set('mFork',forkParts?forkParts[1].trim():byId('mSpacing').value?'':forkValue.replace(/\s*\(longueur\)$/i,'').trim());
  set('mColor',first.color);
  currentFicheAuditContext={qr_id:String(first.qr_id||''),chassis_number:String(first.chassis||first.chassis_number||''),client_name:String(batch.showroom||''),destination:String(batch.address||batch.showroom||'')};
- const base=document.getElementById('sheet');if(base)applyShowroomBatchModel(base,first,batch);
+ setMachineHeader(first,machines.length);const base=document.getElementById('sheet');if(base)applyShowroomBatchModel(base,first,batch);
  document.getElementById('manualPanel')?.classList.add('open');
- const editorTitle=document.querySelector('#manualPanel h2');if(editorTitle)editorTitle.textContent='Modifier les informations de la première fiche';
+ 
  updateTelehandlerFicheOptions();updateGerbeurHeightOption();applyManualFiche();
  document.title='Fiches de livraison — '+String(batch.showroom||'SHOWROOM');return true;
 }
@@ -729,12 +779,11 @@ async function loadDeliveryFiche(){
   const plan=typeof getDeliveryPlan==='function'?getDeliveryPlan(c.qr_id):null;
   let savedExtraOptions=[];try{const {data,error}=await supabaseClient.from('maintenance').select('travaux,created_at').eq('qr_id',c.qr_id).eq('type','Options supplémentaires').order('created_at',{ascending:false}).limit(1);if(error)throw error;const parsed=JSON.parse(data?.[0]?.travaux||'{}');savedExtraOptions=Array.isArray(parsed.options)?parsed.options:[]}catch(e){console.warn('Options supplémentaires non disponibles sur la fiche de livraison',e)}
   currentFicheAuditContext={qr_id:String(c.qr_id||qr),chassis_number:String(c.chassis||c.chassis_number||c.numero_chassis||c.serial_number||''),client_name:String(c.client||''),destination:String(plan?.destination||c.destination||c.delivery_destination||'')};
-  renderDeliveryQr(c.qr_id||qr);
+  setMachineHeader(c);renderDeliveryQr(c.qr_id||qr);
   const historyLink=document.getElementById('chariotHistoryLink');if(historyLink)historyLink.href='historique-impressions.html?qr='+encodeURIComponent(String(c.qr_id||qr));
   const editor=document.getElementById('manualPanel');
   editor.classList.add('open');
-  const editorTitle=editor.querySelector('h2');
-  if(editorTitle)editorTitle.textContent='Modifier les informations de la fiche';
+
   const setEditorValue=(id,value)=>{
     const el=document.getElementById(id),v=String(value??'').trim();
     if(!el)return;
@@ -749,23 +798,20 @@ async function loadDeliveryFiche(){
   setEditorValue('mEngine',c.engine);
   setEditorValue('mMast',c.mast_type);
   setEditorValue('mHeight',formatFicheHeight(c.lifting_height));
-  const forkValue=String(c.fork_dimension||'').trim(),forkParts=forkValue.match(/^(.*?)\s*\(longueur\)\s*·\s*(.*?)\s*\(écartement\)$/i);setEditorValue('mFork',forkParts?forkParts[1].trim():forkValue.replace(/\s*\((?:longueur|écartement)\)\s*$/i,'').trim());
+  const forkValue=String(c.fork_dimension||'').trim(),forkParts=forkValue.match(/^(.*?)\s*\(longueur\)\s*·\s*(.*?)\s*\(écartement\)$/i);byId('mSpacing').value=forkParts?forkParts[2].trim():/\(écartement\)$/i.test(forkValue)?forkValue.split('(')[0].trim():'';
+ setEditorValue('mFork',forkParts?forkParts[1].trim():byId('mSpacing').value?'':forkValue.replace(/\s*\(longueur\)$/i,'').trim());
   setEditorValue('mColor',c.color);
   const optionsField=document.getElementById('mOptions');if(optionsField)optionsField.value=savedExtraOptions.join(' • ');
   updateTelehandlerFicheOptions();
   updateGerbeurHeightOption();
   applyManualFiche();
-  document.getElementById('capacity').textContent=ficheText(fmtCapacity(c.capacity)||c.capacity);
-  setEngineDisplay(ficheText(c.engine,''));
-  document.getElementById('mast').textContent=isSpecialHandlingModel(c.engine)?ficheText(formatFicheHeight(c.lifting_height)):ficheText((c.mast_type||'')+(c.lifting_height?' '+formatFicheHeight(c.lifting_height):''));
-  document.getElementById('fork').textContent=ficheText(c.fork_dimension);
-  document.getElementById('equipmentType').textContent=c.equipment_type?'TÉLESCOPIQUE':'—';
-  document.getElementById('color').textContent=ficheText(c.color);
   document.title='Fiche livraison — '+ficheText(c.client,'SBI');
  }catch(e){console.error(e);document.getElementById('sheet').innerHTML='<div class="error">Impossible de charger les données du chariot. Réessayez depuis le site SBI.</div>'}
 }
 function fitSheetOnScreen(){const sheet=document.getElementById('sheet'),viewport=document.getElementById('sheetViewport');if(!sheet||!viewport||window.matchMedia('print').matches)return;const scale=viewport.clientWidth/1122;if(scale>0){sheet.style.transform='scale('+scale+')';sheet.style.transformOrigin='top left';sheet.style.width='1122px';sheet.style.height='794px';sheet.style.minHeight='794px';sheet.style.maxHeight='794px';}}
-function fitFicheText(){const sold=document.getElementById('sold'),showSold=document.getElementById('showSoldStatus');if(sold)sold.style.display=showSold&& !showSold.checked?'none':'';const logoSize=document.getElementById('sizeClientLogo');const logoValue=logoSize?Number(logoSize.value):90;document.documentElement.style.setProperty('--client-logo-size',logoValue+'%');const logoLabel=document.getElementById('sizeClientLogoValue');if(logoLabel)logoLabel.textContent=logoValue+' %';const settings=[['client','sizeClient',62,24,'sizeClientValue','--print-client-size'],['destination','sizeDestination',54,22,'sizeDestinationValue','--print-destination-size'],['sold','sizeStatus',60,26,'sizeStatusValue','--print-status-size']];const sizes=[];settings.forEach(([id,inputId,def,min,labelId,cssVar],i)=>{const el=document.getElementById(id),input=document.getElementById(inputId);if(!el)return;let size=input?Number(input.value):def;el.style.fontSize=size+'pt';while(el.scrollWidth>el.clientWidth+1&&size>min){size--;el.style.fontSize=size+'pt';}sizes.push({el,size,min,cssVar,labelId,input});});const sheet=document.getElementById('sheet');if(sheet){let guard=0;while(sheet.scrollHeight>sheet.clientHeight+1&&guard++<180){const candidates=sizes.filter(x=>x.size>x.min).sort((a,b)=>b.size-a.size);if(!candidates.length)break;const x=candidates[0];x.size--;x.el.style.fontSize=x.size+'pt';}}sizes.forEach(x=>{document.documentElement.style.setProperty(x.cssVar,x.size+'pt');if(x.labelId&&document.getElementById(x.labelId))document.getElementById(x.labelId).textContent=x.size+' pt';});fitSheetOnScreen();}
+function fitFicheText(){
+ document.querySelectorAll('.sheet #fork').forEach(el=>el.style.setProperty('--fork-size',el.textContent.length>20?'15pt':'24pt'));
+ const sold=document.getElementById('sold'),showSold=document.getElementById('showSoldStatus');if(sold)sold.style.display=showSold&& !showSold.checked?'none':'';const logoSize=document.getElementById('sizeClientLogo');const logoValue=logoSize?Number(logoSize.value):90;document.documentElement.style.setProperty('--client-logo-size',logoValue+'%');const logoLabel=document.getElementById('sizeClientLogoValue');if(logoLabel)logoLabel.textContent=logoValue+' %';const settings=[['client','sizeClient',62,24,'sizeClientValue','--print-client-size'],['destination','sizeDestination',54,22,'sizeDestinationValue','--print-destination-size'],['sold','sizeStatus',60,26,'sizeStatusValue','--print-status-size']];const sizes=[];settings.forEach(([id,inputId,def,min,labelId,cssVar],i)=>{const el=document.getElementById(id),input=document.getElementById(inputId);if(!el)return;let size=input?Number(input.value):def;el.style.fontSize=size+'pt';while(el.scrollWidth>el.clientWidth+1&&size>min){size--;el.style.fontSize=size+'pt';}sizes.push({el,size,min,cssVar,labelId,input});});const sheet=document.getElementById('sheet');if(sheet){let guard=0;while(sheet.scrollHeight>sheet.clientHeight+1&&guard++<180){const candidates=sizes.filter(x=>x.size>x.min).sort((a,b)=>b.size-a.size);if(!candidates.length)break;const x=candidates[0];x.size--;x.el.style.fontSize=x.size+'pt';}}sizes.forEach(x=>{document.documentElement.style.setProperty(x.cssVar,x.size+'pt');if(x.labelId&&document.getElementById(x.labelId))document.getElementById(x.labelId).textContent=x.size+' pt';});fitSheetOnScreen();}
 function normalizeWilayaSearch(value){return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’']/g,' ').replace(/[^a-zA-Z0-9 ]/g,' ').replace(/\s+/g,' ').trim().toLocaleLowerCase('fr');}
 const ALGERIA_WILAYAS=[["01","Adrar"],["02","Chlef"],["03","Laghouat"],["04","Oum El Bouaghi"],["05","Batna"],["06","Béjaïa"],["07","Biskra"],["08","Béchar"],["09","Blida"],["10","Bouira"],["11","Tamanrasset"],["12","Tébessa"],["13","Tlemcen"],["14","Tiaret"],["15","Tizi Ouzou"],["16","Alger"],["17","Djelfa"],["18","Jijel"],["19","Sétif"],["20","Saïda"],["21","Skikda"],["22","Sidi Bel Abbès"],["23","Annaba"],["24","Guelma"],["25","Constantine"],["26","Médéa"],["27","Mostaganem"],["28","M’Sila"],["29","Mascara"],["30","Ouargla"],["31","Oran"],["32","El Bayadh"],["33","Illizi"],["34","Bordj Bou Arréridj"],["35","Boumerdès"],["36","El Tarf"],["37","Tindouf"],["38","Tissemsilt"],["39","El Oued"],["40","Khenchela"],["41","Souk Ahras"],["42","Tipaza"],["43","Mila"],["44","Aïn Defla"],["45","Naâma"],["46","Aïn Témouchent"],["47","Ghardaïa"],["48","Relizane"],["49","Timimoun"],["50","Bordj Badji Mokhtar"],["51","Ouled Djellal"],["52","Béni Abbès"],["53","In Salah"],["54","In Guezzam"],["55","Touggourt"],["56","Djanet"],["57","El M’Ghair"],["58","El Meniaa"],["59","Aflou"],["60","Barika"],["61","El Kantara"],["62","Bir El Ater"],["63","El Aricha"],["64","Ksar Chellala"],["65","Aïn Ouessara"],["66","Messaad"],["67","Ksar El Boukhari"],["68","Bou Saâda"],["69","El Abiodh Sidi Cheikh"]];
 function findWilayaFromSearch(value){
@@ -915,9 +961,105 @@ const destinationPicker=(()=>{
  syncDestinationSearch(select.value);
  return {commit};
 })();
-function selectedOrCustom(id){const el=document.getElementById(id);if(!el)return '';if(el.value==='__empty__')return '';if(el.value==='Autre…'||el.value==='__custom__')return (document.getElementById(id+'Custom')?.value||'').trim();return el.value.trim();}function updateTelehandlerFicheOptions(){const tele=document.getElementById('mEquipmentType')?.value==='CHARIOT TÉLESCOPIQUE';[['mCapacity','4T'],['mEngine','CUMMINS'],['mHeight','18M'],['mColor','Rouge']].forEach(([id,value])=>{const el=document.getElementById(id);if(!el)return;if(!el.dataset.originalOptions)el.dataset.originalOptions=el.innerHTML;if(tele){el.innerHTML='<option value="'+value+'">'+value+'</option>';el.value=value;}else if(el.dataset.originalOptions){const current=el.value;el.innerHTML=el.dataset.originalOptions;if(Array.from(el.options).some(option=>option.value===current))el.value=current;}});const specs=document.querySelector('.specs');if(specs){specs.classList.toggle('telehandler-layout',tele);const mastLabel=document.getElementById('mastLabel');if(mastLabel)mastLabel.textContent=tele?'HAUTEUR DE LEVAGE':'TYPE DE MÂT';}}
-function applyManualFiche(){updateTelehandlerFicheOptions();const client=document.getElementById('mClient').value.trim();const destination=ficheDestinationValue();const capacity=selectedOrCustom('mCapacity');const engine=selectedOrCustom('mEngine');const equipmentType=document.getElementById('mEquipmentType').value;const color=selectedOrCustom('mColor');const mastType=selectedOrCustom('mMast');const height=document.getElementById('mHeight').value.trim();const mast=isSpecialHandlingModel(engine)?height:[mastType,height].filter(Boolean).join(' ');const fork=selectedOrCustom('mFork');const extraOptions=document.getElementById('mOptions').value.trim();document.getElementById('extraOptionsText').textContent=extraOptions;document.getElementById('extraOptions').style.display=extraOptions?'block':'none';setClientDisplay(client||'CLIENT');showFicheDestination(destination);document.getElementById('capacity').textContent=capacity||'—';document.getElementById('equipmentType').textContent=equipmentType?'TÉLESCOPIQUE':'—';document.getElementById('color').textContent=color||'—';setEngineDisplay(engine);document.getElementById('mast').textContent=equipmentType?height||'—':mast||'—';document.getElementById('fork').textContent=fork||'—';document.title='Fiche livraison — '+(client||'SBI');fitFicheText();}
+function selectedOrCustom(id){const el=document.getElementById(id);if(!el)return '';if(el.value==='__empty__')return '';if(el.value==='Autre…'||el.value==='__custom__')return (document.getElementById(id+'Custom')?.value||'').trim();return el.value.trim();}function updateTelehandlerFicheOptions(){const tele=document.getElementById('mEquipmentType')?.value==='CHARIOT TÉLESCOPIQUE';[['mCapacity','4T'],['mEngine','CUMMINS'],['mHeight','18M'],['mColor','Rouge']].forEach(([id,value])=>{const el=document.getElementById(id);if(!el)return;if(tele){if(!el.dataset.originalOptions)el.dataset.originalOptions=el.innerHTML;el.innerHTML='<option value="'+value+'">'+value+'</option>';el.value=value;}else if(el.dataset.originalOptions){const current=el.value;el.innerHTML=el.dataset.originalOptions;delete el.dataset.originalOptions;if(Array.from(el.options).some(option=>option.value===current))el.value=current;}});const specs=document.querySelector('.specs');if(specs){specs.classList.toggle('telehandler-layout',tele);const mastLabel=document.getElementById('mastLabel');if(mastLabel)mastLabel.textContent=tele?'HAUTEUR DE LEVAGE':'TYPE DE MÂT';}}
+function applyManualFiche(){updateTelehandlerFicheOptions();const client=document.getElementById('mClient').value.trim();const destination=ficheDestinationValue();const capacity=selectedOrCustom('mCapacity');const engine=selectedOrCustom('mEngine');const equipmentType=document.getElementById('mEquipmentType').value;const color=selectedOrCustom('mColor');const mastType=selectedOrCustom('mMast');const height=document.getElementById('mHeight').value.trim();const mast=isSpecialHandlingModel(engine)?height:[mastType,height].filter(Boolean).join(' ');const length=selectedOrCustom('mFork'),spacing=byId('mSpacing').value.trim();
+const fork=spacing?[length&&length+' (longueur)',spacing+' (écartement)'].filter(Boolean).join(' · '):length;const extraOptions=document.getElementById('mOptions').value.trim();document.getElementById('extraOptionsText').textContent=extraOptions;document.getElementById('extraOptions').style.display=extraOptions?'block':'none';setClientDisplay(client||'CLIENT');showFicheDestination(destination);document.getElementById('capacity').textContent=capacity||'—';document.getElementById('equipmentType').textContent=equipmentType?'TÉLESCOPIQUE':'—';document.getElementById('color').textContent=color||'—';setEngineDisplay(engine);if(equipmentType)byId('mastLabel').textContent='HAUTEUR DE LEVAGE';document.getElementById('mast').textContent=equipmentType?height||'—':mast||'—';document.getElementById('fork').textContent=fork||'—';document.title='Fiche livraison — '+(client||'SBI');fitFicheText();}
 function updateGerbeurHeightOption(){const engine=document.getElementById('mEngine');const height=document.getElementById('mHeight');if(!engine||!height)return;const model=engine.value.trim().toLocaleUpperCase('fr'),isGerbeur=model==='GERBEUR ÉLECTRIQUE'||model==='GERBEUR ELECTRIQUE',isTranspalette=model==='TRANSPALETTE';height.hidden=isTranspalette;if(isTranspalette)height.value='';const option=Array.from(height.options).find(o=>o.value==='3.5M');if(isGerbeur&&!option){const newOption=new Option('3.5M','3.5M');const before=Array.from(height.options).find(o=>o.value==='4M');height.add(newOption,before||null);}else if(!isGerbeur&&option){const wasSelected=height.value==='3.5M';option.remove();if(wasSelected){height.value='';applyManualFiche();}}}
-document.getElementById('mEngine').addEventListener('change',updateGerbeurHeightOption);updateGerbeurHeightOption();document.getElementById('mClientLogo').addEventListener('change',saveClientLogo);document.getElementById('mClient').addEventListener('change',()=>saveClientName(document.getElementById('mClient').value));document.getElementById('mClient').addEventListener('blur',()=>saveClientName(document.getElementById('mClient').value));refreshClientNameSuggestions();document.getElementById('removeClientLogo').addEventListener('click',async()=>{const name=document.getElementById('mClient').value.trim();if(!name){alert('Saisissez le nom du client.');return}try{await clientLogoDelete(clientLogoKey(name));try{localStorage.removeItem(clientLogoKey(name))}catch(e){}await setClientDisplay(name);document.getElementById('mClientLogo').value='';alert('Logo supprimé pour ce client dans ce navigateur.')}catch(e){console.error(e);alert('Impossible de supprimer le logo.')}});['sizeClient','sizeDestination','sizeStatus','sizeClientLogo'].forEach(id=>document.getElementById(id).addEventListener('input',fitFicheText));const showSoldStatus=document.getElementById('showSoldStatus');if(showSoldStatus){try{showSoldStatus.checked=localStorage.getItem('sbi:fiche:showSold')!=='false'}catch(e){}showSoldStatus.addEventListener('change',()=>{try{localStorage.setItem('sbi:fiche:showSold',String(showSoldStatus.checked))}catch(e){}fitFicheText();});}['mClient','mOptions','mDestinationCustom','mCapacityCustom','mMastCustom','mForkCustom'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('input',applyManualFiche);});document.getElementById('mEquipmentType').addEventListener('change',()=>{updateTelehandlerFicheOptions();applyManualFiche();});['mDestination','mCapacity','mEngine','mMast','mHeight','mFork','mColor'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('change',applyManualFiche);});['mCapacity','mMast','mFork'].forEach(id=>{const el=document.getElementById(id);el.addEventListener('change',()=>{const custom=document.getElementById(id+'Custom');if(custom){custom.hidden=!(el.value==='Autre…'||el.value==='__custom__');if(!custom.hidden)custom.focus();}if(id==='mMast'){const height=document.getElementById('mHeight');if(height)height.hidden=false;}})});window.addEventListener('resize',()=>{fitFicheText();fitSheetOnScreen()});window.addEventListener('beforeprint',()=>{destinationPicker.commit();if(window.self!==window.top&&!document.body.classList.contains('qr-only-print'))document.body.classList.add('sbi-iframe-print');const sheet=document.getElementById('sheet');if(sheet)sheet.style.transform='none';['capacity','engine','mast','fork'].forEach(id=>{const el=document.getElementById(id);if(el)el.setAttribute('data-print-value',el.textContent.trim())});fitFicheText()});window.addEventListener('afterprint',()=>{document.body.classList.remove('sbi-iframe-print','showroom-batch-print');document.querySelectorAll('.batch-sheet').forEach(el=>el.remove());fitSheetOnScreen()});initPage(loadDeliveryFiche());
+document.getElementById('mEngine').addEventListener('change',updateGerbeurHeightOption);updateGerbeurHeightOption();document.getElementById('mClientLogo').addEventListener('change',saveClientLogo);document.getElementById('mClient').addEventListener('change',()=>saveClientName(document.getElementById('mClient').value));document.getElementById('mClient').addEventListener('blur',()=>saveClientName(document.getElementById('mClient').value));refreshClientNameSuggestions();document.getElementById('removeClientLogo').addEventListener('click',async()=>{const name=document.getElementById('mClient').value.trim();if(!name){alert('Saisissez le nom du client.');return}try{await clientLogoDelete(clientLogoKey(name));try{localStorage.removeItem(clientLogoKey(name))}catch(e){}await setClientDisplay(name);document.getElementById('mClientLogo').value='';alert('Logo supprimé pour ce client dans ce navigateur.')}catch(e){console.error(e);alert('Impossible de supprimer le logo.')}});['sizeClient','sizeDestination','sizeStatus','sizeClientLogo'].forEach(id=>document.getElementById(id).addEventListener('input',fitFicheText));const showSoldStatus=document.getElementById('showSoldStatus');if(showSoldStatus){try{showSoldStatus.checked=localStorage.getItem('sbi:fiche:showSold')!=='false'}catch(e){}showSoldStatus.addEventListener('change',()=>{try{localStorage.setItem('sbi:fiche:showSold',String(showSoldStatus.checked))}catch(e){}fitFicheText();});}['mSpacing','mClient','mOptions','mDestinationCustom','mCapacityCustom','mMastCustom','mForkCustom'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('input',applyManualFiche);});document.getElementById('mEquipmentType').addEventListener('change',()=>{updateTelehandlerFicheOptions();applyManualFiche();});['mDestination','mCapacity','mEngine','mMast','mHeight','mFork','mColor'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('change',applyManualFiche);});['mCapacity','mMast','mFork'].forEach(id=>{const el=document.getElementById(id);el.addEventListener('change',()=>{const custom=document.getElementById(id+'Custom');if(custom){custom.hidden=!(el.value==='Autre…'||el.value==='__custom__');if(!custom.hidden)custom.focus();}if(id==='mMast'){const height=document.getElementById('mHeight');if(height)height.hidden=false;}})});window.addEventListener('resize',()=>{fitFicheText();fitSheetOnScreen()});window.addEventListener('beforeprint',()=>{destinationPicker.commit();if(window.self!==window.top&&!document.body.classList.contains('qr-only-print'))document.body.classList.add('sbi-iframe-print');const sheet=document.getElementById('sheet');if(sheet)sheet.style.transform='none';['capacity','engine','mast','fork'].forEach(id=>{const el=document.getElementById(id);if(el)el.setAttribute('data-print-value',el.textContent.trim())});fitFicheText()});window.addEventListener('afterprint',()=>{document.body.classList.remove('sbi-iframe-print','showroom-batch-print');document.querySelectorAll('.batch-sheet').forEach(el=>el.remove());fitSheetOnScreen()});function byId(id){return document.getElementById(id)}
+const fichePanel=byId('manualPanel');
+let deliveryMachine=null;
+function machineNumber(m){return m?.serial_number||m?.chassis||m?.chassis_number||m?.numero_chassis||''}
+function setSerial(sheet,m){
+ const el=sheet.querySelector('.deliverySerial');
+ if(!el)return;
+ el.textContent=(m?.serial_number?'N° série : ':'N° châssis : ')+machineNumber(m);
+ el.hidden=!byId('showSerial').checked||!machineNumber(m);
+}
+function setMachineHeader(m,count=0){
+ deliveryMachine=m;
+ byId('machineName').textContent=[m.brand||m.marque||(isSpecialHandlingModel(m.engine)?m.engine:'Chariot'),fmtCapacity(m.capacity)].join(' · ');
+ byId('machineRef').textContent=[count?'Première fiche sur '+count:'',machineNumber(m)?(m.serial_number?'N° série · ':'N° châssis · ')+machineNumber(m):''].filter(Boolean).join(' — ');
+ byId('machineSpecs').textContent=[m.engine,m.mast_type,m.lifting_height&&formatFicheHeight(m.lifting_height)].filter(Boolean).join(' · ');
+ byId('machineStatus').textContent=m.status||m.statut||'';
+}
+function changeDeliveryView(preview){
+ destinationPicker.commit();
+ document.body.classList.toggle('viewSheet',preview);
+ byId('viewTab').setAttribute('aria-pressed',String(preview));
+ byId('editTab').setAttribute('aria-pressed',String(!preview));
+ byId('flipView').firstElementChild.hidden=preview;
+ byId('flipView').lastElementChild.hidden=!preview;
+ fitFicheText();window.scrollTo(0,0);
+}
+byId('editTab').onclick=()=>changeDeliveryView(false);
+byId('viewTab').onclick=()=>changeDeliveryView(true);
+byId('flipView').onclick=()=>changeDeliveryView(!document.body.classList.contains('viewSheet'));
+const deliveryTitles=['Client et destination','Caractéristiques du chariot','Personnalisation'];
+const deliveryIcons=['M16 8a4 4 0 1 1-8 0a4 4 0 1 1 8 0M4 21v-2a8 6 0 0 1 16 0v2','M12 2l10 5v10l-10 5-10-5V7zM2 7l10 5 10-5M12 12v10','M3 6h5m4 0h9M3 12h12m4 0h2M3 18h3m4 0h11M8 4v4h4V4zM15 10v4h4v-4zM6 16v4h4v-4z'];
+fichePanel.querySelectorAll('.manual-section').forEach((section,i)=>{
+ const details=document.createElement('details');
+ details.className='manual-section';details.open=i===0;
+ section.querySelector('h3').remove();
+ details.innerHTML='<summary><svg viewBox="0 0 24 24"><path d="'+deliveryIcons[i]+'"/></svg><span>'+deliveryTitles[i]+'<small id="deliverySub'+i+'"></small></span></summary>';
+ details.append(...section.childNodes);section.replaceWith(details);
+});
+const logoLabel=fichePanel.querySelector('label[for=mClientLogo]');
+logoLabel.innerHTML='<img id="logoThumb" hidden alt="Logo client"><span>Logo du client</span><span>Modifier</span>';
+function updateThumb(){
+ const src=byId('client')?.querySelector('img')?.src,thumb=byId('logoThumb');
+ thumb.hidden=!src;
+ if(src)thumb.src=src;else thumb.removeAttribute('src');
+}
+new MutationObserver(updateThumb).observe(byId('client'),{childList:true});
+function refreshDelivery(){
+ byId('deliverySub0').textContent=[byId('mClient').value,ficheDestinationValue()].filter(Boolean).join(' · ');
+ byId('deliverySub1').textContent=['capacity','engine','mast'].map(id=>byId(id)?.textContent).filter(v=>v&&v!=='—').join(' · ')||'Capacité, moteur et dimensions';
+ byId('deliverySub2').textContent='Taille du texte et visibilité';
+ setSerial(byId('sheet'),deliveryMachine);
+}
+byId('useLogo').onchange=applyManualFiche;
+byId('showSerial').onchange=()=>{refreshDelivery();fitFicheText()};
+byId('mClientLogo').addEventListener('change',()=>{if(byId('mClientLogo').files.length)byId('useLogo').checked=true});
+function startDraft(){
+ if(typeof currentUser==='undefined'||!currentUser?.id)return;
+ const fields=[...fichePanel.querySelectorAll('input[id]:not([type=file]),select[id],textarea[id]')].filter(el=>el.id!=='mDestinationSearch');
+ const snapshot=()=>Object.fromEntries(fields.map(el=>[el.id,el.type==='checkbox'?el.checked:el.value]));
+ const initial=snapshot(),key='sbi:deliveryDraft:'+currentUser.id+':'+location.search;
+ function restore(values){
+  fields.forEach(el=>{
+   if(el.type==='checkbox')el.checked=values[el.id];
+   else el.value=values[el.id];
+   if(el.id==='mEquipmentType')updateTelehandlerFicheOptions();
+   if(el.id==='mEngine')updateGerbeurHeightOption();
+  });
+  for(const id of ['mDestination','mCapacity','mMast','mFork'])byId(id+'Custom').hidden=!['Autre…','__custom__'].includes(byId(id).value);
+  syncDestinationSearch(byId('mDestination').value);
+  applyManualFiche();refreshDelivery();
+ }
+ try{
+  const saved=JSON.parse(sessionStorage.getItem(key));
+  if(saved&&JSON.stringify(saved.initial)===JSON.stringify(initial)){
+   restore(saved.values);byId('draftStatus').textContent='Brouillon restauré dans cet onglet';
+  }
+ }catch{}
+ function save(){
+  refreshDelivery();
+  try{sessionStorage.setItem(key,JSON.stringify({initial,values:snapshot()}));byId('draftStatus').textContent='✓ Brouillon enregistré dans cet onglet'}
+  catch{byId('draftStatus').textContent='Brouillon non enregistré'}
+ }
+ fichePanel.addEventListener('input',save);fichePanel.addEventListener('change',save);
+ byId('resetFiche').onclick=()=>{
+  if(!confirm('Restaurer les valeurs initiales de la fiche ?'))return;
+  restore(initial);try{sessionStorage.removeItem(key);localStorage.setItem('sbi:fiche:showSold',String(initial.showSoldStatus))}catch{}
+  byId('draftStatus').textContent='Valeurs initiales restaurées';
+ };
+}
+initPage(async()=>{
+ await loadDeliveryFiche();
+ if(!byId('client')){document.body.classList.add('viewSheet');byId('flipView').disabled=true;byId('deliveryTabs').style.display='none';return}
+ byId('showSerial').closest('label').hidden=!machineNumber(deliveryMachine)&&!showroomBatchData;
+ refreshDelivery();startDraft();byId('printFull').disabled=false;
+});
+
 </script>
 <script src="js/button-icons.js?v=68.0" defer></script></body></html>

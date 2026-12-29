@@ -1,20 +1,20 @@
 [
   {
-    "tag_name": "android-v0.1.68",
+    "tag_name": "android-v0.1.69",
     "draft": false,
-    "body": "## Nouveautés\n- Demandes : utiliser la bannière Hangcha et SBI de la fiche de livraison\n\nMise à jour Android 0.1.68 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — eed02382e0cb5ad82f72bc4cc11335614d9b45d8\n\nSHA-256 — 694860d05a09233d63b8ec4955195324246d1dbf34afe450ca570ff57ddb953c\n",
+    "body": "## Nouveautés\n- Restore the embedded Hangcha/SBI header and print two A4 copies per delivery sheet, preserving QR-only reprints\n\nMise à jour Android 0.1.69 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 806d8b6a91660acc4adb00f4ec7fe28d1031f413\n\nSHA-256 — bd9af688b42ae9b6ac3677dbc08cc161542ea153190da87fc35ec164199f7b6f\n",
     "assets": [
       {
-        "name": "SBI-Android-0.1.68-preview.apk",
+        "name": "SBI-Android-0.1.69-preview.apk",
         "state": "uploaded",
-        "size": 33224069,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.68/SBI-Android-0.1.68-preview.apk"
+        "size": 33318277,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.69/SBI-Android-0.1.69-preview.apk"
       },
       {
         "name": "SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin",
         "state": "uploaded",
-        "size": 5328794,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.68/SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin"
+        "size": 5420658,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.69/SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin"
       }
     ]
   }

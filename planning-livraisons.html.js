@@ -1,1 +1,0 @@
-initPage(deliveryPlanningPage())

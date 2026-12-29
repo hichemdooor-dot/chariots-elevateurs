@@ -536,7 +536,7 @@ function showroomLogoIndex(name){
  const label=normalize(name);
  if(!/^SHOWROOM\b/.test(label))return -1;
  const city=label.replace(/^SHOWROOM[\s:–-]*/,'')||normalize(ficheDestinationValue());
- return ['ORAN','BEJAIA','ALGER'].indexOf(city);
+ return ['ORAN','BEJAIA','ALGER'].indexOf(normalize(findWilayaFromSearch(city)?.[1]||city));
 }
 // Three square tiles, ordered from left to right.
 const showroomTiles=new Map();
@@ -655,7 +655,7 @@ function applyShowroomBatchModel(sheet,machine,batch){
  const put=(id,value)=>{const el=sheet.querySelector('#'+id);if(el)el.textContent=String(value||'—').toLocaleUpperCase('fr')};
  const mast=[machine.mast_type,machine.lifting_height?formatFicheHeight(machine.lifting_height):''].filter(Boolean).join(' ');
  if(!sheet.querySelector('.client-logo'))put('client',batch.showroom);
- put('destination',batch.address||batch.showroom);
+ put('destination',deliveryDestinationLabel(batch.address||batch.showroom,batch.showroom));
  put('capacity',fmtCapacity(machine.capacity)||machine.capacity);put('engine',machine.engine);
  put('mast',isSpecialHandlingModel(machine.engine)?formatFicheHeight(machine.lifting_height):mast);
  put('fork',machine.fork_dimension);put('equipmentType',machine.equipment_type?'TÉLESCOPIQUE':'—');put('color',machine.color);
@@ -791,8 +791,13 @@ function ficheDestinationValue(){
  if(document.getElementById('mDestination').value==='__custom__')return value;
  return findWilayaFromSearch(value)?.[1]||value;
 }
+function deliveryDestinationLabel(value,client){
+ if(!/^SHOWROOM\b/i.test(String(client||'').trim()))return value;
+ return findWilayaFromSearch(value)?.join(' — ')||value;
+}
 function showFicheDestination(value){
- document.getElementById('destination').textContent=value.toLocaleUpperCase('fr');
+ const client=document.getElementById('mClient').value;
+ document.getElementById('destination').textContent=deliveryDestinationLabel(value,client).toLocaleUpperCase('fr');
 }
 const destinationPicker=(()=>{
  const input=document.getElementById('mDestinationSearch');

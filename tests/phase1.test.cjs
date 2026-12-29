@@ -15,7 +15,7 @@ const line = prefix => app.split('\n').find(s => s.startsWith(prefix));
 const rules = new Function('CHARIOTS', [
   line('const norm='), block(app,'function isSbiHandlingEquipment','function chariotReference'),
   'function excel(matrix,inventory){',
-  block(bulk,'const fields=', 'let ocrWorker'), block(bulk,'const norm=v', 'const status=$'),
+  block(bulk,'const fields=', 'let ocrWorker'), block(bulk,'const norm=v', 'function mapRows'),
   block(bulk,'function mapRows','function selectOptions'), block(bulk,'function validate(', 'function render()'),
   'rows=mapRows(matrix);return {rows,errors:validate(inventory)};}',
   'return {excel, findSbiDuplicate, normalizeSbiChassis};'
@@ -25,7 +25,11 @@ const old = {...unit,qr_id:'CH-01'};
 const manual = rules([old,{...old,capacity:'7T',qr_id:'CH-02',status:'Livré'}]);
 test('single entry and historical edits',()=>{
   for(const raw of ['6038','G6038',' g6038 '])assert.equal(manual.normalizeSbiChassis(raw),'G6038');
-  assert.ok(manual.findSbiDuplicate({...unit,capacity:'7T'}));
+  assert.equal(manual.findSbiDuplicate({...unit,capacity:'7T'}).qr_id,'CH-02');
+  const mitsubishi={chassis:'G6021',engine:'MITSUBISHI',capacity:'3.8T',qr_id:'CH-0086'};
+  const stock=rules([mitsubishi]);
+  assert.ok(!stock.findSbiDuplicate({...mitsubishi,capacity:'5T'}));
+  for(const capacity of ['3,8 T','3800 kg'])assert.equal(stock.findSbiDuplicate({...mitsubishi,capacity}),mitsubishi);
   assert.ok(!manual.findSbiDuplicate({...unit,engine:'XINCHAI'}));
   assert.ok(!manual.findSbiDuplicate({...old,color:'Gris'},old));
   assert.ok(manual.findSbiDuplicate(unit,{qr_id:'CH-03',chassis:'G6099',engine:'ISUZU'}));
@@ -37,7 +41,8 @@ test('Excel mapping and validation',()=>{
   assert.match(same.errors.join(),/doublon existant/);
   assert.deepEqual(manual.excel(matrix({engine:'ÉLECTRIQUE',capacity:'3.8T'})).errors,[]);
   assert.deepEqual(manual.excel(matrix({engine:'XINCHAI'})).errors,[]);
-  assert.match(rules([]).excel(matrix({chassis:'6038'},{capacity:'7T'})).errors.join(),/doublon dans le fichier/);
+  assert.deepEqual(rules([]).excel(matrix({chassis:'6038'},{capacity:'7T'})).errors,[]);
+  assert.match(rules([]).excel(matrix({chassis:'6038'},{capacity:'3T'})).errors.join(),/doublon dans le fichier/);
   const serial=[['serial_number','engine','capacity'],['S01','TRANSPALETTE','2T']];
   assert.deepEqual(manual.excel(serial).errors,[]);
   assert.match(rules([{serial_number:'S01',engine:'GERBEUR ÉLECTRIQUE'}]).excel(serial).errors.join(),/doublon/);
@@ -76,9 +81,10 @@ test('agenda writes only on explicit action and cancels removed units in the sam
   const item={id:'x',kind:'livraison',date:'2026-12-27',chassis:'G6038, G6042'};
   const plans=[];
   const db={from(){return this},insert(rows){events.push(rows);return {}}};
-  const write=new Function('supabaseClient','loadDeliveryPlans','items','machines','isDelivered',
+  const write=new Function('supabaseClient','loadDeliveryPlans','items','machines',
+    'const queue=[];let plans;'+block(agenda,'const normKey=', 'function planningKey')+
     block(agenda,'async function writeAgendaEvent','async function loadShared')+';return writeAgendaEvent;'
-  )(db,async()=>plans,[item],machines,()=>false);
+  )(db,async()=>plans,[item],machines);
   await write(item,{});
   assert.equal(events[0].length,3);
   plans.push(...events[0].slice(1).map(e=>JSON.parse(e.travaux)));

@@ -73,6 +73,24 @@ public class SbiWeb extends Plugin {
         });
     }
 
+    private boolean restarting;
+
+    @PluginMethod public void restartForUpdate(PluginCall call) {
+        timer.post(() -> {
+            int pending = prefs == null ? 0 : prefs.getInt("pending",0);
+            android.app.Activity activity = getActivity();
+            if (restarting || activity == null || activity.isFinishing() || activity.isDestroyed()
+                    || trial != 0 || pending <= active || !valid(pending)) {
+                call.reject("Aucune mise à jour prête");
+                return;
+            }
+            // MainActivity.onCreate selects the staged bundle and starts the normal rollback timer.
+            restarting = true;
+            call.resolve();
+            activity.recreate();
+        });
+    }
+
     @PluginMethod public void stage(PluginCall call) {
         String version = call.getString("version","");
         String hash = call.getString("runtime","");

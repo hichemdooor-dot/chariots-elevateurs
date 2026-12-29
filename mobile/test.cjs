@@ -179,13 +179,19 @@ test('Android retains in-app prompts when alerts are disabled and never notifies
 test('signed web updates skip APK prompts, preserve cache and fall back on incompatible builds',async()=>{
   for (const state of ['pending','current','apk']) {
     const runtime='a'.repeat(64), calls=[];
-    const a=androidUpdates({versions:['0.1.0-','0.1.33-preview'],SbiWeb:{stage: async r=>{
+    let restarts=0;
+    const a=androidUpdates({versions:['0.1.0-','0.1.33-preview'],SbiWeb:{restartForUpdate:async()=>{restarts++},stage: async r=>{
       calls.push(r.runtime); return {state,active:3};
     }}});
     a.releases[1].assets.push({name:'SBI-Web-'+runtime+'.bin',state:'uploaded'});
     await a.start(); await a.listeners.resume();
     assert.deepEqual(calls,[runtime,runtime]);
     assert.equal(a.prompts.length,state==='apk'?1:0);
+    const updates=a.context.SbiUpdates;
+    assert.equal(updates.versions().pending,state==='pending');
+    if(state==='pending') await updates.restart();
+    else await assert.rejects(updates.restart());
+    assert.equal(restarts,state==='pending'?1:0);
     if(state==='pending') assert.match(a.buttons[0].nextElementSibling.textContent,/prochain démarrage/);
   }
 });

@@ -15,6 +15,7 @@
   const bundledVersion = '__SBI_WEB_VERSION__';
   const releaseNotes = /* SBI_NOTES */[];
   const webVersion = /^0[.]1[.][0-9]+$/.test(bundledVersion) ? bundledVersion : '';
+  let pending = false;
   let info, busy = false, available, message = '', state = '';
 
   const apkVersion = () => info?.version.replace(/-preview$/, '');
@@ -187,6 +188,7 @@
           if (!navigator.onLine) throw Error('Offline');
           status = {state:'apk'};
         }
+        pending = status.state === 'pending';
         if (status.state !== 'apk') {
           state = 'ok';
           message = status.state === 'pending' ? 'Mise à jour prête au prochain démarrage.' :
@@ -219,7 +221,11 @@
 
   window.SbiUpdates = {
     check:()=>check(true),
-    versions:()=>({notes:releaseNotes.slice(),apk:apkVersion(),web:webVersion || apkVersion()})
+    restart:async()=>{
+      if (!pending || busy) throw Error('Mise à jour indisponible');
+      await SbiWeb.restartForUpdate();
+    },
+    versions:()=>({pending,notes:releaseNotes.slice(),apk:apkVersion(),web:webVersion || apkVersion()})
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',()=>check(),{once:true});
   else check();

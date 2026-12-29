@@ -113,6 +113,8 @@ dialog.sm-info{width:min(350px,90vw);max-height:85dvh;overflow:auto;box-sizing:b
 .sm-info li+li{margin-top:7px}
 .sm-info li::marker{color:var(--accent)}
 .sm-info button{cursor:pointer;width:100%;min-height:44px;border:none;border-radius:12px;background:var(--tint);color:var(--accent);font-weight:700}
+.sm-info .sm-restart:not([hidden]){display:flex;justify-content:center;align-items:center;gap:8px;margin-bottom:10px;background:#00695f!important;color:white!important}
+.sm-info .sm-restart[hidden]{display:none!important}
 .sm-update:disabled{cursor:wait}
 .sm-update:focus-visible{outline:2px solid var(--accent)!important;outline-offset:-2px}
 .sm-update small,.sm-update-status{display:block;color:var(--muted)!important;-webkit-text-fill-color:currentColor!important;font:500 12px/1.4 Arial,sans-serif!important;letter-spacing:normal!important;text-transform:none!important}
@@ -259,6 +261,23 @@ dialog.sm-info{width:min(350px,90vw);max-height:85dvh;overflow:auto;box-sizing:b
       dialog.setAttribute('aria-labelledby','sm-info-title-'+index);
       dialog.innerHTML='<h2 id="sm-info-title-'+index+'">À propos de SBI</h2>'+
         '<p>Gestion des chariots élévateurs</p><dl></dl><p role="status"></p><button type="button" autofocus>Fermer</button>';
+      const close=dialog.querySelector('button');
+      const restart=document.createElement('button');
+      restart.type='button';
+      restart.className='sm-restart';
+      restart.hidden=true;
+      restart.textContent='Relancer SBI';
+      close.before(restart);
+      restart.onclick=async()=>{
+        if(restart.disabled)return;
+        restart.disabled=true;
+        try{
+          await window.SbiUpdates.restart();
+        }catch{
+          restart.disabled=false;
+          dialog.querySelector('[role=status]').textContent='Relance impossible. Fermez puis rouvrez SBI.';
+        }
+      };
       const renderInfo=()=>{
         const list=dialog.querySelector('dl');
         list.replaceChildren();
@@ -271,6 +290,7 @@ dialog.sm-info{width:min(350px,90vw);max-height:85dvh;overflow:auto;box-sizing:b
         };
         if(window.Capacitor?.isNativePlatform?.()){
           const versions=window.SbiUpdates?.versions?.();
+          restart.hidden=!versions?.pending || update.disabled;
           row('Version APK',versions?.apk || 'Chargement…');
           row('Version web active',versions?.web || 'Chargement…');
           if(versions?.web && versions.notes?.length && !dialog.querySelector('h3')){
@@ -291,7 +311,7 @@ dialog.sm-info{width:min(350px,90vw);max-height:85dvh;overflow:auto;box-sizing:b
       const watcher=new MutationObserver(renderInfo);
       watcher.observe(footer,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled']});
       dialog.onclose=()=>{watcher.disconnect();dialog.remove()};
-      dialog.querySelector('button').onclick=()=>dialog.close();
+      close.onclick=()=>dialog.close();
       dialog.onkeydown=e=>{if(e.key==='Escape')e.stopPropagation()};
       side.append(dialog);
       renderInfo();

@@ -6,8 +6,11 @@
   const repo = 'hichemdooor-dot/chariots-elevateurs';
   const releasePage = 'https://github.com/' + repo + '/releases';
   const endpoint = 'https://api.github.com/repos/' + repo + '/releases?per_page=10';
+  // Public, credential-free copy of the latest verified Android release.
+  const mirror = 'https://raw.githubusercontent.com/' + repo + '/android-update-feed/android.json';
+  const refreshMs = 5 * 60 * 1000;
   const retryKey = 'sbi-update-retry-after';
-  const cacheKey = 'sbi-preview-check-v1';
+  const cacheKey = 'sbi-preview-check-v2';
   // Stamped into the signed web bundle by CI, including for offline launches.
   const bundledVersion = '__SBI_WEB_VERSION__';
   const releaseNotes = /* SBI_NOTES */[];
@@ -50,11 +53,11 @@
     if (status === 403 || status === 429) throw Error('limited');
     if (status !== 200) throw Error('unreachable');
   }
-  async function readReleases() {
+  async function request(url) {
     const controller = new AbortController();
     const timer = setTimeout(()=>controller.abort(),8000);
     try {
-      const response = await fetch(endpoint,{cache:'no-store',credentials:'omit',signal:controller.signal});
+      const response = await fetch(url,{cache:'no-store',credentials:'omit',signal:controller.signal});
       if (!response.ok) checkStatus(response.status);
       return await response.json();
     } catch (error) {
@@ -63,10 +66,21 @@
 
     // Use the same public endpoint through Android when WebView cannot read it.
     if (!CapacitorHttp?.get) throw Error('unreachable');
-    const result = await CapacitorHttp.get({url:endpoint,connectTimeout:5000,readTimeout:8000,
-      headers:{Accept:'application/vnd.github+json'},responseType:'json'}).catch(()=>null);
+    const result = await CapacitorHttp.get({url,connectTimeout:5000,readTimeout:8000,
+      headers:{Accept:url === endpoint ? 'application/vnd.github+json' : '*/*'},responseType:'json'}).catch(()=>null);
     checkStatus(result?.status);
     return typeof result.data === 'string' ? JSON.parse(result.data) : result.data;
+  }
+
+  async function readReleases() {
+    try {
+      return await request(endpoint);
+    } catch (error) {
+      if (!navigator.onLine) throw error;
+      // Never retry a rate-limited API through another transport.
+      try { return await request(mirror); }
+      catch { throw error; }
+    }
   }
 
   function render() {
@@ -114,7 +128,7 @@
   }
   async function check(manual = false) {
     if (busy || document.hidden) return;
-    if (manual && available && navigator.onLine) return showUpdate();
+    // Manual checks must refresh even if an older APK was offered earlier.
     busy = true;
     state = '';
     message = manual ? 'Vérification en cours…' : '';
@@ -130,7 +144,7 @@
         try {
           const cached = JSON.parse(localStorage.getItem(cacheKey));
           const age = Date.now()-cached.time;
-          if (age >= 0 && age < 3600000 && cached.build === info.build) candidate = latest([cached.release]);
+          if (age >= 0 && age < refreshMs && cached.build === info.build) candidate = latest([cached.release]);
         } catch {}
       }
       if (!candidate) {
@@ -156,7 +170,10 @@
           localStorage.removeItem(retryKey);
         } catch {}
       }
-      available = newer(candidate.version, info.version.split('-')[0]) ? candidate : null;
+      // A CDN edge can briefly serve an older mirror. Never offer a downgrade.
+      const installed = info.version.split('-')[0];
+      if (available && newer(available.version,candidate.version)) candidate = available;
+      available = newer(candidate.version,installed) ? candidate : null;
       if (available && candidate.runtime && SbiWeb) {
         available = null;
         let status;
@@ -207,5 +224,5 @@
   window.addEventListener('online',()=>check());
   App.addListener('resume',()=>check());
   document.addEventListener('visibilitychange',()=>{if (!document.hidden) check();});
-  setInterval(()=>check(),3600000);
+  setInterval(()=>check(),refreshMs);
 })();

@@ -289,11 +289,11 @@ test('Android limits automatic retries and offers only the project release page 
     const a=androidUpdates({accept:true,CapacitorHttp:{async get(){retries++;throw Error('Unavailable')}}});
     a.context.fetch=async()=>{calls++;return {ok:false,status}};
     await a.start(); await a.listeners.resume();
-    assert.equal(calls,1);
+    assert.equal(calls,2); // API and static mirror, then back off across resumes
     assert.equal(a.prompts.length,0);
     await a.manual();
-    assert.equal(calls,2);
-    assert.equal(retries,status===503?2:0);
+    assert.equal(calls,4);
+    assert.equal(retries,status===503?4:0);
     assert.match(a.prompts[0],status===503?/Connexion à GitHub impossible/:/limité/);
     assert.deepEqual(a.downloads,['https://github.com/hichemdooor-dot/chariots-elevateurs/releases']);
     assert.equal(a.buttons[0].disabled,false);
@@ -326,4 +326,41 @@ test('Android home keeps the admin add button visible and opens quick creation',
   const styles=read('css/first-view.css');
   assert.doesNotMatch(styles,/\.apk-home[^{]*\.ip-title\s+a[^{]*\{[^}]*display:\s*none/);
   assert.match(read('nouveau-chariot.html'),/get\('id'\) \? 'full' : 'quick'/);
+});
+
+test('Android detects 0.1.43 and later releases through the public fallback on startup and resume',async()=>{
+  for(const status of [403,429]){
+    const a=androidUpdates({versions:['0.1.0-','0.1.43-preview','0.1.44-preview']});
+    const requests=[];
+    let version=1;
+    for(const [i,number] of [[1,43],[2,44]]){
+      const release=a.releases[i];
+      release.tag_name='android-v0.1.'+number;
+      release.assets[0].browser_download_url='https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/'+release.tag_name+'/'+release.assets[0].name;
+    }
+    a.context.fetch=async url=>{
+      requests.push(url);
+      if(url.startsWith('https://api.github.com/'))return {ok:false,status};
+      assert.equal(url,'https://raw.githubusercontent.com/hichemdooor-dot/chariots-elevateurs/android-update-feed/android.json');
+      return {ok:true,json:async()=>[a.releases[version]]};
+    };
+    await a.start();
+    assert.match(a.prompts[0],/0\.1\.43/);
+    await a.listeners.resume();
+    assert.equal(requests.length,2);
+    version=2;
+    a.context.Date={now:()=>Date.now()+301000};
+    await a.listeners.resume();
+    assert.match(a.prompts[1],/0\.1\.44/);
+    assert.equal(requests.length,4);
+    assert.equal(a.downloads.length,0);
+  }
+});
+test('Android validates mirror downloads before prompting',async()=>{
+  const a=androidUpdates({versions:['0.1.43-preview'],accept:true});
+  a.releases[0].assets[0].browser_download_url='https://example.org/not-sbi.apk';
+  a.context.fetch=async url=>url.includes('api.github.com')?{ok:false,status:403}:{ok:true,json:async()=>a.releases};
+  await a.start();
+  assert.equal(a.prompts.length,0);
+  assert.equal(a.downloads.length,0);
 });

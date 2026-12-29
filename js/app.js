@@ -1494,6 +1494,11 @@ async function transitionChariotStatus(qrId,nextStatus,reason='',options={}){
 function isSbiHandlingEquipment(value){return ['GERBEUR ÉLECTRIQUE','GERBEUR MAIN CENTRE','TRANSPALETTE'].includes(String(value||'').trim().toLocaleUpperCase('fr'));}
 const SBI_STANDARD_ENGINE_CAPACITY_CHOICES=Object.freeze({'3T':['ISUZU','XINCHAI','GPL'],'3.8T':['MITSUBISHI','XINCHAI','ÉLECTRIQUE'],'5T':['MITSUBISHI'],'3.5T (TT)':['YANMAR'],'7T':['ISUZU']});
 function normalizeSbiChassis(value){const chassis=String(value||'').trim().toLocaleUpperCase('fr');if(!chassis||chassis==='G')return '';return chassis.startsWith('G')?chassis:'G'+chassis;}
+function sbiCapacityKey(value){
+  const raw=norm(value).replace(/\s+/g,'').replace(',','.');
+  const m=raw.match(/^(\d+(?:\.\d+)?)(T|KG)?$/);
+  return m ? String(Number(m[1])*(m[2]==='KG'?1:1000))+'KG' : raw;
+}
 function sbiMachineKey(c){
   const engine=norm(c?.engine);
   if(isSbiHandlingEquipment(c?.engine)){
@@ -1501,7 +1506,7 @@ function sbiMachineKey(c){
     return serial ? JSON.stringify(['serial',serial]) : '';
   }
   const chassis=norm(normalizeSbiChassis(c?.chassis));
-  return chassis && engine ? JSON.stringify(['forklift',chassis,engine]) : '';
+  return chassis && engine ? JSON.stringify(['forklift',chassis,engine,sbiCapacityKey(c.capacity)]) : '';
 }
 function findSbiDuplicate(candidate,original,inventory=CHARIOTS){
   const key=sbiMachineKey(candidate);
@@ -1517,12 +1522,13 @@ function sbiFormMatch(candidate,original,inventory=CHARIOTS){
   if(!key || isSbiHandlingEquipment(candidate.engine) || (original && key===sbiMachineKey(original)))return {duplicate:first};
   // Ajout direct allows the engine to be omitted. Only consider an unambiguous chassis.
   const chassis=norm(normalizeSbiChassis(candidate.chassis));
+  const capacity=sbiCapacityKey(candidate.capacity);
   const rows=inventory.filter(c=>(!original || String(c.qr_id)!==String(original.qr_id)) &&
-    norm(normalizeSbiChassis(c.chassis))===chassis);
+    norm(normalizeSbiChassis(c.chassis))===chassis && (!capacity || !sbiCapacityKey(c.capacity) || sbiCapacityKey(c.capacity)===capacity));
   const incomplete=original && norm(original.client) && rows.find(c=>!norm(c.engine) && normalizeStatus(c.stock)==='preparation sortie');
-  if(!first && !incomplete)return {};
   if(incomplete && rows.length>1)return {duplicate:first||incomplete};
-  const matches=incomplete?[incomplete]:rows.filter(c=>sbiMachineKey(c)===key);
+  const matches=incomplete?[incomplete]:rows.filter(c=>norm(c.engine)===norm(candidate.engine));
+  if(!matches.length)return {};
   const blocked=matches.find(c=>!isStock(c) || normalizeStatus(c.stock)==='fabrication' || c.assigned_from);
   if(blocked || matches.length!==1)return {duplicate:blocked||first};
   return {available:matches[0]};
@@ -1530,7 +1536,7 @@ function sbiFormMatch(candidate,original,inventory=CHARIOTS){
 // Recheck identities on save. Never fall back to cached data for this check.
 async function readSbiMachineIdentities(){
   return readSbiPages((first)=>supabaseClient.from('chariots')
-    .select('qr_id,chassis,engine,serial_number,status,stock,client,assigned_from',first?{count:'exact'}:{})
+    .select('qr_id,chassis,engine,capacity,serial_number,status,stock,client,assigned_from',first?{count:'exact'}:{})
     .order('qr_id',{ascending:true}));
 }
 function chariotReference(c){return isSbiHandlingEquipment(c?.engine)?(String(c?.serial_number||'').trim()||String(c?.qr_id||'—')):(String(c?.chassis||'').trim()||String(c?.qr_id||'—'))}
@@ -4791,7 +4797,7 @@ function showDuplicatePopup(duplicate, fields){
       <button type="button" class="sbi-duplicate-modal-close" aria-label="Fermer">×</button>
     </div>
     <div class="sbi-duplicate-modal-body">
-      <p>Le chariot avec le châssis <strong>${esc(chassis)}</strong> et le moteur <strong>${esc(engine)}</strong> existe déjà.</p>
+      <p>Le chariot avec le châssis <strong>${esc(chassis)}</strong> et le moteur <strong>${esc(engine)}</strong> existe déjà (capacité enregistrée : <strong>${esc(duplicate.capacity||"non renseignée")}</strong>).</p>
       <div class="sbi-duplicate-modal-ref">Référence existante : <strong>${esc(qr)}</strong></div>
     </div>
     <div class="sbi-duplicate-modal-actions"><button type="button" class="btn" data-duplicate-ok>OK</button></div>
@@ -4806,16 +4812,17 @@ function setupLiveDuplicateGuard(old){
   const form=document.getElementById('chariotForm'),box=document.getElementById('duplicateSmartWarning');
   if(!form)return;
   if(box){box.hidden=true;box.textContent='';}
-  const fields={chassis:form.querySelector('[name="chassis"]'),engine:form.querySelector('[name="engine"]')};
+  const fields={chassis:form.querySelector('[name="chassis"]'),engine:form.querySelector('[name="engine"]'),capacity:form.querySelector('[name="capacity"]')};
   let lastPopupKey='';
   let lastDuplicate=false;
   let reviewTimer,reviewKey='';
   const check=(event)=>{
     const chassis=norm(normalizeSbiChassis(fields.chassis?.value)),engine=norm(fields.engine?.value);
-    const {duplicate,available}=sbiFormMatch({chassis,engine},old);
+    const capacity=fields.capacity?.value;
+    const {duplicate,available}=capacity?sbiFormMatch({chassis,engine,capacity},old):{};
     clearTimeout(reviewTimer);
     const canAssign=old && norm(old.client) && (!norm(old.chassis)||norm(old.chassis)===chassis);
-    const key=canAssign && available ? JSON.stringify([chassis,engine,available.qr_id]) : '';
+    const key=canAssign && available ? JSON.stringify([chassis,engine,capacity,available.qr_id]) : '';
     if(!key)reviewKey='';
     if(event && key && key!==reviewKey){
       reviewTimer=setTimeout(async()=>{
@@ -4832,7 +4839,7 @@ function setupLiveDuplicateGuard(old){
         : 'En stock sans client · La fiche '+available.qr_id+' sera réutilisée à l’enregistrement.'):'';
     }
     if(duplicate){
-      const key=[chassis,engine,String(duplicate.qr_id||'')].join('|');
+      const key=[chassis,engine,capacity,String(duplicate.qr_id||'')].join('|');
       if(!lastDuplicate||key!==lastPopupKey){
         showDuplicatePopup(duplicate,fields);
         lastPopupKey=key;
@@ -4844,7 +4851,7 @@ function setupLiveDuplicateGuard(old){
     }
     updateSaveButtonState();if(duplicate)$('#saveBtn')?.classList.remove('save-ready');
   };
-  [fields.chassis,fields.engine].forEach(el=>{if(!el)return;el.addEventListener(el.tagName==='SELECT'?'change':'input',check)});
+  [fields.chassis,fields.engine,fields.capacity].forEach(el=>{if(!el)return;el.addEventListener(el.tagName==='SELECT'?'change':'input',check)});
   check();
 }
 function setupLastUsedConfiguration(old){
@@ -5094,7 +5101,7 @@ async function saveChariotRecord(){
   if(oldId){
     let update=supabaseClient.from('chariots').update(p).eq('qr_id',oldId);
     if(available){
-      for(const key of ['client','status','stock','chassis','engine','assigned_from','updated_at']){
+      for(const key of ['client','status','stock','chassis','engine','capacity','assigned_from','updated_at']){
         update=old[key]==null?update.is(key,null):update.eq(key,old[key]);
       }
     }else if(old?.updated_at)update=update.eq('updated_at',old.updated_at);

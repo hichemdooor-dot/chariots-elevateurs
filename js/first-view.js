@@ -117,7 +117,7 @@ window.SbiFirst=(()=>{
      const add=el('sbiFleetAddSlot')?.querySelector('a');
      if(add&&add.lastChild?.nodeType===3)add.lastChild.textContent=' Ajouter';
      el('tableSearch').placeholder='Châssis, série, moteur, client, QR…';
-     el('sbiFleetColumnsBtn')?.addEventListener('click',()=>bar.lastElementChild.click());
+     el('sbiFleetColumnsBtn')?.addEventListener('click',()=>bar.lastElementChild.onclick());
      const scanner=document.createElement('button');
      scanner.className='fv-scan-field';scanner.type='button';scanner.setAttribute('aria-label','Scanner un code QR');scanner.innerHTML=icon('qr');
      scanner.onclick=()=>document.querySelector('.ip-tools [data-scan]')?.click();

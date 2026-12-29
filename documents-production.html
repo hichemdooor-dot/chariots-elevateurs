@@ -405,6 +405,7 @@ async function cloud(){
 }
 async function sync(edit=false){
  if(busy||!owner||(!edit&&dirty))return;
+ const draft=edit?window.sbiDraftCheckpoint?.('documents-production.html'):null;
  busy=true;panel.inert=true;
  status('Synchronisation avec Supabase…');
  try{
@@ -424,6 +425,7 @@ async function sync(edit=false){
    for(const key of pending.keys())await local(key,'delete');
   }catch{storageWarning=true}
   pending.clear();failedWrite=false;
+  if(!conflict&&draft)window.sbiDraftComplete?.(draft);
   status(storageWarning?'Supabase à jour. Stockage local partiellement inaccessible, vérifiez les modèles importés.':conflict?'Synchronisé avec Supabase. Versions différentes conservées sous « copie » dans la liste des modèles.':'Synchronisé avec Supabase · '+result.production.length+' production · '+result.tests.length+' essais',storageWarning);
   conflict=false;
  }catch(e){
@@ -625,6 +627,14 @@ panel.addEventListener('input',e=>{if(e.target.matches('input,textarea'))dirty=t
 panel.addEventListener('click',e=>{if(e.target.closest('#addRow,[data-up],[data-down],[data-delete]'))dirty=true},true);
 window.addEventListener('beforeunload',e=>{if(failedWrite||dirty||busy&&pending.size){e.preventDefault();e.returnValue=''}});
 async function startDocuments(){
+ const request=new URLSearchParams(location.search);
+ if(['tests','production'].includes(request.get('type')))document.getElementById('docType').value=request.get('type');
+ if(request.get('qr')){
+   const link=document.createElement('a');link.className='btn light docs-no-print';
+   link.href='chariot.html?id='+encodeURIComponent(request.get('qr'));
+   link.textContent='← Fiche '+request.get('qr');
+   panel.prepend(link);
+ }
  const session=(await supabaseClient.auth.getSession()).data.session;
  if(!session)return;
  owner=session.user.id;

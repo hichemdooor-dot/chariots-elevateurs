@@ -4,7 +4,17 @@
   let start, indicator, edited = false;
   const threshold = 90;
   const options = {capture: true, passive: true};
-  document.addEventListener('input', () => { edited = true; }, options);
+  const dirty=new Set();
+  function protect({target:el}){
+    if(!el||el.type==='search'||el.matches?.('[data-select-plan],#deliveryPlanDateFrom,#deliveryPlanDateTo')||
+       el.closest?.('nav,header,[role="search"],.sbi-global-searchbar,.sm-search,.sbi-draft-ui')||
+       /filter|filtre|recherche|search/i.test(el.id||'')&&el.id!=='destinationSearch')return;
+    dirty.add(el.form?.id||el.closest?.('#sbiReadinessModal')?.id||location.pathname.split('/').pop());
+    edited=true;
+  }
+  document.addEventListener('input',protect,options);
+  document.addEventListener('change',protect,options);
+  window.addEventListener('sbi-saved',e=>{dirty.delete(e.detail);edited=dirty.size>0});
 
   function reset() {
     start = null;

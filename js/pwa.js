@@ -225,6 +225,8 @@
   if (canUpdate) {
     // Never replace a draft after its field loses focus.
     function protectEdit(event) {
+      if(event.target.type==="search"||event.target.matches?.('[data-select-plan],#deliveryPlanDateFrom,#deliveryPlanDateTo')||
+        (/filter|filtre|search/i.test(event.target.id||'')&&event.target.id!=='destinationSearch'))return;
       if (!edited && !event.target.closest?.(".sm-search")) {
         edited = true;
         if (pending) displayStatus();
@@ -312,13 +314,13 @@
   }
   function showAnnouncement(config) {
     if (modal || isStandalone() || wasSeen(config.frequency)) return;
+    if(!/[/](index[.]html)?$/.test(location.pathname))return;
     const overlay = document.createElement("div");
     overlay.className = "sbi-install-overlay";
     overlay.setAttribute("role", "presentation");
     const dialog = document.createElement("section");
     dialog.className = "sbi-install-dialog";
-    dialog.setAttribute("role", "dialog");
-    dialog.setAttribute("aria-modal", "true");
+    dialog.setAttribute("role", "region");
     dialog.setAttribute("aria-labelledby", "sbi-install-title");
     const close = document.createElement("button");
     close.className = "sbi-install-close";
@@ -331,7 +333,7 @@
     mark.textContent = "SBI";
     const title = document.createElement("h2");
     title.id = "sbi-install-title";
-    title.textContent = config.title;
+    title.textContent = "Installer SBI";
     const message = document.createElement("p");
     message.textContent = config.message;
     const stepsTitle = document.createElement("h3");
@@ -362,13 +364,29 @@
       }
       closeModal(config.frequency);
     });
-    dialog.append(close, mark, title, message, stepsTitle, steps, note, action);
+    const help=document.createElement('details'),summary=document.createElement('summary');
+    summary.textContent='Comment installer ?';
+    help.append(summary,steps,note);
+    dialog.append(close,title,help);
+    if(installPrompt)dialog.append(action);
+    else{action.hidden=true;dialog.append(action)}
     overlay.appendChild(dialog);
     overlay.addEventListener("click", event => {
       if (event.target === overlay) closeModal(config.frequency);
     });
     const style = document.createElement("style");
-    style.textContent = ".sbi-install-overlay{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(4,17,29,.72);box-sizing:border-box}.sbi-install-dialog{position:relative;width:min(100%,440px);max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box;padding:25px 22px 20px;border-radius:20px;background:#fff;color:#162b3b;box-shadow:0 24px 70px rgba(0,0,0,.32);font:15px/1.5 Arial,sans-serif}.sbi-install-close{position:absolute;right:13px;top:10px;border:0;background:transparent;color:#5b6a76;font-size:29px;line-height:1;cursor:pointer}.sbi-install-mark{display:grid;place-items:center;width:54px;height:54px;border-radius:15px;background:#0b2940;color:#f5a623;font-weight:900;font-size:20px;letter-spacing:1px}.sbi-install-dialog h2{margin:16px 34px 8px 0;font-size:23px;line-height:1.2;color:#0b2940}.sbi-install-dialog p{margin:8px 0 15px;color:#435565}.sbi-install-dialog h3{margin:17px 0 8px;font-size:16px;color:#0b2940}.sbi-install-dialog ol{margin:0;padding-left:22px}.sbi-install-dialog li{padding:3px 0;color:#263d4e}.sbi-install-note{margin-top:15px!important;padding:10px 12px;border-radius:10px;background:#eef3f6;font-size:12px!important}.sbi-install-action{display:block;width:100%;margin-top:17px;padding:13px 16px;border:0;border-radius:11px;background:#f5a623;color:#0b2940;font-size:15px;font-weight:800;cursor:pointer}@media(max-width:420px){.sbi-install-dialog{padding:22px 18px 17px}.sbi-install-dialog h2{font-size:21px}}";
+    style.textContent=`
+      .sbi-install-overlay{position:fixed;bottom:12px;right:12px;z-index:100;width:min(310px,calc(100vw - 24px))}
+      .sbi-install-dialog{padding:12px 16px;border:1px solid #617e9866;box-shadow:0 6px 20px #102b4833;border-radius:14px;background:#fff;color:#183450;font:14px/1.5 system-ui;max-height:55vh;overflow:auto}
+      .ip-dark .sbi-install-dialog{background:#142d43;color:#f5faff}
+      #sbi-install-title{font-size:15px;color:inherit;margin:0}
+      .sbi-install-dialog summary{cursor:pointer}
+      .sbi-install-dialog ol{padding-left:18px}
+      .sbi-install-close{float:right;background:none;border:0;font-size:24px;color:inherit;cursor:pointer;width:42px;height:42px}
+      .sbi-install-action{border:0;padding:9px 14px;background:#12576b;color:white;border-radius:9px;cursor:pointer}
+      body:has(input:focus,textarea:focus,dialog[open]) .sbi-install-overlay{display:none}
+      @media(max-width:800px){.sbi-install-overlay{bottom:calc(80px + env(safe-area-inset-bottom))}}
+      @media print{.sbi-install-overlay{display:none}}`;
     if (!document.getElementById("sbi-install-announcement-style")) {
       style.id = "sbi-install-announcement-style";
       head.appendChild(style);
@@ -404,7 +422,7 @@
     installPrompt = event;
     if (modal) {
       const button = modal.querySelector(".sbi-install-action");
-      if (button) button.textContent = "Installer maintenant";
+      if(button){button.hidden=false;button.textContent="Installer maintenant"}
     }
   });
   window.addEventListener("appinstalled", () => {
@@ -428,7 +446,17 @@
   let start, indicator, edited = false;
   const threshold = 90;
   const options = {capture: true, passive: true};
-  document.addEventListener('input', () => { edited = true; }, options);
+  const dirty=new Set();
+  function protect({target:el}){
+    if(!el||el.type==='search'||el.matches?.('[data-select-plan],#deliveryPlanDateFrom,#deliveryPlanDateTo')||
+       el.closest?.('nav,header,[role="search"],.sbi-global-searchbar,.sm-search,.sbi-draft-ui')||
+       /filter|filtre|recherche|search/i.test(el.id||'')&&el.id!=='destinationSearch')return;
+    dirty.add(el.form?.id||el.closest?.('#sbiReadinessModal')?.id||location.pathname.split('/').pop());
+    edited=true;
+  }
+  document.addEventListener('input',protect,options);
+  document.addEventListener('change',protect,options);
+  window.addEventListener('sbi-saved',e=>{dirty.delete(e.detail);edited=dirty.size>0});
 
   function reset() {
     start = null;

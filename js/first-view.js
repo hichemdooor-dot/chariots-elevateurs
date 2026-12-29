@@ -56,7 +56,7 @@ window.SbiFirst=(()=>{
     <div class="fv-meter">${counts.map((n,i)=>n?'<i style="flex:'+n+';background:'+colors[i]+'"></i>':'').join('')}</div>
     <div class="fv-legend">${labels.map((s,i)=>'<span><i style="background:'+colors[i]+'"></i>'+(i===1&&!plans?'—':counts[i])+' '+s+'</span>').join('')}</div></a>`;
    el('fvHero').innerHTML=banner+(compact?androidSummary(counts[0],pending):`
-    <div class="fv-stats">${stat('truck',plans?due.length:'—','Livraisons','planning-livraisons.html','Livraisons du jour')}${stat('check',counts[0],'Disponibles','chariots.html?vue=stock','Parc disponible')}${stat('alert',missing,'À contrôler','controle-informations.html','Fiches incomplètes')}</div>
+    <div class="fv-stats">${stat('truck',plans?due.length:'—','Livraisons','planning-livraisons.html?vue=today','Livraisons du jour')}${stat('check',counts[0],'Disponibles','chariots.html?vue=stock','Parc disponible')}${stat('alert',missing,'À contrôler','controle-informations.html','Fiches incomplètes')}</div>
     <a class="fv-machine" style="display:flex;align-items:center;gap:10px;margin-top:10px" href="chariots.html?vue=issues"><span style="color:var(--fire)">${icon('alert',18)}</span><b style="flex:1">Anomalies en attente</b><strong>${pending}</strong>${icon('next',16)}</a>`);
  }
  function androidSummary(available,pending){
@@ -72,6 +72,19 @@ window.SbiFirst=(()=>{
    const pending=CHARIOTS.reduce((n,c)=>n+sbiOpenIssues(c).length,0);
    const due=open.filter(p=>p.date===today);
    renderFleetSummary({plans,today,due,missing,pending});
+   const ready=CHARIOTS.filter(sbiReady);
+   const count=ready.filter(sbiIncompleteRecord).length;
+   const focus=document.createElement('nav');
+   focus.className='sbi-focus';focus.setAttribute('aria-label','Livraisons à traiter');
+   focus.innerHTML=(!compact&&plans?'<a href="planning-livraisons.html?vue=late"><b>'+late.length+'</b> En retard</a>':'')+
+     (compact?'':'<a href="chariots.html?vue=ready"><b>'+ready.length+'</b> Prêts à livrer</a>')+
+     '<a href="chariots.html?vue=ready-missing"><b>'+count+'</b> Prêts · fiche à compléter</a>';
+   if(plans&&!offline&&agenda&&window.sbiHomeDrivers){
+     const slot=new Date().toTimeString().slice(0,5);
+     const free=sbiAvailableDrivers(window.sbiHomeDrivers,today,slot,plans,agenda);
+     focus.innerHTML+='<a href="planning-livraisons.html?vue=today">Chauffeurs disponibles à '+slot+' · '+esc(free.join(', ')||'aucun')+'</a>';
+   }
+   el('fvHero').append(focus);
    const events=due.map(p=>{
      const c=fleet.get(String(p.qr));
      if(compact){
@@ -83,25 +96,15 @@ window.SbiFirst=(()=>{
    });
    for(const a of tasks)events.push([a.time,event(a.time,a.title||a.kind,a.chassis||a.destination||'Agenda',a.status,'agenda-planning.html')]);
    const notes=[!plans?'Lecture du planning…':'',offline?'Hors ligne · données en cache':'',agenda===null?'Agenda indisponible':''].filter(Boolean);
-   let delays=late.length?'<a class="fv-overdue" href="#sxTasks">'+late.length+' livraison(s) en retard ↓</a>':'';
    if(compact){
      if(agenda===undefined)notes.push('Lecture de l’agenda…');
      if(offline)notes.push('<a href="offline-fleet.html">Parc hors ligne</a>');
-     const expanded=el('fvToday').querySelector('details')?.open;
-     delays=late.length?`<details class="apk-late" ${expanded?'open':''}>
-       <summary>${late.length} livraison${late.length>1?'s':''} en retard</summary>
-       ${late.map(p=>{
-         const c=fleet.get(String(p.qr));
-         return event(formatPlannedDate(p.date),displayChariotClient(c)||p.destination||'Livraison',ref(c),'',route(c));
-       }).join('')}
-     </details>`:'';
+  
    }
+   const delays=compact&&late.length?'<a class="fv-overdue" href="planning-livraisons.html?vue=late">'+late.length+' livraison'+(late.length>1?'s':'')+' en retard →</a>':'';
    el('fvToday').innerHTML=delays+
     events.sort((a,b)=>String(a[0]||'99').localeCompare(b[0]||'99')).map(x=>x[1]).join('')+
     (notes.length||!events.length?'<div class="fv-note">'+(notes.join(' · ')||'Aucune opération prévue aujourd’hui.')+'</div>':'');
-   if(compact)return;
-   const overdue=el('fvToday').querySelector('.fv-overdue');
-   if(overdue)overdue.onclick=()=>{el('fvMore').open=true;const details=el('sxTasks').querySelector('details');if(details)details.open=true};
  }
  function parc(rows){
    const list=el('list');
@@ -146,6 +149,11 @@ window.SbiFirst=(()=>{
     <div class="fv-body"><b>${esc(ref(c))}</b><small>${esc(c.qr_id)} · ${esc(c.equipment_type||c.engine||'Chariot')}</small>
     <div>${[['Capacité',fmtCapacity(c.capacity)],['Moteur',c.engine],['Hauteur',c.lifting_height]].map(([k,v])=>'<span><small>'+k+'</small><strong>'+esc(v||'—')+'</strong></span>').join('')}</div></div>`;
    card.querySelector('button').onclick=()=>location.href='qr-codes.html?id='+encodeURIComponent(c.qr_id);
+   const missing=sbiMissingFields(c);
+   const total=Object.keys(sbiAuditLabels).length-(normalizeStatus(c.status)==='en stock'?1:0);
+   const progress=document.createElement('div');progress.className='sbi-completion';
+   progress.innerHTML='<b>Fiche · '+(total-missing.length)+'/'+total+'</b><progress aria-label="Fiche complétée" max="'+total+'" value="'+(total-missing.length)+'"></progress><small>'+esc(missing.map(k=>sbiAuditLabels[k]).join(' · ')||'Informations complètes')+'</small>';
+   card.append(progress);
    const tabs=document.createElement('div');tabs.className='fv-tabs';
    const panel=el('sxMachine'),history=main.querySelector('.detail-history-card');
    const sav=document.createElement('section');sav.className='fv-sav';
@@ -156,7 +164,12 @@ window.SbiFirst=(()=>{
    if(panel)right.append(panel);
    right.append(history,sav);
    const technical='.detail-panel--characteristics,.detail-panel--extra-options';
+   const docs=document.createElement('nav');docs.className='sbi-focus';docs.hidden=true;
+   const id=encodeURIComponent(c.qr_id);
+   docs.innerHTML='<a href="documents-production.html?type=production&qr='+id+'">Production</a><a href="documents-production.html?type=tests&qr='+id+'">Tests et essais</a><a href="fiche-livraison.html?qr='+id+'">Fiche de livraison</a><a href="historique-impressions.html?qr='+id+'">Impressions</a>';
+   tabs.after(docs);
    async function select(i){
+     docs.hidden=i!==2;
      [...tabs.children].forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
      details.classList.toggle('fv-hide',i>1);
      for(const row of details.querySelectorAll('.detail-panel'))row.classList.toggle('fv-hide',row.matches(technical)!==(i===1));
@@ -170,7 +183,7 @@ window.SbiFirst=(()=>{
          if(show)d.open=true;
        });
      }
-     if(i===3&&el('historyToggle').getAttribute('aria-expanded')==='false')el('historyToggle').click();
+     if(!panel&&i===3&&el('historyToggle').getAttribute('aria-expanded')==='false')el('historyToggle').click();
      if(i===4&&!sav.dataset.loaded){
        const content=sav.lastElementChild;
        sav.dataset.loaded='1';content.textContent='Chargement…';
@@ -185,7 +198,7 @@ window.SbiFirst=(()=>{
      const b=document.createElement('button');b.type='button';b.textContent=t;
      b.onclick=()=>select(i);tabs.append(b);
    });
-   if(!panel)tabs.children[2].disabled=true;
+   if(panel)history.querySelector('#historyToggle')?.setAttribute('title','Journal détaillé');
    select(0);
    main.classList.add('fv-profile');
    const actions=head.querySelector('.actions');

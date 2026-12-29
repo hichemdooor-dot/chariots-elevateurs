@@ -1099,6 +1099,17 @@ initPage(async()=>{
  if(!byId('client')){document.body.classList.add('viewSheet');byId('flipView').disabled=true;byId('deliveryTabs').style.display='none';return}
  byId('showSerial').closest('label').hidden=!machineNumber(deliveryMachine)&&!showroomBatchData;
  refreshDelivery();startDraft();byId('printFull').disabled=false;
+ const params=new URLSearchParams(location.search),ticket=params.get('imprimer');
+ if(ticket&&deliveryMachine&&currentUser?.id){
+   const key='sbi:print:'+ticket;
+   try{
+     const [uid,qr,at]=JSON.parse(sessionStorage.getItem(key)||'[]');
+     sessionStorage.removeItem(key);
+     if(uid===currentUser.id&&qr===deliveryMachine.qr_id&&Date.now()-at<120000&&Date.now()>=at){
+       await printDeliveryFiche();
+     }
+   }catch(e){console.warn('Impression manuelle disponible',e)}
+ }
 });
 
 </script>

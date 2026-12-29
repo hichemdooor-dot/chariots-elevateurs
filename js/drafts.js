@@ -47,6 +47,8 @@
     const destination=el.id==='destinationSearch';
     if (!el.matches(controls) || el.disabled || el.readOnly ||
         /^(file|hidden|password|submit|reset|button|image)$/i.test(el.type) ||
+        el.dataset?.selectPlan!==undefined ||
+        ['deliveryPlanDateFrom','deliveryPlanDateTo'].includes(el.id) ||
         el.closest('[data-no-draft],header,nav,[role=search],#licenseGate,.sbi-global-searchbar,.sbi-login,.sbi-draft-ui') ||
         el.form?.querySelector('input[type=password]')) return;
     const label = el.getAttribute('aria-label') || el.labels?.[0]?.textContent.trim() || el.placeholder || el.name || el.id;
@@ -136,6 +138,26 @@
     bytes[8]=(bytes[8]&63)|128;
     return Array.from(bytes,(b,i)=>([4,6,8,10].includes(i)?'-':'')+b.toString(16).padStart(2,'0')).join('');
   }
+  let scopeName='',submitted=null;
+  function draftScope(el){
+    return el.form?.id||el.closest?.('#sbiReadinessModal')?.id||path;
+  }
+  // A receipt is tied to the exact version submitted. No draft is deleted.
+  window.sbiDraftBoundary=()=>{submitted=working=null};
+  window.sbiDraftCheckpoint=name=>{
+    const candidate=working||submitted;
+    return candidate&&active()===candidate.user_id&&name===scopeName?candidate:null;
+  };
+  window.sbiDraftComplete=receipt=>{
+    if(!receipt||active()!==receipt.user_id||receipt!==(working||submitted))return;
+    const row={...receipt,archived_at:new Date().toISOString(),revision:receipt.revision+1,pending:true};
+    memory.set(row.draft_id,row);
+    try{localStorage.setItem(journalKey(row),JSON.stringify(row))}catch{}
+    put(row).then(()=>clearJournal(row)).catch(()=>{});
+    submitted=working=null;
+    window.dispatchEvent?.(new CustomEvent('sbi-saved',{detail:scopeName}));
+    if(navigator.onLine)sync();
+  };
   function save(fields, fresh=false) {
     const uid=active();
     if (!uid || !fields.length) return;
@@ -161,6 +183,9 @@
     if (!el?.matches) return;
     const f=snapshot(el);
     if (!f) return;
+    const next=draftScope(el);
+    if(next!==scopeName)working=null;
+    scopeName=next;submitted=null;
     let fields=[f];
     if (el.form?.id==='chariotForm') {
       fields=Array.from(el.form.querySelectorAll(controls),snapshot).filter(Boolean);
@@ -176,9 +201,11 @@
     const {data,error}=await supabaseClient.auth.getSession();
     if (!error && data.session?.user?.id===uid && active()===uid) return supabaseClient;
   }
+  let retry=false;
   async function sync() {
     const uid=active();
-    if (!uid || busy) return;
+    if (!uid) return;
+    if(busy){retry=true;return}
     if (!status) show('Brouillons');
     busy=true;
     try {
@@ -187,9 +214,13 @@
       const pending=[...rows.values()].filter(r=>r.pending);
       if (pending.length) show('Brouillons · en attente');
       else if ([...rows.values()].some(r=>r.page===page)) show('Brouillons');
-      if (!pending.length) return;
+      if(!pending.length){
+        const count=[...rows.values()].filter(r=>!r.archived_at&&(path==='dashboard.html'||r.page===page)).length;
+        show(count?'Brouillons · '+count+' sur cet appareil':'Brouillons');
+        return;
+      }
       const api=await client(uid);
-      if (!api) return;
+      if(!api){show('Hors ligne · '+pending.length+' brouillon(s) en attente');return}
       for (const r of pending) {
         if (active()!==uid) return;
         const {pending:flag,...payload}=r;
@@ -202,9 +233,9 @@
           if (memory.get(r.draft_id)?.revision===r.revision) memory.delete(r.draft_id);
         } catch { /* Leave unconfirmed revisions in the journal. */ }
       }
-      const remaining=[...(await local(uid)).values()].some(r=>r.pending);
-      if (active()===uid) show(remaining?'Brouillons · en attente':'Brouillons synchronisés');
-    } catch {} finally {busy=false}
+      const remaining=[...(await local(uid)).values()].filter(r=>r.pending).length;
+      if (active()===uid) show(remaining?'Synchronisation à réessayer · '+remaining+' brouillon(s)':'Brouillons synchronisés');
+    } catch {} finally {busy=false;if(retry){retry=false;setTimeout(sync,100)}}
   }
 
   function make(tag,text,parent) {
@@ -224,7 +255,7 @@
       host.prepend(status);
       status.id='sbiDraftButton';
       status.className='sbi-draft-ui';
-      status.onclick=review;
+      status.onclick=()=>{sync();review()};
       status.title='Afficher les brouillons';
     }
     status.textContent=message;
@@ -293,20 +324,27 @@
     make('h2','Mes brouillons',box);
     make('p','La synchronisation conserve les saisies sans valider les opérations. Les fichiers doivent être sélectionnés à nouveau.',box);
     const note=make('p','Lecture…',box);
+    const archive=make('button','Afficher les archives',box);
+    archive.style.float='none';
+    let archived=false;
+    archive.onclick=()=>{archived=!archived;archive.textContent=archived?'Voir les brouillons actifs':'Afficher les archives';paint()};
     const results=make('div','',box);
     box.showModal();
     const rows=await local(uid);
     function paint() {
       if(active()!==uid || box!==dialog || !box.open) return;
       results.replaceChildren();
-      const list=[...rows.values()].filter(r=>offline || r.page===page).sort((a,b)=>b.edited_at.localeCompare(a.edited_at));
+      const list=[...rows.values()].filter(r=>(offline||r.page===page||path==='dashboard.html')&&!!r.archived_at===archived).sort((a,b)=>b.edited_at.localeCompare(a.edited_at));
       if(!list.length) make('p','Aucun brouillon pour cette page.',results);
       for (const r of list) {
         const entry=make('details','',results);
-        make('summary',(offline?r.page+' · ':'')+new Date(r.edited_at).toLocaleString('fr-FR')+(r.pending?' · En attente':' · Synchronisé'),entry);
+        make('summary',((offline||path==='dashboard.html')?r.page+' · ':'')+new Date(r.edited_at).toLocaleString('fr-FR')+(r.pending?' · En attente':' · Synchronisé'),entry);
         for(const f of r.fields) {
           const v=typeof f.value==='boolean'?(f.value?'Oui':'Non'):String(f.value);
           make('p',f.label+' — '+(v||'(vide)'),entry);
+        }
+        if(path==='dashboard.html'&&r.page!==page&&/^[a-z0-9-]+[.]html([?]|$)/.test(r.page)){
+          make('button','Ouvrir la page',entry).onclick=()=>location.assign(r.page);
         }
         if (r.page===page) make('button','Restaurer ces champs',entry).onclick=()=>restore(r);
       }
@@ -316,8 +354,9 @@
     try {
       const api=await client(uid);
       if (!api) throw Error();
-      const {data,error}=await api.from('sbi_form_drafts').select('*').eq('user_id',uid).eq('page',page)
-        .order('edited_at',{ascending:false}).limit(50);
+      let query=api.from('sbi_form_drafts').select('*').eq('user_id',uid);
+      if(path!=='dashboard.html')query=query.eq('page',page);
+      const {data,error}=await query.order('edited_at',{ascending:false}).limit(50);
       if (error || active()!==uid) throw Error();
       for(const row of data) {
         if(!Array.isArray(row.fields)) continue;
@@ -348,7 +387,7 @@
   }
   document.addEventListener('input',capture,true);
   document.addEventListener('change',capture,true);
-  document.addEventListener('submit',()=>{working=null;sync()},true);
+  document.addEventListener('submit',e=>{if(scopeName===e.target.id){submitted=working;working=null}sync()},true);
   document.addEventListener('reset',()=>{working=null},true);
   window.addEventListener('beforeunload',e=>{
     if (status?.classList.contains('warn')) {e.preventDefault();e.returnValue=''}

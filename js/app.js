@@ -1458,29 +1458,29 @@ async function transitionChariotStatus(qrId,nextStatus,reason='',options={}){
     alert('Les GERBEURS et TRANSPALETTES restent toujours en STOCK1 avec le statut « Prêt à livrer ».');
     return false;
   }
-  const directDelivery=to==='livre'&&options?.allowDirectDelivery===true&&isAdmin();
-  if(to==='livre'&&from!=='pret a livrer'&&!directDelivery){alert('Le chariot doit être en « Prêt à livrer » avant de passer à « Livré ».');return false}
+  if(to==='livre'||to==='pret a livrer')return false; // Handled by sbiCommitSteps.
+
   const blockedRecovery=from==='bloque / non conforme'&&isAdmin()&&['en stock','reserve'].includes(to);
   if(!isAdmin()&&['reserve','preparation livraison','pret a livrer'].includes(to)){alert('Cette action est réservée à l’administrateur.');return false}
-  if(AUTO_WORKFLOW_FORWARD[from]!==nextStatus&&!(isAdmin()&&to==='bloque / non conforme')&&!blockedRecovery&&!directDelivery){alert(`Transition non autorisée : ${c.status||'—'} → ${nextStatus}.`);return false}
-  if(from==='bloque / non conforme'&&!blockedRecovery&&!directDelivery){alert('Un chariot bloqué doit être réintégré au stock par un administrateur.');return false}
+  if(!(from==='reserve'&&to==='preparation livraison')&&AUTO_WORKFLOW_FORWARD[from]!==nextStatus&&!(isAdmin()&&to==='bloque / non conforme')&&!blockedRecovery){alert(`Transition non autorisée : ${c.status||'—'} → ${nextStatus}.`);return false}
+  if(from==='bloque / non conforme'&&!blockedRecovery){alert('Un chariot bloqué doit être réintégré au stock par un administrateur.');return false}
   const now=new Date(),updatedAt=now.toISOString(),payload={status:nextStatus,updated_at:updatedAt};
   // Workflow: dès qu'un chariot atteint Préparation livraison ou Prêt à livrer,
   // son emplacement de stock devient automatiquement STOCK1.
   if(to==='en fabrication'||to==='modification production')payload.stock='FABRICATION';
   else if(to==='en stock'&&(from==='en fabrication'||(from==='bloque / non conforme'&&normalizeStatus(c.stock)==='fabrication')))payload.stock='STOCK1';
   else if(to==='preparation livraison'||to==='pret a livrer')payload.stock='STOCK1';
-  if(to==='livre')payload.delivery_date=String(options?.deliveryDate||'').trim()||localISODateGlobal(now);
-  else if(from==='livre'&&to!=='livre')payload.delivery_date=null;
+  if(from==='livre'&&to!=='livre')payload.delivery_date=null;
   // Keep the modification timestamp consistent for every workflow transition.
   payload.updated_at=now.toISOString();
-  const checked=to==='livre'?await sbiCheckDelivery(c):null;
-  if(to==='livre'&&!checked)return false;
-  const update=supabaseClient.from('chariots').update(payload).eq('qr_id',qrId);
-  const {error,data}=checked?await update.eq('updated_at',checked.updated_at).select('id').maybeSingle():await update;
-  if(error){alert('Erreur : '+friendlySupabaseError(error));return false}
-  if(checked&&!data){alert('Fiche modifiée. Actualisez avant de confirmer la livraison.');return false}
-  try{await supabaseClient.from('maintenance').insert({qr_id:qrId,date:localDateISO(now),technicien:getUserDisplayName(),type:'Statut',travaux:reason||`Statut : ${c.status||'—'} → ${nextStatus}`,created_by:currentUser.id})}catch(e){console.warn('Historique de statut non enregistré',e)}
+  let change=supabaseClient.from('chariots').update(payload).eq('qr_id',qrId).eq('status',c.status);
+  if(c.updated_at)change=change.eq('updated_at',c.updated_at);
+  const {error,data}=await change.select('id').maybeSingle();
+  if(error||!data){alert(error?friendlySupabaseError(error):'Fiche modifiée. Actualisez la page.');return false}
+  try{
+    const log=await supabaseClient.from('maintenance').insert({qr_id:qrId,date:localISODateGlobal(now),technicien:getUserDisplayName(),type:'Statut',travaux:(reason?reason+' · ':'')+c.status+' → '+nextStatus,created_by:currentUser.id});
+    if(log.error)throw log.error;
+  }catch(e){alert('Statut enregistré. Historique complémentaire indisponible.')}
   Object.assign(c,payload);
   if(['reserve','livre'].includes(to)&&String(c.client||'').trim()){
     const commercial=getSbiCommercialName();
@@ -1648,28 +1648,21 @@ function renderWorkflowAction(c,planned){
   b.style.display='none';b.onclick=null;b.textContent='';b.className='btn';
   if(!isAdmin())return;
   const st=normalizeStatus(c.status),id=String(c.qr_id||'');
-  if(st==='en fabrication'){b.textContent='Passer en stock';b.style.display='inline-flex';b.title='Confirmer le passage en stock 1.';b.onclick=async()=>{b.disabled=true;try{const ok=await performWorkflowAction(id,'stock');if(ok)location.reload()}finally{b.disabled=false}}}
+  if(st==='livre'){b.textContent='Consulter le dossier';b.style.display='inline-flex';b.onclick=()=>document.querySelector('.fv-tabs button:nth-child(3)')?.click()||document.querySelector('#sxMachine')?.scrollIntoView()}
+  else if(st==='en fabrication'){b.textContent='Terminer la production';b.style.display='inline-flex';b.title='Confirmer le passage en stock 1.';b.onclick=async()=>{b.disabled=true;try{const ok=await performWorkflowAction(id,'stock');if(ok)location.reload()}finally{b.disabled=false}}}
   else if(st==='en stock'){b.textContent=String(c.client||'').trim()?'Réserver':'Affecter un client';b.style.display='inline-flex';b.title='Le statut devient automatiquement « Réservé » lorsqu’un client est renseigné.';b.onclick=()=>location.href='nouveau-chariot.html?id='+encodeURIComponent(id)}
-  else if(st==='reserve'){b.textContent='Envoyer en modification';b.style.display='inline-flex';b.title='Envoyer le chariot en production pour sa modification.';b.onclick=()=>startModificationFromDetail(id)}
+  else if(st==='reserve'){b.textContent='Préparer la livraison';b.style.display='inline-flex';b.title='Préparer sans modification de production.';b.onclick=async()=>{if(await performWorkflowAction(id,'prepare'))location.reload()};
+    const other=document.createElement('button');other.type='button';other.className='btn light';other.textContent='Modifier en production';other.onclick=()=>startModificationFromDetail(id);b.after(other)}
   else if(st==='modification production'){b.textContent='Modification terminée';b.style.display='inline-flex';b.className='btn save-ready workflow-preparation-action';b.title='Transférer le chariot vers Préparation livraison.';b.onclick=()=>finishModificationFromDetail(id)}
-  else if(st==='preparation livraison'){b.textContent='Prêt à livrer';b.style.display='inline-flex';b.title='Marquer la préparation comme terminée.';b.onclick=()=>markReadyToDeliver(id)}
-  else if(st==='pret a livrer'&&isAdmin()){b.textContent='Livrer';b.style.display='inline-flex';b.title='Réservé à l’administrateur.';b.onclick=async()=>{try{const ok=await performWorkflowAction(id,'deliver');if(ok)location.reload()}catch(error){console.error('Livraison impossible',error);alert('Livraison impossible : '+friendlySupabaseError(error))}}}
+  else if(st==='preparation livraison'){b.textContent='Vérifier et marquer prêt';b.style.display='inline-flex';b.title='Marquer la préparation comme terminée.';b.onclick=()=>markReadyToDeliver(id)}
+  else if(st==='pret a livrer'&&isAdmin()){b.textContent='Livrer';b.style.display='inline-flex';b.title='Réservé à l’administrateur.';b.onclick=async()=>{try{const ok=await performWorkflowAction(id,'deliver');if(ok&&!window.sbiPrintRedirect)location.reload()}catch(error){console.error('Livraison impossible',error);alert('Livraison impossible : '+friendlySupabaseError(error))}}}
   else if(st==='bloque / non conforme'){b.textContent='Réintégrer au stock';b.style.display='inline-flex';b.title='Réservé à l’administrateur, après vérification de l’état physique.';b.onclick=async()=>{const ok=await performWorkflowAction(id,'recover-blocked');if(ok)location.reload()}}
 }
 async function startModificationFromDetail(qrId){if(!requireAdmin())return;const ok=await performWorkflowAction(qrId,'start-modification');if(ok)location.reload();}
 async function finishModificationFromDetail(qrId){if(!requireAdmin())return;const ok=await performWorkflowAction(qrId,'finish-modification');if(ok)location.reload();}
 async function workflowPrepareFromDetail(qrId){return finishModificationFromDetail(qrId)}
 async function markReadyToDeliver(qrId){
-  if(!requireAdmin())return;
-  const c=CHARIOTS.find(x=>String(x.qr_id)===String(qrId));
-  if(!c)return;
-  if(normalizeStatus(c.status)!=='preparation livraison'){alert('Le chariot doit être en « Préparation livraison ».');return}
-  const plan=getDeliveryPlan(qrId);
-  const proceed=await openReadinessConfirmation(c,plan);
-  if(!proceed)return;
-  if(proceed.save){try{await saveReadinessDetails(qrId,plan,proceed)}catch(e){console.warn('Contrôle avant livraison non enregistré',e);alert('Les informations saisies n’ont pas pu être enregistrées. Le passage à « Prêt à livrer » reste possible.')}}
-  const ok=await transitionChariotStatus(qrId,'Prêt à livrer','Workflow livraison');
-  if(ok)location.reload();
+  if(await performWorkflowAction(qrId,'ready'))location.reload();
 }
 function getDeliveryPlan(qrId){return DELIVERY_PLANS.find(p=>String(p.qr)===String(qrId))||null}
 function readCachedDeliveryPlans(){try{const raw=localStorage.getItem(DELIVERY_PLAN_KEY+currentUser?.id);const plans=raw?JSON.parse(raw):[];return Array.isArray(plans)?plans:[]}catch(e){return []}}
@@ -1678,7 +1671,7 @@ function parseDeliveryEvent(row){
   try{
     const payload=JSON.parse(String(row?.travaux||'{}'));
     if(!payload||!payload.qr)return null;
-    return {groupId:payload.groupId,source:payload.source,agendaId:payload.agendaId,id:String(payload.id||row.id),qr:String(payload.qr),date:String(payload.date||row.date||''),time:String(payload.time||''),driver:String(payload.driver||''),destination:String(payload.destination||''),note:String(payload.note||''),created_at:row.created_at||'',created_by:row.created_by||null};
+    return {eventId:row.id,actualDate:payload.actualDate,actualTime:payload.actualTime,plannedTime:payload.plannedTime,groupId:payload.groupId,source:payload.source,agendaId:payload.agendaId,id:String(payload.id||row.id),qr:String(payload.qr),date:String(payload.date||row.date||''),time:String(payload.time||''),driver:String(payload.driver||''),destination:String(payload.destination||''),note:String(payload.note||''),created_at:row.created_at||'',created_by:row.created_by||null};
   }catch(e){
     return null;
   }
@@ -2318,10 +2311,10 @@ function initInteractiveCards(){
     btn.dataset.busy='1';btn.disabled=true;const original=btn.textContent;btn.textContent='...';
     try{
       const ok=await performWorkflowAction(id,action);
-      if(ok){
+      if(ok&&!window.sbiPrintRedirect){
         toastCardUpdate(id,next);
         const page=location.pathname.split('/').pop();
-        if(page==='chariots.html') await chariotsPage();
+        if(page==='chariots.html') await window.__SBI_CHARIOT_LIST_REFRESH?.();
         else if(page==='stock.html') await stockPage();
         else if(page==='livres.html') await deliveredPage();
       }
@@ -2731,7 +2724,7 @@ function workflowNotifications(data,now=Date.now()){
   }else if(['statut','modification production','preparation livraison','pret a livrer'].includes(t)){
    key='status:'+qr;
    show=blocked||(/^(modification production|preparation livraison|pret a livrer)$/.test(status)&&(admin||related||!reps.get(qr)));
-   if(blocked)priority=0;
+   if(blocked||status==='pret a livrer')priority=0;
   }else if(['affectation client','affectation depuis le stock','fiche commerciale / affectation','commercial responsable'].includes(t)){
    key='assignment:'+qr;
    show=!!c&&status!=='livre'&&(admin||mine(reps.get(qr)));
@@ -2745,7 +2738,8 @@ function workflowNotifications(data,now=Date.now()){
   // Suppress earlier versions even when the latest change was made by this user.
   if(seen.has(key))continue;
   seen.add(key);
-  if(!show||own)continue;
+  if(!show||own||['delete','transfer','assignment'].includes(key.split(':')[0]))continue;
+  if(t==='livraison effectuee'||(key.startsWith('agenda:')&&p.status==='Prêt / Terminé'&&p.kind!=='modification'))continue;
   if(!(blocked&&key.startsWith('status:'))&&Date.parse(x.created_at||x.date)<now-7*86400000)continue;
   out.push({...x,inboxPriority:priority});
  }
@@ -2769,7 +2763,7 @@ function formatMaintenanceEvent(x,c){
   if(normalized==='modification planification livraison'){
     return {title:'Livraison reprogrammée — '+chassis,details:clean||'Planning de livraison modifié',icon:'↻',kind:'delivery'};
   }
-  if(normalized==='livraison effectuee'||(normalized==='statut'&&normalizeNotificationType(clean).includes('livr'))){
+  if(normalized==='livraison effectuee'||(normalized==='statut'&&/→ livre$|passage a livre$/.test(normalizeNotificationType(clean)))){
     return {title:'Livraison effectuée — '+chassis,details:clean||'Livraison confirmée',icon:'▰',kind:'delivered'};
   }
   if(normalized==='statut'||normalized==='modification production'||normalized==='preparation livraison'||normalized==='pret a livrer'){
@@ -3061,7 +3055,7 @@ function notificationPagePresentation(x,c){
  const t=normalizeNotificationType(x.type);
  const ref=c?chariotReference(c):x.qr_id;
  if(['statut','modification production','preparation livraison','pret a livrer'].includes(t)){
-  ev.title=(c?.status||x.type)+' — '+ref;ev.details=c?.client||'';ev.kind='status';
+  ev.title=(/Modification production → Préparation/.test(x.travaux)?'Modification terminée':c?.status||x.type)+' — '+ref;ev.details=c?.client||'';ev.kind='status';
  }else if(['affectation client','affectation depuis le stock','commercial responsable','fiche commerciale / affectation','transfert entre parcs','retour client','mise a jour retour client'].includes(t)){
   ev.title=x.type+' — '+ref;ev.details=[c?.client,c?.status].filter(Boolean).join(' · ');
  }
@@ -3126,6 +3120,9 @@ async function notificationsPage(){
   const inbox=connectInbox();
   renderConnectedUser();
   const card=$('#notificationsCard');
+  const priorities=document.createElement('nav');
+  priorities.className='sbi-focus';priorities.setAttribute('aria-label','À traiter');
+  card?.before(priorities);
   if(card&&!card.dataset.readBound){card.dataset.readBound='1';card.addEventListener('click',event=>{const link=event.target.closest('[data-notification-id]');if(link)openReadNotification(event,link)})}
   const newBox=$('#newNotificationsList'),oldBox=$('#oldNotificationsList');
   if(newBox)newBox.innerHTML='<div class="dash-empty">Chargement...</div>';
@@ -3149,6 +3146,11 @@ async function notificationsPage(){
       }
       await inbox?.ready;
       if(!inbox||!sameInbox(inbox))return;
+      const issues=CHARIOTS.filter(c=>sbiOpenIssues(c).length).length;
+      const readyCount=CHARIOTS.filter(sbiReady).length;
+      priorities.innerHTML=(issues?'<a href="chariots.html?vue=issues">'+issues+' fiche(s) avec anomalie</a>':'')+
+        '<a href="planning-livraisons.html?vue=late">Livraisons en retard</a>'+
+        (readyCount?'<a href="chariots.html?vue=ready">'+readyCount+' prêts à livrer</a>':'');
       const rows=workflowNotifications(data);
       const prior=knownIds;
       const fresh=rows.filter(x=>x?.id!=null&&!prior.has(String(x.id)));
@@ -3665,6 +3667,7 @@ async function chariotsPage(){
     if(sf==='reserved')rows=rows.filter(c=>normalizeStatus(c.status)==='reserve');
     if(sf==='modification')rows=rows.filter(c=>normalizeStatus(c.status)==='modification production');
     if(sf==='preparation')rows=rows.filter(c=>normalizeStatus(c.status)==='preparation livraison');
+    if(sf==='ready-missing')rows=rows.filter(c=>sbiReady(c)&&sbiIncompleteRecord(c));
     if(sf==='ready')rows=rows.filter(c=>normalizeStatus(c.status)==='pret a livrer');
     if(location)rows=rows.filter(c=>stockKey(c.stock)===stockKey(location));
     const q=tableSearch.value.trim().toLowerCase();
@@ -3719,7 +3722,17 @@ async function chariotsPage(){
     render();
   };
   sbiFleetQuickFilters();
+  const memory=sbiViewMemory('fleet'),previous=memory.read();
+  const controls=[tableSearch,stockFilter,...['statusFilter','engineFilter','capacityFilter','mastFilter','heightFilter','extraOptionsFilter','sortFilter'].map(k=>document.getElementById(k))].filter(Boolean);
+  if(sbiReturning()&&previous.values){
+    fill();
+    for(const field of controls)if(field.id in previous.values)field.value=previous.values[field.id];
+    currentPage=previous.page||1;
+    document.querySelectorAll('#sxQuick button').forEach(b=>b.setAttribute('aria-pressed',String(b.value===$('#statusFilter').value)));
+  }
+  window.addEventListener('pagehide',()=>memory.write({scroll:scrollY,page:currentPage,values:Object.fromEntries(controls.map(el=>[el.id,el.value]))}));
   render();
+  if(sbiReturning()&&previous.scroll)requestAnimationFrame(()=>scrollTo(0,previous.scroll));
   // Reveal the page only after the FleetPro toolbar and first table render exist.
   document.documentElement.classList.remove('sbi-fleet-preload');
   window.__SBI_CHARIOT_LIST_REFRESH=async()=>{await loadChariots();try{await loadDeliveryPlans()}catch(e){DELIVERY_PLANS=readCachedDeliveryPlans()}render()};
@@ -3817,7 +3830,7 @@ function openReadinessConfirmation(c,plan){
     backdrop.innerHTML=`<div class="sbi-readiness-modal" role="dialog" aria-modal="true" aria-labelledby="sbiReadinessTitle">
       <div class="sbi-readiness-head"><div><h3 id="sbiReadinessTitle">Contrôle avant livraison</h3><p>${escv(c?.chassis||c?.qr_id||'Chariot')} · Avant « Prêt à livrer »</p></div><button type="button" class="sbi-readiness-close" aria-label="Fermer">×</button></div>
       <div class="sbi-readiness-body">
-        <div class="sbi-readiness-state warning"><span>!</span><span>Tous les champs sont facultatifs.</span></div>
+        <div class="sbi-readiness-state warning"><span>!</span><span>${plan?'Vérifiez la livraison prévue.':'Indiquez une date pour créer une livraison.'}</span></div>
         <div class="sbi-readiness-note">Vous pouvez compléter ou modifier les informations ci-dessous. Rien n'est obligatoire pour passer à « Prêt à livrer ».</div>
         <div class="sbi-readiness-edit-grid">
           <div class="sbi-readiness-field"><label for="sbiReadyDate"><span data-field-state="date">!</span> Date</label><input id="sbiReadyDate" type="date" value="${escv(values.date)}"></div>
@@ -3839,23 +3852,13 @@ function openReadinessConfirmation(c,plan){
     backdrop.querySelector('.sbi-readiness-close').onclick=()=>cleanup(null);
     backdrop.querySelector('[data-cancel]').onclick=()=>cleanup(null);
     backdrop.querySelector('[data-skip]').onclick=()=>cleanup({save:false});
-    backdrop.querySelector('[data-pass]').onclick=()=>cleanup({save:true,date:String(fields.date?.value||'').trim(),time:String(fields.time?.value||'').trim(),driver:String(fields.driver?.value||'').trim(),destination:String(fields.destination?.value||'').trim()});
+    backdrop.querySelector('[data-pass]').onclick=()=>{
+      if(!fields.date.value&&!plan){
+        fields.date.focus();alert('Indiquez une date pour créer le planning ou choisissez « Passer sans compléter ».');return;
+      }
+      cleanup({save:true,date:String(fields.date?.value||'').trim(),time:String(fields.time?.value||'').trim(),driver:String(fields.driver?.value||'').trim(),destination:String(fields.destination?.value||'').trim()});};
     backdrop.addEventListener('click',e=>{if(e.target===backdrop)cleanup(null)});
     setTimeout(()=>fields.driver?.focus(),20);
-  });
-}
-function saveReadinessDetails(qrId,plan,details){
-  if(!plan||!details?.save)return Promise.resolve(true);
-  const previous={date:String(plan.date||''),time:String(plan.time||''),driver:String(plan.driver||''),destination:String(plan.destination||'')};
-  const next={date:details.date||previous.date,time:details.time||previous.time,driver:details.driver||previous.driver,destination:details.destination||previous.destination};
-  const changed=['date','time','driver','destination'].some(k=>next[k]!==previous[k]);
-  if(!changed)return Promise.resolve(true);
-  const payload={source:plan.source,agendaId:plan.agendaId,id:String(plan.id),qr:String(qrId),date:String(next.date||''),time:String(next.time||''),driver:String(next.driver||''),destination:String(next.destination||''),note:String(plan.note||'')};
-  return supabaseClient.from('maintenance').insert({qr_id:qrId,date:next.date||localDateISO(new Date()),technicien:getUserDisplayName(),type:'Planification livraison',travaux:JSON.stringify(payload),created_by:currentUser?.id||null}).then(({error})=>{
-    if(error)throw error;
-    DELIVERY_PLANS=DELIVERY_PLANS.map(p=>String(p.id)===String(plan.id)?{...p,...payload}:p);
-    cacheDeliveryPlans(DELIVERY_PLANS);
-    return true;
   });
 }
 function deliveryModalStylesLoaded(){return document.getElementById('sbi-delivery-modal-styles')}
@@ -3903,7 +3906,7 @@ async function openDeliveryConfirmation(c,plan){
     const entryClient=String(c?.client||'').trim();
     const escv=v=>esc(String(v||''));
     const backdrop=document.createElement('div');backdrop.id='sbiDeliveryModal';backdrop.className='sbi-delivery-modal-backdrop';
-    backdrop.innerHTML=`<div class="sbi-delivery-modal" role="dialog" aria-modal="true" aria-labelledby="sbiDeliveryTitle"><div class="sbi-delivery-modal-head"><div><h3 id="sbiDeliveryTitle">Confirmer la livraison</h3><p>${escv(c?.chassis||c?.qr_id||'Chariot')} · Les informations ci-dessous sont facultatives.</p></div><button type="button" class="sbi-delivery-modal-close" aria-label="Fermer">×</button></div><form class="sbi-delivery-modal-body" id="sbiDeliveryForm"><div class="sbi-delivery-modal-note">Les informations saisies ici seront enregistrées dans « Informations stock ». Elles restent modifiables.</div><div class="sbi-delivery-modal-grid"><div class="sbi-delivery-modal-field"><label for="sbiActualDate">Date de livraison</label><input id="sbiActualDate" name="actualDate" type="date" value="${entryDate}"></div><div class="sbi-delivery-modal-field"><label for="sbiActualTime">Heure de livraison</label><input id="sbiActualTime" name="actualTime" type="time" value="${entryTime}"></div><div class="sbi-delivery-modal-field"><label for="sbiActualDriver">Chauffeur</label><select id="sbiActualDriver" name="driver"><option value="">Sélectionner un chauffeur</option>${[...new Set([...(Array.isArray(SBI_DELIVERY_DRIVER_NAMES)?SBI_DELIVERY_DRIVER_NAMES:[]),entryDriver].map(v=>String(v||'').trim()).filter(Boolean))].map(v=>`<option value="${escv(v)}" ${v===entryDriver?'selected':''}>${escv(v)}</option>`).join('')}</select></div><div class="sbi-delivery-modal-field"><label for="sbiActualDestination">Destination</label><select id="sbiActualDestination" name="destination">${entryDestination&&!"<option value=\"\">Sélectionner une wilaya</option><option value=\"01 - Adrar\">01 - Adrar</option><option value=\"02 - Chlef\">02 - Chlef</option><option value=\"03 - Laghouat\">03 - Laghouat</option><option value=\"04 - Oum El Bouaghi\">04 - Oum El Bouaghi</option><option value=\"05 - Batna\">05 - Batna</option><option value=\"06 - Béjaïa\">06 - Béjaïa</option><option value=\"07 - Biskra\">07 - Biskra</option><option value=\"08 - Béchar\">08 - Béchar</option><option value=\"09 - Blida\">09 - Blida</option><option value=\"10 - Bouira\">10 - Bouira</option><option value=\"11 - Tamanrasset\">11 - Tamanrasset</option><option value=\"12 - Tébessa\">12 - Tébessa</option><option value=\"13 - Tlemcen\">13 - Tlemcen</option><option value=\"14 - Tiaret\">14 - Tiaret</option><option value=\"15 - Tizi Ouzou\">15 - Tizi Ouzou</option><option value=\"16 - Alger\">16 - Alger</option><option value=\"17 - Djelfa\">17 - Djelfa</option><option value=\"18 - Jijel\">18 - Jijel</option><option value=\"19 - Sétif\">19 - Sétif</option><option value=\"20 - Saïda\">20 - Saïda</option><option value=\"21 - Skikda\">21 - Skikda</option><option value=\"22 - Sidi Bel Abbès\">22 - Sidi Bel Abbès</option><option value=\"23 - Annaba\">23 - Annaba</option><option value=\"24 - Guelma\">24 - Guelma</option><option value=\"25 - Constantine\">25 - Constantine</option><option value=\"26 - Médéa\">26 - Médéa</option><option value=\"27 - Mostaganem\">27 - Mostaganem</option><option value=\"28 - M'Sila\">28 - M'Sila</option><option value=\"29 - Mascara\">29 - Mascara</option><option value=\"30 - Ouargla\">30 - Ouargla</option><option value=\"31 - Oran\">31 - Oran</option><option value=\"32 - El Bayadh\">32 - El Bayadh</option><option value=\"33 - Illizi\">33 - Illizi</option><option value=\"34 - Bordj Bou Arréridj\">34 - Bordj Bou Arréridj</option><option value=\"35 - Boumerdès\">35 - Boumerdès</option><option value=\"36 - El Tarf\">36 - El Tarf</option><option value=\"37 - Tindouf\">37 - Tindouf</option><option value=\"38 - Tissemsilt\">38 - Tissemsilt</option><option value=\"39 - El Oued\">39 - El Oued</option><option value=\"40 - Khenchela\">40 - Khenchela</option><option value=\"41 - Souk Ahras\">41 - Souk Ahras</option><option value=\"42 - Tipaza\">42 - Tipaza</option><option value=\"43 - Mila\">43 - Mila</option><option value=\"44 - Aïn Defla\">44 - Aïn Defla</option><option value=\"45 - Naâma\">45 - Naâma</option><option value=\"46 - Aïn Témouchent\">46 - Aïn Témouchent</option><option value=\"47 - Ghardaïa\">47 - Ghardaïa</option><option value=\"48 - Relizane\">48 - Relizane</option><option value=\"49 - Timimoun\">49 - Timimoun</option><option value=\"50 - Bordj Badji Mokhtar\">50 - Bordj Badji Mokhtar</option><option value=\"51 - Ouled Djellal\">51 - Ouled Djellal</option><option value=\"52 - Béni Abbès\">52 - Béni Abbès</option><option value=\"53 - In Salah\">53 - In Salah</option><option value=\"54 - In Guezzam\">54 - In Guezzam</option><option value=\"55 - Touggourt\">55 - Touggourt</option><option value=\"56 - Djanet\">56 - Djanet</option><option value=\"57 - El M'Ghair\">57 - El M'Ghair</option><option value=\"58 - El Meniaa\">58 - El Meniaa</option><option value=\"59 - Aflou\">59 - Aflou</option><option value=\"60 - Barika\">60 - Barika</option><option value=\"61 - El Kantara\">61 - El Kantara</option><option value=\"62 - Bir El Ater\">62 - Bir El Ater</option><option value=\"63 - El Aricha\">63 - El Aricha</option><option value=\"64 - Ksar Chellala\">64 - Ksar Chellala</option><option value=\"65 - Aïn Oussara\">65 - Aïn Oussara</option><option value=\"66 - Messaad\">66 - Messaad</option><option value=\"67 - Ksar El Boukhari\">67 - Ksar El Boukhari</option><option value=\"68 - Bou Saâda\">68 - Bou Saâda</option><option value=\"69 - El Abiodh Sidi Cheikh\">69 - El Abiodh Sidi Cheikh</option>".includes(`value="${entryDestination}"`)?`<option value="${escv(entryDestination)}" selected>${escv(entryDestination)}</option>`:''}<option value="">Sélectionner une wilaya</option><option value="01 - Adrar">01 - Adrar</option><option value="02 - Chlef">02 - Chlef</option><option value="03 - Laghouat">03 - Laghouat</option><option value="04 - Oum El Bouaghi">04 - Oum El Bouaghi</option><option value="05 - Batna">05 - Batna</option><option value="06 - Béjaïa">06 - Béjaïa</option><option value="07 - Biskra">07 - Biskra</option><option value="08 - Béchar">08 - Béchar</option><option value="09 - Blida">09 - Blida</option><option value="10 - Bouira">10 - Bouira</option><option value="11 - Tamanrasset">11 - Tamanrasset</option><option value="12 - Tébessa">12 - Tébessa</option><option value="13 - Tlemcen">13 - Tlemcen</option><option value="14 - Tiaret">14 - Tiaret</option><option value="15 - Tizi Ouzou">15 - Tizi Ouzou</option><option value="16 - Alger">16 - Alger</option><option value="17 - Djelfa">17 - Djelfa</option><option value="18 - Jijel">18 - Jijel</option><option value="19 - Sétif">19 - Sétif</option><option value="20 - Saïda">20 - Saïda</option><option value="21 - Skikda">21 - Skikda</option><option value="22 - Sidi Bel Abbès">22 - Sidi Bel Abbès</option><option value="23 - Annaba">23 - Annaba</option><option value="24 - Guelma">24 - Guelma</option><option value="25 - Constantine">25 - Constantine</option><option value="26 - Médéa">26 - Médéa</option><option value="27 - Mostaganem">27 - Mostaganem</option><option value="28 - M'Sila">28 - M'Sila</option><option value="29 - Mascara">29 - Mascara</option><option value="30 - Ouargla">30 - Ouargla</option><option value="31 - Oran">31 - Oran</option><option value="32 - El Bayadh">32 - El Bayadh</option><option value="33 - Illizi">33 - Illizi</option><option value="34 - Bordj Bou Arréridj">34 - Bordj Bou Arréridj</option><option value="35 - Boumerdès">35 - Boumerdès</option><option value="36 - El Tarf">36 - El Tarf</option><option value="37 - Tindouf">37 - Tindouf</option><option value="38 - Tissemsilt">38 - Tissemsilt</option><option value="39 - El Oued">39 - El Oued</option><option value="40 - Khenchela">40 - Khenchela</option><option value="41 - Souk Ahras">41 - Souk Ahras</option><option value="42 - Tipaza">42 - Tipaza</option><option value="43 - Mila">43 - Mila</option><option value="44 - Aïn Defla">44 - Aïn Defla</option><option value="45 - Naâma">45 - Naâma</option><option value="46 - Aïn Témouchent">46 - Aïn Témouchent</option><option value="47 - Ghardaïa">47 - Ghardaïa</option><option value="48 - Relizane">48 - Relizane</option><option value="49 - Timimoun">49 - Timimoun</option><option value="50 - Bordj Badji Mokhtar">50 - Bordj Badji Mokhtar</option><option value="51 - Ouled Djellal">51 - Ouled Djellal</option><option value="52 - Béni Abbès">52 - Béni Abbès</option><option value="53 - In Salah">53 - In Salah</option><option value="54 - In Guezzam">54 - In Guezzam</option><option value="55 - Touggourt">55 - Touggourt</option><option value="56 - Djanet">56 - Djanet</option><option value="57 - El M'Ghair">57 - El M'Ghair</option><option value="58 - El Meniaa">58 - El Meniaa</option><option value="59 - Aflou">59 - Aflou</option><option value="60 - Barika">60 - Barika</option><option value="61 - El Kantara">61 - El Kantara</option><option value="62 - Bir El Ater">62 - Bir El Ater</option><option value="63 - El Aricha">63 - El Aricha</option><option value="64 - Ksar Chellala">64 - Ksar Chellala</option><option value="65 - Aïn Oussara">65 - Aïn Oussara</option><option value="66 - Messaad">66 - Messaad</option><option value="67 - Ksar El Boukhari">67 - Ksar El Boukhari</option><option value="68 - Bou Saâda">68 - Bou Saâda</option><option value="69 - El Abiodh Sidi Cheikh">69 - El Abiodh Sidi Cheikh</option></select></div><div class="sbi-delivery-modal-field full"><label for="sbiActualClient">Client</label><input id="sbiActualClient" name="client" value="${escv(entryClient)}" placeholder="Client"></div><div class="sbi-delivery-modal-field full"><label for="sbiActualNote">Observation / note</label><textarea id="sbiActualNote" name="note" placeholder="Observation facultative"></textarea></div></div></form><div class="sbi-delivery-modal-actions"><button type="button" class="btn light" data-cancel>Annuler</button><button type="button" class="btn" data-confirm>Confirmer la livraison</button></div></div>`;
+    backdrop.innerHTML=`<div class="sbi-delivery-modal" role="dialog" aria-modal="true" aria-labelledby="sbiDeliveryTitle"><div class="sbi-delivery-modal-head"><div><h3 id="sbiDeliveryTitle">Confirmer la livraison</h3><p>${escv(c?.chassis||c?.qr_id||'Chariot')} · Les informations ci-dessous sont facultatives.</p></div><button type="button" class="sbi-delivery-modal-close" aria-label="Fermer">×</button></div><form class="sbi-delivery-modal-body" id="sbiDeliveryForm"><div class="sbi-delivery-modal-note">${plan?.date?'Prévue le '+escv(formatPlannedDate(plan.date))+' · '+escv(plan.time||'heure à préciser'):'Sans date prévue'} · Confirmez la date réelle.</div><div class="sbi-delivery-modal-grid"><div class="sbi-delivery-modal-field"><label for="sbiActualDate">Date de livraison</label><input id="sbiActualDate" name="actualDate" type="date" value="${entryDate}"></div><div class="sbi-delivery-modal-field"><label for="sbiActualTime">Heure de livraison</label><input id="sbiActualTime" name="actualTime" type="time" value="${entryTime}"></div><div class="sbi-delivery-modal-field"><label for="sbiActualDriver">Chauffeur</label><select id="sbiActualDriver" name="driver"><option value="">Sélectionner un chauffeur</option>${[...new Set([...(Array.isArray(SBI_DELIVERY_DRIVER_NAMES)?SBI_DELIVERY_DRIVER_NAMES:[]),entryDriver].map(v=>String(v||'').trim()).filter(Boolean))].map(v=>`<option value="${escv(v)}" ${v===entryDriver?'selected':''}>${escv(v)}</option>`).join('')}</select></div><div class="sbi-delivery-modal-field"><label for="sbiActualDestination">Destination</label><select id="sbiActualDestination" name="destination">${entryDestination&&!"<option value=\"\">Sélectionner une wilaya</option><option value=\"01 - Adrar\">01 - Adrar</option><option value=\"02 - Chlef\">02 - Chlef</option><option value=\"03 - Laghouat\">03 - Laghouat</option><option value=\"04 - Oum El Bouaghi\">04 - Oum El Bouaghi</option><option value=\"05 - Batna\">05 - Batna</option><option value=\"06 - Béjaïa\">06 - Béjaïa</option><option value=\"07 - Biskra\">07 - Biskra</option><option value=\"08 - Béchar\">08 - Béchar</option><option value=\"09 - Blida\">09 - Blida</option><option value=\"10 - Bouira\">10 - Bouira</option><option value=\"11 - Tamanrasset\">11 - Tamanrasset</option><option value=\"12 - Tébessa\">12 - Tébessa</option><option value=\"13 - Tlemcen\">13 - Tlemcen</option><option value=\"14 - Tiaret\">14 - Tiaret</option><option value=\"15 - Tizi Ouzou\">15 - Tizi Ouzou</option><option value=\"16 - Alger\">16 - Alger</option><option value=\"17 - Djelfa\">17 - Djelfa</option><option value=\"18 - Jijel\">18 - Jijel</option><option value=\"19 - Sétif\">19 - Sétif</option><option value=\"20 - Saïda\">20 - Saïda</option><option value=\"21 - Skikda\">21 - Skikda</option><option value=\"22 - Sidi Bel Abbès\">22 - Sidi Bel Abbès</option><option value=\"23 - Annaba\">23 - Annaba</option><option value=\"24 - Guelma\">24 - Guelma</option><option value=\"25 - Constantine\">25 - Constantine</option><option value=\"26 - Médéa\">26 - Médéa</option><option value=\"27 - Mostaganem\">27 - Mostaganem</option><option value=\"28 - M'Sila\">28 - M'Sila</option><option value=\"29 - Mascara\">29 - Mascara</option><option value=\"30 - Ouargla\">30 - Ouargla</option><option value=\"31 - Oran\">31 - Oran</option><option value=\"32 - El Bayadh\">32 - El Bayadh</option><option value=\"33 - Illizi\">33 - Illizi</option><option value=\"34 - Bordj Bou Arréridj\">34 - Bordj Bou Arréridj</option><option value=\"35 - Boumerdès\">35 - Boumerdès</option><option value=\"36 - El Tarf\">36 - El Tarf</option><option value=\"37 - Tindouf\">37 - Tindouf</option><option value=\"38 - Tissemsilt\">38 - Tissemsilt</option><option value=\"39 - El Oued\">39 - El Oued</option><option value=\"40 - Khenchela\">40 - Khenchela</option><option value=\"41 - Souk Ahras\">41 - Souk Ahras</option><option value=\"42 - Tipaza\">42 - Tipaza</option><option value=\"43 - Mila\">43 - Mila</option><option value=\"44 - Aïn Defla\">44 - Aïn Defla</option><option value=\"45 - Naâma\">45 - Naâma</option><option value=\"46 - Aïn Témouchent\">46 - Aïn Témouchent</option><option value=\"47 - Ghardaïa\">47 - Ghardaïa</option><option value=\"48 - Relizane\">48 - Relizane</option><option value=\"49 - Timimoun\">49 - Timimoun</option><option value=\"50 - Bordj Badji Mokhtar\">50 - Bordj Badji Mokhtar</option><option value=\"51 - Ouled Djellal\">51 - Ouled Djellal</option><option value=\"52 - Béni Abbès\">52 - Béni Abbès</option><option value=\"53 - In Salah\">53 - In Salah</option><option value=\"54 - In Guezzam\">54 - In Guezzam</option><option value=\"55 - Touggourt\">55 - Touggourt</option><option value=\"56 - Djanet\">56 - Djanet</option><option value=\"57 - El M'Ghair\">57 - El M'Ghair</option><option value=\"58 - El Meniaa\">58 - El Meniaa</option><option value=\"59 - Aflou\">59 - Aflou</option><option value=\"60 - Barika\">60 - Barika</option><option value=\"61 - El Kantara\">61 - El Kantara</option><option value=\"62 - Bir El Ater\">62 - Bir El Ater</option><option value=\"63 - El Aricha\">63 - El Aricha</option><option value=\"64 - Ksar Chellala\">64 - Ksar Chellala</option><option value=\"65 - Aïn Oussara\">65 - Aïn Oussara</option><option value=\"66 - Messaad\">66 - Messaad</option><option value=\"67 - Ksar El Boukhari\">67 - Ksar El Boukhari</option><option value=\"68 - Bou Saâda\">68 - Bou Saâda</option><option value=\"69 - El Abiodh Sidi Cheikh\">69 - El Abiodh Sidi Cheikh</option>".includes(`value="${entryDestination}"`)?`<option value="${escv(entryDestination)}" selected>${escv(entryDestination)}</option>`:''}<option value="">Sélectionner une wilaya</option><option value="01 - Adrar">01 - Adrar</option><option value="02 - Chlef">02 - Chlef</option><option value="03 - Laghouat">03 - Laghouat</option><option value="04 - Oum El Bouaghi">04 - Oum El Bouaghi</option><option value="05 - Batna">05 - Batna</option><option value="06 - Béjaïa">06 - Béjaïa</option><option value="07 - Biskra">07 - Biskra</option><option value="08 - Béchar">08 - Béchar</option><option value="09 - Blida">09 - Blida</option><option value="10 - Bouira">10 - Bouira</option><option value="11 - Tamanrasset">11 - Tamanrasset</option><option value="12 - Tébessa">12 - Tébessa</option><option value="13 - Tlemcen">13 - Tlemcen</option><option value="14 - Tiaret">14 - Tiaret</option><option value="15 - Tizi Ouzou">15 - Tizi Ouzou</option><option value="16 - Alger">16 - Alger</option><option value="17 - Djelfa">17 - Djelfa</option><option value="18 - Jijel">18 - Jijel</option><option value="19 - Sétif">19 - Sétif</option><option value="20 - Saïda">20 - Saïda</option><option value="21 - Skikda">21 - Skikda</option><option value="22 - Sidi Bel Abbès">22 - Sidi Bel Abbès</option><option value="23 - Annaba">23 - Annaba</option><option value="24 - Guelma">24 - Guelma</option><option value="25 - Constantine">25 - Constantine</option><option value="26 - Médéa">26 - Médéa</option><option value="27 - Mostaganem">27 - Mostaganem</option><option value="28 - M'Sila">28 - M'Sila</option><option value="29 - Mascara">29 - Mascara</option><option value="30 - Ouargla">30 - Ouargla</option><option value="31 - Oran">31 - Oran</option><option value="32 - El Bayadh">32 - El Bayadh</option><option value="33 - Illizi">33 - Illizi</option><option value="34 - Bordj Bou Arréridj">34 - Bordj Bou Arréridj</option><option value="35 - Boumerdès">35 - Boumerdès</option><option value="36 - El Tarf">36 - El Tarf</option><option value="37 - Tindouf">37 - Tindouf</option><option value="38 - Tissemsilt">38 - Tissemsilt</option><option value="39 - El Oued">39 - El Oued</option><option value="40 - Khenchela">40 - Khenchela</option><option value="41 - Souk Ahras">41 - Souk Ahras</option><option value="42 - Tipaza">42 - Tipaza</option><option value="43 - Mila">43 - Mila</option><option value="44 - Aïn Defla">44 - Aïn Defla</option><option value="45 - Naâma">45 - Naâma</option><option value="46 - Aïn Témouchent">46 - Aïn Témouchent</option><option value="47 - Ghardaïa">47 - Ghardaïa</option><option value="48 - Relizane">48 - Relizane</option><option value="49 - Timimoun">49 - Timimoun</option><option value="50 - Bordj Badji Mokhtar">50 - Bordj Badji Mokhtar</option><option value="51 - Ouled Djellal">51 - Ouled Djellal</option><option value="52 - Béni Abbès">52 - Béni Abbès</option><option value="53 - In Salah">53 - In Salah</option><option value="54 - In Guezzam">54 - In Guezzam</option><option value="55 - Touggourt">55 - Touggourt</option><option value="56 - Djanet">56 - Djanet</option><option value="57 - El M'Ghair">57 - El M'Ghair</option><option value="58 - El Meniaa">58 - El Meniaa</option><option value="59 - Aflou">59 - Aflou</option><option value="60 - Barika">60 - Barika</option><option value="61 - El Kantara">61 - El Kantara</option><option value="62 - Bir El Ater">62 - Bir El Ater</option><option value="63 - El Aricha">63 - El Aricha</option><option value="64 - Ksar Chellala">64 - Ksar Chellala</option><option value="65 - Aïn Oussara">65 - Aïn Oussara</option><option value="66 - Messaad">66 - Messaad</option><option value="67 - Ksar El Boukhari">67 - Ksar El Boukhari</option><option value="68 - Bou Saâda">68 - Bou Saâda</option><option value="69 - El Abiodh Sidi Cheikh">69 - El Abiodh Sidi Cheikh</option></select></div><div class="sbi-delivery-modal-field full"><label for="sbiActualClient">Client</label><input id="sbiActualClient" name="client" value="${escv(entryClient)}" placeholder="Client"></div><div class="sbi-delivery-modal-field full"><label for="sbiActualNote">Observation / note</label><textarea id="sbiActualNote" name="note" placeholder="Observation facultative"></textarea></div></div></form><div class="sbi-delivery-modal-actions"><button type="button" class="btn light" data-cancel>Annuler</button><button type="button" class="btn" data-confirm>Confirmer la livraison</button><button type="button" class="btn" data-print-delivery>Livrer et imprimer</button></div></div>`;
     document.body.appendChild(backdrop);
     const destinationSelect=backdrop.querySelector('#sbiActualDestination');
     if(destinationSelect&&entryDestination)destinationSelect.value=entryDestination;
@@ -3912,47 +3915,85 @@ async function openDeliveryConfirmation(c,plan){
     document.addEventListener('keydown',onKey);
     backdrop.querySelector('.sbi-delivery-modal-close').onclick=()=>cleanup(null);
     backdrop.querySelector('[data-cancel]').onclick=()=>cleanup(null);
+    let print=false;
+    backdrop.querySelector('[data-print-delivery]').onclick=()=>{print=true;backdrop.querySelector('[data-confirm]').click()};
     backdrop.querySelector('[data-confirm]').onclick=()=>{
       const f=new FormData(backdrop.querySelector('#sbiDeliveryForm'));
       // All delivery details are optional; the single confirmation always completes the delivery.
-      cleanup({date:String(f.get('actualDate')||'').trim(),time:String(f.get('actualTime')||'').trim(),driver:String(f.get('driver')||'').trim(),destination:String(f.get('destination')||'').trim(),client:String(f.get('client')||'').trim(),note:String(f.get('note')||'').trim()});
+      cleanup({print,date:String(f.get('actualDate')||'').trim(),time:String(f.get('actualTime')||'').trim(),driver:String(f.get('driver')||'').trim(),destination:String(f.get('destination')||'').trim(),client:String(f.get('client')||'').trim(),note:String(f.get('note')||'').trim()});
     };
     backdrop.addEventListener('click',e=>{if(e.target===backdrop)cleanup(null)});
     backdrop.querySelector('#sbiActualDriver')?.focus();
   });
 }
 
-async function saveDeliveryConfirmationToStock(qrId,plan,details){
-  if(!currentUser)throw new Error('Connexion requise.');
-  const c=CHARIOTS.find(x=>String(x.qr_id)===String(qrId));
-  const now=new Date();
-  // The effective delivery date is the source of truth after confirmation.
-  // Even when optional details are skipped or the date field is cleared,
-  // keep the date written on the chariot instead of reverting to an old plan.
-  const effectiveDate=String(c?.delivery_date||'').trim()||localISODateGlobal(now);
-  const nextDate=String(details?.date||effectiveDate).trim()||effectiveDate;
-  const nextTime=String(details?.time||plan?.time||'').trim();
-  const nextDriver=String(details?.driver||plan?.driver||'').trim();
-  const nextDestination=String(details?.destination||plan?.destination||'').trim();
-  const deliveredClient=String(details?.client||'').trim().toUpperCase();
-  const nextClient=deliveredClient||String(c?.client||'').trim().toUpperCase();
-  if(deliveredClient){
-    const {error}=await supabaseClient.from('chariots').update({client:deliveredClient,updated_at:now.toISOString()}).eq('qr_id',qrId);
-    if(error)throw error;
-    if(c){c.client=deliveredClient;c.updated_at=now.toISOString();}
+const sbiBusyMachines=new Set();
+function sbiReady(c){return normalizeStatus(c?.status)==='pret a livrer'}
+function sbiCanSelect(p,c){
+  return !!p?.eventId&&sbiReady(c)&&!sbiBusyMachines.has(String(c.qr_id));
+}
+async function sbiCommitSteps(mode,entries){
+  if(!requireValidLicense()||!requireAdmin()||!entries.length)return false;
+  const items=[];
+  for(const {c,plan,details} of entries){
+    if(!c||(mode==='ready'?normalizeStatus(c.status)!=='preparation livraison':!sbiReady(c))){
+      alert('État incompatible. Vérifiez la préparation de chaque chariot.');return false;
+    }
+    if(plan&&!plan.eventId){alert('Actualisez le planning avant de confirmer.');return false}
+    if(mode==='deliver'){
+      const checked=await sbiCheckDelivery(c);
+      if(!checked)return false;
+      if(checked.updated_at!==c.updated_at&&Date.parse(checked.updated_at)!==Date.parse(c.updated_at)){alert('Fiche modifiée. Actualisez avant de confirmer.');return false}
+    }
+    items.push({qr:c.qr_id,version:c.updated_at,event:plan?.eventId||null,author:getUserDisplayName(),
+      commercial:getSbiCommercialName(),details,save:!!details.save});
   }
-  // Always persist a planning entry after delivery confirmation. Reuse the
-  // existing logical plan ID when present; otherwise create one so deliveries
-  // confirmed directly from the workflow also appear in Planning des livraisons.
-  const logicalId=String(plan?.id||('dp_'+String(qrId)+'_'+Date.now()+'_'+Math.random().toString(36).slice(2,8)));
-  const payload={id:logicalId,qr:String(qrId),date:nextDate,time:nextTime,driver:nextDriver,destination:nextDestination,note:String(details?.note||plan?.note||'')};
-  const {error}=await supabaseClient.from('maintenance').insert({qr_id:qrId,date:nextDate,technicien:getUserDisplayName(),type:'Planification livraison',travaux:JSON.stringify(payload),created_by:currentUser.id});
+  const {data,error}=await supabaseClient.rpc('sbi_dispatch_v1',{p_mode:mode,p_items:items});
   if(error)throw error;
-  const index=DELIVERY_PLANS.findIndex(x=>String(x.id)===logicalId);
-  const updated={...(plan||{}),...payload};
-  if(index>=0)DELIVERY_PLANS[index]=updated;else DELIVERY_PLANS.push(updated);
+  if(!Array.isArray(data)||data.length!==items.length)throw Error('Réponse incomplète. Vérifiez le planning.');
+  for(const {machine,plan,eventId} of data){
+    const c=CHARIOTS.find(x=>x.qr_id===machine.qr_id);
+    if(c)Object.assign(c,machine);
+    if(plan){
+      const row={...plan,eventId};
+      const idx=DELIVERY_PLANS.findIndex(p=>String(p.id)===String(plan.id));
+      if(idx===-1)DELIVERY_PLANS.push(row);else DELIVERY_PLANS[idx]=row;
+    }
+  }
   cacheDeliveryPlans(DELIVERY_PLANS);
-  return {date:nextDate,time:nextTime,driver:nextDriver,destination:nextDestination,client:nextClient};
+  return true;
+}
+async function sbiSingleStep(c,action,plan=getDeliveryPlan(c.qr_id)){
+  const id=String(c.qr_id);
+  if(!requireAdmin()||sbiBusyMachines.has(id))return false;
+  const ready=action==='ready';
+  if(ready?normalizeStatus(c.status)!=='preparation livraison':!sbiReady(c)){
+    alert(ready?'Préparation requise.':'Ce chariot doit être prêt à livrer.');return false;
+  }
+  sbiBusyMachines.add(id);
+  const machine={...c};
+  try{
+    window.sbiDraftBoundary?.();
+    const details=ready?await openReadinessConfirmation(machine,plan):await openDeliveryConfirmation(machine,plan);
+    if(!details)return false;
+    const draft=window.sbiDraftCheckpoint?.(ready?'sbiReadinessModal':'sbiDeliveryForm');
+    if(!await sbiCommitSteps(ready?'ready':'deliver',[{c:machine,plan,details}]))return false;
+    if(!ready||details.save)window.sbiDraftComplete?.(draft);
+    if(details.print){
+      window.sbiPrintRedirect=true;
+      const target=window.top||window;
+      const url=new URL('fiche-livraison.html',location.href);
+      url.searchParams.set('qr',id);
+      try{
+        const ticket=crypto.randomUUID();
+        sessionStorage.setItem('sbi:print:'+ticket,JSON.stringify([currentUser.id,id,Date.now()]));
+        url.searchParams.set('imprimer',ticket);
+      }catch{}
+      target.location.assign(url.href);
+    }
+    return true;
+  }catch(e){alert('Vérifiez la fiche avant de réessayer. '+friendlySupabaseError(e));return false}
+  finally{sbiBusyMachines.delete(id)}
 }
 
 async function performWorkflowAction(qrId,action){
@@ -3981,38 +4022,11 @@ async function performWorkflowAction(qrId,action){
     return await transitionChariotStatus(qrId,'Préparation livraison','Modification production terminée');
   }
   if(action==='prepare'){
-    if(normalizeStatus(c.status)!=='modification production'){alert('Le chariot doit être en « Modification production ».');return false}
+    if(!['reserve','modification production'].includes(normalizeStatus(c.status))){alert('Le chariot doit être en « Modification production ».');return false}
     if(!confirm(`Transférer ${c.chassis||qrId} vers « Préparation livraison » ?`))return false;
     return await transitionChariotStatus(qrId,'Préparation livraison','Workflow livraison');
   }
-  if(action==='ready'){
-    if(normalizeStatus(c.status)!=='preparation livraison'){alert('Le chariot doit être en « Préparation livraison ».');return false}
-    const plan=getDeliveryPlan(qrId);
-    const proceed=await openReadinessConfirmation(c,plan);
-    if(!proceed)return false;
-    if(proceed.save){try{await saveReadinessDetails(qrId,plan,proceed)}catch(e){console.warn('Contrôle avant livraison non enregistré',e);alert('Les informations saisies n’ont pas pu être enregistrées. Le passage à « Prêt à livrer » reste possible.')}}
-    return await transitionChariotStatus(qrId,'Prêt à livrer','Workflow livraison');
-  }
-  if(action==='deliver'){
-    if(!requireAdminForDelivery())return false;
-    if(normalizeStatus(c.status)!=='pret a livrer'){alert('Le chariot doit être en « Prêt à livrer » avant la livraison.');return false}
-    const details=await openDeliveryConfirmation(c,getDeliveryPlan(qrId));
-    if(!details)return false;
-    const ok=await transitionChariotStatus(qrId,'Livré','Workflow livraison',{deliveryDate:details.date||localISODateGlobal(new Date())});
-    if(!ok)return false;
-    try{await saveDeliveryConfirmationToStock(qrId,getDeliveryPlan(qrId),details)}catch(e){console.warn('Entrée du planning après livraison non enregistrée',e);alert('La livraison est confirmée, mais son ajout au « Planning des livraisons » n’a pas pu être enregistré. Vérifiez la connexion puis actualisez le planning.')}
-    {
-      const detailParts=[];
-      if(details.date)detailParts.push('Date : '+details.date);
-      if(details.time)detailParts.push('Heure : '+details.time);
-      if(details.driver)detailParts.push('Chauffeur : '+details.driver);
-      if(details.destination)detailParts.push('Destination : '+details.destination);
-      if(details.client)detailParts.push('Client : '+details.client);
-      if(details.note)detailParts.push('Observation : '+details.note);
-      try{const {error}=await supabaseClient.from('maintenance').insert({qr_id:qrId,date:details.date||localISODateGlobal(new Date()),technicien:getUserDisplayName(),type:'Livraison effectuée',travaux:detailParts.join(' • ')||'Livraison confirmée',created_by:currentUser.id});if(error)console.warn('Détails livraison non enregistrés',error)}catch(e){console.warn('Détails livraison non enregistrés',e)}
-    }
-    return true;
-  }
+  if(action==='ready'||action==='deliver')return sbiSingleStep(c,action);
   return false;
 }
 
@@ -4246,11 +4260,12 @@ async function detailPage(){
   const from=params.get('from');
   const backToList=$('#backToList');
   if(backToList){
-    if(from==='stock'){backToList.href='stock.html';backToList.textContent='← Retour à Chariots en stock';backToList.setAttribute('aria-label','Retour à Chariots en stock')}
+    if(from==='planning'){backToList.href='planning-livraisons.html?retour=1';backToList.textContent='← Retour au planning'}
+    else if(from==='stock'){backToList.href='stock.html';backToList.textContent='← Retour à Chariots en stock';backToList.setAttribute('aria-label','Retour à Chariots en stock')}
     else if(from==='preparation'){backToList.href='preparation-livraison.html';backToList.textContent='← Retour à Préparation livraison';backToList.setAttribute('aria-label','Retour à Préparation livraison')}
     else if(from==='prevus'){backToList.href='chariots-prevus-livraison.html';backToList.textContent='← Retour à Chariots prévus livraison';backToList.setAttribute('aria-label','Retour à Chariots prévus livraison')}
     else if(from==='livres'){backToList.href='livres.html';backToList.textContent='← Retour aux chariots livrés';backToList.setAttribute('aria-label','Retour aux chariots livrés')}
-    else {backToList.href='chariots.html';backToList.textContent='← Retour aux chariots';backToList.setAttribute('aria-label','Retour aux chariots')}
+    else {backToList.href='chariots.html?retour=1';backToList.textContent='← Retour aux chariots';backToList.setAttribute('aria-label','Retour aux chariots')}
   }
   current=CHARIOTS.find(c=>String(c.qr_id)===String(id));
   if(!current){$('#detail').innerHTML='<div class="empty">Chariot introuvable.</div>';return}
@@ -4316,8 +4331,10 @@ async function detailPage(){
   if(planDeliveryButton){
     if(isAdmin()&&!isDelivered(current)){
       planDeliveryButton.style.display='inline-flex';
-      if(planned){planDeliveryButton.disabled=true;planDeliveryButton.className='btn light planned-delivery-detail';planDeliveryButton.textContent='✓ Livraison planifiée';planDeliveryButton.title='Ce chariot a déjà une livraison planifiée.';planDeliveryButton.onclick=null}
-      else{planDeliveryButton.disabled=false;planDeliveryButton.className='btn light';planDeliveryButton.textContent='▦ Planifier livraison';planDeliveryButton.title='Ouvrir le planning avec ce chariot sélectionné.';planDeliveryButton.onclick=()=>location.href='planning-livraisons.html?qr='+encodeURIComponent(current.qr_id)}
+      planDeliveryButton.disabled=false;
+      planDeliveryButton.className='btn light';
+      planDeliveryButton.textContent=planned?'Modifier la livraison':'Planifier';
+      planDeliveryButton.onclick=()=>location.href='planning-livraisons.html?qr='+encodeURIComponent(current.qr_id);
     }else{planDeliveryButton.style.display='none';planDeliveryButton.onclick=null}
   }
   renderWorkflowSteps(current,!!planned);
@@ -4898,7 +4915,7 @@ async function saveChariot(){
   const wasDisabled=!!saveButton?.disabled;
   if(saveButton){saveButton.disabled=true;saveButton.textContent='Enregistrement…'}
   try{
-    await saveChariotRecord();
+    await saveChariotRecord(window.sbiDraftCheckpoint?.('chariotForm'));
   }catch(error){
     alert('Erreur : '+friendlySupabaseError(error));
   }finally{
@@ -4987,7 +5004,8 @@ document.addEventListener('change',event=>{
 async function loadSbiExtraOptions(qrId){if(!qrId)return [];const {data,error}=await supabaseClient.from('maintenance').select('travaux,created_at').eq('qr_id',qrId).eq('type','Options supplémentaires').order('created_at',{ascending:false}).limit(1);if(error)throw error;try{const parsed=JSON.parse(data?.[0]?.travaux||'{}');return Array.isArray(parsed.options)?normalizeSbiExtraOptions(parsed.options):[]}catch(_){return []}}
 async function saveSbiExtraOptions(qrId,options){const {error}=await supabaseClient.from('maintenance').insert({qr_id:qrId,date:new Date().toISOString().slice(0,10),technicien:getUserDisplayName(),type:'Options supplémentaires',travaux:JSON.stringify({options}),created_by:currentUser?.id||null});if(error)throw error;}
 
-async function saveChariotRecord(){
+async function saveChariotRecord(draft){
+  let complete=true;
   if(!requireValidLicense()||!requireAdmin())return;
   const f=$('#chariotForm'),p=Object.fromEntries(new FormData(f).entries());
   delete p.extra_options;
@@ -5096,7 +5114,8 @@ async function saveChariotRecord(){
   // forklift is moved back to any earlier workflow stage.
   p.delivery_date=deliveryDateAfterStatusEdit(old,p.status,p.delivery_date);
   if(oldId)p.qr_id=oldId;
-  if(isDelivered(p)&&!isDelivered(old)&&!await sbiCheckDelivery(old||{},p))return;
+  if(old&&isDelivered(p)&&!isDelivered(old)){alert('Enregistrez vos modifications sans changer le statut, puis utilisez « Livrer » sur la fiche.');return}
+  if(!old&&isDelivered(p)&&!await sbiCheckDelivery({},p))return;
   let error;
   if(oldId){
     let update=supabaseClient.from('chariots').update(p).eq('qr_id',oldId);
@@ -5110,7 +5129,7 @@ async function saveChariotRecord(){
     error=saved.error;
   }else ({error}=await insertNewChariot(p,inventory));
   if(error){alert('Erreur : '+error.message);return}
-  if(!available||selectedExtraOptions.length)try{await saveSbiExtraOptions(p.qr_id,selectedExtraOptions)}catch(e){console.error('Options supplémentaires non enregistrées',e);alert('Chariot enregistré, mais les options supplémentaires n’ont pas pu être enregistrées : '+(e.message||'erreur inconnue'));}
+  if(!available||selectedExtraOptions.length)try{await saveSbiExtraOptions(p.qr_id,selectedExtraOptions)}catch(e){complete=false;console.error('Options supplémentaires non enregistrées',e);alert('Chariot enregistré, mais les options supplémentaires n’ont pas pu être enregistrées : '+(e.message||'erreur inconnue'));}
   // Store the forecast independently in maintenance history; do not alter delivery_date or the Supabase schema.
   if(!available||plannedDeliveryDate)try{
     const {error:plannedDateError}=await supabaseClient.from('maintenance').insert({
@@ -5123,7 +5142,7 @@ async function saveChariotRecord(){
     });
     if(plannedDateError)throw plannedDateError;
   }catch(e){
-    console.error('Date prévue de livraison non enregistrée',e);
+    complete=false;console.error('Date prévue de livraison non enregistrée',e);
     alert('Chariot enregistré, mais la date prévue de livraison n’a pas pu être enregistrée : '+(e.message||'erreur inconnue'));
   }
   if(oldId&&old){
@@ -5133,11 +5152,12 @@ async function saveChariotRecord(){
   }else{
     try{await supabaseClient.from('maintenance').insert({qr_id:p.qr_id,date:new Date().toISOString().slice(0,10),technicien:getUserDisplayName(),type:'Création chariot',travaux:`Chariot créé • Châssis : ${p.chassis||'—'} • Série : ${p.serial_number||'—'} • Moteur : ${p.engine||'—'} • Statut initial : ${p.status||'—'}`,created_by:currentUser.id})}catch(e){console.warn('Historique création non enregistré',e)}
   }
-  if((!oldId||available)&&commercialResponsable){const saved=await saveChariotCommercial(p.qr_id,commercialResponsable,'Affectation à la création du chariot');if(!saved)alert('Chariot créé, mais commercial responsable non enregistré.');}
+  if((!oldId||available)&&commercialResponsable){const saved=await saveChariotCommercial(p.qr_id,commercialResponsable,'Affectation à la création du chariot');if(!saved){complete=false;alert('Chariot créé, mais commercial responsable non enregistré.')}}
   else if(!oldId&&noCommercialSelected){
     const {error}=await supabaseClient.from('maintenance').insert({qr_id:p.qr_id,date:new Date().toISOString().slice(0,10),technicien:getUserDisplayName(),type:'Commercial responsable',travaux:JSON.stringify({commercial:'',reason:'Aucun commercial à la création'}),created_by:currentUser?.id||null});
-    if(error)alert('Chariot créé, mais le choix « Aucun commercial » n’a pas pu être enregistré.');
+    if(error){complete=false;alert('Chariot créé, mais le choix « Aucun commercial » n’a pas pu être enregistré.')}
   }
+  if(complete)window.sbiDraftComplete?.(draft);
   try{
     const cfg={};['engine','capacity','lifting_height','fork_dimension','mast_type','tire_type','color'].forEach(k=>{if(String(p[k]||'').trim())cfg[k]=p[k]});
     localStorage.setItem('sbi:lastChariotConfig',JSON.stringify(cfg));
@@ -5160,7 +5180,7 @@ async function saveChariotRecord(){
 }
 async function markDelivered(qrId){
   const ok=await performWorkflowAction(qrId,'deliver');
-  if(ok){
+  if(ok&&!window.sbiPrintRedirect){
     const c=CHARIOTS.find(x=>String(x.qr_id)===String(qrId));
     if(c){current=c;}
     location.reload();
@@ -5612,6 +5632,40 @@ async function finishSbiPage(){
 }
 
 
+function sbiAvailableDrivers(drivers,date,time,plans,agenda,edit,destination){
+  const key=v=>normalizeStatus(v).replace(/^billal$/,'bilal');
+  const minute=v=>v?Number(v.slice(0,2))*60+Number(v.slice(3,5)):0;
+  const start=minute(time),end=time?start+60:1440;
+  const busy=new Set(),parents=new Map(agenda.map(a=>[a.id,a]));
+  const inactive=a=>a?.deleted||['Annulée','Reportée','Prêt / Terminé'].includes(a?.status);
+  const scan=p=>{
+    if(p.date!==date||!p.driver)return;
+    const t=minute(p.time),finish=!p.time?1440:minute(p.endTime)>t?minute(p.endTime):t+60;
+    if(t<end&&start<finish)busy.add(key(p.driver));
+  };
+  const linked=new Set(),done=new Set(CHARIOTS.filter(isDelivered).map(c=>c.qr_id));
+  for(const p of plans){
+    if(p.agendaId)linked.add(p.agendaId);
+    const parent=parents.get(p.agendaId);
+    if(done.has(p.qr)||inactive(parent)||p.id===edit?.id||
+      (edit?.agendaId&&edit.agendaId===p.agendaId)||
+      (edit?.groupId&&edit.groupId===p.groupId&&p.time===time&&key(p.destination)===key(destination)))continue;
+    scan(parent&&parent.time===p.time?{...p,endTime:parent.endTime}:p);
+  }
+  for(const a of agenda)if(!inactive(a)&&!linked.has(a.id))scan(a);
+  return drivers.filter(d=>!busy.has(key(d)));
+}
+function sbiViewMemory(name){
+  const key='sbi:view:v1:'+currentUser.id+':'+name;
+  return {
+    read(){try{return JSON.parse(sessionStorage.getItem(key)||'{}')||{}}catch{return {}}},
+    write(v){try{sessionStorage.setItem(key,JSON.stringify(v))}catch{}}
+  };
+}
+function sbiReturning(){
+  return new URLSearchParams(location.search).has('retour')||
+    performance.getEntriesByType('navigation')[0]?.type==='back_forward';
+}
 async function deliveryPlanningPage(){
   if(!await session())return;
   await loadChariots();
@@ -5623,6 +5677,15 @@ async function deliveryPlanningPage(){
   renderDashboardWatch();
   const els={week:$('#weekDays'),list:$('#deliveryList'),range:$('#rangeTitle'),modal:$('#deliveryModal'),form:$('#deliveryForm'),search:$('#deliverySearch'),searchResults:$('#deliverySearchResults'),clearSearch:$('#clearDeliverySearch'),planSearch:$('#deliveryPlanSearch'),planDateFrom:$('#deliveryPlanDateFrom'),planDateTo:$('#deliveryPlanDateTo'),clearPlanFilters:$('#clearDeliveryPlanFilters'),chariot:$('#deliveryChariot'),date:$('#deliveryDate'),time:$('#deliveryTime'),driver:$('#deliveryDriver'),destination:$('#deliveryDestination'),note:$('#deliveryNote'),noteCount:$('#deliveryNoteCount'),close:$('#closeDeliveryModal'),today:$('#todayBtn'),prev:$('#prevWeek'),next:$('#nextWeek'),plan:$('#planBtn'),cancel:$('#cancelDelivery'),todayCount:$('#todayCount'),weekCount:$('#weekCount'),plannedCount:$('#plannedCount'),manageDrivers:$('#manageDeliveryDrivers'),driverManager:$('#driverManagerModal'),closeDriverManager:$('#closeDriverManager'),doneDriverManager:$('#doneDriverManager'),driverAddForm:$('#driverAddForm'),newDriverName:$('#newDeliveryDriver'),driverList:$('#driverManagerList'),driverWarning:$('#driverManagerWarning')};
   let selectedDate=localDateISO(new Date()), weekStart=startOfWeek(new Date()), refreshBusy=false, planningLocalMutationUntil=0, planSaveBusy=false, viewMode='day';
+  const view=sbiViewMemory('planning'),saved=view.read(),query=new URLSearchParams(location.search);
+  if(/^\d{4}-\d{2}-\d{2}$/.test(saved.day||'')){selectedDate=saved.day;weekStart=startOfWeek(parseDate(selectedDate))}
+  if(sbiReturning()&&!query.has('vue')){
+    if(els.planSearch)els.planSearch.value=saved.search||'';
+    if(els.planDateFrom)els.planDateFrom.value=saved.from||'';
+    if(els.planDateTo)els.planDateTo.value=saved.to||'';
+    if(saved.search||saved.from||saved.to)document.getElementById('toggleDeliveryPlanSearch')?.click();
+  }
+  window.addEventListener('pagehide',()=>view.write({...view.read(),scroll:scrollY}));
   let selectedChariotQrs=[];
   const DEFAULT_DELIVERY_DRIVERS=['AISSA','YOUNES','BILLAL','HAMZA'], DRIVER_CONFIG_TYPE='Configuration chauffeurs', DRIVER_CONFIG_QR='SYSTEM', DRIVER_CACHE_KEY='sbi_delivery_drivers_v1';
   let deliveryDrivers=[...DEFAULT_DELIVERY_DRIVERS],driverConfigReady=false,driverConfigError='',editingDriverIndex=-1;
@@ -5789,11 +5852,15 @@ async function deliveryPlanningPage(){
   function renderStats(){const today=localDateISO(new Date());els.todayCount.textContent=plans.filter(p=>p.date===today).length;els.weekCount.textContent=weekPlans().length;els.plannedCount.textContent=plans.length}
   function renderWeek(){const dates=Array.from({length:6},(_,i)=>addDays(weekStart,i));els.range.textContent=`Semaine du ${dates[0].toLocaleDateString('fr-FR',{day:'2-digit',month:'long'})} au ${dates[5].toLocaleDateString('fr-FR',{day:'2-digit',month:'long',year:'numeric'})}`;els.week.innerHTML=dates.map(d=>{const iso=localDateISO(d);const dayPlans=plans.filter(p=>p.date===iso);const n=dayPlans.length;const delivered=dayPlans.filter(p=>isDelivered(getMachine(p.qr))).length;return `<button type="button" class="delivery-day" data-date="${iso}"><div class="dow">${esc(d.toLocaleDateString('fr-FR',{weekday:'long'}))}</div><div class="date">${esc(d.toLocaleDateString('fr-FR',{day:'2-digit',month:'short'}))}</div><div class="num">${n} livraison${n!==1?'s':''}</div><div class="delivered-num">${delivered} chariot${delivered!==1?'s':''} livré${delivered!==1?'s':''}</div></button>`}).join('');els.week.querySelectorAll('[data-date]').forEach(b=>{b.classList.toggle('active',b.dataset.date===selectedDate);b.onclick=()=>{selectedDate=b.dataset.date;setViewMode('day');renderWeek();renderList()};if(isAdmin()){b.addEventListener('dragover',e=>{e.preventDefault();b.classList.add('delivery-day-drop-target');if(e.dataTransfer)e.dataTransfer.dropEffect='move'});b.addEventListener('dragleave',()=>b.classList.remove('delivery-day-drop-target'));b.addEventListener('drop',async e=>{e.preventDefault();b.classList.remove('delivery-day-drop-target');const id=e.dataTransfer?.getData('text/sbi-plan-id')||'';if(id)await movePlanToDate(id,b.dataset.date)})}})}
   function renderList(){
+    view.write({day:selectedDate,mode:viewMode,search:els.planSearch?.value,from:els.planDateFrom?.value,to:els.planDateTo?.value});
     const today=localDateISO(new Date());
     let rows=[];
     let emptyMessage='';
     let summary='';
-    if(viewMode==='today'){
+    if(viewMode==='late'){
+      rows=plans.filter(p=>p.date<today&&getMachine(p.qr)&&!isDelivered(getMachine(p.qr))).sort((a,b)=>a.date.localeCompare(b.date));
+      emptyMessage='Aucune livraison en retard.';
+    }else if(viewMode==='today'){
       rows=plans.filter(p=>p.date===today).sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99'));
       emptyMessage=`Aucune livraison planifiée pour aujourd'hui.`;
     }else if(viewMode==='upcoming'){
@@ -5815,7 +5882,7 @@ async function deliveryPlanningPage(){
         summary='<div class="delivery-search-summary delivery-search-invalid" role="status">La date « Date du » doit être antérieure ou égale à « Date au ».</div>';
         emptyMessage='Corrigez la période de recherche.';
       }else{
-        rows=plans.filter(p=>{
+        rows=(['late','upcoming'].includes(viewMode)?rows:plans).filter(p=>{
           const planDate=String(p.date||'').slice(0,10);
           if(dateFrom&&planDate<dateFrom)return false;
           if(dateTo&&planDate>dateTo)return false;
@@ -5826,13 +5893,20 @@ async function deliveryPlanningPage(){
         }).sort((a,b)=>String(a.date+' '+(a.time||'99:99')).localeCompare(String(b.date+' '+(b.time||'99:99'))));
         const dateLabel=dateFrom&&dateTo?`${formatLong(dateFrom)} — ${formatLong(dateTo)}`:dateFrom?`À partir du ${formatLong(dateFrom)}`:dateTo?`Jusqu’au ${formatLong(dateTo)}`:'';
         const criteria=[planningQuery?`« ${esc(planningQuery)} »`: '',dateLabel?`Période : ${esc(dateLabel)}`:''].filter(Boolean).join(' · ');
-        summary=`<div class="delivery-search-summary" role="status"><strong>${rows.length} résultat${rows.length!==1?'s':''}</strong><span> Recherche dans toutes les dates planifiées${criteria?' · '+criteria:''}</span></div>`;
+        summary=`<div class="delivery-search-summary" role="status"><strong>${rows.length} résultat${rows.length!==1?'s':''}</strong><span> Recherche dans le planning${criteria?' · '+criteria:''}</span></div>`;
         emptyMessage='Aucune livraison ne correspond à votre recherche.';
       }
     }
     const admin=isAdmin();
-    els.list.innerHTML=summary+(rows.length?rows.map((p,index)=>{const c=getMachine(p.qr);const isNearest=!planningFiltersActive&&viewMode==='upcoming'&&index===0;const actionHtml=admin?`<div class="delivery-actions"><button class="btn light delivery-move-btn" type="button" data-move-plan="${esc(p.id)}" aria-label="Déplacer la livraison">Déplacer</button>${!isDelivered(c)?`<button class="btn deliver-plan-btn" type="button" data-deliver-plan="${esc(p.qr)}" data-plan-id="${esc(p.id)}">Livrer</button>`:''}<button class="btn light" type="button" data-edit="${esc(p.id)}">Modifier</button><button class="btn light" type="button" data-delete="${esc(p.id)}">Supprimer</button></div>`:`<div class="delivery-actions delivery-readonly-label"><span class="badge">Lecture seule</span></div>`;return `<div class="delivery-row delivery-row-clickable ${isNearest?'delivery-list-nearest':''} ${admin?'':'delivery-row-readonly'}" draggable="${admin?'true':'false'}" data-plan-row-id="${esc(p.id)}" title="${admin?'Cliquer sur les informations du chariot pour ouvrir sa fiche • Cliquer ailleurs pour modifier la livraison • Glisser vers un autre jour ou utiliser « Déplacer »':'Consultation du planning (lecture seule)'}"><div class="delivery-time"><span class="delivery-drag-hint" aria-hidden="true">${admin?'↕':'•'}</span>${esc(p.time||'—')}</div><a class="delivery-main delivery-chariot-card-link" href="chariot.html?id=${encodeURIComponent(c?.qr_id||p.qr||'')}&amp;from=planning" aria-label="Ouvrir la fiche du chariot ${esc(c?.chassis||p.qr||'Chariot')}"><div class="delivery-title">${esc(c?.chassis||p.qr||'Chariot')}</div><div class="delivery-meta">${esc(c?.engine||'—')} · ${esc(fmtCapacity(c?.capacity))} · ${esc(c?.client||'Sans client')}</div><div class="delivery-meta"><strong>Couleur :</strong> ${esc(c?.color||'—')}</div>${p.driver?`<div class="delivery-meta"><strong>Chauffeur :</strong> ${esc(p.driver)}</div>`:''}${p.destination?`<div class="delivery-meta"><strong>Destination :</strong> ${esc(p.destination)}</div>`:''}${p.note?`<div class="delivery-meta">${esc(p.note)}</div>`:''}</a>${actionHtml}</div>`}).join(''):`<div class="delivery-empty">${emptyMessage}</div>`);
-    els.list.querySelectorAll('[data-plan-row-id]').forEach(row=>{if(admin){row.addEventListener('click',e=>{if(e.target.closest('a,button,input,select,textarea'))return;openEdit(row.dataset.planRowId)});row.addEventListener('dragstart',e=>{if(e.dataTransfer){e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/sbi-plan-id',row.dataset.planRowId);e.dataTransfer.setData('text/plain',row.dataset.planRowId)}row.classList.add('delivery-row-dragging')});row.addEventListener('dragend',()=>{row.classList.remove('delivery-row-dragging');els.week.querySelectorAll('.delivery-day-drop-target').forEach(d=>d.classList.remove('delivery-day-drop-target'))})}});
+    visiblePlans=rows;syncSelection();
+    els.list.innerHTML=summary+(rows.length?rows.map((p,index)=>{const c=getMachine(p.qr);const isNearest=!planningFiltersActive&&viewMode==='upcoming'&&index===0;const actionHtml=admin&&!isDelivered(c)?`<div class="delivery-actions">${eligible(p)?'<label class="sbi-select-plan"><input type="checkbox" data-select-plan="'+esc(p.id)+'" '+(selection.has(p.id)?'checked':'')+'> Sélectionner</label>':''}<button class="btn light delivery-move-btn" type="button" data-move-plan="${esc(p.id)}" aria-label="Déplacer la livraison">Déplacer</button>${eligible(p)?`<button class="btn deliver-plan-btn" type="button" data-deliver-plan="${esc(p.qr)}" data-plan-id="${esc(p.id)}">Livrer</button>`:''}<button class="btn light" type="button" data-edit="${esc(p.id)}">Modifier</button><button class="btn light" type="button" data-delete="${esc(p.id)}">Supprimer</button></div>`:`<div class="delivery-actions delivery-readonly-label"><span class="badge">Lecture seule</span></div>`;return `<div class="delivery-row delivery-row-clickable ${isNearest?'delivery-list-nearest':''} ${admin?'':'delivery-row-readonly'}" draggable="${admin&&!isDelivered(c)?'true':'false'}" data-plan-row-id="${esc(p.id)}" title="${admin?'Cliquer sur les informations du chariot pour ouvrir sa fiche • Cliquer ailleurs pour modifier la livraison • Glisser vers un autre jour ou utiliser « Déplacer »':'Consultation du planning (lecture seule)'}"><div class="delivery-time"><span class="delivery-drag-hint" aria-hidden="true">${admin?'↕':'•'}</span>${esc(p.time||'—')}</div><a class="delivery-main delivery-chariot-card-link" href="chariot.html?id=${encodeURIComponent(c?.qr_id||p.qr||'')}&amp;from=planning" aria-label="Ouvrir la fiche du chariot ${esc(c?.chassis||p.qr||'Chariot')}"><div class="delivery-title">${esc(c?.chassis||p.qr||'Chariot')}</div>${planInfo(p,c)}<div class="delivery-meta">${esc(c?.engine||'—')} · ${esc(fmtCapacity(c?.capacity))} · ${esc(c?.client||'Sans client')}</div><div class="delivery-meta"><strong>Couleur :</strong> ${esc(c?.color||'—')}</div>${p.driver?`<div class="delivery-meta"><strong>Chauffeur :</strong> ${esc(p.driver)}</div>`:''}${p.destination?`<div class="delivery-meta"><strong>Destination :</strong> ${esc(p.destination)}</div>`:''}${p.note?`<div class="delivery-meta">${esc(p.note)}</div>`:''}</a>${actionHtml}</div>`}).join(''):`<div class="delivery-empty">${emptyMessage}</div>`);
+    els.list.querySelectorAll('[data-select-plan]').forEach(box=>box.onchange=()=>{
+      const p=visiblePlans.find(p=>p.id===box.dataset.selectPlan);
+      if(!p||!eligible(p))return renderList();
+      if(box.checked)selection.set(p.id,signature(p));else selection.delete(p.id);
+      syncSelection();
+    });
+    els.list.querySelectorAll('[data-plan-row-id]').forEach(row=>{if(admin&&row.draggable){row.addEventListener('click',e=>{if(e.target.closest('a,button,label,input,select,textarea'))return;openEdit(row.dataset.planRowId)});row.addEventListener('dragstart',e=>{if(e.dataTransfer){e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/sbi-plan-id',row.dataset.planRowId);e.dataTransfer.setData('text/plain',row.dataset.planRowId)}row.classList.add('delivery-row-dragging')});row.addEventListener('dragend',()=>{row.classList.remove('delivery-row-dragging');els.week.querySelectorAll('.delivery-day-drop-target').forEach(d=>d.classList.remove('delivery-day-drop-target'))})}});
     // Delegate action clicks from the list container so buttons continue working
     // after every re-render and on rows loaded from Agenda synchronization.
     els.list.onclick=e=>{
@@ -5846,8 +5920,10 @@ async function deliveryPlanningPage(){
       if(moveButton){e.preventDefault();e.stopPropagation();if(!requireAdmin())return;openMovePicker(moveButton.dataset.movePlan)}
     };
     renderStats();
+    const lateButton=document.querySelector('[data-view-mode="late"]');
+    if(lateButton)lateButton.textContent='En retard ('+plans.filter(p=>p.date<today&&getMachine(p.qr)&&!isDelivered(getMachine(p.qr))).length+')';
   }
-  function setViewMode(mode){viewMode=['day','today','upcoming'].includes(mode)?mode:'day';document.querySelectorAll('#deliveryViewFilters [data-view-mode]').forEach(b=>{b.classList.toggle('active',b.dataset.viewMode===viewMode);b.setAttribute('aria-pressed',b.dataset.viewMode===viewMode?'true':'false')});if(viewMode==='today'){selectedDate=localDateISO(new Date());weekStart=startOfWeek(new Date());renderWeek()}renderList()}
+  function setViewMode(mode){viewMode=['day','today','upcoming','late'].includes(mode)?mode:'day';document.querySelectorAll('#deliveryViewFilters [data-view-mode]').forEach(b=>{b.classList.toggle('active',b.dataset.viewMode===viewMode);b.setAttribute('aria-pressed',b.dataset.viewMode===viewMode?'true':'false')});if(viewMode==='today'){selectedDate=localDateISO(new Date());weekStart=startOfWeek(new Date());renderWeek()}renderList()}
 
   function openMovePicker(id){
     if(!requireAdmin())return;
@@ -5866,8 +5942,14 @@ async function deliveryPlanningPage(){
     overlay.querySelectorAll('[data-move-date]').forEach(btn=>btn.addEventListener('click',async()=>{const date=btn.dataset.moveDate;if(!date||date===currentDate){close();return}close();await movePlanToDate(id,date)}));
     setTimeout(()=>overlay.querySelector(`[data-move-date="${CSS.escape(currentDate)}"]`)?.focus(),20);
   }
-  async function movePlanToDate(id,newDate){if(!requireAdmin())return;const p=plans.find(x=>String(x.id)===String(id));if(!p||!newDate||String(p.date)===String(newDate))return;planningLocalMutationUntil=Date.now()+4000;const c=getMachine(p.qr);const payload={groupId:p.groupId,source:p.source,agendaId:p.agendaId,id:String(p.id),qr:String(p.qr),date:String(newDate),time:String(p.time||''),driver:String(p.driver||''),destination:String(p.destination||''),note:String(p.note||'')};const oldDate=String(p.date||'');const label=c?.chassis||p.qr;if(!confirm(`Déplacer la livraison ${label} du ${formatLong(oldDate)} au ${formatLong(newDate)} ?`))return;const now=new Date().toISOString();const {error}=await supabaseClient.from('maintenance').insert({qr_id:p.qr,date:newDate,technicien:getUserDisplayName(),type:'Planification livraison',travaux:JSON.stringify(payload),created_by:currentUser?.id||null});if(error){alert('Erreur : '+friendlySupabaseError(error));return}try{await supabaseClient.from('maintenance').insert({qr_id:p.qr,date:newDate,technicien:getUserDisplayName(),type:'Modification planification livraison',travaux:`Date : ${oldDate||'—'} → ${newDate}`,created_by:currentUser?.id||null})}catch(e){console.warn('Historique déplacement non enregistré',e)}try{await loadDeliveryPlans()}catch(e){}syncPlans(DELIVERY_PLANS);selectedDate=newDate;weekStart=startOfWeek(parseDate(newDate));renderWeek();renderList();toastPlanning(`Livraison ${label} déplacée au ${formatLong(newDate)}`)}
-  async function deliverPlanned(qr,id){if(!requireAdminForDelivery())return;const c=getMachine(qr);if(!c)return alert('Chariot introuvable.');if(isDelivered(c))return;const plan=plans.find(x=>String(x.id)===String(id))||getDeliveryPlan(qr);const details=await openDeliveryConfirmation(c,plan);if(!details)return;const now=new Date(),deliveryDate=String(details.date||'').trim()||localISODateGlobal(now);const ok=await transitionChariotStatus(qr,'Livré','Workflow livraison',{deliveryDate,allowDirectDelivery:true});if(!ok)return;try{await saveDeliveryConfirmationToStock(qr,plan,details);plans=[...DELIVERY_PLANS]}catch(e){console.warn('Entrée du planning après livraison non enregistrée',e);alert('La livraison est confirmée, mais son ajout au « Planning des livraisons » n’a pas pu être enregistré. Vérifiez la connexion puis actualisez le planning.')}cacheDeliveryPlans(plans);renderWeek();renderList()}
+  async function movePlanToDate(id,newDate){if(!requireAdmin()||isDelivered(getMachine(plans.find(p=>p.id===id)?.qr)))return;const p=plans.find(x=>String(x.id)===String(id));if(!p||!newDate||String(p.date)===String(newDate))return;planningLocalMutationUntil=Date.now()+4000;const c=getMachine(p.qr);const payload={groupId:p.groupId,source:p.source,agendaId:p.agendaId,id:String(p.id),qr:String(p.qr),date:String(newDate),time:String(p.time||''),driver:String(p.driver||''),destination:String(p.destination||''),note:String(p.note||'')};const oldDate=String(p.date||'');const label=c?.chassis||p.qr;if(!confirm(`Déplacer la livraison ${label} du ${formatLong(oldDate)} au ${formatLong(newDate)} ?`))return;const now=new Date().toISOString();const {error}=await supabaseClient.from('maintenance').insert({qr_id:p.qr,date:newDate,technicien:getUserDisplayName(),type:'Planification livraison',travaux:JSON.stringify(payload),created_by:currentUser?.id||null});if(error){alert('Erreur : '+friendlySupabaseError(error));return}try{await supabaseClient.from('maintenance').insert({qr_id:p.qr,date:newDate,technicien:getUserDisplayName(),type:'Modification planification livraison',travaux:`Date : ${oldDate||'—'} → ${newDate}`,created_by:currentUser?.id||null})}catch(e){console.warn('Historique déplacement non enregistré',e)}try{await loadDeliveryPlans()}catch(e){}syncPlans(DELIVERY_PLANS);selectedDate=newDate;weekStart=startOfWeek(parseDate(newDate));renderWeek();renderList();toastPlanning(`Livraison ${label} déplacée au ${formatLong(newDate)}`)}
+  async function deliverPlanned(qr,id){
+    const plan=visiblePlans.find(p=>p.qr===qr&&p.id===id);
+    if(plan&&eligible(plan)&&!sending&&await sbiSingleStep(getMachine(qr),'deliver',plan)){
+      syncPlans(DELIVERY_PLANS);renderWeek();renderList();
+      if(!window.sbiPrintRedirect)toastPlanning('Livraison confirmée.');
+    }
+  }
   function fillDeliverySuggestions(){const drivers=[...new Set(plans.map(p=>String(p.driver||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));const destinations=[...new Set(plans.map(p=>String(p.destination||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));if(els.driverOptions)els.driverOptions.innerHTML=drivers.map(v=>`<option value="${esc(v)}"></option>`).join('');if(els.destinationOptions)els.destinationOptions.innerHTML=destinations.map(v=>`<option value="${esc(v)}"></option>`).join('')}
   await loadDeliveryDrivers();
   els.manageDrivers?.addEventListener('click',openDriverManager);
@@ -5921,6 +6003,7 @@ async function deliveryPlanningPage(){
   }
   function openModal(date=selectedDate,qr=''){
     if(!requireAdmin())return;
+    window.sbiDraftBoundary?.();
     // A new delivery must never inherit the previous chariot/search selection.
     els.form.dataset.edit='';
     selectedChariotQrs=[];
@@ -5946,10 +6029,10 @@ async function deliveryPlanningPage(){
     els.searchResults.innerHTML='';
     els.searchResults.hidden=true;
     els.searchResults.style.display='none';
-    els.modal.classList.remove('hidden');
+    els.modal.classList.remove('hidden');verifyDrivers();
     setTimeout(()=>els.search.focus(),20);
   }
-  function openEdit(id){if(!requireAdmin())return;const p=plans.find(x=>String(x.id)===String(id));if(!p){console.warn('Livraison à modifier introuvable',id,plans.map(x=>x.id));alert('Cette livraison n’a pas été retrouvée dans le planning. Actualisez la page et réessayez.');return}try{refreshChariotOptions(id);selectedChariotQrs=[String(p.qr)];selectPlannedChariot(p.qr);els.form.dataset.edit=String(id);renderSelectedChariots();renderDeliveryChariotOptions();fillDeliverySuggestions();els.date.value=String(p.date||'');els.time.value=p.time||'';els.note.value=p.note||'';updateNoteCount();setSelectValue(els.driver,p.driver,'Ancien chauffeur');setSelectValue(els.destination,p.destination,'Ancienne destination');els.search.value='';els.searchResults.innerHTML='';els.modal.classList.remove('hidden');setTimeout(()=>els.date.focus(),20)}catch(error){console.error('Ouverture de la modification impossible',error);alert('Impossible d’ouvrir la modification : '+friendlySupabaseError(error))}}
+  function openEdit(id){if(!requireAdmin())return;window.sbiDraftBoundary?.();const p=plans.find(x=>String(x.id)===String(id));if(!p){console.warn('Livraison à modifier introuvable',id,plans.map(x=>x.id));alert('Cette livraison n’a pas été retrouvée dans le planning. Actualisez la page et réessayez.');return}try{refreshChariotOptions(id);selectedChariotQrs=[String(p.qr)];selectPlannedChariot(p.qr);els.form.dataset.edit=String(id);renderSelectedChariots();renderDeliveryChariotOptions();fillDeliverySuggestions();els.date.value=String(p.date||'');els.time.value=p.time||'';els.note.value=p.note||'';updateNoteCount();setSelectValue(els.driver,p.driver,'Ancien chauffeur');setSelectValue(els.destination,p.destination,'Ancienne destination');els.search.value='';els.searchResults.innerHTML='';els.modal.classList.remove('hidden');verifyDrivers();setTimeout(()=>els.date.focus(),20)}catch(error){console.error('Ouverture de la modification impossible',error);alert('Impossible d’ouvrir la modification : '+friendlySupabaseError(error))}}
   function closeModal(){els.modal.classList.add('hidden');els.form.dataset.edit=''}
   async function refreshFromServer({remoteEvent=false}={}){if(refreshBusy||document.visibilityState==='hidden'||sbiHasFocusedEditor()||sbiHasActiveInventory())return;refreshBusy=true;try{const beforeItems=[...plans];const remote=await loadDeliveryPlans();const changedIds=changedPlanningIds(beforeItems,remote);if(changedIds.length){syncPlans(remote);renderWeek();renderList();highlightPlanningRows(changedIds);if(remoteEvent&&Date.now()>planningLocalMutationUntil){const changed=changedIds.map(id=>remote.find(p=>String(p.id)===String(id))||beforeItems.find(p=>String(p.id)===String(id))).find(Boolean);const c=changed?getMachine(changed.qr):null;const label=c?.chassis||changed?.qr||'une livraison';toastPlanning(`Planning mis à jour en temps réel : ${label}`)}}}catch(e){console.warn('Actualisation planning',e)}finally{refreshBusy=false}}
   function toastPlanning(message){let box=document.getElementById('planningToast');if(!box){box=document.createElement('div');box.id='planningToast';box.className='card-action-toast';document.body.appendChild(box)}box.textContent=message;box.classList.add('show');clearTimeout(window.__planningToastTimer);window.__planningToastTimer=setTimeout(()=>box.classList.remove('show'),3200)}
@@ -5957,6 +6040,7 @@ async function deliveryPlanningPage(){
   els.form.onsubmit=async e=>{
     e.preventDefault();
     if(planSaveBusy||!requireAdmin())return;
+    const draft=window.sbiDraftCheckpoint?.('deliveryForm');
     planSaveBusy=true;
     const submitButton=els.form.querySelector('button[type="submit"],input[type="submit"]');
     const previousSubmitText=submitButton?.textContent||'';
@@ -6036,6 +6120,7 @@ async function deliveryPlanningPage(){
         renderList();
         refreshChariotOptions();
       }).catch(refreshError=>console.warn('Actualisation du planning en arrière-plan',refreshError));
+      window.sbiDraftComplete?.(draft);
       selectedDate=date;
       weekStart=startOfWeek(parseDate(date));
       closeModal();
@@ -6050,50 +6135,67 @@ async function deliveryPlanningPage(){
       if(submitButton){submitButton.disabled=false;submitButton.textContent=previousSubmitText}
     }
   };
-  const deliverAllTodayBtn=document.getElementById('deliverAllTodayBtn');
-  if(deliverAllTodayBtn){
-    deliverAllTodayBtn.style.display=isAdmin()?'':'none';
-    deliverAllTodayBtn.addEventListener('click',async()=>{
-      if(!requireAdminForDelivery())return;
-      const targetDate=String(selectedDate||localDateISO(new Date())).slice(0,10);
-      const targetPlans=plans.filter(p=>String(p.date||'').slice(0,10)===targetDate&&!isDelivered(getMachine(p.qr)));
-      const deliverable=targetPlans.filter(p=>getMachine(p.qr));
-      if(!deliverable.length){
-        alert('Aucun chariot à livrer n’est planifié pour le '+formatLong(targetDate)+'.');
-        return;
-      }
-      const labels=deliverable.map(p=>{const c=getMachine(p.qr);return (c?.chassis||p.qr)+' — '+(c?.status||'statut inconnu')}).join(', ');
-      if(!confirm('Confirmer la livraison de TOUS les '+deliverable.length+' chariot(s) planifié(s) pour le '+formatLong(targetDate)+' ?\\n\\n'+labels+'\\n\\nLes statuts actuels ne bloqueront pas cette action. Vérifiez que chaque chariot est réellement livré. La date de planification de chaque chariot sera conservée.'))return;
-      deliverAllTodayBtn.disabled=true;
-      const originalText=deliverAllTodayBtn.textContent;
-      let delivered=0,failed=[],stockWarnings=[];
-      try{
-        for(let index=0;index<deliverable.length;index++){
-          const p=deliverable[index],c=getMachine(p.qr);
-          deliverAllTodayBtn.textContent='Livraison '+(index+1)+'/'+deliverable.length+'…';
-          const now=new Date(),deliveryDate=localISODateGlobal(now);
-          const ok=await transitionChariotStatus(p.qr,'Livré','Workflow livraison — livraison groupée',{deliveryDate,allowDirectDelivery:true});
-          if(!ok){failed.push(c?.chassis||p.qr);continue}
-          delivered++;
-          try{
-            await saveDeliveryConfirmationToStock(p.qr,p,{date:String(p.date||deliveryDate).slice(0,10),time:String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0'),driver:p.driver||'',destination:p.destination||'',client:'',note:p.note||''});
-          }catch(error){
-            console.warn('Informations de livraison non enregistrées pour '+p.qr,error);
-            stockWarnings.push(c?.chassis||p.qr);
-          }
-        }
-        try{await loadDeliveryPlans();syncPlans(DELIVERY_PLANS)}catch(error){console.warn('Actualisation du planning après livraison groupée',error)}
-        refreshChariotOptions();renderWeek();renderList();
-        let message='Livraisons confirmées : '+delivered+'/'+deliverable.length+'.';
-        if(failed.length)message+='\nÉchec de transition : '+failed.join(', ')+'.';
-        if(stockWarnings.length)message+='\nAttention : statut livré, mais informations de livraison non enregistrées pour : '+stockWarnings.join(', ')+'.';
-        alert(message);
-      }finally{
-        deliverAllTodayBtn.disabled=false;
-        deliverAllTodayBtn.textContent=originalText;
-      }
-    });
+  const selection=new Map();
+  const groupButton=document.getElementById('deliverAllTodayBtn');
+  let visiblePlans=[],sending=false;
+  const signature=p=>JSON.stringify([p.eventId,getMachine(p.qr)?.updated_at]);
+  const eligible=p=>sbiCanSelect(p,getMachine(p.qr));
+  function syncSelection(){
+    const valid=new Set(visiblePlans.filter(eligible).filter(p=>selection.get(p.id)===signature(p)).map(p=>p.id));
+    for(const id of selection.keys())if(!valid.has(id))selection.delete(id);
+    groupButton.disabled=sending||!selection.size;
+    groupButton.textContent=sending?'Enregistrement…':'Livrer la sélection ('+selection.size+')';
   }
+  function planInfo(p,c){
+    const missing=[!p.driver&&'chauffeur',!p.destination&&'destination',!p.time&&'heure',!c?.client&&'client'].filter(Boolean);
+    const done=isDelivered(c);
+    const note=done?'Livré le '+formatPlannedDate(c.delivery_date||p.actualDate||p.date)+(p.actualTime?' à '+p.actualTime:''):
+      (missing.length?'À compléter · '+missing.join(', '):'');
+    return '<div class="delivery-meta"><strong>'+esc(c?.status||'Indisponible')+'</strong> · Prévue le '+esc(formatPlannedDate(p.date))+'</div>'+
+      (note?'<div class="sbi-plan-note">'+esc(note)+'</div>':'');
+  }
+  groupButton.style.display=isAdmin()?'':'none';
+  groupButton.onclick=async()=>{
+    if(sending||!requireAdminForDelivery())return;
+    syncSelection();
+    const rows=visiblePlans.filter(p=>selection.has(p.id)&&eligible(p));
+    if(!rows.length||rows.length!==selection.size)return;
+    const now=new Date(),date=localDateISO(now),time=now.toTimeString().slice(0,5);
+    const entries=rows.map(plan=>({c:{...getMachine(plan.qr)},plan,details:{date,time}}));
+    const names=entries.map(({c,plan})=>[c.chassis||c.qr_id,c.client,plan.destination,formatPlannedDate(plan.date)].filter(Boolean).join(' · '));
+    if(!confirm('Confirmer '+entries.length+' livraison(s) le '+formatLong(date)+' ?\n\n'+names.join('\n')+'\n\nLes dates prévues seront conservées.'))return;
+    sending=true;syncSelection();
+    try{
+      if(await sbiCommitSteps('deliver',entries)){
+        selection.clear();syncPlans(DELIVERY_PLANS);renderWeek();renderList();
+        toastPlanning(entries.length+' livraison(s) enregistrée(s).');
+      }
+    }catch(e){alert('Vérifiez le planning avant de réessayer. '+friendlySupabaseError(e))}
+    finally{sending=false;syncSelection()}
+  };
+  let agendaSlots=null;
+  const driverNotice=document.createElement('div');
+  driverNotice.className='sbi-driver-state';driverNotice.setAttribute('role','status');
+  (els.driver.closest('.delivery-field')||els.driver.parentElement).append(driverNotice);
+  function showDrivers(){
+    if(!agendaSlots){driverNotice.textContent='Disponibilités à vérifier à l’enregistrement.';return}
+    const edit=plans.find(p=>p.id===els.form.dataset.edit);
+    const free=sbiAvailableDrivers(deliveryDrivers,els.date.value,els.time.value,plans,agendaSlots,edit,els.destination.value);
+    const conflict=els.driver.value&&!free.includes(els.driver.value);
+    driverNotice.textContent=(conflict?'Chauffeur déjà réservé. ':'')+'Disponibles · '+(free.join(', ')||'aucun sur ce créneau');
+    driverNotice.classList.toggle('sbi-conflict',!!conflict);
+  }
+  async function verifyDrivers(){
+    showDrivers();
+    try{
+      const rows=await readSbiScheduleEvents(['Agenda opérationnelle']);
+      const map=new Map();
+      for(const r of rows){const item=parseEventPayload(r.travaux);if(item?.id)map.set(item.id,item)}
+      agendaSlots=[...map.values()];
+    }catch{agendaSlots=null}
+    showDrivers();
+  }
+  for(const field of [els.date,els.time,els.driver,els.destination])field.addEventListener('change',showDrivers);
   if(els.plan){els.plan.style.display=isAdmin()?'':'none'}
   els.cancel.onclick=closeModal;document.querySelectorAll('#deliveryViewFilters [data-view-mode]').forEach(b=>{b.addEventListener('click',()=>setViewMode(b.dataset.viewMode))});els.planSearch?.addEventListener('input',renderList);els.planDateFrom?.addEventListener('change',renderList);els.planDateTo?.addEventListener('change',renderList);els.clearPlanFilters?.addEventListener('click',()=>{if(els.planSearch)els.planSearch.value='';if(els.planDateFrom)els.planDateFrom.value='';if(els.planDateTo)els.planDateTo.value='';renderList();els.planSearch?.focus()});els.close?.addEventListener('click',closeModal);els.clearSearch?.addEventListener('click',()=>{els.search.value='';renderSearchResults();els.search.focus()});els.modal.addEventListener('click',e=>{if(e.target===els.modal)closeModal()});els.search?.addEventListener('input',()=>renderSearchResults());els.search?.addEventListener('search',()=>renderSearchResults());els.chariot?.addEventListener('change',()=>{if(els.search){els.search.value='';els.searchResults.innerHTML='';els.searchResults.hidden=true;els.search.setAttribute('aria-expanded','false')}});els.note?.addEventListener('input',updateNoteCount);document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(els.driverManager&&!els.driverManager.classList.contains('hidden')){closeDriverManager();return}if(!els.modal.classList.contains('hidden'))closeModal()});els.plan.onclick=()=>openModal(selectedDate);els.today.onclick=()=>{selectedDate=localDateISO(new Date());weekStart=startOfWeek(new Date());setViewMode('today');renderWeek();renderList()};els.prev.onclick=()=>{weekStart=addDays(weekStart,-7);setViewMode('day');renderWeek();renderList()};els.next.onclick=()=>{weekStart=addDays(weekStart,7);setViewMode('day');renderWeek();renderList()};
   window.addEventListener('focus',refreshFromServer);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshFromServer()});
@@ -6102,11 +6204,12 @@ async function deliveryPlanningPage(){
   // Supabase Realtime is unavailable.
   const realtimeChannel=startSbiRealtime(({table,payload})=>{if(document.visibilityState==='hidden')return;if(table==='maintenance'&&(payload?.new?.type===DRIVER_CONFIG_TYPE||payload?.old?.type===DRIVER_CONFIG_TYPE)){const actor=String(payload?.new?.created_by||payload?.old?.created_by||'');if(!currentUser?.id||actor!==String(currentUser.id)){loadDeliveryDrivers().then(()=>{if(els.driverManager&&!els.driverManager.classList.contains('hidden'))renderDriverManager()}).catch(e=>console.warn('Actualisation de la liste des chauffeurs',e))}}refreshFromServer({remoteEvent:true})},['maintenance','chariots']);
   setInterval(()=>{if(!sbiHasFocusedEditor()&&!sbiHasActiveInventory())refreshFromServer()},15000);
-  renderWeek();renderList();
+  renderWeek();setViewMode(query.get('vue')||(sbiReturning()?saved.mode:'day'));
+  if(sbiReturning()&&saved.scroll)requestAnimationFrame(()=>scrollTo(0,saved.scroll));
   const requestedQr=new URLSearchParams(location.search).get('qr')||'';
   if(requestedQr&&isAdmin()){
     const target=plans.find(p=>String(p.qr)===String(requestedQr));
-    if(target){
+    if(target&&!isDelivered(getMachine(requestedQr))){
       selectedDate=String(target.date||selectedDate);
       weekStart=startOfWeek(parseDate(selectedDate));
       renderWeek();renderList();
@@ -6316,8 +6419,11 @@ async function globalSearchPage(){
 
 
 function sbiIncompleteRecord(c){
-  const fields=['chassis','serial_number','engine_number','engine','client','capacity','lifting_height','mast_type','fork_dimension','tire_type','color','status'];
-  return fields.some(k=>!(k==='client'&&normalizeStatus(c.status)==='en stock')&&['','—','-','–','n/a','na','null','undefined','aucun','none'].includes(String(c[k]??'').trim().toLowerCase()));
+  return sbiMissingFields(c).length>0;
+}
+const sbiAuditLabels={chassis:'Châssis',serial_number:'Série',engine_number:'N° moteur',engine:'Moteur',client:'Client',capacity:'Capacité',lifting_height:'Hauteur',mast_type:'Mât',fork_dimension:'Fourches',tire_type:'Pneus',color:'Couleur',status:'Statut'};
+function sbiMissingFields(c){
+  return Object.keys(sbiAuditLabels).filter(k=>!(k==='client'&&normalizeStatus(c.status)==='en stock')&&['','—','-','–','n/a','na','null','undefined','aucun','none'].includes(String(c[k]??'').trim().toLowerCase()));
 }
 function sbiFleetQuickFilters(){
   const select=$('#statusFilter'),bar=$('#sbiFleetToolbar');
@@ -6326,6 +6432,7 @@ function sbiFleetQuickFilters(){
   select.add(new Option('Planifiés','planned'));
   select.add(new Option('Showroom','showroom'));
   select.add(new Option('À contrôler','incomplete'));
+  select.add(new Option('Prêts · fiche à compléter','ready-missing'));
   select.add(new Option('Anomalies en attente','issues'));
   const choice=new URLSearchParams(location.search).get('vue');
   if(choice&&[...select.options].some(o=>o.value===choice))select.value=choice;
@@ -6381,6 +6488,12 @@ function sbiOverview(plans,offline){
   const root=$('#sxMetrics');if(!root)return;
   if(plans){sbiOverview.plans=plans;sbiOverview.offline=offline}
   sbiRemind();
+  if(plans&&!offline&&!window.sbiDriverLoading&&Date.now()-(window.sbiDriverTime||0)>300000){
+    window.sbiDriverLoading=true;
+    loadSharedDeliveryDriverNames().then(names=>{
+      window.sbiHomeDrivers=names;window.sbiDriverTime=Date.now();sbiOverview();
+    }).finally(()=>{window.sbiDriverLoading=false});
+  }
   if(plans||sbiSnapshot.live!==sbiSnapshot.last){sbiSnapshot();sbiSnapshot.last=sbiSnapshot.live}
   const today=localISODateGlobal(),month=today.slice(0,7);
   const delivered=CHARIOTS.filter(isDelivered);

@@ -205,13 +205,14 @@ test('About identifies the loaded web release independently of the APK offline',
 test('Android home shows actionable fleet filters, today and overdue deliveries only when needed', () => {
   function dashboard(path, native=true) {
     const classes=new Set();
-    const nodes={fvHero:{},fvToday:{querySelector:()=>null}};
+    const nodes={fvHero:{append(node){this.focus=node.innerHTML}},fvToday:{querySelector:()=>null}};
     const context={
       URL, location:new URL('https://localhost/'+path),
       Capacitor:{isNativePlatform:()=>native,Plugins:{App:{addListener(){}}}},
       document:{documentElement:{classList:{add:key=>classes.add(key),contains:key=>classes.has(key)}},
-        addEventListener(){},getElementById:id=>nodes[id]},
+        addEventListener(){},createElement:()=>({setAttribute(){}}),getElementById:id=>nodes[id]},
       CHARIOTS:[],addEventListener(){},esc:s=>String(s).replaceAll('<','&lt;'),
+      sbiReady:c=>c.status==='pret a livrer',sbiIncompleteRecord:c=>!c.serial_number,
       normalizeStatus:s=>s,isStock:c=>c.status==='en stock',isDelivered:c=>c.status==='livre',sbiOpenIssues:c=>c.issues||[],
       displayChariotClient:c=>c.client,chariotReference:c=>c.chassis,
       fmtCapacity:n=>n+' T',formatPlannedDate:d=>d
@@ -249,6 +250,9 @@ test('Android home shows actionable fleet filters, today and overdue deliveries 
   assert.match(fvHero.innerHTML,/<strong>3<\/strong>.*fv-meter.*1 dispo\..*1 planifiés.*0 showroom.*1 autres/s);
   assert.equal(fvHero.innerHTML.match(/<b>1<\/b>/g).length,3);
   assert.match(fvToday.innerHTML,/1 livraison en retard/);
+  assert.ok(fvToday.innerHTML.includes('planning-livraisons.html?vue=late'));
+  assert.ok(fvHero.focus.includes('chariots.html?vue=ready-missing'));
+  assert.match(fvHero.focus,/<b>1<\/b> Prêts/);
   assert.doesNotMatch(fvToday.innerHTML,/#sxTasks/);
   assert.match(fvToday.innerHTML,/chariot.html\?id=CH%202/);
   assert.match(fvToday.innerHTML,/09:00.*11:00.*A &lt; B.*HC01 · 3 T · Diesel/s);

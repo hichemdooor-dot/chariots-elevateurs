@@ -59,3 +59,14 @@ test('full localStorage falls back to database and tabs keep distinct IDs',()=>{
  assert.equal(a.records.size,1);
  assert.notEqual([...a.records.keys()][0],[...b.records.keys()][0]);
 });
+test('archive only the acknowledged draft revision and retain its contents',async()=>{
+ const a=setup();
+ a.edit('first');
+ const old=a.context.sbiDraftCheckpoint('chariot.html');
+ a.edit('new');
+ a.context.sbiDraftComplete(old);
+ assert.equal([...a.records.values()][0].archived_at,undefined);
+ a.context.sbiDraftComplete(a.context.sbiDraftCheckpoint('chariot.html'));
+ const r=[...a.records.values()][0];assert.ok(r.archived_at);assert.equal(r.fields[0].value,'new');assert.ok(r.pending);
+ a.context.navigator.onLine=true;await a.events.online();assert.ok(a.posts.at(-1).archived_at);
+});

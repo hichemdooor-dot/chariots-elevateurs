@@ -1,20 +1,20 @@
 [
   {
-    "tag_name": "android-v0.1.74",
+    "tag_name": "android-v0.1.75",
     "draft": false,
-    "body": "## Nouveautés\n- Les six cases de préparation conservent leur état après enregistrement et actualisation.\n\nMise à jour Android 0.1.74 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 248fd78ca6dc05bb238fa9a6ec5f230d127d4209\n\nSHA-256 — 82f32a4b4aa3c322b5d2cdcef366318510db08c5f3de86f3a12062967d043cf0\n",
+    "body": "## Nouveautés\n- Documents et Historique restent dans les onglets. Vérifier et marquer prêt reste dans la barre du bas.\n\nMise à jour Android 0.1.75 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 1fb373fd7888f355be2d45f0b6c9ba62496bfbe0\n\nSHA-256 — 89dd5ea76cadee0ddb149fa4e54bb90ae0cb29a394bf76bdc2da11d9c593a556\n",
     "assets": [
       {
-        "name": "SBI-Android-0.1.74-preview.apk",
+        "name": "SBI-Android-0.1.75-preview.apk",
         "state": "uploaded",
         "size": 33330721,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.74/SBI-Android-0.1.74-preview.apk"
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.75/SBI-Android-0.1.75-preview.apk"
       },
       {
         "name": "SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin",
         "state": "uploaded",
-        "size": 5433726,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.74/SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin"
+        "size": 5433756,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.75/SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin"
       }
     ]
   }

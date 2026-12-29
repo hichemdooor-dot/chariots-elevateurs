@@ -88,14 +88,20 @@ async function prepareStockAssignment(){
  }
  open.onclick=()=>review(null);
  open.reviewStockMatch=review;
+ let request=0;
  async function review(match){
+  if(modal.open)return;
+  const ticket=++request;
+  const entered=snapshot(false);
   if(match && beforeChassis!==snapshot(true)){
    alert("D’autres champs ont changé. Enregistrez-les sans modifier le châssis avant l’affectation.");return;
   }
   if(!match && initial!==snapshot(false)){alert("Enregistrez vos modifications avant d’affecter le chariot.");return}
   open.disabled=true;
   try{
-   const {data,error}=await supabaseClient.from("chariots").select("*").or('status.eq."En stock",id.eq.'+Number(sale.id));
+   const query=supabaseClient.from("chariots").select("*");
+   const {data,error}=await (match?query.in("qr_id",[id,match.qr_id]):query.or('status.eq."En stock",id.eq.'+Number(sale.id)));
+   if(ticket!==request || entered!==snapshot(false))return;
    if(error)throw error;
    source=data.find(c=>c.qr_id===id);
    if(!source||source.client!==sale.client||source.status!==sale.status)throw Error("Actualisez la fiche commerciale.");
@@ -106,9 +112,9 @@ async function prepareStockAssignment(){
     if(!target)throw Error("Disponibilité modifiée. Actualisez la fiche.");
     available=[target];
    }
-   all=!!match;search.value="";draw();modal.showModal();
+   all=!!match;search.value="";search.hidden=!!match;draw();modal.showModal();
    if(match)results.firstElementChild?.click();
-  }catch(e){alert(e.message)}finally{open.disabled=false}
+  }catch(e){if(ticket===request)alert(e.message)}finally{if(ticket===request)open.disabled=false}
  };
  search.oninput=draw;
  search.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();if(results.children.length===1)results.firstElementChild.click()}};

@@ -1,20 +1,20 @@
 [
   {
-    "tag_name": "android-v0.1.52",
+    "tag_name": "android-v0.1.53",
     "draft": false,
-    "body": "## Nouveautés\n- Refresh the active SBI list after deletion and distinguish refresh errors from delete failures\n\nMise à jour Android 0.1.52 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 2e1629d47ee500c10322ff4b444aed288e41a4fe\n\nSHA-256 — af3153c2fc864d374d9d423eaa77e6c9293002058c32d1b9979e06aa07776bc1\n",
+    "body": "## Nouveautés\n- Reuse a single unassigned in-stock forklift in Nouveau chariot and recheck availability at save\n\nMise à jour Android 0.1.53 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 41c6897c6c92ba32f8ee3ddadb5638803660a6bf\n\nSHA-256 — 56d091e77ef580aa20bf476c030aa3549079aee1578adf622743bc3fe62a84b3\n",
     "assets": [
       {
-        "name": "SBI-Android-0.1.52-preview.apk",
+        "name": "SBI-Android-0.1.53-preview.apk",
         "state": "uploaded",
-        "size": 33219973,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.52/SBI-Android-0.1.52-preview.apk"
+        "size": 33224069,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.53/SBI-Android-0.1.53-preview.apk"
       },
       {
         "name": "SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin",
         "state": "uploaded",
-        "size": 5325778,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.52/SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin"
+        "size": 5326410,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.53/SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin"
       }
     ]
   }

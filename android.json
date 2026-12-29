@@ -1,20 +1,20 @@
 [
   {
-    "tag_name": "android-v0.1.47",
+    "tag_name": "android-v0.1.48",
     "draft": false,
-    "body": "## Nouveautés\n- Fix embedded chariot editor navigation and blank space on desktop, mobile and Android\n\nMise à jour Android 0.1.47 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 472f2509f6b3e3d0c915cd3024463b8d5953878a\n\nSHA-256 — 999677f42e2e812ca0efca3429ce4a476e89b2dc8f2cc96ee75e6f157fbebc87\n",
+    "body": "## Nouveautés\n- Display automatic Oran, Béjaïa and Alger logos on showroom delivery sheets\n\nMise à jour Android 0.1.48 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 5123aa0657d3e5b468f92e1ff83b0053c5b37a8a\n\nSHA-256 — c7ee970013846d55e7b4d5b2fedcd78f33d5b4b09e1161b4c4d706a486a2a911\n",
     "assets": [
       {
-        "name": "SBI-Android-0.1.47-preview.apk",
+        "name": "SBI-Android-0.1.48-preview.apk",
         "state": "uploaded",
-        "size": 33084721,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.47/SBI-Android-0.1.47-preview.apk"
+        "size": 33215877,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.48/SBI-Android-0.1.48-preview.apk"
       },
       {
         "name": "SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin",
         "state": "uploaded",
-        "size": 5191058,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.47/SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin"
+        "size": 5321725,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.48/SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin"
       }
     ]
   }

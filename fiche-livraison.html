@@ -63,8 +63,8 @@
  #capacity,#engine,#mast,#fork{display:block!important;font-size:var(--engine-print-size,24pt)!important;font-weight:900!important;line-height:1.15!important;color:#d71920!important;-webkit-text-fill-color:#d71920!important;visibility:visible!important;opacity:1!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important}
  #capacity:after,#engine:after,#mast:after,#fork:after{content:none!important;display:none!important}
 
- #sheet .client.logo-mode{flex:1 1 0!important;min-height:0!important;max-height:none!important;overflow:hidden!important}
- #sheet .client-logo{display:block!important;flex:0 1 auto!important;width:var(--client-logo-size,90%)!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center!important;margin:auto!important}
+ :is(#sheet,.batch-sheet) .client.logo-mode{flex:1 1 0!important;min-height:0!important;max-height:none!important;overflow:hidden!important}
+ :is(#sheet,.batch-sheet) .client-logo{display:block!important;flex:0 1 auto!important;width:var(--client-logo-size,90%)!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center!important;margin:auto!important}
  #extraOptions{max-height:24mm!important;overflow:hidden!important;font-size:12pt!important}
  
  /* The fiche is printed from an SBI iframe popup. Remove iframe viewport clipping
@@ -396,16 +396,21 @@ async function printDeliveryFiche(){
  pendingPhysicalPrint={user_id:user.id,user_email:user.email||null,user_name:userName,qr_id:qr,chassis_number:chassis||null,client_name:client||null,destination:destination||null,print_type:'fiche_livraison'};
  printDialogOpen=true;pendingPhysicalPrintSaved=false;
  try{
-  await savePhysicalPrintHistory(pendingPhysicalPrint);
+  if(showroomBatchData)applyManualFiche();
+  const ready=await setClientDisplay(client||'CLIENT',true);
+  if(!ready)throw new Error('Logo indisponible');
   prepareShowroomBatchPrint();
-  // setClientDisplay() reads the saved client logo asynchronously and clears the
-  // name element while it loads. Wait for it before opening the print dialog.
-  await setClientDisplay(client||'CLIENT');
+  await Promise.all(Array.from(document.querySelectorAll('.batch-sheet .client-logo'),waitForLogo));
+  // Android prints the current WebView. Let the decoded sheet paint first.
+  if(document.visibilityState==='visible')await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
+  await savePhysicalPrintHistory(pendingPhysicalPrint);
   window.print();
  }catch(e){
   console.error('Enregistrement ou ouverture impression impossible',e);
   printDialogOpen=false;pendingPhysicalPrint=null;pendingPhysicalPrintSaved=false;
-  alert('Impossible d’enregistrer l’opération dans l’historique. Vérifiez la connexion puis réessayez.');
+  document.body.classList.remove('showroom-batch-print');
+  document.querySelectorAll('.batch-sheet').forEach(el=>el.remove());
+  alert('Impression interrompue. Vérifiez le logo client et la connexion puis réessayez.');
  }
 }
 async function printDeliveryQrOnly(){
@@ -519,21 +524,47 @@ async function getClientLogoBlob(key){
  }catch(e){console.warn('Migration ancien logo impossible',e)}
  return null;
 }
-async function setClientDisplay(name){
- const el=document.getElementById('client');if(!el)return;
- const requestId=++clientDisplayRequest;
- el.replaceChildren();el.classList.remove('logo-mode');
- if(clientLogoObjectUrl){URL.revokeObjectURL(clientLogoObjectUrl);clientLogoObjectUrl=''}
+async function waitForLogo(img){
+ if(img.decode)await img.decode();
+ else if(!img.complete)await new Promise((resolve,reject)=>{
+  img.onload=resolve;img.onerror=reject;
+ });
+ if(!img.naturalWidth)throw new Error('Logo illisible');
+}
+async function setClientDisplay(name,printing=false){
+ const el=document.getElementById('client');if(!el)return false;
+ const requestId=++clientDisplayRequest,key=clientLogoKey(name);
+ const current=el.querySelector('.client-logo');
+ const same=current && current.dataset.logoKey===key;
+ function showName(){
+  el.classList.remove('logo-mode');
+  el.textContent=String(name||'CLIENT').toLocaleUpperCase('fr');
+  if(clientLogoObjectUrl)URL.revokeObjectURL(clientLogoObjectUrl);
+  clientLogoObjectUrl='';
+ }
+ if(!same)showName();
+ let url='';
  try{
-  const blob=await getClientLogoBlob(clientLogoKey(name));
-  if(requestId!==clientDisplayRequest)return;
-  if(blob){
-   clientLogoObjectUrl=URL.createObjectURL(blob);
-   const img=document.createElement('img');img.className='client-logo';img.alt=String(name||'Logo client');img.src=clientLogoObjectUrl;
-   el.classList.add('logo-mode');el.appendChild(img);return;
+  if(printing && same){
+   await waitForLogo(current);
+   return requestId===clientDisplayRequest;
   }
- }catch(e){console.warn('Lecture du logo client impossible',e)}
- if(requestId===clientDisplayRequest)el.textContent=String(name||'CLIENT').toLocaleUpperCase('fr');
+  const blob=await getClientLogoBlob(key);
+  if(requestId!==clientDisplayRequest)return false;
+  if(!blob){showName();return true}
+  url=URL.createObjectURL(blob);
+  const img=new Image();
+  img.className='client-logo';img.alt=String(name||'Logo client');img.dataset.logoKey=key;img.src=url;
+  await waitForLogo(img);
+  if(requestId!==clientDisplayRequest)return false;
+  el.classList.add('logo-mode');el.replaceChildren(img);
+  if(clientLogoObjectUrl)URL.revokeObjectURL(clientLogoObjectUrl);
+  clientLogoObjectUrl=url;url='';
+  return true;
+ }catch(e){
+  console.warn('Lecture du logo client impossible',e);
+  return false;
+ }finally{if(url)URL.revokeObjectURL(url)}
 }
 function compressClientLogo(file){
  return new Promise((resolve,reject)=>{
@@ -595,7 +626,8 @@ let showroomBatchData=null;
 function applyShowroomBatchModel(sheet,machine,batch){
  const put=(id,value)=>{const el=sheet.querySelector('#'+id);if(el)el.textContent=String(value||'—').toLocaleUpperCase('fr')};
  const mast=[machine.mast_type,machine.lifting_height?formatFicheHeight(machine.lifting_height):''].filter(Boolean).join(' ');
- put('client',batch.showroom);put('destination',batch.address||batch.showroom);
+ if(!sheet.querySelector('.client-logo'))put('client',batch.showroom);
+ put('destination',batch.address||batch.showroom);
  put('capacity',fmtCapacity(machine.capacity)||machine.capacity);put('engine',machine.engine);
  put('mast',isSpecialHandlingModel(machine.engine)?formatFicheHeight(machine.lifting_height):mast);
  put('fork',machine.fork_dimension);put('equipmentType',machine.equipment_type?'TÉLESCOPIQUE':'—');put('color',machine.color);
@@ -632,7 +664,6 @@ function prepareShowroomBatchPrint(){
  const viewport=document.getElementById('sheetViewport'),base=document.getElementById('sheet');if(!viewport||!base)return;
  viewport.querySelectorAll('.batch-sheet').forEach(el=>el.remove());
  const pages=showroomBatchData.machines||[];if(!pages.length)return;
- applyManualFiche();
  pages.slice(1).forEach(machine=>{const clone=base.cloneNode(true);clone.removeAttribute('id');clone.classList.add('batch-sheet');applyShowroomBatchModel(clone,machine,showroomBatchData);viewport.appendChild(clone)});
  document.body.classList.add('showroom-batch-print');
 }

@@ -107,7 +107,7 @@ async function prepareStockAssignment(){
    if(!source||source.client!==sale.client||source.status!==sale.status)throw Error("Actualisez la fiche commerciale.");
    available=data.filter(c=>c.qr_id!==id&&!c.assigned_from&&c.status==="En stock"&&!norm(c.client)&&norm(c.chassis)&&(!norm(source.chassis)||norm(c.chassis)===norm(source.chassis)));
    if(match){
-    const target=available.find(c=>c.qr_id===match.qr_id && norm(c.engine)===norm(match.engine) &&
+    const target=available.find(c=>c.qr_id===match.qr_id && norm(c.engine)===norm(match.engine) && spec(c.capacity)===spec(match.capacity) &&
       norm(c.chassis)===norm(match.chassis) && norm(c.stock)===norm(match.stock));
     if(!target)throw Error("Disponibilité modifiée. Actualisez la fiche.");
     available=[target];

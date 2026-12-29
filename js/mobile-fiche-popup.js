@@ -108,6 +108,12 @@ html.sbi-mobile-fiche-popup-lock,html.sbi-mobile-fiche-popup-lock body{overflow:
     title.textContent = 'Fiche chariot — ' + findLabel(link, id);
     if (url.pathname.endsWith('/fiche-livraison.html')) { url.searchParams.set('qr', id); }
     else { url.searchParams.set('id', id); url.searchParams.set('popup', '1'); }
+    // Android's print adapter renders the top WebView, including any popup chrome.
+    if (url.origin === location.origin && url.pathname.endsWith('/fiche-livraison.html') &&
+        window.top === window && window.Capacitor?.isNativePlatform?.()) {
+      location.assign(url.href);
+      return;
+    }
     const waitForProfile = url.origin === location.origin && url.pathname.endsWith('/chariot.html');
     clearTimeout(pendingTimer);
     popup.classList.toggle('sbi-popup-pending', waitForProfile);

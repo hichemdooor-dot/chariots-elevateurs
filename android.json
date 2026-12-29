@@ -1,20 +1,20 @@
 [
   {
-    "tag_name": "android-v0.1.67",
+    "tag_name": "android-v0.1.68",
     "draft": false,
-    "body": "## Nouveautés\n- Ajouter une demande de matériel au parc de production avec quantité, unité et précisions\n\nMise à jour Android 0.1.67 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — d47d8c5fa03b5afe732b3112f229d0cdba394b9d\n\nSHA-256 — 11a2daad4de6f9ee2ca0df3d7ca30df27f25bd3a193cbd0517c91e3808c13e8d\n",
+    "body": "## Nouveautés\n- Demandes : utiliser la bannière Hangcha et SBI de la fiche de livraison\n\nMise à jour Android 0.1.68 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — eed02382e0cb5ad82f72bc4cc11335614d9b45d8\n\nSHA-256 — 694860d05a09233d63b8ec4955195324246d1dbf34afe450ca570ff57ddb953c\n",
     "assets": [
       {
-        "name": "SBI-Android-0.1.67-preview.apk",
+        "name": "SBI-Android-0.1.68-preview.apk",
         "state": "uploaded",
         "size": 33224069,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.67/SBI-Android-0.1.67-preview.apk"
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.68/SBI-Android-0.1.68-preview.apk"
       },
       {
         "name": "SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin",
         "state": "uploaded",
-        "size": 5328775,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.67/SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin"
+        "size": 5328794,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.68/SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin"
       }
     ]
   }

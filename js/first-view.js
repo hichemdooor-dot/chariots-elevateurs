@@ -166,6 +166,14 @@ window.SbiFirst=(()=>{
          try{localStorage.setItem(modeKey,i?'table':'cards')}catch{}
        }
      });
+     // Only a direct tap should scroll. Restoring the view and opening Colonnes use onclick().
+     buttons[1].addEventListener('click',()=>{
+       if(!mobileParc.matches)return;
+       const table=list.querySelector('.sbi-fleet-table-wrap');
+       if(!table)return;
+       const headerBottom=document.querySelector('.ip-bar-top')?.getBoundingClientRect().bottom||0;
+       window.scrollBy({top:table.getBoundingClientRect().top-headerBottom-4,behavior:'instant'});
+     });
      updateParcJump=setupParcJump(bar,list);
      if(mobileParc.matches){
        try{if(localStorage.getItem(modeKey)==='table')buttons[1].onclick()}catch{}

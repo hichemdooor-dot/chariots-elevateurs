@@ -20,6 +20,12 @@
 
 // Enhance both copies of the shared navigation. Keep the original route and role nodes.
 function initSbiNavigation(){
+  // Keep the normal Parc URL (including filters) when online.
+  document.addEventListener('click',event=>{
+    if(navigator.onLine || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey)return;
+    const link=event.target.closest('.dash-menu a[href="chariots.html"],.ip-mobile a[href="chariots.html"]');
+    if(link){event.preventDefault();location.assign('offline-fleet.html')}
+  },true);
   const menus=[...document.querySelectorAll('[data-nav] > .dash-menu')];
   if(!menus.length)return;
   const svg=path=>'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';
@@ -83,7 +89,7 @@ function initSbiNavigation(){
 .sm-host .nav-group:not(.sm-direct) a svg{display:none!important}
 .sm-host .nav-group:not(.sm-direct) a::before{content:""!important;display:block!important;position:static!important;background:currentColor!important;opacity:.6!important;width:5px!important;height:5px!important;flex:none;border-radius:50%}
 .sm-count{font:700 10px Arial;background:var(--tint);color:var(--accent);padding:3px 5px;border-radius:6px}
-.sm-host :is(.hidden,[hidden],.sm-miss,.sm-filtered .sm-heading,.sm-count:empty,.sm-filtered .nav-group-chevron),.sm-host .nav-group:not(:has(a:not(.hidden))){display:none!important}
+.sm-host :is(.hidden,[hidden],.sm-miss,.sm-filtered .sm-heading,.sm-count:empty,.sm-filtered .nav-group-chevron),.sm-host .nav-group:not(:has(a:not(.hidden),.sm-about)){display:none!important}
 .sm-footer{border-top:1px solid var(--edge);padding:6px 12px max(6px,env(safe-area-inset-bottom))}
 .sm-footer .logout-link,.sm-footer .logout-link svg{color:#b53232!important}
 .ip-dark .sm-footer .logout-link,.ip-dark .sm-footer .logout-link svg{color:#ff9389!important}
@@ -188,7 +194,7 @@ dialog.sm-info{width:min(350px,90vw);max-height:85dvh;overflow:auto;box-sizing:b
     const groups=[...menu.querySelectorAll('.nav-group')];
     const group=id=>menu.querySelector('[data-nav-group="'+id+'"]');
     // Single destinations are direct links, with no redundant expansion step.
-    for(const id of ['pilotage','sav']){
+    for(const id of ['pilotage','documents','sav']){
       const item=group(id);
       item.classList.add('sm-direct');
       item.querySelector('button').remove();
@@ -201,8 +207,6 @@ dialog.sm-info{width:min(350px,90vw);max-height:85dvh;overflow:auto;box-sizing:b
       toggle.setAttribute('aria-controls',list.id);
       toggle.title=toggle.textContent.trim();
     }
-    group('parc').querySelector('.nav-group-label').textContent='Parc machines';
-    group('stock').querySelector('.nav-group-label').textContent='Stock & showrooms';
     for(const id of ['parc','livraisons']){
       const count=document.createElement('span');
       count.className='sm-count';
@@ -214,17 +218,7 @@ dialog.sm-info{width:min(350px,90vw);max-height:85dvh;overflow:auto;box-sizing:b
     shortcut.innerHTML=svg('M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM15 15h3v3h3v3h-6')+'<span>Scanner QR</span>';
     shortcut.hidden=!scanner;
     shortcut.onclick=()=>{if(mobile)closeMobileMenu();scanner?.click()};
-    group('parc').after(group('livraisons'),shortcut);
-    group('documents').before(group('sav'));
-    const category=(first,label)=>{
-      const heading=document.createElement('div');
-      heading.className='sm-heading';
-      heading.textContent=label;
-      first.before(heading);
-    };
-    category(group('pilotage'),'Principal');
-    category(group('stock'),'Opérations');
-    category(group('documents'),'Ressources');
+    if(!mobile)menu.append(shortcut);
     const empty=document.createElement('p');
     empty.className='sm-empty';
     empty.textContent='Aucun menu trouvé';
@@ -303,7 +297,8 @@ dialog.sm-info{width:min(350px,90vw);max-height:85dvh;overflow:auto;box-sizing:b
       renderInfo();
       dialog.showModal();
     };
-    footer.append(update,status,about,menu.querySelector('.logout-link'));
+    group('settings').querySelector('.nav-group-items').append(about,update,status);
+    footer.append(menu.querySelector('.logout-link'));
     menu.querySelector('.nav-separator').remove();
     host.append(footer);
     const input=host.querySelector('.sm-search input');
@@ -313,7 +308,7 @@ dialog.sm-info{width:min(350px,90vw);max-height:85dvh;overflow:auto;box-sizing:b
       for(const item of groups){
         const parent=normalize(item.querySelector('.nav-group-label')?.textContent||'').includes(q);
         let visible=false;
-        for(const a of item.querySelectorAll('a')){
+        for(const a of item.querySelectorAll('a,.sm-about,.sm-update')){
           const match=parent||normalize(a.textContent).includes(q);
           a.classList.toggle('sm-miss',!match);
           if(match&&!a.hidden&&!a.classList.contains('hidden'))visible=true;
@@ -327,7 +322,7 @@ dialog.sm-info{width:min(350px,90vw);max-height:85dvh;overflow:auto;box-sizing:b
         }
       }
       menu.classList.toggle('sm-filtered',!!q);
-      shortcut.hidden=!scanner||!normalize(shortcut.textContent).includes(q);
+      shortcut.hidden=mobile||!scanner||!normalize(shortcut.textContent).includes(q);
       empty.hidden=!q||found||!shortcut.hidden;
     }
     input.oninput=()=>{filter();menu.scrollTop=0};
@@ -391,7 +386,6 @@ function menuHTML(){
     ${group('pilotage','Accueil',
       link('dashboard.html','Tableau de bord','<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'))}
     ${group('parc','Parc',
-      (window.Capacitor?.isNativePlatform?.()?link('offline-fleet.html','Parc hors ligne','<path d="M3 3l18 18M2 9l3-2m4-2q7-2 13 4M6 13l3-2m6 0 3 2m-9 4 3-2 3 2M12 20h.1"/>'):'')+
       link('chariots.html','Tous les engins','<path d="M3 16l2-7h10l5 4v3"/><path d="M5 16h14"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/><path d="M15 9V5h3v5"/>')+
       link('controle-informations.html','Contrôle des fiches','<path d="M8 3h8l4 4v14H4V3z"/><path d="M8 11h8M8 15h8M8 7h3"/>')+
       link('affectation.html','Affectation commerciale','<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M16 11h6"/>'))}
@@ -408,14 +402,12 @@ function menuHTML(){
       link('preparation-livraison.html','Préparation','<path d="M5 3h14v18H5zM8 12l3 3 5-6"/>')+
       link('planning-livraisons.html','Livraisons','<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M7 2v4M17 2v4M3 9h18"/><path d="M8 13h2M12 13h2M16 13h0M8 17h2M12 17h2"/>'))}
     ${group('documents','Documents',
-      (window.Capacitor?.isNativePlatform?.()?link('dashboard.html?vue=complete','Tableau de bord complet','<path d="M3 3v18h18M8 16v-5m5 5V5m5 11V8"/>'):'')+
-      link('fiche-livraison.html','Fiche de livraison','<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v5h4M9 12h7M9 16h7"/>')+
-      link('historique-impressions.html','Historique des impressions','<path d="M6 3h12v5H6z"/><path d="M6 17H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/><path d="M8 17h8"/>','admin-only-nav hidden'))}
+      link('fiche-livraison.html','Fiche de livraison','<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v5h4M9 12h7M9 16h7"/>'))}
     ${group('sav','SAV',
       link('retours-clients.html','Pannes & retours clients','<path d="M3 12h4l3 8 4-16 3 8h4"/><circle cx="12" cy="12" r="10"/>'))}
-    ${group('administration','Administration',
+    ${group('settings','Paramètres',
       link('gestion.html','Gestion utilisateurs','<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-5 6-5s6 1.7 6 5"/><path d="M17 11a3 3 0 1 0 0-6M17 15c2.4 0 4 1.5 4 4"/>','admin-only-nav hidden')+
-      link('licence.html','Paramètres','<path d="M12 3l2.2 1.5 2.7-.1.8 2.6 2.2 1.6-1 2.5.5 2.7-2.5 1.1-.9 2.5-2.7-.2L12 21l-2.3-1.6-2.7.2-.9-2.5-2.5-1.1.5-2.7-1-2.5L5.3 8.6l.8-2.6 2.7.1L12 3z"/><circle cx="12" cy="12" r="3"/>','admin-only-nav hidden'))}
+      link('licence.html','Gestion de la licence','<path d="M12 3l2.2 1.5 2.7-.1.8 2.6 2.2 1.6-1 2.5.5 2.7-2.5 1.1-.9 2.5-2.7-.2L12 21l-2.3-1.6-2.7.2-.9-2.5-2.5-1.1.5-2.7-1-2.5L5.3 8.6l.8-2.6 2.7.1L12 3z"/><circle cx="12" cy="12" r="3"/>','admin-only-nav hidden'))}
     <div class="nav-separator"></div>
     ${link('#','Déconnexion','<path d="M9 5H4v14h5M13 8l4 4-4 4M17 12H8"/>','logout-link')}
   </div>`;
@@ -424,7 +416,7 @@ function nav(){
   const page=location.pathname.split('/').pop()||'dashboard.html';
   document.querySelectorAll('.nav a').forEach(a=>a.classList.toggle('active',a.getAttribute('href')===page));
   document.querySelectorAll('.nav-group').forEach(group=>{
-    const active=!!group.querySelector('a.active');
+    const active=!!group.querySelector('a.active') || (page==='offline-fleet.html' && group.dataset.navGroup==='parc');
     group.classList.toggle('is-open',active);
     const toggle=group.querySelector('.nav-group-toggle');
     if(toggle)toggle.setAttribute('aria-expanded',active?'true':'false');
@@ -1238,7 +1230,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 document.addEventListener('DOMContentLoaded',()=>{
   const style=document.createElement('style');
   style.textContent=`
-  .nav-group[hidden],.dash-menu .nav-group:not(:has(a:not(.hidden))){display:none!important}
+  .nav-group[hidden],.dash-menu .nav-group:not(:has(a:not(.hidden),.sm-about)){display:none!important}
   .sx-tabs{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 15px;align-items:center}
   .sx-tabs :is(a,button,select),.sx-panel button{background:transparent;color:inherit;border:1px solid #8495aa66;border-radius:10px;padding:9px 13px;font-family:inherit;font-weight:600;font-size:13px;text-decoration:none;cursor:pointer;max-width:100%}
   .sx-tabs [aria-current=page],.sx-tabs [aria-pressed=true]{background:#1956ba!important;color:white!important}
@@ -1262,7 +1254,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   @media print{.sx-tabs,.sx-files{display:none!important}}`;
   document.head.append(style);
   const page=location.pathname.split('/').pop();
-  const families=[['livraisons','Planning'],['stock','Stock']];
+  const families=[['livraisons','Planning'],['stock','Stock'],['parc','Parc']];
   for(const [key,label] of families){
     const links=[...document.querySelectorAll('[data-nav-group="'+key+'"] a')];
     if(!links.some(a=>a.getAttribute('href')===page))continue;

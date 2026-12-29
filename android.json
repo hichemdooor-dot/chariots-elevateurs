@@ -1,20 +1,20 @@
 [
   {
-    "tag_name": "android-v0.1.75",
+    "tag_name": "android-v0.1.76",
     "draft": false,
-    "body": "## Nouveautés\n- Documents et Historique restent dans les onglets. Vérifier et marquer prêt reste dans la barre du bas.\n\nMise à jour Android 0.1.75 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 1fb373fd7888f355be2d45f0b6c9ba62496bfbe0\n\nSHA-256 — 89dd5ea76cadee0ddb149fa4e54bb90ae0cb29a394bf76bdc2da11d9c593a556\n",
+    "body": "## Nouveautés\n- Suivant et Précédent affichent les premiers chariots sous l’en-tête, en cartes et en tableau.\n\nMise à jour Android 0.1.76 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 0702b68bfcd11aa85624a51fc982e6fb698306be\n\nSHA-256 — f4da5b6bbe24a1e17a91ea60c893f5e71a09e9883a07bdda512ce29db5b2e186\n",
     "assets": [
       {
-        "name": "SBI-Android-0.1.75-preview.apk",
+        "name": "SBI-Android-0.1.76-preview.apk",
         "state": "uploaded",
         "size": 33330721,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.75/SBI-Android-0.1.75-preview.apk"
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.76/SBI-Android-0.1.76-preview.apk"
       },
       {
         "name": "SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin",
         "state": "uploaded",
-        "size": 5433756,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.75/SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin"
+        "size": 5433865,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.76/SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin"
       }
     ]
   }

@@ -1,20 +1,20 @@
 [
   {
-    "tag_name": "android-v0.1.84",
+    "tag_name": "android-v0.1.85",
     "draft": false,
-    "body": "## Nouveautés\n- Le menu des actions se ferme quand le tableau défile ou se recharge. Il ne reste plus superposé à une fiche.\n\nMise à jour Android 0.1.84 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 909370d14245a91070efae794ee11addb7a46b37\n\nSHA-256 — 5ea25d9fdb799143ee113d68de0fc9f7833e9fd5032eea86a3a20fbb46025e05\n",
+    "body": "## Nouveautés\n- Installez cet APK pour ajouter le bouton « Relancer SBI » dans À propos. Il apparaîtra dès qu’une mise à jour web sera prête.\n\nMise à jour Android 0.1.85 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 5372b975b873b197f89ef32620ead4f7f5fc9eca\n\nSHA-256 — a7fef9ac0f27040e868d9d5349d628a78e3d2af21f9435a349ef605878dff91d\n",
     "assets": [
       {
-        "name": "SBI-Android-0.1.84-preview.apk",
+        "name": "SBI-Android-0.1.85-preview.apk",
         "state": "uploaded",
         "size": 33334817,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.84/SBI-Android-0.1.84-preview.apk"
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.85/SBI-Android-0.1.85-preview.apk"
       },
       {
-        "name": "SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin",
+        "name": "SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin",
         "state": "uploaded",
-        "size": 5436820,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.84/SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin"
+        "size": 5437120,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.85/SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin"
       }
     ]
   }

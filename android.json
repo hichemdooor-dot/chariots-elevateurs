@@ -1,20 +1,20 @@
 [
   {
-    "tag_name": "android-v0.1.62",
+    "tag_name": "android-v0.1.63",
     "draft": false,
-    "body": "## Nouveautés\n- Distinguish forklift capacities during duplicate detection and stock selection\n\nMise à jour Android 0.1.62 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 433c2eb7cefab461cb8c42fad4159ff94efd7d10\n\nSHA-256 — 060fc4a1169c872d73a021bb1279e353276987b05bd50b0f787b24b80be090ff\n",
+    "body": "## Nouveautés\n- Cover capacity-sensitive forklift matches and refresh test fixtures\n\nMise à jour Android 0.1.63 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 39dce5db13f18e768d3e213f60ee2689d921a795\n\nSHA-256 — 616fdaa0c9cb5e45675ef5f506b091e0e83fe89fb3656feef52c1592b3a5fea3\n",
     "assets": [
       {
-        "name": "SBI-Android-0.1.62-preview.apk",
+        "name": "SBI-Android-0.1.63-preview.apk",
         "state": "uploaded",
         "size": 33224069,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.62/SBI-Android-0.1.62-preview.apk"
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.63/SBI-Android-0.1.63-preview.apk"
       },
       {
         "name": "SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin",
         "state": "uploaded",
-        "size": 5327379,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.62/SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin"
+        "size": 5327371,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.63/SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin"
       }
     ]
   }

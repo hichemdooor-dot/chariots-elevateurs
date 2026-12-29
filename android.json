@@ -1,20 +1,20 @@
 [
   {
-    "tag_name": "android-v0.1.82",
+    "tag_name": "android-v0.1.83",
     "draft": false,
-    "body": "## Nouveautés\n- Dans Parc, touchez « Tableau » pour placer les en-têtes de colonnes juste sous la barre SBI.\n\nMise à jour Android 0.1.82 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — d87e25d487e3045c7fbf37eb619bca73fa0c29ff\n\nSHA-256 — 23b8b7721de73a68964cdd7c66e22143324560972fd30f4e924d4008545f6430\n",
+    "body": "## Nouveautés\n- Dans la fiche, le tonnage sur l’image du chariot suit la capacité choisie.\n\nMise à jour Android 0.1.83 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 33ab3cdd217b8640d5d18fb5d1b334891bd6da7b\n\nSHA-256 — 839522d749a771103c02acc52eaf271a2eb712e63221fa4f3b4b08793fdad605\n",
     "assets": [
       {
-        "name": "SBI-Android-0.1.82-preview.apk",
+        "name": "SBI-Android-0.1.83-preview.apk",
         "state": "uploaded",
         "size": 33330721,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.82/SBI-Android-0.1.82-preview.apk"
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.83/SBI-Android-0.1.83-preview.apk"
       },
       {
         "name": "SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin",
         "state": "uploaded",
-        "size": 5436236,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.82/SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin"
+        "size": 5436659,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.83/SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin"
       }
     ]
   }

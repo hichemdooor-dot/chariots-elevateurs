@@ -1,20 +1,20 @@
 [
   {
-    "tag_name": "android-v0.1.71",
+    "tag_name": "android-v0.1.72",
     "draft": false,
-    "body": "## Nouveautés\n- Mon travail aujourd’hui et suivi de production sur ordinateur, mobile et APK\n\nMise à jour Android 0.1.71 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 82880a19d254cbfa5a30007beaeddf9575d45d01\n\nSHA-256 — 0cbe618a08ea2609a22238ef9e84d85508b94fece913328186282e914ef7f7a6\n",
+    "body": "## Nouveautés\n- Fiche chariot · contrôles facultatifs synchronisés et prochaine action\n\nMise à jour Android 0.1.72 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 847cc6b10851b332b98267657cd265f467e7f8b4\n\nSHA-256 — 6cc264494d83dec14d50842d4117af6e6b0bcb1cfdb4cbc648582577c81647fb\n",
     "assets": [
       {
-        "name": "SBI-Android-0.1.71-preview.apk",
+        "name": "SBI-Android-0.1.72-preview.apk",
         "state": "uploaded",
-        "size": 33326469,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.71/SBI-Android-0.1.71-preview.apk"
+        "size": 33330721,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.72/SBI-Android-0.1.72-preview.apk"
       },
       {
         "name": "SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin",
         "state": "uploaded",
-        "size": 5429424,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.71/SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin"
+        "size": 5434187,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.72/SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin"
       }
     ]
   }

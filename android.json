@@ -1,20 +1,20 @@
 [
   {
-    "tag_name": "android-v0.1.80",
+    "tag_name": "android-v0.1.81",
     "draft": false,
-    "body": "## Nouveautés\n- Tableau mobile compact avec châssis fixe, puis série, capacité, mât et moteur.\n- Le menu « Aller à… » permet de rejoindre une colonne. SBI mémorise la vue Cartes ou Tableau sur mobile.\n\nMise à jour Android 0.1.80 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — ae8e4c46fcbf3c5f71ac469348b6a30153db2055\n\nSHA-256 — 67b26f086c9c9e57ef6443d210bb682a45edd4ca5902c3f411686bbba655325a\n",
+    "body": "## Nouveautés\n- Le menu et « À propos de SBI » affichent le numéro de version APK sans la mention « preview ».\n\nMise à jour Android 0.1.81 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — fe3f52b92eea2b6f29721fef97901231c8c96afa\n\nSHA-256 — 8735f28a90f101bbc4a0627ed78c26629e68c0d5e231517e3e211b13d3b6ed8b\n",
     "assets": [
       {
-        "name": "SBI-Android-0.1.80-preview.apk",
+        "name": "SBI-Android-0.1.81-preview.apk",
         "state": "uploaded",
         "size": 33330721,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.80/SBI-Android-0.1.80-preview.apk"
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.81/SBI-Android-0.1.81-preview.apk"
       },
       {
         "name": "SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin",
         "state": "uploaded",
-        "size": 5436126,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.80/SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin"
+        "size": 5436070,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.81/SBI-Web-ee2456a14abaf4ba5ffddf9fde8941a721057e0334da166ffa22ab45c65e6b62.bin"
       }
     ]
   }

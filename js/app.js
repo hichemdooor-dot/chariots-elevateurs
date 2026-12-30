@@ -4287,35 +4287,11 @@ async function detailPage(){
     const shareButton=document.createElement('button');
     shareButton.id='shareChariot';shareButton.type='button';shareButton.className='btn light';
     shareButton.textContent='Partager';shareButton.setAttribute('aria-label','Partager la fiche de ce chariot');
-    shareButton.addEventListener('click',async()=>{
-      if(shareButton.disabled)return;
+    shareButton.addEventListener('click',()=>{
       if(!requireValidLicense()||!requireAdmin())return;
-      shareButton.disabled=true;shareButton.textContent='Création du lien…';
-      try{
-        const {data,error}=await supabaseClient.functions.invoke('sbi-share-chariot',{body:{action:'create',qr_id:current.qr_id}});
-        if(error)throw error;
-        if(!data?.token)throw new Error(data?.error||'Le lien de partage n’a pas pu être créé.');
-        const shareUrl=new URL('chariot.html',location.href);
-        shareUrl.searchParams.set('id',current.qr_id);
-        shareUrl.searchParams.set('token',data.token);
-        shareUrl.searchParams.set('v',Date.now().toString(36));
-        const title='SBI — '+chariotReference(current);
-        const text='Fiche détaillée du chariot '+chariotReference(current)+' · BENOUATAS INDUSTRIE';
-        if(navigator.share){
-          try{await navigator.share({title,text,url:shareUrl.toString()})}
-          catch(e){if(e?.name!=='AbortError')throw e}
-        }else if(navigator.clipboard?.writeText){
-          await navigator.clipboard.writeText(shareUrl.toString());
-          alert('Lien public copié. Il expire dans 90 jours.');
-        }else{
-          window.prompt('Copiez le lien public du chariot :',shareUrl.toString());
-        }
-      }catch(error){
-        console.error('Partage de la fiche SBI impossible',error);
-        alert(error?.message||'Impossible de créer le lien de partage. Vérifiez la configuration du service.');
-      }finally{
-        shareButton.disabled=false;shareButton.textContent='Partager';
-      }
+      if(!window.SbiChariotShare)return alert('Partage indisponible. Rechargez la fiche.');
+      // The Android build replaces this base with the public SBI site.
+      window.SbiChariotShare.open(supabaseClient,current.qr_id,new URL('chariot.html',location.href));
     });
     detailActions.appendChild(shareButton);
   }

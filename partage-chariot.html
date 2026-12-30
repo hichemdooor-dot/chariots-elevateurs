@@ -11,6 +11,7 @@
 <meta name="theme-color" content="#123b63">
 <title>Fiche chariot — BENOUATAS INDUSTRIE</title>
 <style>
+#state[hidden],#content[hidden]{display:none!important}
 :root{color-scheme:light;--navy:#123b63;--blue:#1769aa;--muted:#63758a;--line:#dce5ee;--bg:#f3f7fb}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:#18334d;font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
 .top{height:64px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 max(18px,calc((100% - 1040px)/2));gap:14px}
@@ -37,6 +38,9 @@ button{font:inherit}.btn{border:0;border-radius:10px;padding:11px 16px;backgroun
 @media(max-width:650px){.top{height:58px}.wrap{margin:18px auto 38px}.grid{grid-template-columns:1fr;gap:11px}.panel{padding:15px}.rows{grid-template-columns:1fr 1fr}.kv{padding:9px 0}.head{margin-bottom:13px}.actions{width:100%}.actions .btn{flex:1}}
 @media(max-width:380px){.rows{grid-template-columns:1fr}.kv:nth-child(2){border-top:1px solid #edf1f5}.kv:first-child{border-top:0}}
 </style>
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="css/chariot-share.css?v=1">
+<script src="js/chariot-share.js?v=1"></script>
 </head>
 <body>
 <header class="top"><div class="brand">SBI<small>BENOUATAS INDUSTRIE</small></div><span class="sub">Fiche publique</span></header>
@@ -58,10 +62,10 @@ button{font:inherit}.btn{border:0;border-radius:10px;padding:11px 16px;backgroun
 </div>
 </main>
 <script>
-const SUPABASE_URL="https://hkakedonludcqgjjzkei.supabase.co";
+const SUPABASE_URL="https://hkakedonludcqjgjzkei.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_AQWeYHI3Xli_1iBKVr9EPg_8L8PR-Hc";
 const stateEl=document.getElementById("state"),contentEl=document.getElementById("content");
-const token=new URLSearchParams(location.search).get("token")||"";
+const token=new URLSearchParams(location.hash.slice(1)).get("token")||new URLSearchParams(location.search).get("token")||"";
 let shareTitle="Fiche chariot SBI";
 function value(v){return v===null||v===undefined||String(v).trim()===""?"—":String(v).trim()}
 function addRows(targetId,items){
@@ -88,6 +92,17 @@ async function load(){
     const result=await response.json().catch(()=>({}));
     if(!response.ok||!result.chariot)throw new Error(result.error||"Cette fiche n’est pas disponible.");
     const c=result.chariot;
+    if(result.audience==="client"||result.audience==="production"){
+      shareTitle="SBI · Fiche "+(result.audience==="client"?"client":"production");
+      document.title=shareTitle;
+      const sheet=document.createElement("div");
+      SbiChariotShare.render(sheet,result);
+      contentEl.querySelector(".head").firstElementChild.remove();
+      contentEl.querySelector(".grid").replaceWith(sheet);
+      contentEl.querySelector(".observations").remove();
+      stateEl.hidden=true;contentEl.hidden=false;
+      return;
+    }
     const special=/GERBEUR|TRANSPALETTE/i.test(String(c.engine||""));
     const reference=c.chassis||c.serial_number||"Chariot SBI";
     shareTitle=reference+" · "+(String(c.client||"").trim()||"Client non renseigné");
@@ -121,6 +136,8 @@ async function copy(){
 }
 document.getElementById("shareLink").addEventListener("click",share);
 document.getElementById("copyLink").addEventListener("click",copy);
+window.addEventListener("hashchange",()=>location.reload());
+window.addEventListener("pageshow",e=>{if(e.persisted)location.reload()});
 load();
 </script>
 <script src="js/button-icons.js?v=68.0" defer></script></body>

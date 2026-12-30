@@ -1,38 +1,15 @@
-# SBI — Public Chariot Sharing
+# Sharing a forklift record
 
-This function creates signed, read-only public links for individual chariot records.
-
-## Security model
-
-- Only a signed-in SBI administrator can create a link (the existing SBI admin email or `sbi_role=admin` metadata).
-- Public readers need only the signed token; they cannot query Supabase tables directly through this page.
-- Tokens are HMAC-SHA-256 signed and expire after 90 days.
-- The function reads one chariot by `qr_id` using the service role and returns an explicit allowlist of detail fields, plus the commercial assignment and current delivery plan reconstructed from that chariot's existing `maintenance` records.
-- No database schema, table, policy, or RLS change is required.
-- Links are not individually revocable before expiry in this first version. Deleting the chariot makes the link return not found.
-
-## One-time deployment
-
-Generate a strong secret (at least 32 characters) and set it in the existing Supabase project:
+Apply the migration in `supabase/migrations/20261230161000_manage_chariot_shares.sql` before deploying this function. Retain the existing SBI_SHARE_SIGNING_SECRET (at least 32 characters) across deployments. Never expose it or a service key to the browser.
 
 ```sh
-openssl rand -hex 32
-supabase secrets set SBI_SHARE_SIGNING_SECRET=<generated-secret>
 supabase functions deploy sbi-share-chariot --no-verify-jwt
+node --test tests/chariot-share.test.cjs
 ```
 
-Supabase supplies `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` to Edge Functions. Do not expose the service-role key in the browser.
+The public view validates the signed token inside the function. All management and preview operations validate the administrator session and current SBI status. The share registry uses RLS with no direct access for anonymous or signed-in clients. It stores identifiers, audience and timestamps, without bearer URLs or copies of business records.
 
-The `--no-verify-jwt` flag is required because the public page must reach the function without a user session. The function itself verifies administrator identity for the `create` action and verifies the HMAC token for the `view` action.
-
-## Validation
-
-The branch workflow checks:
-- Existing `js/app.js` syntax.
-- Public page inline JavaScript syntax.
-- Edge Function TypeScript via `deno check`.
-- No schema, migration, or RLS file changes.
-
-## Privacy note
-
-Anyone holding a valid link can view the fields in `SHARE_FIELDS`, including customer name and observations. Share links only with intended recipients.
+- Client links show technical details and the recorded delivery date when present.
+- Production links also include stock, status and open observations. Free text may contain personal information. Review it before sharing.
+- Anyone with the URL can see the current values until expiration or revocation. Expiry is measured from creation or the latest duration change. Expired and revoked links cannot be reactivated. PDFs are independent copies.
+- Older app builds can still create 90-day full links. These appear as Fiche complète and can be revoked individually. Links issued before the registry cannot be listed individually. Revoke them together per QR using the legacy control. They otherwise retain their original scope and expiration.

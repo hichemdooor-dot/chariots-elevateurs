@@ -414,6 +414,7 @@ function menuHTML(){
       link('transfert-parcs.html','Transfert entre les parcs','<path d="M4 7h13l-3-3M20 17H7l3 3M17 7l3 3-3 3M7 17l-3-3 3-3"/>')+
       link('inventaire-stock.html','Inventaire du stock','<path d="M5 4h14v16H5z"/><path d="m8 11 2 2 5-5M8 17h8"/>'))}
     ${group('commercial','Production',
+      link('production.html?gestion','Parc Production','<path d="M3 17V9h6V4h5l3 6v7m-8-8v8M20 3v16h3"/><circle cx="6" cy="18" r="2"/><circle cx="14" cy="18" r="2"/>','production-owner hidden')+
       link('modification-production.html','Modification production','<path d="M4 7h16v10H4z"/><path d="M8 17v3M16 17v3M7 4h10M9 8l2 2 4-4"/>','admin-only-nav hidden')+
       link('demande-fourches.html','Demande de fourches','<path d="M5 3v18M5 8h13v4H5M18 8v4M18 12v8M15 20h6"/>')+
       link('documents-production.html','Fiches de production & essais','<path d="M7 3h8l4 4v14H5V3z"/><path d="M15 3v5h4M8 12h8M8 16h8"/>'))}
@@ -970,6 +971,17 @@ document.addEventListener('DOMContentLoaded',()=>{
   });
   document.querySelectorAll('[data-nav]').forEach(x=>{
     x.innerHTML=menuHTML();
+    const production=x.querySelector('.production-owner');
+    const adminLink=x.querySelector('a[href="modification-production.html"]');
+    if(production && adminLink){
+      const showProduction=()=>{
+        const owner=typeof currentUser!=='undefined' && currentUser && typeof ADMIN_EMAIL!=='undefined'
+          && String(currentUser.email||'').toLowerCase()===ADMIN_EMAIL.toLowerCase();
+        production.classList.toggle('hidden',!owner || adminLink.classList.contains('hidden'));
+      };
+      new MutationObserver(showProduction).observe(adminLink,{attributes:true,attributeFilter:['class']});
+      showProduction();
+    }
     // Admin-only links must be available in the shared navigation on every page,
     // not only through dashboard quick actions. The final role check still lives
     // in app.js; this simply syncs the freshly-rendered menu as soon as the

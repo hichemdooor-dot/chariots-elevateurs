@@ -1,115 +1,482 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Parc Production · SBI</title>
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Parc Production · SBI</title>
+<script>
+try {
+ const st=localStorage.getItem('sbi-remember-login-v2')==='false'?sessionStorage:localStorage
+ const uid=JSON.parse(st.getItem('sbi-supabase-auth')||'null')?.user?.id
+ const key='sbi-industrial-theme'
+ const theme=(uid&&(localStorage.getItem(key+':'+uid+':pending')||localStorage.getItem(key+':'+uid)))||localStorage.getItem(key)
+ document.documentElement.classList.toggle('dark',theme?theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches)
+} catch {}
+</script>
 <style>
-:root{color-scheme:light dark;--bg:#eff3f7;--panel:white;--text:#162b41;--line:#d1dce6;--accent:#095ea1}
-@media(prefers-color-scheme:dark){:root{--bg:#0d1721;--panel:#192938;--text:#ecf5ff;--line:#405568;--accent:#1764a4}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui;overflow-wrap:anywhere}
-main{max-width:760px;margin:auto;padding:calc(18px + env(safe-area-inset-top)) 14px 80px}h1{font-size:24px}h2{font-size:18px;margin:0}header,.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between}
-article,section{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
-input,select,textarea,button,a{border-radius:10px;padding:11px;font:inherit;color:inherit;border:1px solid var(--line);background:var(--panel);max-width:100%}
-input,select,textarea{width:100%;margin:8px 0}a,button,summary{cursor:pointer;font-weight:600}button{background:var(--accent);color:white;border:none}button:disabled{opacity:.6}summary{padding:8px 0}small{display:block;margin:8px 0}strong{background:#dceefe;color:#184879;padding:5px 9px;border-radius:8px}strong[data-s="Bloqué"]{background:#ffe2dd;color:#902916}strong[data-s="Terminé"]{background:#daf6e6;color:#075634}
-#message{position:sticky;top:0;background:var(--panel);color:light-dark(#982919,#ffb8a9)}#message:not(:empty){padding:12px}p{white-space:pre-wrap}
-</style></head><body><main>
-<header><h1>Parc Production</h1><a id="back" href="index.html">Retour</a></header>
-<div id="message" role="alert"></div>
-<section id="login" hidden><h2>Mes missions</h2><form id="enter"><input id="code" autocomplete="current-password" type="password" placeholder="Code personnel" required><button>Se connecter</button></form></section>
-<div id="board" hidden>
-<div class="row"><b id="who"></b><button id="refresh">Actualiser</button></div>
-<section id="admin" hidden>
-<details id="accounts"><summary>Comptes de production</summary>
-<form id="create"><input id="label" required maxlength="70" placeholder="Nom du technicien"><button>Créer un compte</button></form>
-<div id="secret" hidden><p>Transmettez ce code en privé. Il ne sera affiché qu’une fois.</p><input id="key" readonly><button id="copy">Copier</button> <button id="hide">Masquer</button></div><div id="people"></div></details>
-<form id="assign" hidden><h2 id="target"></h2><select id="worker" required aria-label="Technicien"></select><textarea id="note" required maxlength="800" placeholder="Travaux à réaliser, sans données client"></textarea><button>Attribuer ce chariot</button></form>
-</section>
-<select id="filter" aria-label="État"><option>Missions actives</option><option>À traiter</option><option>En cours</option><option>Bloqué</option><option>Terminé</option></select>
-<div id="jobs"></div></div></main>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{--bg:#eff3f8;--card:#fff;--ink:#142c46;--soft:#516780;--line:#d8e1ec;--blue:#115bbb;--link:#135cb7;--field:#f4f7fb;--red:#af332f;--green:#067250;--gold:#975705;--shadow:0 3px 10px #162f4a08}
+.dark{color-scheme:dark;--bg:#0c1520;--card:#152537;--ink:#f1f6ff;--soft:#aec2da;--line:#30455c;--field:#102032;--blue:#2266c5;--link:#8dc1ff;--red:#ff9389;--green:#63deaf;--gold:#ffca71;--shadow:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif;overflow-wrap:anywhere}
+main,header>div{width:min(100%,1000px);margin:auto;padding:0 16px}
+main{padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+header{background:#102b49;color:white;padding:calc(16px + env(safe-area-inset-top)) 0 18px;border-bottom:3px solid #367ed1}
+header>div,.bar,.tools,.actions{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.bar,.tools,.actions{flex-wrap:wrap}
+.brand{flex:1;min-width:0}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(18px,4vw,23px);letter-spacing:-.5px}
+h2{font-size:19px;letter-spacing:-.35px}
+h3{font-size:17px}
+small,.muted,time{font-size:13px;color:var(--soft)}
+header small{color:#b6d4f7}
+button,a,input,select,textarea{font:inherit;color:inherit;border-radius:11px;min-height:44px;padding:10px 13px;border:1px solid var(--line);background:var(--card);max-width:100%}
+button,a{display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:14px;font-weight:650;cursor:pointer;text-decoration:none;line-height:1.3}
+button:active,a:active{transform:translateY(1px)}
+button:disabled{opacity:.52;cursor:wait}
+:focus-visible{outline:3px solid #4594ff;outline-offset:2px}
+.primary{background:var(--blue);color:white;border-color:transparent}
+.danger{color:var(--red)}
+.icon{width:44px;padding:0;flex:none}
+header .icon{color:white;background:#ffffff0d;border-color:#ffffff35}
+svg{display:block;width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+input,select,textarea{width:100%;background:var(--field);font-size:16px;min-width:0}
+textarea{display:block;resize:vertical;min-height:82px}
+label{display:grid;gap:6px;font-weight:600;font-size:14px}
+label input,label textarea{font-weight:400}
+.stack{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0}
+.card,dialog,.job{background:var(--card);border:1px solid var(--line);border-radius:17px;box-shadow:var(--shadow)}
+.card{padding:18px;margin-top:16px}
+#login{max-width:400px;margin:clamp(24px,8vh,86px) auto;padding:26px}
+.lift{background:#dfedff;color:#1256ad;width:60px;height:60px;padding:10px;border-radius:16px}
+#board{padding-top:16px}
+.tools{justify-content:flex-start}
+.tools button{flex:1}
+#stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+[data-status]{--tone:var(--link)}
+[data-status="Bloqué"]{--tone:var(--red)}
+[data-status="En cours"]{--tone:var(--gold)}
+[data-status="Terminé"],[data-status="Validé"]{--tone:var(--green)}
+[data-status="Retiré"]{--tone:var(--soft)}
+.stat{flex-direction:column;align-items:flex-start;gap:3px;padding:12px;color:var(--tone);min-height:74px;box-shadow:var(--shadow)}
+.stat b{font-size:24px;line-height:1.15;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px}
+.stat[aria-pressed=true]{border-color:var(--tone);box-shadow:inset 0 0 0 1px var(--tone);background:color-mix(in srgb,var(--tone) 9%,var(--card))}
+.search{position:relative;flex:1}
+.search svg{position:absolute;left:12px;top:13px;color:var(--soft)}
+.search input{padding-left:38px;background:var(--card)}
+#scope{width:auto;max-width:42%;font-size:14px}
+#jobs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,355px),1fr));gap:12px}
+.job{padding:15px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.job .bar{align-items:flex-start}
+.job h3{flex:1;min-width:110px}
+.badge{font-size:12px;font-weight:700;border-radius:20px;padding:5px 10px;background:color-mix(in srgb,var(--tone) 11%,var(--card));color:var(--tone);white-space:nowrap}
+.badge:before{content:"";display:inline-block;width:7px;height:7px;background:currentColor;border-radius:50%;margin-right:6px}
+.job p,dialog p{white-space:pre-wrap}
+.job p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.job .footer{margin-top:auto;border-top:1px solid var(--line);padding-top:11px;align-items:center}
+.footer small{flex:1}
+.quote,.panel{background:var(--field);padding:12px;border-radius:10px}
+.quote{font-size:14px;border-left:3px solid var(--tone)}
+#empty{text-align:center;padding:36px 10px}
+#notice{position:fixed;inset:auto 16px calc(20px + env(safe-area-inset-bottom));width:fit-content;max-width:calc(100% - 32px);background:#102b49;color:white;border:1px solid #5982ac;border-radius:12px;padding:12px 16px;margin:auto;z-index:3}
+#notice:empty,.error:empty{display:none}
+.error{color:var(--red);font-weight:600}
+dialog{color:inherit;width:min(520px,100%);max-height:90dvh;padding:18px;overscroll-behavior:contain}
+dialog::backdrop{background:#05142499}
+body:has(dialog[open]){overflow:hidden}
+dialog h2{flex:1;min-width:130px}
+.actions{justify-content:flex-start;gap:8px}
+.actions button{flex:auto}
+#people>div,#history>div{padding:11px 0;border-top:1px solid var(--line)}
+#history>div:first-child{border:0}
+#history p{margin-top:5px}
+#choices button{justify-content:flex-start;text-align:left}
+#thumb{width:68px;height:54px;object-fit:cover;border-radius:9px}
+#image{display:block;max-width:100%;max-height:72dvh;margin:auto}
+#viewer{width:min(900px,100%)}
+@media(max-width:560px){
+ main,header>div{padding-inline:12px}
+ #stats{gap:6px}.stat{padding:9px 7px;min-height:65px}.stat span{font-size:clamp(11px,3.2vw,13px)}
+ .tools button{padding-inline:7px;font-size:13px}
+ dialog{margin:auto 0 0;width:100%;max-width:100%;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+ #login{padding:19px}
+}
+</style></head>
+<body>
+<header><div>
+<a id="back" href="index.html" class="icon" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M19 12H5m7-7-7 7 7 7"/></svg></a>
+<div class="brand"><small id="who">SBI · Accès technicien</small><h1>Parc Production</h1></div>
+<button id="refresh" hidden class="icon" aria-label="Actualiser"><svg viewBox="0 0 24 24"><path d="M20 9a8 8 0 1 0 0 6m0-12v6h-6"/></svg></button>
+</div></header>
+<main>
+<div id="notice" role="status"></div>
+<section id="login" class="card stack" hidden>
+<svg class="lift" viewBox="0 0 40 40"><path d="M3 28V16h11V5h8l5 12v11M14 16v9m0-8h13M8 16v-5M3 28h2m8 0h6m8 0h4M31 4v27h7"/><circle cx="9" cy="29" r="4"/><circle cx="23" cy="29" r="4"/></svg>
+<h2>Mes missions</h2><p class="muted">Utilisez le code personnel remis par votre responsable.</p>
+<form id="enter" class="stack"><label>Code personnel<input id="code" autocomplete="current-password" type="password" autocapitalize="none" required></label>
+<button class="primary">Se connecter</button></form></section>
+<div id="board" class="stack" hidden>
+<div id="admin" class="tools" hidden>
+<button class="primary" id="add">＋ Attribuer un chariot</button>
+<button id="team"><svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="3"/><path d="M2 20v-2a7 6 0 0 1 14 0v2m0-16a3 3 0 0 1 0 6m2 3q4 1 4 7"/></svg>Techniciens</button></div>
+<div id="stats"></div>
+<div class="bar"><div class="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
+<input type="search" id="find" aria-label="Rechercher une mission" placeholder="Châssis, série…"></div>
+<select id="scope" aria-label="Liste des missions"><option>Actives</option></select></div>
+<div class="bar"><h2 id="heading">Missions</h2><small id="sync"></small></div>
+<div id="jobs"></div><p id="empty" class="muted" hidden></p>
+</div>
+</main>
+<dialog id="accounts" aria-labelledby="teamTitle"><div class="stack">
+<div class="bar"><h2 id="teamTitle">Comptes de production</h2><button class="icon" data-close aria-label="Fermer">✕</button></div>
+<form id="create" class="stack"><label>Nom du technicien<input id="label" maxlength="70" required></label><button class="primary">Créer un compte</button></form>
+<div id="secret" class="panel stack" hidden><p>Copiez ce code maintenant et transmettez-le en privé. Il ne sera plus visible à la fermeture.</p><input id="key" aria-label="Code personnel" readonly><div class="actions"><button id="copy">Copier</button><button id="hide">Masquer</button></div></div>
+<div id="people"></div><button id="continue" class="primary" hidden>Attribuer ce chariot</button>
+<p class="error" role="alert"></p></div></dialog>
+<dialog id="assignment" aria-labelledby="assignTitle"><div class="stack">
+<div class="bar"><h2 id="assignTitle">Nouvelle mission</h2><button class="icon" data-close aria-label="Fermer">✕</button></div>
+<form id="assign" class="stack">
+<label>Chariot<input id="lookup" type="search" autocomplete="off" placeholder="Châssis ou numéro de série"></label>
+<div id="choices" class="stack"></div>
+<label>Technicien<select id="worker" required></select></label>
+<label>Travaux à réaliser<textarea required id="note" maxlength="800" placeholder="Décrivez les travaux sans données client."></textarea></label>
+<p class="error" role="alert"></p><button class="primary">Attribuer le chariot</button></form>
+</div></dialog>
+<dialog id="mission" aria-labelledby="machine"><div class="stack">
+<div class="bar"><h2 id="machine"></h2><button class="icon" data-close aria-label="Fermer">✕</button></div>
+<div id="details" class="stack"></div>
+<div id="editor" class="stack">
+<label>Commentaire<textarea id="comment" autocomplete="off" maxlength="800" placeholder="Message ou motif du blocage"></textarea></label>
+<div class="actions"><input id="file" type="file" accept="image/*" hidden><button id="attach"><svg viewBox="0 0 24 24"><path d="M2 7h5l2-3h6l2 3h5v13H2Z"/><circle cx="12" cy="13" r="4"/></svg>Photo</button><img id="thumb" hidden alt="Photo jointe"><button id="remove" hidden>Enlever</button><button id="send">Envoyer</button></div>
+<div class="actions" id="steps"></div></div>
+<p class="error" role="alert"></p><h3>Historique</h3><div id="history"></div></div></dialog>
+<dialog id="viewer" aria-label="Photo de la mission"><div class="bar"><h2>Photo</h2><button class="icon" data-close aria-label="Fermer">✕</button></div><img id="image" alt="Photo de la mission"></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="maintenance-config.js?v=7"></script><script src="js/app.js?v=20261228-issues"></script>
 <script>
 (async()=>{
-const el=id=>document.getElementById(id), params=new URLSearchParams(location.search), qr=params.get('qr'), manager=params.has('gestion')
-let pass=null, rows=[], busy=false
-function node(tag,text,parent){const n=document.createElement(tag);n.textContent=text;parent.append(n);return n}
-function button(text,parent,click){const b=node('button',text,parent);b.type='button';b.onclick=click}
+'use strict'
+const $=id=>document.getElementById(id)
+const params=new URLSearchParams(location.search), manager=params.has('gestion'), qr=params.get('qr')
+const states=['À traiter','En cours','Bloqué','Terminé'], closed=j=>['Validé','Retiré'].includes(j.state)
+const active=j=>!closed(j), name=j=>j.chassis||j.qr||'Chariot archivé'
+const format=(...values)=>values.filter(Boolean).join(' · ')
+const info=j=>format(j.serial&&'Série '+j.serial,j.capacity,j.mast,j.engine)
+const stamp=at=>new Date(at).toLocaleString('fr-FR',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})
+const normalize=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()
+let rows=[],workers=[],pass=null,selected='',state='',busy=false,first=true,editing='',jpeg='',encoding=false
+let noticeTimer,searchTimer,lookupVersion=0,pictureVersion=0,sessionVersion=0
+function node(tag,text,parent,cls=''){
+ const el=document.createElement(tag)
+ el.className=cls;el.textContent=text;parent.append(el)
+ return el
+}
+function button(text,parent,handler,cls=''){
+ const el=node('button',text,parent,cls)
+ el.type='button';el.onclick=handler
+ return el
+}
+function notice(text){
+ clearTimeout(noticeTimer);$('notice').textContent=text
+ noticeTimer=setTimeout(()=>$('notice').textContent='',5200)
+}
+function error(text){
+ const line=document.querySelector('dialog[open] .error')
+ if(line)line.textContent=text
+ else notice(text)
+}
+function badge(j,parent){
+ const b=node('span',j.state,parent,'badge')
+ b.dataset.status=j.state
+}
+function resetFilter(){
+ state='';$('scope').selectedIndex=0;$('find').value=''
+}
 function render(){
- const out=el('jobs'), filter=el('filter');out.replaceChildren()
- for(const j of rows){
- if(filter.selectedIndex===0?['Retiré','Validé'].includes(j.state):filter.value!==j.state)continue
- const card=node('article','',out), head=node('div','',card);head.className='row'
- node('h2',j.chassis||j.qr||'Chariot archivé',head)
- node('strong',j.state,head).dataset.s=j.state
- node('small',[j.worker,j.type,j.serial&&'Série '+j.serial,j.capacity,j.mast,j.height,j.engine].filter(Boolean).join(' · '),card)
- node('p',j.instruction,card)
- const history=node('details','',card)
- node('summary','Historique ('+j.history.length+')',history)
- for(const e of j.history)node('small',new Date(e.at).toLocaleString('fr-FR')+' · '+e.by+' · '+e.state+' '+(e.note||''),history)
- const last=j.history.at(-1);if(last.note)node('p',last.by+' — '+last.note,card)
- if(['Validé','Retiré'].includes(j.state))continue
- const field=node('textarea','',card);field.placeholder='Commentaire ou motif du blocage';field.maxLength=800
- const actions=node('div','',card);actions.className='row'
- button('Commenter',actions,()=>field.value.trim()?run('comment',{id:j.id,note:field.value}):field.focus())
- const choices=manager?(j.state==='Terminé'?['Validé','À traiter','Retiré']:['Retiré']):({'À traiter':['En cours','Bloqué'],'En cours':['Bloqué','Terminé'],'Bloqué':['En cours']}[j.state]||[])
- for(const state of choices)button(({Validé:'Valider',Retiré:'Retirer','À traiter':'Renvoyer','En cours':'Démarrer',Bloqué:'Signaler un blocage',Terminé:'Terminer'})[state],actions,()=>{
- if(state==='Bloqué'&&!field.value.trim()){field.focus();el('message').textContent='Précisez le motif du blocage.';return}
- if(['Retiré','Validé'].includes(state)&&!confirm('Confirmer et retirer ce chariot de la liste du technicien ?'))return
- run('status',{id:j.id,state,note:field.value})
- })
+ const stats=$('stats'),jobs=$('jobs'),scope=$('scope')
+ stats.replaceChildren();jobs.replaceChildren()
+ for(const status of states){
+  const btn=button('',stats,()=>{
+   state=state===status?'':status;scope.selectedIndex=0;render()
+  },'stat')
+  btn.dataset.status=status
+  btn.setAttribute('aria-pressed',String(state===status))
+  node('b',rows.filter(j=>j.state===status).length,btn)
+  node('span',status,btn)
  }
- if(!out.children.length)node('p','Aucune mission dans cette liste.',out)
+ const q=normalize($('find').value)
+ const priority=j=>j.state==='Bloqué'?0:manager&&j.state==='Terminé'?1:j.qr===qr?2:3
+ const list=rows.filter(j=>(scope.selectedIndex?j.state===scope.value:state?j.state===state:active(j))
+  && normalize(format(j.chassis,j.qr,j.serial,j.worker,j.instruction,j.engine,j.capacity)).includes(q))
+ if(!scope.selectedIndex)list.sort((a,b)=>priority(a)-priority(b))
+ $('heading').textContent=(state|| (scope.selectedIndex?scope.value:manager?'Missions':'Mes missions'))+' ('+list.length+')'
+ $('empty').hidden=!!list.length
+ $('empty').textContent=q||scope.selectedIndex||state?'Aucune mission pour ce filtre.':manager?'Attribuez un chariot pour commencer.':'Aucune mission en attente.'
+ for(const j of list){
+  const card=node('article','',jobs,'job'),head=node('div','',card,'bar')
+  card.dataset.status=j.state
+  node('h3',name(j),head);badge(j,head)
+  node('small',info(j),card)
+  node('p',j.instruction,card)
+  const last=j.history.at(-1)
+  if(last.note||last.photo)node('p',last.by+' · '+(last.note||'Photo jointe'),card,'quote')
+  const foot=node('div','',card,'bar footer')
+  node('small',format(manager&&j.worker,stamp(last.at)),foot)
+  const label=manager&&j.state==='Terminé'?'À valider':j.state==='Bloqué'?'Voir le blocage':'Ouvrir'
+  button(label+' →',foot,()=>openJob(j),closed(j)?'':'primary')
+ }
 }
-async function run(op='list',args={}){
- if(busy)return
- busy=true;el('message').textContent=''
+function drawTeam(){
+ const old=$('worker').value
+ $('people').replaceChildren()
+ $('worker').replaceChildren(new Option('Choisir un technicien',''))
+ for(const w of workers){
+  $('worker').add(new Option(w.label,w.id))
+  const line=node('div','',$('people'),'bar')
+  node('b',w.label,line)
+  button('Désactiver',line,()=>{
+   if(confirm('Désactiver '+w.label+' et retirer ses missions en cours ?'))run('disable',{worker:w.id})
+  },'danger')
+ }
+ if(workers.some(w=>w.id===old))$('worker').value=old
+ $('continue').hidden=!workers.length
+}
+function clearPhoto(){
+ pictureVersion++;jpeg='';encoding=false;$('file').value=''
+ $('thumb').removeAttribute('src');$('thumb').hidden=$('remove').hidden=true
+ $('attach').disabled=false
+}
+function drawJob(j){
+ $('machine').textContent=name(j)
+ const details=$('details'),steps=$('steps'),history=$('history')
+ details.replaceChildren();steps.replaceChildren();history.replaceChildren()
+ const line=node('div','',details,'bar')
+ badge(j,line);node('b',j.worker,line)
+ node('small',format(j.type,info(j),j.height&&'Hauteur '+j.height),details)
+ node('p',j.instruction,details,'panel')
+ const latest=j.history.at(-1)
+ if(latest.note)node('p',latest.by+' · '+latest.note,details)
+ $('editor').hidden=closed(j)
+ const choices=manager?(j.state==='Terminé'?['Validé','À traiter','Retiré']:['Retiré']):
+  ({'À traiter':['En cours','Bloqué'],'En cours':['Terminé','Bloqué'],'Bloqué':['En cours']}[j.state]||[])
+ for(const next of choices){
+  const label={'Validé':'Valider','À traiter':'Renvoyer','Retiré':'Retirer','En cours':j.state==='Bloqué'?'Reprendre':'Démarrer','Bloqué':'Signaler un blocage','Terminé':'Terminer'}[next]
+  button(label,steps,()=>submitJob(next),['Retiré','Bloqué'].includes(next)?'danger':next==='À traiter'?'':'primary')
+ }
+ for(const e of [...j.history].reverse()){
+  const entry=node('div','',history)
+  node('b',e.by+' · '+e.state,entry)
+  node('small',' · '+stamp(e.at),entry)
+  if(e.note)node('p',e.note,entry)
+  if(e.photo)button('Voir la photo',entry,()=>showPhoto(j.id,e.photo))
+ }
+}
+function openJob(j){
+ editing=j.id;$('comment').value='';clearPhoto()
+ drawJob(j);$('mission').showModal();$('mission').scrollTop=0
+}
+function submitJob(next){
+ const note=$('comment').value.trim()
+ if(encoding)return error('Compression de la photo en cours.')
+ if(!note&&(next==='Bloqué'||(!next&&!jpeg))){
+  $('comment').focus();return error(next?'Précisez le motif du blocage.':'Ajoutez un commentaire ou une photo.')
+ }
+ if(['Validé','Retiré'].includes(next)&&!confirm('Confirmer et retirer ce chariot de la liste du technicien ?'))return
+ run(next?'status':'comment',{id:editing,state:next,note,jpeg:jpeg||null})
+}
+async function showPhoto(id,photo){
  try{
- const {data,error}=await supabaseClient.rpc('sbi_production_work',{op,args,pass})
- if(error||data?.manager!==manager){
- if(error?.code==='23505')throw Error(op==='create'?'Nom déjà utilisé.':'Ce chariot a déjà une mission active.')
- if(op==='list'||(!manager&&error?.code==='P0001')){rows=[];el('jobs').replaceChildren();el('board').hidden=true;el('login').hidden=manager;pass=null}
- throw Error(manager?'Accès administrateur requis ou opération indisponible.':'Accès refusé ou mission indisponible. Vérifiez le code et actualisez.')
- }
- el('login').hidden=true;el('board').hidden=false;el('who').textContent=data.label||'Suivi des missions'
- if(manager){
- el('admin').hidden=false
- if(data.token){el('copy').textContent='Copier';el('secret').hidden=false;el('key').value=data.token;el('label').value=''}
- const people=el('people'), select=el('worker'), old=select.value
- people.replaceChildren();select.replaceChildren(new Option('Choisir un technicien',''))
- for(const w of data.workers||[]){
- select.add(new Option(w.label,w.id));const r=node('p','',people);r.className='row';node('span',w.label,r)
- button('Désactiver',r,()=>confirm('Désactiver ce compte et retirer ses missions ?')&&run('disable',{worker:w.id}))
- }
- select.value=old||''
- el('accounts').open=!data.workers?.length||op==='create'
- el('target').textContent='Chariot '+qr
- el('assign').hidden=!qr||!data.workers?.length||(data.jobs||[]).some(j=>j.qr===qr&&!['Retiré','Validé'].includes(j.state))
- if(op==='assign')el('note').value=''
- }
- const fresh=data.jobs||[]
- if(op!=='list'||!el('jobs').children.length||JSON.stringify(rows)!==JSON.stringify(fresh)){
-  rows=fresh;render()
- }
- }catch(e){el('message').textContent=e.message}finally{busy=false}
+  const {data,error:err}=await rpc('photo',{photo})
+  if(editing!==id||!$('mission').open)return
+  if(err||!data?.jpeg)throw Error()
+  $('image').src='data:image/jpeg;base64,'+data.jpeg
+  $('viewer').showModal()
+ }catch{error('Photo indisponible.')}
 }
-el('enter').onsubmit=e=>{e.preventDefault();pass=el('code').value.trim();el('code').value='';run()}
-el('refresh').onclick=()=>run()
-el('create').onsubmit=e=>{e.preventDefault();run('create',{label:el('label').value.trim()})}
-el('copy').onclick=async()=>{
- try{await navigator.clipboard.writeText(el('key').value);el('copy').textContent='Copié'}
- catch{el('key').select()}
+$('file').onchange=async()=>{
+ const file=$('file').files[0];if(!file)return
+ clearPhoto()
+ const version=pictureVersion
+ encoding=$('attach').disabled=true
+ const url=URL.createObjectURL(file)
+ try{
+  const image=new Image();image.src=url;await image.decode()
+  if(version!==pictureVersion)return
+  const canvas=document.createElement('canvas')
+  for(const max of [1440,1080,800,600]){
+   const scale=Math.min(1,max/Math.max(image.naturalWidth,image.naturalHeight))
+   canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale))
+   canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height)
+   const data=canvas.toDataURL('image/jpeg',.78)
+   if(data.startsWith('data:image/jpeg;base64,')&&data.length<=320023){
+    jpeg=data.split(',')[1];$('thumb').src=data;$('thumb').hidden=$('remove').hidden=false
+    return
+   }
+  }
+  throw Error()
+ }catch{if(version===pictureVersion)error('Photo illisible ou trop volumineuse. Essayez une autre image.')}
+ finally{URL.revokeObjectURL(url);if(version===pictureVersion)encoding=$('attach').disabled=false}
 }
-el('hide').onclick=()=>{el('secret').hidden=true;el('key').value=''}
-el('assign').onsubmit=e=>{e.preventDefault();run('assign',{qr,worker:el('worker').value,note:el('note').value})}
-el('filter').onchange=render
+const rpc=(op,args)=>supabaseClient.rpc('sbi_production_work',{op,args,pass})
+function choose(m){
+ selected=m.qr;$('lookup').value=name(m)
+ $('choices').replaceChildren()
+ node('small',format(info(m),m.qr),$('choices'))
+}
+async function lookup(args){
+ const version=++lookupVersion,box=$('choices')
+ box.textContent='Recherche…'
+ try{
+  const {data,error:err}=await rpc('machines',args)
+  if(version!==lookupVersion)return
+  if(err)throw Error()
+  box.replaceChildren()
+  if(!data.machines?.length){box.textContent='Aucun chariot disponible.';return}
+  if(args.qr)return choose(data.machines[0])
+  for(const m of data.machines)button(format(name(m),info(m)),box,()=>choose(m))
+ }catch{if(version===lookupVersion)box.textContent='Recherche indisponible. Réessayez.'}
+}
+function assign(preselect=false){
+ $('note').value=''
+ if(!workers.length)return $('accounts').showModal()
+ selected='';$('lookup').value='';$('choices').replaceChildren()
+ $('assignment').showModal()
+ if(preselect&&qr)lookup({qr})
+}
+$('lookup').oninput=()=>{
+ clearTimeout(searchTimer);lookupVersion++;selected=''
+ const note=$('lookup').value.trim()
+ $('choices').textContent=note.length<2?'Saisissez au moins deux caractères.':'Recherche…'
+ if(note.length>=2)searchTimer=setTimeout(()=>lookup({note}),250)
+}
+function exit(){
+ sessionVersion++;pass=null;first=true;rows=[];workers=[];editing=''
+ for(const d of document.querySelectorAll('dialog[open]'))d.close()
+ for(const id of ['jobs','details','history','people'])$(id).replaceChildren()
+ clearPhoto();$('comment').value='';$('key').value='';$('image').removeAttribute('src')
+ $('who').textContent='SBI · Accès technicien';$('board').hidden=$('refresh').hidden=true
+ $('login').hidden=manager;resetFilter()
+}
+async function run(op='list',args={},quiet=false){
+ if(busy){if(!quiet)error('Actualisation en cours. Réessayez dans un instant.');return}
+ if(!quiet)for(const line of document.querySelectorAll('dialog .error'))line.textContent=''
+ busy=true
+ const version=sessionVersion
+ const source=document.activeElement
+ if(!quiet&&source?.tagName==='BUTTON')source.disabled=true
+ try{
+  const {data,error:err}=await rpc(op,args)
+  if(version!==sessionVersion)return
+  if(err||data?.manager!==manager){
+   if(err?.code==='23505')return error(op==='create'?'Nom déjà utilisé.':'Ce chariot est déjà attribué.')
+   if(err?.message==='Limite de photos atteinte')return error('Maximum de 8 photos par mission.')
+   if(err?.message==='Accès refusé'||err?.message==='Licence inactive'||data&&data.manager!==manager){
+    exit();return notice(manager?'Accès réservé au responsable.':'Accès refusé. Vérifiez votre code personnel.')
+   }
+   if(err?.message==='Mission indisponible'){$('mission').close();setTimeout(()=>run(),0);return notice('Mission indisponible.')}
+   throw Error()
+  }
+  const fresh=data.jobs||[],changed=JSON.stringify(fresh)!==JSON.stringify(rows)
+  const initial=first;first=false
+  if(!initial&&op==='list'&&changed){
+   const update=fresh.find(j=>!rows.some(prev=>prev.id===j.id&&prev.history.length===j.history.length))
+   notice(update?format(name(update),update.state,update.history.at(-1).by):'Missions mises à jour')
+  }
+  $('login').hidden=true;$('board').hidden=$('refresh').hidden=false
+  $('who').textContent=manager?'SBI · Responsable':'SBI · '+data.label
+  $('sync').textContent='À jour à '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})
+  rows=fresh
+  if(manager){
+   $('admin').hidden=false
+   if(initial||JSON.stringify(data.workers||[])!==JSON.stringify(workers)){
+    workers=data.workers||[];drawTeam()
+   }
+   if(data.token){
+    $('secret').hidden=false;$('key').value=data.token;$('label').value='';$('copy').textContent='Copier'
+    $('worker').value=workers.find(w=>w.label===args.label)?.id||''
+   }
+   if(op==='assign'){
+    $('assignment').close();$('note').value='';resetFilter();notice('Mission attribuée')
+   }
+  }
+  if(op==='status'||op==='comment'){
+   $('mission').close();notice(op==='status'?'État mis à jour':'Message envoyé')
+  }else if(editing&&$('mission').open&&changed){
+   const job=rows.find(j=>j.id===editing)
+   if(!job||closed(job)&&!$('editor').hidden){
+    $('viewer').close();$('mission').close()
+   }else drawJob(job)
+  }
+  if(initial||changed||op==='assign')render()
+  if(op==='create'&&!$('accounts').open)$('accounts').showModal()
+  if(initial&&manager){
+   const existing=qr&&rows.find(j=>j.qr===qr&&active(j))
+   if(existing)openJob(existing)
+   else if(qr||!workers.length)assign(true)
+  }
+ }catch{
+  $('sync').textContent='Synchronisation à vérifier'
+  if(!quiet)error('Opération indisponible. Vérifiez la connexion et actualisez.')
+  if(first&&manager)$('refresh').hidden=false
+ }finally{
+  busy=false
+  if(!quiet&&source?.tagName==='BUTTON')source.disabled=false
+ }
+}
+for(const btn of document.querySelectorAll('[data-close]'))btn.onclick=()=>btn.closest('dialog').close()
+for(const dlg of document.querySelectorAll('dialog'))dlg.addEventListener('close',()=>{
+ const line=dlg.querySelector('.error');if(line)line.textContent=''
+})
+$('mission').onclose=()=>{editing='';clearPhoto();$('comment').value='';$('history').replaceChildren();$('details').replaceChildren()}
+$('viewer').onclose=()=>$('image').removeAttribute('src')
+$('assignment').onclose=()=>{clearTimeout(searchTimer);lookupVersion++}
+$('accounts').onclose=()=>$('hide').click()
+$('team').onclick=()=>$('accounts').showModal()
+$('add').onclick=()=>assign()
+$('continue').onclick=()=>{$('accounts').close();assign(!!qr&&!rows.some(j=>j.qr===qr&&active(j)))}
+$('send').onclick=()=>submitJob()
+$('attach').onclick=()=>$('file').click()
+$('remove').onclick=clearPhoto
+$('scope').onchange=()=>{state='';render()}
+$('find').oninput=render
+$('enter').onsubmit=e=>{
+ e.preventDefault();if(busy)return
+ pass=$('code').value.trim();$('code').value='';run()
+}
+$('refresh').onclick=()=>run()
+$('create').onsubmit=e=>{
+ e.preventDefault()
+ if(!$('secret').hidden)return error('Copiez et masquez le code précédent.')
+ if(!$('label').value.trim())return error('Saisissez le nom du technicien.')
+ run('create',{label:$('label').value.trim()})
+}
+$('copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText($('key').value);$('copy').textContent='Copié'}
+ catch{$('key').select()}
+}
+$('hide').onclick=()=>{$('secret').hidden=true;$('key').value=''}
+$('assign').onsubmit=e=>{
+ e.preventDefault()
+ if(!selected)return error('Sélectionnez un chariot dans la liste.')
+ if(!$('note').value.trim())return error('Décrivez les travaux à réaliser.')
+ run('assign',{qr:selected,worker:$('worker').value,note:$('note').value.trim()})
+}
+function poll(){
+ if(!first&&!document.hidden&&!busy)run('list',{},true)
+}
+window.setInterval(poll,30000)
+document.addEventListener('visibilitychange',poll)
+window.addEventListener('pagehide',exit)
+window.addEventListener('pageshow',e=>{if(manager&&e.persisted)location.reload()})
 if(manager){
- for(const s of ['Validé','Retiré'])el('filter').add(new Option(s,s))
- if(qr)el('back').href='chariot.html?id='+encodeURIComponent(qr)
- window.addEventListener('pagehide',()=>{el('hide').onclick();el('board').hidden=true})
- window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+ $('back').href=qr?'chariot.html?id='+encodeURIComponent(qr):'dashboard.html'
+ for(const status of ['Validé','Retiré'])$('scope').add(new Option(status,status))
  if(await session())await run()
 }else{
- el('login').hidden=false
- el('back').textContent='Quitter'
- window.setInterval(()=>{if(pass&&!document.hidden&&!busy&&!document.querySelector('article textarea:focus'))run()},30000)
- document.addEventListener('visibilitychange',()=>{if(pass&&!document.hidden)run()})
- window.addEventListener('pagehide',()=>{pass=null;rows=[];el('jobs').replaceChildren();el('board').hidden=true;el('login').hidden=false})
+ $('login').hidden=false;$('back').setAttribute('aria-label','Quitter')
 }
 })()
-</script></body></html>
+</script>
+</body></html>

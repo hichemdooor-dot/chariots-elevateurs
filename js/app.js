@@ -5885,9 +5885,11 @@ async function deliveryPlanningPage(){
       }
     }
     const admin=isAdmin();
-    visiblePlans=rows;syncSelection();
+    visiblePlans=rows;
     els.list.innerHTML=summary+(rows.length?rows.map((p,index)=>{const c=getMachine(p.qr);const isNearest=!planningFiltersActive&&viewMode==='upcoming'&&index===0;const actionHtml=admin&&!isDelivered(c)?`<div class="delivery-actions">${eligible(p)?'<label class="sbi-select-plan"><input type="checkbox" data-select-plan="'+esc(p.id)+'" '+(selection.has(p.id)?'checked':'')+'> Sélectionner</label>':''}<button class="btn light delivery-move-btn" type="button" data-move-plan="${esc(p.id)}" aria-label="Déplacer la livraison">Déplacer</button>${eligible(p)?`<button class="btn deliver-plan-btn" type="button" data-deliver-plan="${esc(p.qr)}" data-plan-id="${esc(p.id)}">Livrer</button>`:''}<button class="btn light" type="button" data-edit="${esc(p.id)}">Modifier</button><button class="btn light" type="button" data-delete="${esc(p.id)}">Supprimer</button></div>`:`<div class="delivery-actions delivery-readonly-label"><span class="badge">Lecture seule</span></div>`;return `<div class="delivery-row delivery-row-clickable ${isNearest?'delivery-list-nearest':''} ${admin?'':'delivery-row-readonly'}" draggable="${admin&&!isDelivered(c)?'true':'false'}" data-plan-row-id="${esc(p.id)}" title="${admin?'Cliquer sur les informations du chariot pour ouvrir sa fiche • Cliquer ailleurs pour modifier la livraison • Glisser vers un autre jour ou utiliser « Déplacer »':'Consultation du planning (lecture seule)'}"><div class="delivery-time"><span class="delivery-drag-hint" aria-hidden="true">${admin?'↕':'•'}</span>${esc(p.time||'—')}</div><a class="delivery-main delivery-chariot-card-link" href="chariot.html?id=${encodeURIComponent(c?.qr_id||p.qr||'')}&amp;from=planning" aria-label="Ouvrir la fiche du chariot ${esc(c?.chassis||p.qr||'Chariot')}"><div class="delivery-title">${esc(c?.chassis||p.qr||'Chariot')}</div>${planInfo(p,c)}<div class="delivery-meta">${esc(c?.engine||'—')} · ${esc(fmtCapacity(c?.capacity))} · ${esc(c?.client||'Sans client')}</div><div class="delivery-meta"><strong>Couleur :</strong> ${esc(c?.color||'—')}</div>${p.driver?`<div class="delivery-meta"><strong>Chauffeur :</strong> ${esc(p.driver)}</div>`:''}${p.destination?`<div class="delivery-meta"><strong>Destination :</strong> ${esc(p.destination)}</div>`:''}${p.note?`<div class="delivery-meta">${esc(p.note)}</div>`:''}</a>${actionHtml}</div>`}).join(''):`<div class="delivery-empty">${emptyMessage}</div>`);
+    syncSelection();
     els.list.querySelectorAll('[data-select-plan]').forEach(box=>box.onchange=()=>{
+      if(sending)return syncSelection();
       const p=visiblePlans.find(p=>p.id===box.dataset.selectPlan);
       if(!p||!eligible(p))return renderList();
       if(box.checked)selection.set(p.id,signature(p));else selection.delete(p.id);
@@ -6127,9 +6129,32 @@ async function deliveryPlanningPage(){
   let visiblePlans=[],sending=false;
   const signature=p=>JSON.stringify([p.eventId,getMachine(p.qr)?.updated_at]);
   const eligible=p=>sbiCanSelect(p,getMachine(p.qr));
+  const selectAllReady=document.getElementById('selectAllReady');
+  const readyCount=document.getElementById('readyPlanCount');
+  selectAllReady?.addEventListener('change',()=>{
+    if(sending||!isAdmin())return syncSelection();
+    selection.clear();
+    if(selectAllReady.checked){
+      for(const p of visiblePlans)if(eligible(p))selection.set(p.id,signature(p));
+    }
+    syncSelection();
+  });
   function syncSelection(){
-    const valid=new Set(visiblePlans.filter(eligible).filter(p=>selection.get(p.id)===signature(p)).map(p=>p.id));
+    const ready=isAdmin()?visiblePlans.filter(eligible):[];
+    const valid=new Set(ready.filter(p=>selection.get(p.id)===signature(p)).map(p=>p.id));
     for(const id of selection.keys())if(!valid.has(id))selection.delete(id);
+    els.list.querySelectorAll('[data-select-plan]').forEach(box=>{
+      box.checked=selection.has(box.dataset.selectPlan);
+      box.disabled=sending;
+    });
+    if(selectAllReady){
+      selectAllReady.closest('.sbi-select-ready').hidden=!isAdmin()||!visiblePlans.length;
+      selectAllReady.disabled=sending||!ready.length;
+      selectAllReady.checked=ready.length>0&&selection.size===ready.length;
+      selectAllReady.indeterminate=selection.size>0&&!selectAllReady.checked;
+      readyCount.textContent=ready.length===0?'Aucun chariot prêt à livrer':
+        ready.length===1?'1 chariot prêt à livrer':ready.length+' chariots prêts à livrer';
+    }
     groupButton.disabled=sending||!selection.size;
     groupButton.textContent=sending?'Enregistrement…':'Livrer la sélection ('+selection.size+')';
   }

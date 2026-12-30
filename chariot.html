@@ -53,6 +53,14 @@ html[data-profile-state="pending"]::view-transition-new(root) {animation:none;op
     try {
       // detailPage already checks the session, role and maintenance state.
       if ((await detailPage()) === false) return;
+      if (String(currentUser?.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase() && !document.getElementById("productionLink")) {
+        const production = document.createElement('a');
+        production.id = 'productionLink';
+        production.className = 'btn light';
+        production.textContent = 'Parc Production';
+        production.href = 'production.html?gestion&qr=' + encodeURIComponent(new URLSearchParams(location.search).get('id') || '');
+        document.getElementById('edit')?.after(production);
+      }
       const id = params.get('id');
       const redirecting = id && CHARIOTS.some(c => c.assigned_from === id);
       await prepareStockAssignment();

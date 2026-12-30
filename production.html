@@ -1,0 +1,115 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Parc Production · SBI</title>
+<style>
+:root{color-scheme:light dark;--bg:#eff3f7;--panel:white;--text:#162b41;--line:#d1dce6;--accent:#095ea1}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1721;--panel:#192938;--text:#ecf5ff;--line:#405568;--accent:#1764a4}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui;overflow-wrap:anywhere}
+main{max-width:760px;margin:auto;padding:calc(18px + env(safe-area-inset-top)) 14px 80px}h1{font-size:24px}h2{font-size:18px;margin:0}header,.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+article,section{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+input,select,textarea,button,a{border-radius:10px;padding:11px;font:inherit;color:inherit;border:1px solid var(--line);background:var(--panel);max-width:100%}
+input,select,textarea{width:100%;margin:8px 0}a,button,summary{cursor:pointer;font-weight:600}button{background:var(--accent);color:white;border:none}button:disabled{opacity:.6}summary{padding:8px 0}small{display:block;margin:8px 0}strong{background:#dceefe;color:#184879;padding:5px 9px;border-radius:8px}strong[data-s="Bloqué"]{background:#ffe2dd;color:#902916}strong[data-s="Terminé"]{background:#daf6e6;color:#075634}
+#message{position:sticky;top:0;background:var(--panel);color:light-dark(#982919,#ffb8a9)}#message:not(:empty){padding:12px}p{white-space:pre-wrap}
+</style></head><body><main>
+<header><h1>Parc Production</h1><a id="back" href="index.html">Retour</a></header>
+<div id="message" role="alert"></div>
+<section id="login" hidden><h2>Mes missions</h2><form id="enter"><input id="code" autocomplete="current-password" type="password" placeholder="Code personnel" required><button>Se connecter</button></form></section>
+<div id="board" hidden>
+<div class="row"><b id="who"></b><button id="refresh">Actualiser</button></div>
+<section id="admin" hidden>
+<details id="accounts"><summary>Comptes de production</summary>
+<form id="create"><input id="label" required maxlength="70" placeholder="Nom du technicien"><button>Créer un compte</button></form>
+<div id="secret" hidden><p>Transmettez ce code en privé. Il ne sera affiché qu’une fois.</p><input id="key" readonly><button id="copy">Copier</button> <button id="hide">Masquer</button></div><div id="people"></div></details>
+<form id="assign" hidden><h2 id="target"></h2><select id="worker" required aria-label="Technicien"></select><textarea id="note" required maxlength="800" placeholder="Travaux à réaliser, sans données client"></textarea><button>Attribuer ce chariot</button></form>
+</section>
+<select id="filter" aria-label="État"><option>Missions actives</option><option>À traiter</option><option>En cours</option><option>Bloqué</option><option>Terminé</option></select>
+<div id="jobs"></div></div></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="maintenance-config.js?v=7"></script><script src="js/app.js?v=20261228-issues"></script>
+<script>
+(async()=>{
+const el=id=>document.getElementById(id), params=new URLSearchParams(location.search), qr=params.get('qr'), manager=params.has('gestion')
+let pass=null, rows=[], busy=false
+function node(tag,text,parent){const n=document.createElement(tag);n.textContent=text;parent.append(n);return n}
+function button(text,parent,click){const b=node('button',text,parent);b.type='button';b.onclick=click}
+function render(){
+ const out=el('jobs'), filter=el('filter');out.replaceChildren()
+ for(const j of rows){
+ if(filter.selectedIndex===0?['Retiré','Validé'].includes(j.state):filter.value!==j.state)continue
+ const card=node('article','',out), head=node('div','',card);head.className='row'
+ node('h2',j.chassis||j.qr||'Chariot archivé',head)
+ node('strong',j.state,head).dataset.s=j.state
+ node('small',[j.worker,j.type,j.serial&&'Série '+j.serial,j.capacity,j.mast,j.height,j.engine].filter(Boolean).join(' · '),card)
+ node('p',j.instruction,card)
+ const history=node('details','',card)
+ node('summary','Historique ('+j.history.length+')',history)
+ for(const e of j.history)node('small',new Date(e.at).toLocaleString('fr-FR')+' · '+e.by+' · '+e.state+' '+(e.note||''),history)
+ const last=j.history.at(-1);if(last.note)node('p',last.by+' — '+last.note,card)
+ if(['Validé','Retiré'].includes(j.state))continue
+ const field=node('textarea','',card);field.placeholder='Commentaire ou motif du blocage';field.maxLength=800
+ const actions=node('div','',card);actions.className='row'
+ button('Commenter',actions,()=>field.value.trim()?run('comment',{id:j.id,note:field.value}):field.focus())
+ const choices=manager?(j.state==='Terminé'?['Validé','À traiter','Retiré']:['Retiré']):({'À traiter':['En cours','Bloqué'],'En cours':['Bloqué','Terminé'],'Bloqué':['En cours']}[j.state]||[])
+ for(const state of choices)button(({Validé:'Valider',Retiré:'Retirer','À traiter':'Renvoyer','En cours':'Démarrer',Bloqué:'Signaler un blocage',Terminé:'Terminer'})[state],actions,()=>{
+ if(state==='Bloqué'&&!field.value.trim()){field.focus();el('message').textContent='Précisez le motif du blocage.';return}
+ if(['Retiré','Validé'].includes(state)&&!confirm('Confirmer et retirer ce chariot de la liste du technicien ?'))return
+ run('status',{id:j.id,state,note:field.value})
+ })
+ }
+ if(!out.children.length)node('p','Aucune mission dans cette liste.',out)
+}
+async function run(op='list',args={}){
+ if(busy)return
+ busy=true;el('message').textContent=''
+ try{
+ const {data,error}=await supabaseClient.rpc('sbi_production_work',{op,args,pass})
+ if(error||data?.manager!==manager){
+ if(error?.code==='23505')throw Error(op==='create'?'Nom déjà utilisé.':'Ce chariot a déjà une mission active.')
+ if(op==='list'||(!manager&&error?.code==='P0001')){rows=[];el('jobs').replaceChildren();el('board').hidden=true;el('login').hidden=manager;pass=null}
+ throw Error(manager?'Accès administrateur requis ou opération indisponible.':'Accès refusé ou mission indisponible. Vérifiez le code et actualisez.')
+ }
+ el('login').hidden=true;el('board').hidden=false;el('who').textContent=data.label||'Suivi des missions'
+ if(manager){
+ el('admin').hidden=false
+ if(data.token){el('copy').textContent='Copier';el('secret').hidden=false;el('key').value=data.token;el('label').value=''}
+ const people=el('people'), select=el('worker'), old=select.value
+ people.replaceChildren();select.replaceChildren(new Option('Choisir un technicien',''))
+ for(const w of data.workers||[]){
+ select.add(new Option(w.label,w.id));const r=node('p','',people);r.className='row';node('span',w.label,r)
+ button('Désactiver',r,()=>confirm('Désactiver ce compte et retirer ses missions ?')&&run('disable',{worker:w.id}))
+ }
+ select.value=old||''
+ el('accounts').open=!data.workers?.length||op==='create'
+ el('target').textContent='Chariot '+qr
+ el('assign').hidden=!qr||!data.workers?.length||(data.jobs||[]).some(j=>j.qr===qr&&!['Retiré','Validé'].includes(j.state))
+ if(op==='assign')el('note').value=''
+ }
+ const fresh=data.jobs||[]
+ if(op!=='list'||!el('jobs').children.length||JSON.stringify(rows)!==JSON.stringify(fresh)){
+  rows=fresh;render()
+ }
+ }catch(e){el('message').textContent=e.message}finally{busy=false}
+}
+el('enter').onsubmit=e=>{e.preventDefault();pass=el('code').value.trim();el('code').value='';run()}
+el('refresh').onclick=()=>run()
+el('create').onsubmit=e=>{e.preventDefault();run('create',{label:el('label').value.trim()})}
+el('copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText(el('key').value);el('copy').textContent='Copié'}
+ catch{el('key').select()}
+}
+el('hide').onclick=()=>{el('secret').hidden=true;el('key').value=''}
+el('assign').onsubmit=e=>{e.preventDefault();run('assign',{qr,worker:el('worker').value,note:el('note').value})}
+el('filter').onchange=render
+if(manager){
+ for(const s of ['Validé','Retiré'])el('filter').add(new Option(s,s))
+ if(qr)el('back').href='chariot.html?id='+encodeURIComponent(qr)
+ window.addEventListener('pagehide',()=>{el('hide').onclick();el('board').hidden=true})
+ window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+ if(await session())await run()
+}else{
+ el('login').hidden=false
+ el('back').textContent='Quitter'
+ window.setInterval(()=>{if(pass&&!document.hidden&&!busy&&!document.querySelector('article textarea:focus'))run()},30000)
+ document.addEventListener('visibilitychange',()=>{if(pass&&!document.hidden)run()})
+ window.addEventListener('pagehide',()=>{pass=null;rows=[];el('jobs').replaceChildren();el('board').hidden=true;el('login').hidden=false})
+}
+})()
+</script></body></html>

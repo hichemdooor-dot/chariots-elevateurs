@@ -1,20 +1,20 @@
 [
   {
-    "tag_name": "android-v0.1.96",
+    "tag_name": "android-v0.1.97",
     "draft": false,
-    "body": "## Nouveautés\n- Planning · retirer l’avis de disponibilité des chauffeurs du formulaire de livraison\n\nMise à jour Android 0.1.96 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 17f0774d24f4838837bb1e8997be7f573387a78c\n\nSHA-256 — f3d5248ef43ea97714ce4f52f153557dd78ecf1301f5952b64e9ca9b1e18a99a\n",
+    "body": "## Nouveautés\n- Planning · trier les chariots par livraison prévue, afficher client, statut et stock et exclure les chariots bloqués\n\nMise à jour Android 0.1.97 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 94520b4661c4628666b5d4bf8ff08872ca079d94\n\nSHA-256 — 5f77f219312d161594ff3fb07ec8154d53a2e9fb319c0b41625e90a6e945dc48\n",
     "assets": [
       {
-        "name": "SBI-Android-0.1.96-preview.apk",
+        "name": "SBI-Android-0.1.97-preview.apk",
         "state": "uploaded",
         "size": 33351436,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.96/SBI-Android-0.1.96-preview.apk"
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.97/SBI-Android-0.1.97-preview.apk"
       },
       {
         "name": "SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin",
         "state": "uploaded",
-        "size": 5455231,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.96/SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin"
+        "size": 5455812,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.97/SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin"
       }
     ]
   }

@@ -1,20 +1,20 @@
 [
   {
-    "tag_name": "android-v0.1.90",
+    "tag_name": "android-v0.1.91",
     "draft": false,
-    "body": "## Nouveautés\n- Keep delivery sheet specifications and editor controls clear of the fixed print bar\n\nMise à jour Android 0.1.90 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 5cc451b645a42528c0b1a9e27f658cbb833f804e\n\nSHA-256 — d20265c1655710f3102f8a99a427cb6af8df327d9b16697bcd66052fb1713f36\n",
+    "body": "## Nouveautés\n- Parc Production : missions mobiles, recherche, photos privées et suivi des blocages\n\nMise à jour Android 0.1.91 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 3fad24a273b18a91fadf7e7bd57db108c25c9f28\n\nSHA-256 — bd08359b00a149daedd06633453b296b516bb456c699ca988e63c5039f99801d\n",
     "assets": [
       {
-        "name": "SBI-Android-0.1.90-preview.apk",
+        "name": "SBI-Android-0.1.91-preview.apk",
         "state": "uploaded",
-        "size": 33338988,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.90/SBI-Android-0.1.90-preview.apk"
+        "size": 33343084,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.91/SBI-Android-0.1.91-preview.apk"
       },
       {
         "name": "SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin",
         "state": "uploaded",
-        "size": 5442705,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.90/SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin"
+        "size": 5448521,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.91/SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin"
       }
     ]
   }

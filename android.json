@@ -1,20 +1,20 @@
 [
   {
-    "tag_name": "android-v0.1.88",
+    "tag_name": "android-v0.1.89",
     "draft": false,
-    "body": "## Nouveautés\n- Parc Production : comptes individuels, missions attribuées et accès privé aux chariots\n\nMise à jour Android 0.1.88 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 877139b416236afb23dc1961125349f36860731c\n\nSHA-256 — e4b9127f47065c4ba91c9b341160d8d70ba07d69d4713a94f9be1595388b945a\n",
+    "body": "## Nouveautés\n- Keep SBI production print margins white over the Android WebView background\n\nMise à jour Android 0.1.89 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 4c62e7f12dfa333c85299dc2062ee423f6252c1f\n\nSHA-256 — 769c4e53fa16fd2f185a17617c7f5fad0121eaf95b077c0568939c854f8b3f36\n",
     "assets": [
       {
-        "name": "SBI-Android-0.1.88-preview.apk",
+        "name": "SBI-Android-0.1.89-preview.apk",
         "state": "uploaded",
         "size": 33338988,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.88/SBI-Android-0.1.88-preview.apk"
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.89/SBI-Android-0.1.89-preview.apk"
       },
       {
         "name": "SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin",
         "state": "uploaded",
-        "size": 5442499,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.88/SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin"
+        "size": 5442553,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.89/SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin"
       }
     ]
   }

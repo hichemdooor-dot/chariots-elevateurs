@@ -27,7 +27,7 @@
 <style>
 /* Fiche autonome : aucun en-tête de navigation du site */
 *{box-sizing:border-box}body{margin:0;background:#e9edf1;color:#111;font-family:Arial,sans-serif}.toolbar{max-width:1100px;margin:12px auto;display:flex;justify-content:flex-end;gap:8px;padding:0 12px}.toolbar button,.toolbar a{border:0;border-radius:8px;padding:10px 14px;background:#15345b;color:white;text-decoration:none;font-weight:700;cursor:pointer}.toolbar a{background:#fff;color:#15345b;border:1px solid #cbd5df}.manual-layout{display:block;min-width:0;width:100%;margin:0;padding:0}.manual-panel{display:block;max-width:none;min-width:0;width:100%;margin:0;background:#fff;border:1px solid #d5dbe2;border-radius:12px;padding:12px}.sheet-column{min-width:0;width:100%;background:#fff;border:1px solid #d5dbe2;border-radius:10px;padding:10px;box-shadow:0 2px 8px #0000000b}.sheet-heading{font-size:12px;font-weight:800;letter-spacing:.05em;color:#667085;margin-bottom:8px}.sheet-viewport{position:relative;width:100%;aspect-ratio:297/210;overflow:hidden;background:#fff;border:1px solid #d5dbe2}.sheet-viewport #sheet{position:absolute!important;left:0!important;top:0!important;width:1122px!important;height:794px!important;min-height:794px!important;max-height:794px!important;margin:0!important;padding:11px 19px!important;transform-origin:top left!important;box-shadow:none!important;border:0!important;border-radius:0!important;overflow:hidden!important}.manual-panel.open{display:block}@media screen and (min-width:901px){body{display:grid;grid-template-columns:minmax(280px,30%) minmax(0,1fr);column-gap:14px;align-items:start;padding:0 12px}.toolbar{grid-column:1/-1;max-width:none;width:100%;padding:0;margin:12px 0}.manual-layout{grid-column:1;grid-row:2}.sheet-column{grid-column:2;grid-row:2}.manual-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.size-controls{grid-template-columns:repeat(2,minmax(0,1fr))}}.manual-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.manual-grid label{display:block;font-size:12px;font-weight:700;margin-bottom:3px;color:#15345b}.manual-grid input,.manual-grid select{width:100%;padding:7px 9px;border:1px solid #cbd5df;border-radius:7px;font:14px Arial;min-height:36px}.manual-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.size-and-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px;margin-top:12px;padding-top:12px;border-top:1px solid #e1e6eb}.size-and-actions .size-controls{margin-top:0;padding-top:0;border-top:0}.size-and-actions .toolbar{display:flex;flex-direction:column;justify-content:center;gap:8px;margin:0;padding:0}.size-and-actions .toolbar a,.size-and-actions .toolbar button{white-space:nowrap}.size-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px;margin-top:12px;padding-top:12px;border-top:1px solid #e1e6eb}.size-controls>div{min-width:0;display:flex;flex-direction:column;align-items:stretch}.size-controls label{display:block;min-width:0;font-size:12px;font-weight:700;line-height:1.3;color:#15345b;margin-bottom:4px;overflow-wrap:anywhere;word-break:normal}.size-controls .size-value{display:block;font-size:12px;line-height:1.3;color:#667085;font-weight:400;white-space:normal}.size-controls input[type=range]{display:block;width:100%;min-width:0;max-width:100%;min-height:24px;margin:7px 0 0;padding:0;accent-color:#15345b}.manual-actions button{border:0;border-radius:7px;padding:10px 13px;background:#15345b;color:#fff;font-weight:700;cursor:pointer}.brand{height:25mm;flex:0 0 25mm;width:calc(100% + 10mm);min-width:0;margin-left:-5mm;margin-right:-5mm;background:#fff;display:flex;align-items:center;justify-content:center;padding:1mm 2mm 2mm;border-bottom:1mm solid #d71920;overflow:hidden;line-height:normal}.brand .brand-banner{display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:22mm!important;min-width:0!important;object-fit:contain!important;object-position:center center!important;margin:0 auto;transform:scale(2);transform-origin:center center}
-.sheet{width:297mm;height:210mm;min-height:210mm;margin:0 auto 20px;background:#fff;padding:3mm 5mm;box-shadow:0 2px 12px #0002;display:flex;flex-direction:column;justify-content:space-between;gap:1mm}.client{font-family:Georgia,'Times New Roman',serif;text-align:center;font-size:62pt;font-weight:700;line-height:1;margin:0;overflow-wrap:anywhere;flex:1 1 auto;display:flex;align-items:center;justify-content:center}.client-logo{display:block;width:var(--client-logo-size,90%);height:var(--client-logo-size,90%);max-width:100%;max-height:100%;object-fit:contain;margin:auto}.client.logo-mode{overflow:hidden}.destination{font-family:Georgia,'Times New Roman',serif;text-align:center;color:#d71920;font-size:54pt;font-weight:700;line-height:1;margin:0 0 1mm;overflow-wrap:anywhere;flex:0 0 auto}.sold{background:#fff;color:#111;text-align:center;font-size:60pt;font-weight:900;letter-spacing:1px;padding:1.5mm 0;margin:0 0 1mm;flex:0 0 auto}.specs{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid #d5dbe2;margin-top:auto;flex:0 0 auto}.specs.special-layout{grid-template-columns:repeat(3,minmax(0,1fr))}.specs.special-layout #forkSpec{display:none!important}.specs.telehandler-layout{grid-template-columns:repeat(5,minmax(0,1fr))}.specs.telehandler-layout #forkSpec{display:none!important}.specs:not(.telehandler-layout) #equipmentTypeSpec,.specs:not(.telehandler-layout) #colorSpec{display:none!important}.specs.transpalette-layout{grid-template-columns:repeat(2,minmax(0,1fr))}.specs.transpalette-layout #mastSpec{display:none!important}.spec{min-width:0;text-align:center;position:relative;padding:1.5mm 1mm 2mm;background:#f6f7f9}.spec+.spec:before{content:"";position:absolute;left:0;top:12%;bottom:12%;width:1px;background:#d71920}.label{font-size:12pt;font-weight:800;margin-bottom:1mm}.value{font-size:24pt;font-weight:900;color:#d71920;overflow-wrap:anywhere}#equipmentType{font-size:18pt;white-space:nowrap;overflow-wrap:normal;word-break:keep-all}.footer{display:none}.error{font-weight:700;color:#a11;text-align:center;margin:30px}
+.sheet{width:297mm;height:210mm;min-height:210mm;margin:0 auto 20px;background:#fff;padding:3mm 5mm;box-shadow:0 2px 12px #0002;display:flex;flex-direction:column;justify-content:space-between;gap:1mm}.client{font-family:Georgia,'Times New Roman',serif;text-align:center;font-size:62pt;font-weight:700;line-height:1;margin:0;overflow-wrap:anywhere;flex:1 1 auto;display:flex;align-items:center;justify-content:center}.client-logo{display:block;width:var(--client-logo-size,100%);height:var(--client-logo-size,100%);max-width:100%;max-height:100%;object-fit:contain;margin:auto}.client.logo-mode{flex:1 1 0;min-height:0;min-width:0;margin:0;overflow:hidden}.destination{font-family:Georgia,'Times New Roman',serif;text-align:center;color:#d71920;font-size:54pt;font-weight:700;line-height:1;margin:0 0 1mm;overflow-wrap:anywhere;flex:0 0 auto}.sold{background:#fff;color:#111;text-align:center;font-size:60pt;font-weight:900;letter-spacing:1px;padding:1.5mm 0;margin:0 0 1mm;flex:0 0 auto}.specs{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid #d5dbe2;margin-top:auto;flex:0 0 auto}.specs.special-layout{grid-template-columns:repeat(3,minmax(0,1fr))}.specs.special-layout #forkSpec{display:none!important}.specs.telehandler-layout{grid-template-columns:repeat(5,minmax(0,1fr))}.specs.telehandler-layout #forkSpec{display:none!important}.specs:not(.telehandler-layout) #equipmentTypeSpec,.specs:not(.telehandler-layout) #colorSpec{display:none!important}.specs.transpalette-layout{grid-template-columns:repeat(2,minmax(0,1fr))}.specs.transpalette-layout #mastSpec{display:none!important}.spec{min-width:0;text-align:center;position:relative;padding:1.5mm 1mm 2mm;background:#f6f7f9}.spec+.spec:before{content:"";position:absolute;left:0;top:12%;bottom:12%;width:1px;background:#d71920}.label{font-size:12pt;font-weight:800;margin-bottom:1mm}.value{font-size:24pt;font-weight:900;color:#d71920;overflow-wrap:anywhere}#equipmentType{font-size:18pt;white-space:nowrap;overflow-wrap:normal;word-break:keep-all}.footer{display:none}.error{font-weight:700;color:#a11;text-align:center;margin:30px}
 @page{size:A4 landscape;margin:0}
 @media print{
  body.qr-only-print{position:fixed!important;left:0!important;top:0!important;width:297mm!important;height:210mm!important;min-width:297mm!important;min-height:210mm!important;max-width:297mm!important;max-height:210mm!important;margin:0!important;padding:0!important;background:#fff!important;overflow:hidden!important}
@@ -64,7 +64,7 @@
  #capacity:after,#engine:after,#mast:after,#fork:after{content:none!important;display:none!important}
 
  :is(#sheet,.batch-sheet) .client.logo-mode{flex:1 1 0!important;min-height:0!important;max-height:none!important;overflow:hidden!important}
- :is(#sheet,.batch-sheet) .client-logo{display:block!important;flex:0 1 auto!important;width:var(--client-logo-size,90%)!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center!important;margin:auto!important}
+ :is(#sheet,.batch-sheet) .client-logo{display:block!important;flex:0 1 auto!important;width:var(--client-logo-size,100%)!important;height:var(--client-logo-size,100%)!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center!important;margin:auto!important}
  #extraOptions{max-height:24mm!important;overflow:hidden!important;font-size:12pt!important}
  
  /* The fiche is printed from an SBI iframe popup. Remove iframe viewport clipping
@@ -357,7 +357,26 @@ html.ip-dark #manualPanel{
 #manualPanel #resetFiche:hover{background:var(--rule)}
 #draftStatus{color:var(--muted)}
 #resetFiche,#draftStatus{display:block;text-align:center;margin:auto;padding:9px;font-size:12px}
-#logoThumb{max-height:45px;max-width:110px;object-fit:contain}
+#logoThumb{width:min(30%,96px);height:56px;object-fit:contain;background:white;border-radius:6px;padding:3px}
+#manualPanel #logoTools{margin-top:6px}
+#manualPanel #logoTools .sold-toggle{display:flex;margin:0;font-size:13px}
+#logoNote:empty{display:none}
+#logoTools p{margin:0 0 10px;color:var(--muted);font-size:12px;line-height:1.4}
+#logoTools .range-card{padding-top:12px}
+#logoTools .range-card input{width:100%}
+/* Use the print typography and available height for the scaled A4 logo preview. */
+#sheet:has(.logo-mode){font-family:Arial,sans-serif;padding:3mm 5mm 4mm!important}
+#sheet:has(.logo-mode) .brand{height:24mm;min-height:0;flex-basis:24mm}
+#sheet:has(.logo-mode) .value{line-height:1.15}
+#sheet:has(.logo-mode) #extraOptions{font-size:12pt!important;max-height:24mm;overflow:hidden}
+@media(max-width:900px){
+ #sheet:has(.logo-mode){gap:1mm}
+ #sheet:has(.logo-mode) .destination{line-height:1;margin-bottom:1mm}
+ #sheet:has(.logo-mode) .sold{line-height:normal;padding:1.5mm 0;margin-bottom:1mm}
+ #sheet:has(.logo-mode) .spec{padding:1.5mm 1mm 2mm}
+ #sheet:has(.logo-mode) .label{font-size:12pt;line-height:normal}
+ #sheet:has(.logo-mode) .value:not(#equipmentType){font-size:24pt}
+}
 #manualPanel .client-logo-field #mClientLogo{position:absolute;width:1px!important;opacity:0;min-height:1px!important;padding:0!important}
 #manualPanel .client-logo-field label{cursor:pointer;border:1px dashed #bbcee6;padding:10px;border-radius:10px;justify-content:space-between}
 #manualPanel .client-logo-field:focus-within label{outline:2px solid #347ac0}
@@ -408,7 +427,15 @@ html.ip-dark #manualPanel summary{color:#dae9ff}
           <option value="__custom__">Saisie manuelle…</option>
         </select><input id="mDestinationCustom" type="text" maxlength="180" aria-label="Saisir la destination manuellement" placeholder="Saisir une ville, une adresse ou une destination" style="text-transform:uppercase" hidden></div>
     </div>
-<label class="sold-toggle" for="useLogo"><span>Afficher le logo à la place du nom</span><input id="useLogo" type="checkbox" checked><span class="toggle-track"></span></label>  </section>
+<label class="sold-toggle" for="useLogo"><span>Afficher le logo à la place du nom</span><input id="useLogo" type="checkbox" checked><span class="toggle-track"></span></label>
+    <div id="logoTools" class="size-controls" hidden>
+      <div class="range-card"><label for="sizeClientLogo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>Taille du logo <span id="sizeClientLogoValue" class="size-value">100 %</span></label><input id="sizeClientLogo" aria-label="Taille du logo client" type="range" min="30" max="100" value="100"></div>
+      <label class="sold-toggle"><span>Retirer les marges vides</span><input type="checkbox" id="trimLogo" checked><span class="toggle-track" aria-hidden="true"></span></label>
+      <label class="sold-toggle"><span>Grand logo</span><input type="checkbox" id="largeLogo" aria-describedby="largeLogoHelp"><span class="toggle-track" aria-hidden="true"></span></label>
+      <p id="largeLogoHelp">Réduit la taille de la destination et de VENDU pour agrandir le logo.</p>
+      <p id="logoNote" role="status"></p>
+    </div>
+  </section>
 
   <section class="manual-section">
     <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17h13l2-5h3v5h-2"/><path d="M3 17V9h10l3 8M6 17a2 2 0 1 0 4 0m8 0a2 2 0 1 0 4 0"/><path d="M6 9V5h7l2 4"/></svg>Caractéristiques du chariot</h3>
@@ -430,7 +457,6 @@ html.ip-dark #manualPanel summary{color:#dae9ff}
       <div class="range-card"><label for="sizeClient"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2a8 6 0 0 1 16 0v2"/></svg>Nom du client <span id="sizeClientValue" class="size-value">62 pt</span></label><input id="sizeClient" aria-label="Taille du nom" type="range" min="24" max="100" value="62"></div>
       <div class="range-card"><label for="sizeDestination"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg>Destination <span id="sizeDestinationValue" class="size-value">54 pt</span></label><input id="sizeDestination" aria-label="Taille de la destination" type="range" min="22" max="90" value="54"></div>
       <div class="range-card"><label for="sizeStatus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h9l10 10-9 9L3 12zM9 8a1 1 0 1 1-2 0 1 1 0 1 1 2 0"/></svg>Mention VENDU <span id="sizeStatusValue" class="size-value">60 pt</span></label><input id="sizeStatus" aria-label="Taille de VENDU" type="range" min="26" max="100" value="60"></div>
-      <div class="range-card"><label for="sizeClientLogo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>Logo du client <span id="sizeClientLogoValue" class="size-value">90 %</span></label><input id="sizeClientLogo" aria-label="Taille du logo client" type="range" min="30" max="100" value="90"></div>
     </div>
     <label class="sold-toggle" for="showSoldStatus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span>Afficher VENDU sur la fiche</span><input id="showSoldStatus" type="checkbox" checked><span class="toggle-track" aria-hidden="true"></span></label>
 <label class="sold-toggle" for="showSerial"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v14M7 5v14M10 5v14M15 5v14M17 5v14M21 5v14"/></svg><span>Afficher le n° de série / châssis</span><input id="showSerial" type="checkbox" ><span class="toggle-track"></span></label>  </section>
@@ -494,6 +520,7 @@ async function printDeliveryFiche(){
  const client=String(document.getElementById('mClient')?.value||'').trim();
  const destination=ficheDestinationValue();
  if(byId('printFull').disabled)return;
+ if(byId('mClientLogo').disabled){alert('Enregistrement du logo en cours. Réessayez dans un instant.');return}
  if((!client||!destination)&&!confirm('Client ou destination manquant. Imprimer quand même ?'))return;
  showFicheDestination(destination);
  const meta=user.user_metadata||{};
@@ -502,7 +529,7 @@ async function printDeliveryFiche(){
  pendingPhysicalPrintSaved=false;
  try{
   if(showroomBatchData)applyManualFiche();
-  const ready=await setClientDisplay(client||'CLIENT',true);
+  const ready=await setClientDisplay(client||'CLIENT');
   if(!ready)throw new Error('Logo indisponible');
   fitFicheText();
   prepareDeliveryCopies();
@@ -677,10 +704,62 @@ async function showroomLogoBlob(index){
  if(blob)showroomTiles.set(index,blob);
  return blob;
 }
-async function setClientDisplay(name,printing=false){
+// Keep client preferences separate from both the stored artwork and the machine draft.
+let activeLogoKey='';
+function selectLogoSettings(key){
+ if(activeLogoKey===key)return;
+ activeLogoKey=key;
+ let prefs;
+ try{prefs=JSON.parse(localStorage.getItem('layout:'+key))}catch{}
+ byId('sizeClientLogo').value=prefs?.size>=30&&prefs.size<=100?prefs.size:100;
+ byId('trimLogo').checked=prefs?.trim!==false;
+ byId('largeLogo').checked=prefs?.large===true;
+ byId('logoNote').textContent='';
+}
+function saveLogoSettings(){
+ if(!activeLogoKey)return;
+ const prefs={size:byId('sizeClientLogo').valueAsNumber,trim:byId('trimLogo').checked,large:byId('largeLogo').checked};
+ try{
+  localStorage.setItem('layout:'+activeLogoKey,JSON.stringify(prefs));
+  byId('logoNote').textContent='Réglages enregistrés pour ce client sur cet appareil.';
+ }catch{byId('logoNote').textContent='Réglages appliqués à cette fiche uniquement.'}
+}
+// Inspect the image on white paper. A small guard band retains antialiased edges.
+// Only the preview/print copy is trimmed, including for logos saved by older versions.
+async function trimClientLogo(img){
+ const w=img.naturalWidth,h=img.naturalHeight;
+ const canvas=document.createElement('canvas');
+ const scale=Math.min(1,1600/Math.max(w,h));
+ const width=canvas.width=Math.max(1,Math.round(w*scale));
+ const height=canvas.height=Math.max(1,Math.round(h*scale));
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});
+ ctx.fillStyle='white';ctx.fillRect(0,0,width,height);
+ ctx.drawImage(img,0,0,width,height);
+ const pixels=ctx.getImageData(0,0,width,height).data;
+ let left=width,top=height,right=-1,bottom=-1;
+ for(let y=0,i=0;y<height;y++){
+  for(let x=0;x<width;x++,i+=4){
+   if(pixels[i]>=245&&pixels[i+1]>=245&&pixels[i+2]>=245)continue;
+   left=Math.min(left,x);right=Math.max(right,x);
+   top=Math.min(top,y);bottom=Math.max(bottom,y);
+  }
+ }
+ if(right<left||bottom<top)return null;
+ const pad=Math.max(2,Math.ceil(Math.max(right-left,bottom-top)*0.012));
+ left=Math.max(0,left-pad);top=Math.max(0,top-pad);
+ right=Math.min(width,right+pad+1);bottom=Math.min(height,bottom+pad+1);
+ if(!left&&!top&&right===width&&bottom===height)return null;
+ const x=Math.floor(left*w/width),y=Math.floor(top*h/height);
+ canvas.width=Math.ceil(right*w/width)-x;canvas.height=Math.ceil(bottom*h/height)-y;
+ ctx.drawImage(img,-x,-y);
+ return new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+}
+async function setClientDisplay(name,refresh=false){
  const el=document.getElementById('client');if(!el)return false;
  const requestId=++clientDisplayRequest,key=clientLogoKey(name),tile=showroomLogoIndex(name);
- const displayKey=key+'|'+tile;
+ selectLogoSettings(key);
+ const trim=byId('trimLogo').checked;
+ const displayKey=key+'|'+tile+'|'+trim;
  const current=el.querySelector('.client-logo');
  const same=current && current.dataset.logoKey===displayKey;
  function showName(){
@@ -693,7 +772,7 @@ async function setClientDisplay(name,printing=false){
  if(!same)showName();
  let url='';
  try{
-  if(printing && same){
+  if(same&&!refresh){
    await waitForLogo(current);
    return requestId===clientDisplayRequest;
   }
@@ -710,7 +789,18 @@ async function setClientDisplay(name,printing=false){
   img.className='client-logo';img.alt=String(name||'Logo client');img.dataset.logoKey=displayKey;img.src=url;
   await waitForLogo(img);
   if(requestId!==clientDisplayRequest)return false;
+  if(trim){
+   const cropped=await trimClientLogo(img).catch(error=>{console.warn('Cadrage impossible',error);return null});
+   if(requestId!==clientDisplayRequest)return false;
+   if(cropped){
+    URL.revokeObjectURL(url);
+    img.src=url=URL.createObjectURL(cropped);
+    await waitForLogo(img);
+    if(requestId!==clientDisplayRequest)return false;
+   }
+  }
   el.classList.add('logo-mode');el.replaceChildren(img);
+  fitFicheText();
   if(clientLogoObjectUrl)URL.revokeObjectURL(clientLogoObjectUrl);
   clientLogoObjectUrl=url;url='';
   return true;
@@ -724,7 +814,7 @@ function compressClientLogo(file){
   const image=new Image(),reader=new FileReader();
   reader.onerror=()=>reject(new Error('Lecture de l’image impossible'));
   reader.onload=()=>{image.onerror=()=>reject(new Error('Image invalide'));image.onload=()=>{
-   const maxW=1400,maxH=700,scale=Math.min(1,maxW/image.naturalWidth,maxH/image.naturalHeight);
+   const maxW=2400,maxH=1600,scale=Math.min(1,maxW/image.naturalWidth,maxH/image.naturalHeight);
    const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
    const ctx=canvas.getContext('2d');if(!ctx){reject(new Error('Canvas indisponible'));return}
    ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0,canvas.width,canvas.height);
@@ -733,7 +823,8 @@ function compressClientLogo(file){
     if(blob.size>450*1024&&quality>0.55){encode(quality-0.1);return}
     resolve(blob);
    },'image/jpeg',quality);
-   encode(0.88);
+   // Keep text and flat colours lossless when the file fits the existing budget.
+   canvas.toBlob(blob=>{if(blob&&blob.size<=450*1024)resolve(blob);else encode(0.94)},'image/png');
   };image.src=String(reader.result)};
   reader.readAsDataURL(file);
  });
@@ -745,12 +836,19 @@ async function saveClientLogo(){
  if(!file.type.startsWith('image/')){alert('Choisissez un fichier image.');input.value='';return}
  if(file.size>10*1024*1024){alert('Le fichier image doit faire 10 Mo maximum.');input.value='';return}
  try{
+  input.disabled=true;
   const blob=await compressClientLogo(file);
   await clientLogoPut(clientLogoKey(name),blob);
-  await setClientDisplay(name);
-  input.value='';
+  if(clientLogoKey(byId('mClient').value)===clientLogoKey(name)){
+   if(!byId('useLogo').checked){
+    byId('useLogo').checked=true;
+    byId('useLogo').dispatchEvent(new Event('input',{bubbles:true}));
+   }
+   await setClientDisplay(name,true);
+  }
   alert('Logo enregistré pour ce client dans ce navigateur.');
- }catch(e){console.error('Enregistrement du logo impossible',e);alert('Impossible d’enregistrer le logo. Vérifiez l’espace disponible du navigateur puis réessayez.')}
+ }catch(e){console.error('Enregistrement du logo impossible',e);alert('Impossible d’enregistrer le logo. Vérifiez le fichier et l’espace disponible puis réessayez.')}
+ finally{input.disabled=false;input.value=''}
 }
 function renderDeliveryQr(qrId){
  const wrap=document.getElementById('deliveryQr'),box=document.getElementById('deliveryQrCode'),button=document.getElementById('printQrOnlyButton');
@@ -909,7 +1007,28 @@ function fitFicheText(){
   input.setAttribute('aria-valuetext',input.value+(input.id==='sizeClientLogo'?' %':' pt'));
  });
  document.querySelectorAll('.sheet #fork').forEach(el=>el.style.setProperty('--fork-size',el.textContent.length>20?'15pt':'24pt'));
- const sold=document.getElementById('sold'),showSold=document.getElementById('showSoldStatus');if(sold)sold.style.display=showSold&& !showSold.checked?'none':'';const logoSize=document.getElementById('sizeClientLogo');const logoValue=logoSize?Number(logoSize.value):90;document.documentElement.style.setProperty('--client-logo-size',logoValue+'%');const logoLabel=document.getElementById('sizeClientLogoValue');if(logoLabel)logoLabel.textContent=logoValue+' %';const settings=[['client','sizeClient',62,24,'sizeClientValue','--print-client-size'],['destination','sizeDestination',54,22,'sizeDestinationValue','--print-destination-size'],['sold','sizeStatus',60,26,'sizeStatusValue','--print-status-size']];const sizes=[];settings.forEach(([id,inputId,def,min,labelId,cssVar],i)=>{const el=document.getElementById(id),input=document.getElementById(inputId);if(!el)return;let size=input?Number(input.value):def;el.style.fontSize=size+'pt';while(el.scrollWidth>el.clientWidth+1&&size>min){size--;el.style.fontSize=size+'pt';}sizes.push({el,size,min,cssVar,labelId,input});});const sheet=document.getElementById('sheet');if(sheet){let guard=0;while(sheet.scrollHeight>sheet.clientHeight+1&&guard++<180){const candidates=sizes.filter(x=>x.size>x.min).sort((a,b)=>b.size-a.size);if(!candidates.length)break;const x=candidates[0];x.size--;x.el.style.fontSize=x.size+'pt';}}sizes.forEach(x=>{document.documentElement.style.setProperty(x.cssVar,x.size+'pt');if(x.labelId&&document.getElementById(x.labelId))document.getElementById(x.labelId).textContent=x.size+' pt';});fitSheetOnScreen();}
+ const sold=byId('sold'),showSold=byId('showSoldStatus');
+ if(sold)sold.style.display=showSold&&!showSold.checked?'none':'';
+ const logoValue=byId('sizeClientLogo').valueAsNumber;
+ document.documentElement.style.setProperty('--client-logo-size',logoValue+'%');
+ byId('sizeClientLogoValue').textContent=logoValue+' %';
+ const settings=[
+  ['client','sizeClient',62,24,'sizeClientValue','--print-client-size'],
+  ['destination','sizeDestination',54,22,'sizeDestinationValue','--print-destination-size'],
+  ['sold','sizeStatus',60,26,'sizeStatusValue','--print-status-size']
+ ];
+ const largeLogo=byId('largeLogo').checked&&byId('client')?.classList.contains('logo-mode');
+ const sizes=[];
+ settings.forEach(([id,inputId,def,min,labelId,cssVar])=>{
+  const el=byId(id),input=byId(inputId);
+  if(!el)return;
+  let size=input?Number(input.value):def;
+  if(largeLogo&&id!=='client')size=Math.min(size,id==='destination'?34:36);
+  el.style.fontSize=size+'pt';
+  while(el.scrollWidth>el.clientWidth+1&&size>min){size--;el.style.fontSize=size+'pt'}
+  sizes.push({el,size,min,cssVar,labelId,input});
+ });
+ const sheet=byId('sheet');if(sheet){let guard=0;while(sheet.scrollHeight>sheet.clientHeight+1&&guard++<180){const candidates=sizes.filter(x=>x.size>x.min).sort((a,b)=>b.size-a.size);if(!candidates.length)break;const x=candidates[0];x.size--;x.el.style.fontSize=x.size+'pt';}}sizes.forEach(x=>{document.documentElement.style.setProperty(x.cssVar,x.size+'pt');if(x.labelId&&document.getElementById(x.labelId))document.getElementById(x.labelId).textContent=x.size+' pt';});fitSheetOnScreen();}
 function normalizeWilayaSearch(value){return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’']/g,' ').replace(/[^a-zA-Z0-9 ]/g,' ').replace(/\s+/g,' ').trim().toLocaleLowerCase('fr');}
 const ALGERIA_WILAYAS=[["01","Adrar"],["02","Chlef"],["03","Laghouat"],["04","Oum El Bouaghi"],["05","Batna"],["06","Béjaïa"],["07","Biskra"],["08","Béchar"],["09","Blida"],["10","Bouira"],["11","Tamanrasset"],["12","Tébessa"],["13","Tlemcen"],["14","Tiaret"],["15","Tizi Ouzou"],["16","Alger"],["17","Djelfa"],["18","Jijel"],["19","Sétif"],["20","Saïda"],["21","Skikda"],["22","Sidi Bel Abbès"],["23","Annaba"],["24","Guelma"],["25","Constantine"],["26","Médéa"],["27","Mostaganem"],["28","M’Sila"],["29","Mascara"],["30","Ouargla"],["31","Oran"],["32","El Bayadh"],["33","Illizi"],["34","Bordj Bou Arréridj"],["35","Boumerdès"],["36","El Tarf"],["37","Tindouf"],["38","Tissemsilt"],["39","El Oued"],["40","Khenchela"],["41","Souk Ahras"],["42","Tipaza"],["43","Mila"],["44","Aïn Defla"],["45","Naâma"],["46","Aïn Témouchent"],["47","Ghardaïa"],["48","Relizane"],["49","Timimoun"],["50","Bordj Badji Mokhtar"],["51","Ouled Djellal"],["52","Béni Abbès"],["53","In Salah"],["54","In Guezzam"],["55","Touggourt"],["56","Djanet"],["57","El M’Ghair"],["58","El Meniaa"],["59","Aflou"],["60","Barika"],["61","El Kantara"],["62","Bir El Ater"],["63","El Aricha"],["64","Ksar Chellala"],["65","Aïn Ouessara"],["66","Messaad"],["67","Ksar El Boukhari"],["68","Bou Saâda"],["69","El Abiodh Sidi Cheikh"]];
 function findWilayaFromSearch(value){
@@ -1063,7 +1182,23 @@ function selectedOrCustom(id){const el=document.getElementById(id);if(!el)return
 function applyManualFiche(){updateTelehandlerFicheOptions();const client=document.getElementById('mClient').value.trim();const destination=ficheDestinationValue();const capacity=selectedOrCustom('mCapacity');const engine=selectedOrCustom('mEngine');const equipmentType=document.getElementById('mEquipmentType').value;const color=selectedOrCustom('mColor');const mastType=selectedOrCustom('mMast');const height=document.getElementById('mHeight').value.trim();const mast=isSpecialHandlingModel(engine)?height:[mastType,height].filter(Boolean).join(' ');const length=selectedOrCustom('mFork'),spacing=byId('mSpacing').value.trim();
 const fork=spacing?[length&&length+' (longueur)',spacing+' (écartement)'].filter(Boolean).join(' · '):length;const extraOptions=document.getElementById('mOptions').value.trim();document.getElementById('extraOptionsText').textContent=extraOptions;document.getElementById('extraOptions').style.display=extraOptions?'block':'none';setClientDisplay(client||'CLIENT');showFicheDestination(destination);document.getElementById('capacity').textContent=capacity||'—';document.getElementById('equipmentType').textContent=equipmentType?'TÉLESCOPIQUE':'—';document.getElementById('color').textContent=color||'—';setEngineDisplay(engine);if(equipmentType)byId('mastLabel').textContent='HAUTEUR DE LEVAGE';document.getElementById('mast').textContent=equipmentType?height||'—':mast||'—';document.getElementById('fork').textContent=fork||'—';document.title='Fiche livraison — '+(client||'SBI');fitFicheText();}
 function updateGerbeurHeightOption(){const engine=document.getElementById('mEngine');const height=document.getElementById('mHeight');if(!engine||!height)return;const model=engine.value.trim().toLocaleUpperCase('fr'),isGerbeur=model==='GERBEUR ÉLECTRIQUE'||model==='GERBEUR ELECTRIQUE',isTranspalette=model==='TRANSPALETTE';height.hidden=isTranspalette;if(isTranspalette)height.value='';const option=Array.from(height.options).find(o=>o.value==='3.5M');if(isGerbeur&&!option){const newOption=new Option('3.5M','3.5M');const before=Array.from(height.options).find(o=>o.value==='4M');height.add(newOption,before||null);}else if(!isGerbeur&&option){const wasSelected=height.value==='3.5M';option.remove();if(wasSelected){height.value='';applyManualFiche();}}}
-document.getElementById('mEngine').addEventListener('change',updateGerbeurHeightOption);updateGerbeurHeightOption();document.getElementById('mClientLogo').addEventListener('change',saveClientLogo);document.getElementById('mClient').addEventListener('change',()=>saveClientName(document.getElementById('mClient').value));document.getElementById('mClient').addEventListener('blur',()=>saveClientName(document.getElementById('mClient').value));refreshClientNameSuggestions();document.getElementById('removeClientLogo').addEventListener('click',async()=>{const name=document.getElementById('mClient').value.trim();if(!name){alert('Saisissez le nom du client.');return}try{await clientLogoDelete(clientLogoKey(name));try{localStorage.removeItem(clientLogoKey(name))}catch(e){}await setClientDisplay(name);document.getElementById('mClientLogo').value='';alert('Logo supprimé pour ce client dans ce navigateur.')}catch(e){console.error(e);alert('Impossible de supprimer le logo.')}});['sizeClient','sizeDestination','sizeStatus','sizeClientLogo'].forEach(id=>document.getElementById(id).addEventListener('input',fitFicheText));const showSoldStatus=document.getElementById('showSoldStatus');if(showSoldStatus){try{showSoldStatus.checked=localStorage.getItem('sbi:fiche:showSold')!=='false'}catch(e){}showSoldStatus.addEventListener('change',()=>{try{localStorage.setItem('sbi:fiche:showSold',String(showSoldStatus.checked))}catch(e){}fitFicheText();});}['mSpacing','mClient','mOptions','mDestinationCustom','mCapacityCustom','mMastCustom','mForkCustom'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('input',applyManualFiche);});document.getElementById('mEquipmentType').addEventListener('change',()=>{updateTelehandlerFicheOptions();applyManualFiche();});['mDestination','mCapacity','mEngine','mMast','mHeight','mFork','mColor'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('change',applyManualFiche);});['mCapacity','mMast','mFork'].forEach(id=>{const el=document.getElementById(id);el.addEventListener('change',()=>{const custom=document.getElementById(id+'Custom');if(custom){custom.hidden=!(el.value==='Autre…'||el.value==='__custom__');if(!custom.hidden)custom.focus();}if(id==='mMast'){const height=document.getElementById('mHeight');if(height)height.hidden=false;}})});window.addEventListener('resize',()=>{fitFicheText();fitSheetOnScreen()});window.addEventListener('beforeprint',()=>{destinationPicker.commit();if(window.self!==window.top&&!document.body.classList.contains('qr-only-print'))document.body.classList.add('sbi-iframe-print');const sheet=document.getElementById('sheet');if(sheet)sheet.style.transform='none';['capacity','engine','mast','fork'].forEach(id=>{const el=document.getElementById(id);if(el)el.setAttribute('data-print-value',el.textContent.trim())});fitFicheText();prepareDeliveryCopies()});function resetDeliveryPrintLayout(){
+document.getElementById('mEngine').addEventListener('change',updateGerbeurHeightOption);updateGerbeurHeightOption();document.getElementById('mClientLogo').addEventListener('change',saveClientLogo);document.getElementById('mClient').addEventListener('change',()=>saveClientName(document.getElementById('mClient').value));document.getElementById('mClient').addEventListener('blur',()=>saveClientName(document.getElementById('mClient').value));refreshClientNameSuggestions();
+byId('removeClientLogo').addEventListener('click',async()=>{
+ const name=byId('mClient').value.trim(),key=clientLogoKey(name);
+ if(!name){alert('Saisissez le nom du client.');return}
+ try{
+  await clientLogoDelete(key);
+  try{localStorage.removeItem(key);localStorage.removeItem('layout:'+key)}catch{}
+  if(clientLogoKey(byId('mClient').value)===key){
+   activeLogoKey='';
+   await setClientDisplay(name,true);
+   fitFicheText();
+   byId('mClientLogo').value='';
+  }
+  alert('Logo supprimé pour ce client dans ce navigateur.');
+ }catch(e){console.error(e);alert('Impossible de supprimer le logo.')}
+});
+['sizeClient','sizeDestination','sizeStatus','sizeClientLogo'].forEach(id=>document.getElementById(id).addEventListener('input',fitFicheText));const showSoldStatus=document.getElementById('showSoldStatus');if(showSoldStatus){try{showSoldStatus.checked=localStorage.getItem('sbi:fiche:showSold')!=='false'}catch(e){}showSoldStatus.addEventListener('change',()=>{try{localStorage.setItem('sbi:fiche:showSold',String(showSoldStatus.checked))}catch(e){}fitFicheText();});}['mSpacing','mClient','mOptions','mDestinationCustom','mCapacityCustom','mMastCustom','mForkCustom'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('input',applyManualFiche);});document.getElementById('mEquipmentType').addEventListener('change',()=>{updateTelehandlerFicheOptions();applyManualFiche();});['mDestination','mCapacity','mEngine','mMast','mHeight','mFork','mColor'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('change',applyManualFiche);});['mCapacity','mMast','mFork'].forEach(id=>{const el=document.getElementById(id);el.addEventListener('change',()=>{const custom=document.getElementById(id+'Custom');if(custom){custom.hidden=!(el.value==='Autre…'||el.value==='__custom__');if(!custom.hidden)custom.focus();}if(id==='mMast'){const height=document.getElementById('mHeight');if(height)height.hidden=false;}})});window.addEventListener('resize',()=>{fitFicheText();fitSheetOnScreen()});window.addEventListener('beforeprint',()=>{destinationPicker.commit();if(window.self!==window.top&&!document.body.classList.contains('qr-only-print'))document.body.classList.add('sbi-iframe-print');const sheet=document.getElementById('sheet');if(sheet)sheet.style.transform='none';['capacity','engine','mast','fork'].forEach(id=>{const el=document.getElementById(id);if(el)el.setAttribute('data-print-value',el.textContent.trim())});fitFicheText();prepareDeliveryCopies()});function resetDeliveryPrintLayout(){
  document.documentElement.classList.remove("delivery-copies");
  document.body.classList.remove('qr-only-print','sbi-iframe-print','showroom-batch-print');
  document.querySelectorAll('.batch-sheet').forEach(el=>el.remove());
@@ -1111,6 +1246,7 @@ const logoLabel=fichePanel.querySelector('label[for=mClientLogo]');
 logoLabel.innerHTML='<img id="logoThumb" hidden alt="Logo client"><span>Logo du client</span><span>Modifier</span>';
 function updateThumb(){
  const src=byId('client')?.querySelector('img')?.src,thumb=byId('logoThumb');
+ byId('logoTools').hidden=!src;
  thumb.hidden=!src;
  if(src)thumb.src=src;else thumb.removeAttribute('src');
 }
@@ -1123,10 +1259,20 @@ function refreshDelivery(){
 }
 byId('useLogo').onchange=applyManualFiche;
 byId('showSerial').onchange=()=>{refreshDelivery();fitFicheText()};
-byId('mClientLogo').addEventListener('change',()=>{if(byId('mClientLogo').files.length)byId('useLogo').checked=true});
+byId('sizeClientLogo').addEventListener('input',saveLogoSettings);
+byId('largeLogo').onchange=()=>{saveLogoSettings();fitFicheText()};
+for(const id of ['sizeDestination','sizeStatus']){
+ byId(id).addEventListener('input',()=>{
+  if(byId('largeLogo').checked&&byId('client')?.classList.contains('logo-mode')){
+   byId('largeLogo').checked=false;
+   saveLogoSettings();fitFicheText();
+  }
+ });
+}
+byId('trimLogo').onchange=()=>{saveLogoSettings();setClientDisplay(byId('mClient').value.trim()||'CLIENT')};
 function startDraft(){
  if(typeof currentUser==='undefined'||!currentUser?.id)return;
- const fields=[...fichePanel.querySelectorAll('input[id]:not([type=file]),select[id],textarea[id]')].filter(el=>el.id!=='mDestinationSearch');
+ const fields=[...fichePanel.querySelectorAll('input[id]:not([type=file]),select[id],textarea[id]')].filter(el=>el.id!=='mDestinationSearch'&&!el.closest('#logoTools'));
  const snapshot=()=>Object.fromEntries(fields.map(el=>[el.id,el.type==='checkbox'?el.checked:el.value]));
  const initial=snapshot(),key='sbi:deliveryDraft:'+currentUser.id+':'+location.search;
  function restore(values){
@@ -1142,8 +1288,15 @@ function startDraft(){
  }
  try{
   const saved=JSON.parse(sessionStorage.getItem(key));
+  // Older drafts kept the slider alongside the text settings.
+  if(saved?.initial)delete saved.initial.sizeClientLogo;
   if(saved&&JSON.stringify(saved.initial)===JSON.stringify(initial)){
-   restore(saved.values);byId('draftStatus').textContent='Brouillon restauré dans cet onglet';
+   restore(saved.values);
+   if(saved.values.sizeClientLogo&&saved.values.sizeClientLogo!=='90'){
+    byId('sizeClientLogo').value=saved.values.sizeClientLogo;
+    fitFicheText();
+   }
+   byId('draftStatus').textContent='Brouillon restauré dans cet onglet';
   }
  }catch{}
  function save(){

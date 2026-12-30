@@ -5696,11 +5696,53 @@ async function deliveryPlanningPage(){
   function changedPlanningIds(beforeItems,afterItems){const a=new Map((beforeItems||[]).map(p=>[String(p.id),p])),b=new Map((afterItems||[]).map(p=>[String(p.id),p]));const ids=new Set();for(const id of new Set([...a.keys(),...b.keys()])){const pa=a.get(id),pb=b.get(id);if(JSON.stringify(pa||null)!==JSON.stringify(pb||null))ids.add(id)}return [...ids]}
   function highlightPlanningRows(ids){if(!ids?.length)return;for(const id of ids){let row=null;try{row=els.list?.querySelector?.(`[data-plan-row-id="${CSS.escape(String(id))}"]`)}catch(_){row=[...els.list?.querySelectorAll?.('[data-plan-row-id]')||[]].find(r=>String(r.dataset.planRowId)===String(id))}if(!row)continue;row.classList.add('delivery-row-live-updated');setTimeout(()=>row.classList.remove('delivery-row-live-updated'),3200)}}
   function getMachine(qr){return CHARIOTS.find(c=>String(c.qr_id)===String(qr))}
+  const forecastType='Date prévue livraison';
+  let forecastDates=new Map();
+  async function loadDeliveryForecasts(){
+    if(!isAdmin())return;
+    try{
+      const rows=await readSbiScheduleEvents([forecastType]);
+      const dates=new Map();
+      // Oldest first. A later blank value explicitly clears the forecast.
+      for(const row of rows){
+        const date=String(parseEventPayload(row.travaux)?.planned_delivery_date||'').trim();
+        const qr=String(row.qr_id);
+        if(/^\d{4}-\d{2}-\d{2}$/.test(date)&&Number.isFinite(Date.parse(date))&&new Date(date).toISOString().slice(0,10)===date)dates.set(qr,date);
+        else dates.delete(qr);
+      }
+      forecastDates=dates;
+    }catch(error){console.warn('Lecture des dates prévues de livraison impossible',error)}
+  }
   function availableChariots(excludePlanId=''){
-    // Search across every stock location. Exclude delivered chariots and chariots
-    // already attached to another delivery plan; the current plan remains editable.
-    const excluded=plans.filter(p=>String(p.id)!==String(excludePlanId)).map(p=>String(p.qr));
-    return CHARIOTS.filter(c=>!isDelivered(c)&&!excluded.includes(String(c.qr_id)));
+    const excluded=new Set(plans.filter(p=>String(p.id)!==String(excludePlanId)).map(p=>String(p.qr)));
+    return CHARIOTS.filter(c=>!isDelivered(c)&&statusClass(c.status)!=='status-blocked'&&!excluded.has(String(c.qr_id)));
+  }
+  const chassisOrder=new Intl.Collator('fr',{numeric:true,sensitivity:'base'});
+  function deliveryMatches(tokens,limit){
+    const edit=String(els.form.dataset.edit||'');
+    return availableChariots(edit).filter(c=>{
+      if(selectedChariotQrs.includes(String(c.qr_id)))return false;
+      if(!tokens.length)return true;
+      const text=chariotSearchText(c);
+      return tokens.every(t=>text.includes(t));
+    }).sort((a,b)=>{
+      const first=forecastDates.get(String(a.qr_id)),second=forecastDates.get(String(b.qr_id));
+      if(first!==second){
+        if(!first)return 1;
+        if(!second)return -1;
+        return first<second?-1:1;
+      }
+      const hasA=!!String(a.client||'').trim(),hasB=!!String(b.client||'').trim();
+      if(hasA!==hasB)return hasA?-1:1;
+      return chassisOrder.compare(a.chassis||a.qr_id||'',b.chassis||b.qr_id||'');
+    }).slice(0,limit);
+  }
+  function deliveryOptionInfo(c){
+    const date=forecastDates.get(String(c.qr_id));
+    const forecast=date?'Livraison prévue · '+formatPlannedDate(date):'Sans date prévue';
+    return `<strong class="delivery-option-title">${esc(c.chassis||c.qr_id||'Chariot')}<small class="${date?'has-forecast':''}">${esc(forecast)}</small></strong>
+      <span><b>${esc(String(c.client||'').trim()||'Sans client')}</b> · ${esc(c.status||'Statut inconnu')} · ${esc(stockLabel(c.stock))}</span>
+      <span>QR : ${esc(c.qr_id||'—')} · N° moteur : ${esc(c.engine_number||'—')} · ${esc(c.engine||'—')} · ${esc(fmtCapacity(c.capacity))} · Couleur : ${esc(c.color||'—')}</span>`;
   }
   function renderSelectedChariots(){
     const box=document.getElementById('deliverySelectedChariots');
@@ -5727,9 +5769,8 @@ async function deliveryPlanningPage(){
     if(!input||!list||!els.chariot)return;
     const q=input.value.trim();
     const tokens=searchTokens(q);
-    const edit=String(els.form.dataset.edit||'');
-    const matches=availableChariots(edit).filter(c=>!selectedChariotQrs.includes(String(c.qr_id))&&(!tokens.length||tokens.every(t=>chariotSearchText(c).includes(t)))).sort((a,b)=>String(a.chassis||a.qr_id||'').localeCompare(String(b.chassis||b.qr_id||''),undefined,{numeric:true,sensitivity:'base'})).slice(0,100);
-    list.innerHTML=matches.map(c=>{const selected=selectedChariotQrs.includes(String(c.qr_id));return '<button type="button" class="wilaya-option" role="option" aria-selected="'+selected+'" data-chariot-qr="'+esc(c.qr_id)+'"><strong>'+(selected?'✓ ':'＋ ')+esc(c.chassis||c.qr_id||'Chariot')+'</strong><span>N° moteur : '+esc(c.engine_number||'—')+' · '+esc(c.engine||'—')+' · '+esc(fmtCapacity(c.capacity))+'</span><span>'+esc(c.client||'Sans client')+' · '+esc(c.qr_id||'')+'</span></button>'}).join('')||'<div class="wilaya-option"><strong>Aucun chariot trouvé</strong></div>';
+    const matches=deliveryMatches(tokens,100);
+    list.innerHTML=matches.map(c=>`<button type="button" class="wilaya-option" role="option" aria-selected="false" data-chariot-qr="${esc(c.qr_id)}">${deliveryOptionInfo(c)}</button>`).join('')||'<div class="wilaya-option"><strong>Aucun chariot trouvé</strong></div>';
     list.hidden=matches.length===0;input.setAttribute('aria-expanded',String(!list.hidden));
   }
   (()=>{const input=document.getElementById('deliveryChariotSearch'),list=document.getElementById('deliveryChariotOptions');if(!input||!list)return;
@@ -5751,12 +5792,9 @@ async function deliveryPlanningPage(){
       els.search.setAttribute('aria-expanded','false');
       return;
     }
-    const matches=availableChariots()
-      .filter(c=>!selectedChariotQrs.includes(String(c.qr_id))&&(!tokens.length||tokens.every(t=>chariotSearchText(c).includes(t))))
-      .sort((a,b)=>String(a.chassis||a.qr_id||'').localeCompare(String(b.chassis||b.qr_id||''),undefined,{numeric:true,sensitivity:'base'}))
-      .slice(0,20);
+    const matches=deliveryMatches(tokens,20);
     els.searchResults.innerHTML=matches.length
-      ?matches.map(c=>`<button type="button" class="delivery-search-result" role="option" data-qr="${esc(c.qr_id)}"><strong>${esc(c.chassis||c.qr_id||'Chariot')}</strong><span>QR : ${esc(c.qr_id||'—')} · N° moteur : ${esc(c.engine_number||'—')} · ${esc(c.engine||'—')} · ${esc(fmtCapacity(c.capacity))} · Couleur : ${esc(c.color||'—')} · ${esc(c.client||'Sans client')}</span></button>`).join('')
+      ?matches.map(c=>`<button type="button" class="delivery-search-result" role="option" data-qr="${esc(c.qr_id)}">${deliveryOptionInfo(c)}</button>`).join('')
       :'<div class="delivery-search-empty" role="status">Aucun chariot disponible correspondant. Vérifiez le châssis, le moteur ou le nom du client.</div>';
     // Explicitly reveal the result panel on mobile browsers as well as desktop.
     // The HTML hidden attribute and inherited modal styles can otherwise leave
@@ -5917,7 +5955,7 @@ async function deliveryPlanningPage(){
     }
   }
   function fillDeliverySuggestions(){const drivers=[...new Set(plans.map(p=>String(p.driver||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));const destinations=[...new Set(plans.map(p=>String(p.destination||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));if(els.driverOptions)els.driverOptions.innerHTML=drivers.map(v=>`<option value="${esc(v)}"></option>`).join('');if(els.destinationOptions)els.destinationOptions.innerHTML=destinations.map(v=>`<option value="${esc(v)}"></option>`).join('')}
-  await loadDeliveryDrivers();
+  await Promise.all([loadDeliveryDrivers(),loadDeliveryForecasts()]);
   els.manageDrivers?.addEventListener('click',openDriverManager);
   els.closeDriverManager?.addEventListener('click',closeDriverManager);
   els.doneDriverManager?.addEventListener('click',closeDriverManager);
@@ -5988,7 +6026,7 @@ async function deliveryPlanningPage(){
     els.destination.value='';
     els.note.value='';
     updateNoteCount();
-    if(qr){selectPlannedChariot(qr);selectedChariotQrs=[String(qr)]}
+    if(qr&&availableChariots().some(c=>String(c.qr_id)===String(qr))){selectPlannedChariot(qr);selectedChariotQrs=[String(qr)]}
     renderSelectedChariots();
     renderDeliveryChariotOptions();
     els.search.value='';
@@ -6168,7 +6206,10 @@ async function deliveryPlanningPage(){
   // Realtime makes planning changes visible to every connected user without F5.
   // The 15s refresh remains as a safety fallback for browsers/networks where
   // Supabase Realtime is unavailable.
-  const realtimeChannel=startSbiRealtime(({table,payload})=>{if(document.visibilityState==='hidden')return;if(table==='maintenance'&&(payload?.new?.type===DRIVER_CONFIG_TYPE||payload?.old?.type===DRIVER_CONFIG_TYPE)){const actor=String(payload?.new?.created_by||payload?.old?.created_by||'');if(!currentUser?.id||actor!==String(currentUser.id)){loadDeliveryDrivers().then(()=>{if(els.driverManager&&!els.driverManager.classList.contains('hidden'))renderDriverManager()}).catch(e=>console.warn('Actualisation de la liste des chauffeurs',e))}}refreshFromServer({remoteEvent:true})},['maintenance','chariots']);
+  const realtimeChannel=startSbiRealtime(({table,payload})=>{
+    if(table==='maintenance'&&[payload?.new?.type,payload?.old?.type].includes(forecastType))loadDeliveryForecasts();
+    if(document.visibilityState==='hidden')return;
+    if(table==='maintenance'&&(payload?.new?.type===DRIVER_CONFIG_TYPE||payload?.old?.type===DRIVER_CONFIG_TYPE)){const actor=String(payload?.new?.created_by||payload?.old?.created_by||'');if(!currentUser?.id||actor!==String(currentUser.id)){loadDeliveryDrivers().then(()=>{if(els.driverManager&&!els.driverManager.classList.contains('hidden'))renderDriverManager()}).catch(e=>console.warn('Actualisation de la liste des chauffeurs',e))}}refreshFromServer({remoteEvent:true})},['maintenance','chariots']);
   setInterval(()=>{if(!sbiHasFocusedEditor()&&!sbiHasActiveInventory())refreshFromServer()},15000);
   renderWeek();setViewMode(query.get('vue')||(sbiReturning()?saved.mode:'day'));
   if(sbiReturning()&&saved.scroll)requestAnimationFrame(()=>scrollTo(0,saved.scroll));

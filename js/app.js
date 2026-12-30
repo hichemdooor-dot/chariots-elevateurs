@@ -5619,29 +5619,6 @@ async function finishSbiPage(){
 }
 
 
-function sbiAvailableDrivers(drivers,date,time,plans,agenda,edit,destination){
-  const key=v=>normalizeStatus(v).replace(/^billal$/,'bilal');
-  const minute=v=>v?Number(v.slice(0,2))*60+Number(v.slice(3,5)):0;
-  const start=minute(time),end=time?start+60:1440;
-  const busy=new Set(),parents=new Map(agenda.map(a=>[a.id,a]));
-  const inactive=a=>a?.deleted||['Annulée','Reportée','Prêt / Terminé'].includes(a?.status);
-  const scan=p=>{
-    if(p.date!==date||!p.driver)return;
-    const t=minute(p.time),finish=!p.time?1440:minute(p.endTime)>t?minute(p.endTime):t+60;
-    if(t<end&&start<finish)busy.add(key(p.driver));
-  };
-  const linked=new Set(),done=new Set(CHARIOTS.filter(isDelivered).map(c=>c.qr_id));
-  for(const p of plans){
-    if(p.agendaId)linked.add(p.agendaId);
-    const parent=parents.get(p.agendaId);
-    if(done.has(p.qr)||inactive(parent)||p.id===edit?.id||
-      (edit?.agendaId&&edit.agendaId===p.agendaId)||
-      (edit?.groupId&&edit.groupId===p.groupId&&p.time===time&&key(p.destination)===key(destination)))continue;
-    scan(parent&&parent.time===p.time?{...p,endTime:parent.endTime}:p);
-  }
-  for(const a of agenda)if(!inactive(a)&&!linked.has(a.id))scan(a);
-  return drivers.filter(d=>!busy.has(key(d)));
-}
 function sbiViewMemory(name){
   const key='sbi:view:v1:'+currentUser.id+':'+name;
   return {
@@ -6018,10 +5995,10 @@ async function deliveryPlanningPage(){
     els.searchResults.innerHTML='';
     els.searchResults.hidden=true;
     els.searchResults.style.display='none';
-    els.modal.classList.remove('hidden');verifyDrivers();
+    els.modal.classList.remove('hidden');
     setTimeout(()=>els.search.focus(),20);
   }
-  function openEdit(id){if(!requireAdmin())return;window.sbiDraftBoundary?.();const p=plans.find(x=>String(x.id)===String(id));if(!p){console.warn('Livraison à modifier introuvable',id,plans.map(x=>x.id));alert('Cette livraison n’a pas été retrouvée dans le planning. Actualisez la page et réessayez.');return}try{refreshChariotOptions(id);selectedChariotQrs=[String(p.qr)];selectPlannedChariot(p.qr);els.form.dataset.edit=String(id);renderSelectedChariots();renderDeliveryChariotOptions();fillDeliverySuggestions();els.date.value=String(p.date||'');els.time.value=p.time||'';els.note.value=p.note||'';updateNoteCount();setSelectValue(els.driver,p.driver,'Ancien chauffeur');setSelectValue(els.destination,p.destination,'Ancienne destination');els.search.value='';els.searchResults.innerHTML='';els.modal.classList.remove('hidden');verifyDrivers();setTimeout(()=>els.date.focus(),20)}catch(error){console.error('Ouverture de la modification impossible',error);alert('Impossible d’ouvrir la modification : '+friendlySupabaseError(error))}}
+  function openEdit(id){if(!requireAdmin())return;window.sbiDraftBoundary?.();const p=plans.find(x=>String(x.id)===String(id));if(!p){console.warn('Livraison à modifier introuvable',id,plans.map(x=>x.id));alert('Cette livraison n’a pas été retrouvée dans le planning. Actualisez la page et réessayez.');return}try{refreshChariotOptions(id);selectedChariotQrs=[String(p.qr)];selectPlannedChariot(p.qr);els.form.dataset.edit=String(id);renderSelectedChariots();renderDeliveryChariotOptions();fillDeliverySuggestions();els.date.value=String(p.date||'');els.time.value=p.time||'';els.note.value=p.note||'';updateNoteCount();setSelectValue(els.driver,p.driver,'Ancien chauffeur');setSelectValue(els.destination,p.destination,'Ancienne destination');els.search.value='';els.searchResults.innerHTML='';els.modal.classList.remove('hidden');setTimeout(()=>els.date.focus(),20)}catch(error){console.error('Ouverture de la modification impossible',error);alert('Impossible d’ouvrir la modification : '+friendlySupabaseError(error))}}
   function closeModal(){els.modal.classList.add('hidden');els.form.dataset.edit=''}
   async function refreshFromServer({remoteEvent=false}={}){if(refreshBusy||document.visibilityState==='hidden'||sbiHasFocusedEditor()||sbiHasActiveInventory())return;refreshBusy=true;try{const beforeItems=[...plans];const remote=await loadDeliveryPlans();const changedIds=changedPlanningIds(beforeItems,remote);if(changedIds.length){syncPlans(remote);renderWeek();renderList();highlightPlanningRows(changedIds);if(remoteEvent&&Date.now()>planningLocalMutationUntil){const changed=changedIds.map(id=>remote.find(p=>String(p.id)===String(id))||beforeItems.find(p=>String(p.id)===String(id))).find(Boolean);const c=changed?getMachine(changed.qr):null;const label=c?.chassis||changed?.qr||'une livraison';toastPlanning(`Planning mis à jour en temps réel : ${label}`)}}}catch(e){console.warn('Actualisation planning',e)}finally{refreshBusy=false}}
   function toastPlanning(message){let box=document.getElementById('planningToast');if(!box){box=document.createElement('div');box.id='planningToast';box.className='card-action-toast';document.body.appendChild(box)}box.textContent=message;box.classList.add('show');clearTimeout(window.__planningToastTimer);window.__planningToastTimer=setTimeout(()=>box.classList.remove('show'),3200)}
@@ -6185,29 +6162,6 @@ async function deliveryPlanningPage(){
     }catch(e){alert('Vérifiez le planning avant de réessayer. '+friendlySupabaseError(e))}
     finally{sending=false;syncSelection()}
   };
-  let agendaSlots=null;
-  const driverNotice=document.createElement('div');
-  driverNotice.className='sbi-driver-state';driverNotice.setAttribute('role','status');
-  (els.driver.closest('.delivery-field')||els.driver.parentElement).append(driverNotice);
-  function showDrivers(){
-    if(!agendaSlots){driverNotice.textContent='Disponibilités à vérifier à l’enregistrement.';return}
-    const edit=plans.find(p=>p.id===els.form.dataset.edit);
-    const free=sbiAvailableDrivers(deliveryDrivers,els.date.value,els.time.value,plans,agendaSlots,edit,els.destination.value);
-    const conflict=els.driver.value&&!free.includes(els.driver.value);
-    driverNotice.textContent=(conflict?'Chauffeur déjà réservé. ':'')+'Disponibles · '+(free.join(', ')||'aucun sur ce créneau');
-    driverNotice.classList.toggle('sbi-conflict',!!conflict);
-  }
-  async function verifyDrivers(){
-    showDrivers();
-    try{
-      const rows=await readSbiScheduleEvents(['Agenda opérationnelle']);
-      const map=new Map();
-      for(const r of rows){const item=parseEventPayload(r.travaux);if(item?.id)map.set(item.id,item)}
-      agendaSlots=[...map.values()];
-    }catch{agendaSlots=null}
-    showDrivers();
-  }
-  for(const field of [els.date,els.time,els.driver,els.destination])field.addEventListener('change',showDrivers);
   if(els.plan){els.plan.style.display=isAdmin()?'':'none'}
   els.cancel.onclick=closeModal;document.querySelectorAll('#deliveryViewFilters [data-view-mode]').forEach(b=>{b.addEventListener('click',()=>setViewMode(b.dataset.viewMode))});els.planSearch?.addEventListener('input',renderList);els.planDateFrom?.addEventListener('change',renderList);els.planDateTo?.addEventListener('change',renderList);els.clearPlanFilters?.addEventListener('click',()=>{if(els.planSearch)els.planSearch.value='';if(els.planDateFrom)els.planDateFrom.value='';if(els.planDateTo)els.planDateTo.value='';renderList();els.planSearch?.focus()});els.close?.addEventListener('click',closeModal);els.clearSearch?.addEventListener('click',()=>{els.search.value='';renderSearchResults();els.search.focus()});els.modal.addEventListener('click',e=>{if(e.target===els.modal)closeModal()});els.search?.addEventListener('input',()=>renderSearchResults());els.search?.addEventListener('search',()=>renderSearchResults());els.chariot?.addEventListener('change',()=>{if(els.search){els.search.value='';els.searchResults.innerHTML='';els.searchResults.hidden=true;els.search.setAttribute('aria-expanded','false')}});els.note?.addEventListener('input',updateNoteCount);document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(els.driverManager&&!els.driverManager.classList.contains('hidden')){closeDriverManager();return}if(!els.modal.classList.contains('hidden'))closeModal()});els.plan.onclick=()=>openModal(selectedDate);els.today.onclick=()=>{selectedDate=localDateISO(new Date());weekStart=startOfWeek(new Date());setViewMode('today');renderWeek();renderList()};els.prev.onclick=()=>{weekStart=addDays(weekStart,-7);setViewMode('day');renderWeek();renderList()};els.next.onclick=()=>{weekStart=addDays(weekStart,7);setViewMode('day');renderWeek();renderList()};
   window.addEventListener('focus',refreshFromServer);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshFromServer()});

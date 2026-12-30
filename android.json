@@ -1,20 +1,20 @@
 [
   {
-    "tag_name": "android-v0.1.86",
+    "tag_name": "android-v0.1.87",
     "draft": false,
-    "body": "## Nouveautés\n- Restore delivery planner contrast in dark mode and give mobile driver selection full width\n\nMise à jour Android 0.1.86 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 854617dbc07354c410d2f1c59494c6e8ffb38ee7\n\nSHA-256 — 9791a5874e8a9ba1e52d5ac03b9ebd2b96c105797ae7da806b06816c3cd526fd\n",
+    "body": "## Nouveautés\n- Recherche unique pour plusieurs chariots, date et heure regroupées et libellés lisibles en mode sombre.\n\nMise à jour Android 0.1.87 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 7929529b591a8f5769ef27a930b12bb7325da123\n\nSHA-256 — 62520e996fb7301121d207f0b8b67b0595837e7da86dff1368295237479acab9\n",
     "assets": [
       {
-        "name": "SBI-Android-0.1.86-preview.apk",
+        "name": "SBI-Android-0.1.87-preview.apk",
         "state": "uploaded",
         "size": 33334817,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.86/SBI-Android-0.1.86-preview.apk"
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.87/SBI-Android-0.1.87-preview.apk"
       },
       {
         "name": "SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin",
         "state": "uploaded",
-        "size": 5437367,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.86/SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin"
+        "size": 5438336,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.87/SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin"
       }
     ]
   }

@@ -1,20 +1,20 @@
 [
   {
-    "tag_name": "android-v0.1.93",
+    "tag_name": "android-v0.1.94",
     "draft": false,
-    "body": "## Nouveautés\n- Partager une fiche SBI par destinataire avec aperçu, PDF, durée et révocation\n\nMise à jour Android 0.1.93 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — edf931533c6224f8e7f85a76b22237f6ad925ddb\n\nSHA-256 — a0fe2c91abb5f474a425d464cf9895485e3e466b41437984351ccae18c17311a\n",
+    "body": "## Nouveautés\n- Partager · afficher le nom du client dans l’aperçu, le lien et le PDF Production\n\nMise à jour Android 0.1.94 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 5011214174d168152e158b1e1334a2ccf187ffb1\n\nSHA-256 — 6df9925787da67d4a28d092bdd94e1acc64b5e9ab829dec088fc0f9275d40f9d\n",
     "assets": [
       {
-        "name": "SBI-Android-0.1.93-preview.apk",
+        "name": "SBI-Android-0.1.94-preview.apk",
         "state": "uploaded",
         "size": 33351436,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.93/SBI-Android-0.1.93-preview.apk"
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.94/SBI-Android-0.1.94-preview.apk"
       },
       {
         "name": "SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin",
         "state": "uploaded",
-        "size": 5455745,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.93/SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin"
+        "size": 5455777,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.94/SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin"
       }
     ]
   }

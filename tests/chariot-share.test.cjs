@@ -11,7 +11,7 @@ function fixture() {
     sbi_chariot_shares:[],maintenance:[],
     chariots:[{id:1,qr_id:'SAMPLE',chassis:'X1',serial_number:'ABC',client:'Private name',status:'Stock',
       stock:'Depot',observations:'Open issue',delivery_date:'2026-12-01',
-      observation_items:[{kind:'missing',text:'Fork',createdBy:'Private name'},{kind:'check',text:'Closed',resolvedAt:'2026'}]}]
+      observation_items:[{kind:'missing',text:'Fork',createdBy:'Staff member'},{kind:'check',text:'Closed',resolvedAt:'2026'}]}]
   };
   const client = {
     auth:{getUser:async id=>({data:{user:{id,user_metadata:{sbi_role:'admin'}}}})},
@@ -65,13 +65,15 @@ test('preview matches public response and filters fields on the server',async()=
   const {token}=await run('create',{audience:'client',days:1});
   assert.deepEqual(await view(token),preview);
   assert.equal(preview.chariot.chassis,'X1');
+  assert.equal(Object.hasOwn(preview.chariot,'client'),false);
   assert.doesNotMatch(JSON.stringify(preview),/Private|Depot|issue|Fork|observations|stock|status":"Stock/);
   const prod=await run('create',{audience:'production'});
   const visible=await view(prod.token);
   assert.deepEqual(visible,await run('preview',{audience:'production'}));
   assert.match(visible.chariot.observations,/Fork/);
   assert.match(visible.chariot.observations,/Open issue/);
-  assert.doesNotMatch(JSON.stringify(visible),/Closed|Private|createdBy/);
+  assert.equal(visible.chariot.client,'Private name');
+  assert.doesNotMatch(JSON.stringify(visible),/Closed|Staff member|createdBy/);
   assert.equal((await view('invalid')).status,401);
   db.chariots[0].id=2;
   assert.equal((await view(token)).status,401);

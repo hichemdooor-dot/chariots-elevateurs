@@ -14,6 +14,7 @@
     const special = /GERBEUR|TRANSPALETTE/i.test(c.engine);
     const sections = [
       ['Identification', [
+        ...(audience === 'production' ? [['Client', c.client]] : []),
         ...(!special ? [['N° châssis', c.chassis]] : []),
         ['N° de série', c.serial_number], [special ? 'Modèle' : 'Moteur', c.engine],
         ...(!special ? [['N° moteur', c.engine_number]] : [])
@@ -216,7 +217,7 @@
         const card=element('div');
         render(card,data);
         main.append(element('p',next==='client'?'Aperçu client · Sans noms, stock ni observations.':
-          'Aperçu production · Emplacement et observations en cours inclus.'),card);
+          'Aperçu production · Nom du client, emplacement et observations en cours inclus.'),card);
         const days=duration(), field=element('label','Validité du lien');
         field.append(days);
         const warning=element('small','Toute personne avec le lien peut consulter les données à jour. Le PDF reste une copie indépendante.');

@@ -194,7 +194,7 @@ Deno.serve(async (req: Request) => {
 
     // Preview and recipient use exactly the same allowlist. Never return raw issue metadata.
     if (audience === "client" || audience === "production") {
-      const fields = TECH + (audience === "client" ? ",delivery_date" : ",status,stock,observations,observation_items");
+      const fields = TECH + (audience === "client" ? ",delivery_date" : ",client,status,stock,observations,observation_items");
       const { data, error } = await adminClient.from("chariots").select(fields)
         .eq("qr_id", qrId).eq("id", machineId).maybeSingle();
       if (error) throw error;
@@ -202,7 +202,7 @@ Deno.serve(async (req: Request) => {
       const record = data as unknown as Record<string, unknown>;
       const chariot = Object.fromEntries(TECH.split(",").map(key => [key, record[key]]));
       if (audience === "production") {
-        Object.assign(chariot, { status: record.status, stock: record.stock, observations: observations(record) });
+        Object.assign(chariot, { client: record.client, status: record.status, stock: record.stock, observations: observations(record) });
       } else {
         chariot.delivery_date = record.delivery_date;
       }

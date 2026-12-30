@@ -263,7 +263,11 @@ body:has(#ficheWilayaOptions:not([hidden])) #manualScrollHint{visibility:hidden}
 .sheet .specs.telehandler-layout{grid-template-columns:repeat(5,minmax(0,1fr))!important}
 .sheet .specs #fork{font-size:var(--fork-size,24pt)!important;white-space:normal!important;overflow-wrap:anywhere}
 @media screen{
-body.industrial{font-family:system-ui,sans-serif!important;padding:0 14px calc(96px + env(safe-area-inset-bottom))!important;grid-template-columns:minmax(380px,34%) minmax(0,1fr)!important}
+/* Override the standalone theme's zero bottom padding in its own cascade layer. */
+@layer industrial {
+ body.industrial.ip-standalone{padding-bottom:calc(96px + env(safe-area-inset-bottom))!important}
+}
+body.industrial{font-family:system-ui,sans-serif!important;padding:0 14px!important;grid-template-columns:minmax(380px,34%) minmax(0,1fr)!important}
 #deliveryHead,#deliveryTabs,#deliveryBar,#manualPanel{font:14px system-ui,sans-serif}
 #deliveryHead{grid-column:1/-1;background:#102b48;color:white;padding:16px;border-radius:0 0 22px 22px;margin:0 -14px 16px}
 .deliveryRow,#deliveryTabs,#deliveryBar{display:flex;align-items:center;gap:10px}
@@ -312,6 +316,8 @@ summary::-webkit-details-marker{display:none}
 body.industrial:not(.viewSheet) .sheet-column,body.industrial.viewSheet .manual-layout{display:none!important}
 }
 @media(min-width:901px){
+/* Allow for the sticky offset, heading, frame and fixed delivery buttons. */
+.sheet-viewport{max-width:max(500px, (100dvh - 168px - env(safe-area-inset-bottom)) * 297 / 210);margin-inline:auto}
 body.viewSheet .manual-layout{display:none!important}
 body.viewSheet .sheet-column{grid-column:1/-1!important;max-width:1100px!important;margin:auto!important}
 }

@@ -1,20 +1,20 @@
 [
   {
-    "tag_name": "android-v0.1.92",
+    "tag_name": "android-v0.1.93",
     "draft": false,
-    "body": "## Nouveautés\n- Showrooms : modifier ou annuler chaque expédition en attente depuis la demande\n\nMise à jour Android 0.1.92 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — c0e04af82491fb5446014705024543151a9d7d98\n\nSHA-256 — 40b2f7da42baea0301a49cf33bb58b15ac25e00f807c639fad65adb32d28c994\n",
+    "body": "## Nouveautés\n- Partager une fiche SBI par destinataire avec aperçu, PDF, durée et révocation\n\nMise à jour Android 0.1.93 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — edf931533c6224f8e7f85a76b22237f6ad925ddb\n\nSHA-256 — a0fe2c91abb5f474a425d464cf9895485e3e466b41437984351ccae18c17311a\n",
     "assets": [
       {
-        "name": "SBI-Android-0.1.92-preview.apk",
+        "name": "SBI-Android-0.1.93-preview.apk",
         "state": "uploaded",
-        "size": 33347180,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.92/SBI-Android-0.1.92-preview.apk"
+        "size": 33351436,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.93/SBI-Android-0.1.93-preview.apk"
       },
       {
         "name": "SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin",
         "state": "uploaded",
-        "size": 5449754,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.92/SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin"
+        "size": 5455745,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.93/SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin"
       }
     ]
   }

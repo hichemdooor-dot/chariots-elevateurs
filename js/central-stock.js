@@ -117,6 +117,38 @@ async function centralStockPage(){
  }
  function requestActive(status){return ['Nouvelle','En préparation'].includes(status)}
  function requestConfig(r){try{return JSON.parse(r.requested_specifications||'{}')||{}}catch(_){return {}}}
+ function pendingShipments(r){
+  if(r.status==='Annulée')return [];
+  const ids=new Set(requestLines.filter(l=>l.request_id===r.id&&l.transfer_id).map(l=>l.transfer_id));
+  return transfers.filter(t=>ids.has(t.id)&&t.showroom_id===r.showroom_id&&t.status==='En attente de réception'&&!t.received_at)
+   .map(t=>({transfer:t,lines:transferLines.filter(l=>l.transfer_id===t.id)}))
+   .filter(({transfer:t,lines})=>lines.length&&lines.every(l=>!state.received(l,t)&&requestLines.some(a=>a.transfer_id===t.id&&a.qr_id===l.qr_id&&a.request_id===r.id)));
+ }
+ function shipmentActions(r){
+  return pendingShipments(r).map(({transfer:t,lines})=>{
+   const label=esc(t.transfer_number)+' · '+lines.map(l=>esc(l.chassis||l.qr_id)).join(', ');
+   return '<div class="cs-request-actions" data-shipment-request="'+esc(r.id)+'"><small style="flex-basis:100%;grid-column:1/-1;overflow-wrap:anywhere">'+label+'</small>'+
+    '<button type="button" class="btn light" data-edit-shipment="'+esc(t.id)+'">Modifier l’expédition</button>'+
+    '<button type="button" class="btn light" data-cancel-shipment="'+esc(t.id)+'">Annuler l’expédition</button></div>';
+  }).join('');
+ }
+ function showRequest(id){
+  const link=$('showroomRequests').querySelector('[data-print-request-line="'+CSS.escape(id)+'"]');
+  link?.focus({preventScroll:true});
+  link?.closest('.cs-request-card')?.scrollIntoView({block:'center'});
+ }
+ async function cancelTransfer(button,id,request){
+  const t=transfers.find(x=>x.id===id),lines=transferLines.filter(l=>l.transfer_id===id);
+  if(t?.status!=='En attente de réception'||t.received_at||!lines.length||lines.some(l=>state.received(l,t)))return;
+  const name=showrooms.find(x=>x.id===t.showroom_id)?.name||'';
+  await runAction(button,async()=>{
+   if(!confirm('Annuler l’expédition '+t.transfer_number+' vers '+name+' ?\nChâssis : '+lines.map(l=>l.chassis||l.qr_id).join(', ')+'\nRetour au stock d’origine. Les nouvelles réservations et l’historique seront conservés.'+(request?' La demande restera ouverte.':'')))return;
+   const {error}=await supabaseClient.rpc('cancel_showroom_transfer',{p_transfer_id:id,p_cancelled_by:userLabel()});
+   if(error)throw error;
+   msg('Expédition annulée.');await load();
+   if(request)showRequest(request.id);
+  });
+ }
  function renderRequests(){
   const groups=new Map();requests.forEach(r=>{const key=r.request_source||r.id;if(!groups.has(key))groups.set(key,{rows:[],created_at:r.created_at,showroom_id:r.showroom_id,status:r.status});groups.get(key).rows.push(r)});
   $('showroomRequests').innerHTML=groups.size?[...groups.entries()].map(([key,g])=>{
@@ -124,13 +156,28 @@ async function centralStockPage(){
    const rows=g.rows.map((r,index)=>{
     const c=requestConfig(r),p=progress(r),editable=requestActive(r.status)&&!p.sent,canSend=r.status!=='Annulée'&&p.remaining>0&&state.completeConfig(c)&&showrooms.some(sh=>sh.id===r.showroom_id&&sh.active!==false);
     const specs=['engine','capacity','mast_type','lifting_height'].map(k=>esc(c[k]||'')).join(' · ');
-    return '<div class="cs-request-line"><div><b>'+(state.completeConfig(c)?specs:esc(r.requested_specifications||'Configuration non détaillée'))+'</b> — <b>'+Number(r.requested_quantity||0)+'</b> chariot(s) <span class="cs-request-muted">('+esc(r.status||'Nouvelle')+')</span><small style="display:block">Expédiés '+p.sent+' · Reçus '+p.received+' · Restants '+p.remaining+'</small></div><div class="cs-request-actions">'+(canSend?'<button class="btn primary" type="button" data-pick-request="'+esc(r.id)+'">Choisir les châssis</button>':'')+'<button type="button" class="btn light" data-print-request-line="'+esc(r.id)+'">Imprimer la fiche de livraison</button>'+(editable?'<button type="button" class="btn light" data-edit-request-line="'+esc(r.id)+'">Modifier la ligne</button><button type="button" class="btn light" data-cancel-request-line="'+esc(r.id)+'">Annuler la ligne</button>':'')+'</div>'+(editable?'<form class="cs-request-edit" data-request-form="'+esc(r.id)+'" hidden><label>Moteur<input name="engine" value="'+esc(c.engine||'')+'" required></label><label>Capacité<input name="capacity" value="'+esc(c.capacity||'')+'" required></label><label>Type de mât<input name="mast_type" value="'+esc(c.mast_type||'')+'" required></label><label>Hauteur<input name="lifting_height" value="'+esc(c.lifting_height||'')+'" required></label><label>Quantité<input name="quantity" type="number" min="1" max="999" value="'+Number(r.requested_quantity||1)+'" required></label><div class="cs-request-edit-actions"><button class="btn primary" type="submit">Enregistrer</button><button class="btn light" type="button" data-close-request-form="'+esc(r.id)+'">Fermer</button></div></form>':'')+'</div>';
+    return '<div class="cs-request-line"><div><b>'+(state.completeConfig(c)?specs:esc(r.requested_specifications||'Configuration non détaillée'))+'</b> — <b>'+Number(r.requested_quantity||0)+'</b> chariot(s) <span class="cs-request-muted">('+esc(r.status||'Nouvelle')+')</span><small style="display:block">Expédiés '+p.sent+' · Reçus '+p.received+' · Restants '+p.remaining+'</small></div><div class="cs-request-actions">'+(canSend?'<button class="btn primary" type="button" data-pick-request="'+esc(r.id)+'">Choisir les châssis</button>':'')+'<button type="button" class="btn light" data-print-request-line="'+esc(r.id)+'">Imprimer la fiche de livraison</button>'+(editable?'<button type="button" class="btn light" data-edit-request-line="'+esc(r.id)+'">Modifier la ligne</button><button type="button" class="btn light" data-cancel-request-line="'+esc(r.id)+'">Annuler la ligne</button>':'')+'</div>'+(p.sent?shipmentActions(r):'')+(editable?'<form class="cs-request-edit" data-request-form="'+esc(r.id)+'" hidden><label>Moteur<input name="engine" value="'+esc(c.engine||'')+'" required></label><label>Capacité<input name="capacity" value="'+esc(c.capacity||'')+'" required></label><label>Type de mât<input name="mast_type" value="'+esc(c.mast_type||'')+'" required></label><label>Hauteur<input name="lifting_height" value="'+esc(c.lifting_height||'')+'" required></label><label>Quantité<input name="quantity" type="number" min="1" max="999" value="'+Number(r.requested_quantity||1)+'" required></label><div class="cs-request-edit-actions"><button class="btn primary" type="submit">Enregistrer</button><button class="btn light" type="button" data-close-request-form="'+esc(r.id)+'">Fermer</button></div></form>':'')+'</div>';
    }).join('');
    const total=g.rows.filter(r=>r.status!=='Annulée').reduce((n,r)=>n+Number(r.requested_quantity||0),0);
    return '<article class="cs-request-card" data-request-group="'+esc(key)+'"><strong>'+esc(showroom?.name||'Showroom')+'</strong><small>Demande du '+esc(String(g.created_at||'').slice(0,10))+' · '+esc([...new Set(g.rows.map(r=>r.status))].join(' / '))+'</small>'+rows+'<div class="cs-request-actions" data-request-bulk-actions="'+esc(key)+'" hidden><button type="button" class="btn primary" data-save-request-all="'+esc(key)+'">Enregistrer toutes les modifications</button></div><p><b>Total : '+total+' chariot(s)</b></p>'+(active?'<div class="cs-request-actions"><button type="button" class="btn light" data-edit-request-all="'+esc(key)+'">Modifier la demande</button><button type="button" class="btn light" data-cancel-request-all="'+esc(key)+'">Annuler la demande</button></div>':'<span class="cs-request-muted">Historique conservé.</span>')+'</article>';
   }).join(''):'<div class="cs-empty-stock">Aucune demande de préparation enregistrée ou table showroom_requests non accessible.</div>';
  }
  $('showroomRequests').addEventListener('click',async e=>{
+  const action=e.target.closest('[data-edit-shipment],[data-cancel-shipment]');
+  if(action){
+   if(busy||loading)return;
+   const id=action.dataset.editShipment||action.dataset.cancelShipment;
+   const requestId=action.closest('[data-shipment-request]').dataset.shipmentRequest;
+   const r=requests.find(x=>x.id===requestId);
+   const shipment=r&&pendingShipments(r).find(x=>x.transfer.id===id);
+   if(!shipment){msg('Expédition indisponible. Actualisez la page.',true);return}
+   if(action.dataset.cancelShipment)return cancelTransfer(action,id,r);
+   const original=new Set(shipment.lines.map(l=>l.qr_id));
+   const current=shipment.lines.map(l=>CHARIOTS.find(c=>c.qr_id===l.qr_id)||l);
+   const options=availableMachines(r.showroom_id).filter(c=>!original.has(c.qr_id)&&configKey(c)===configKey(requestConfig(r)));
+   openPicker('edit',id,current.concat(options),original.size+progress(r).remaining,{original,requestId,reference:shipment.transfer.transfer_number});
+   return;
+  }
   const pick=e.target.closest('[data-pick-request]');
   if(pick){const request=requests.find(r=>r.id===pick.dataset.pickRequest);if(!request)return;openPicker('dispatch',request.id,availableMachines(request.showroom_id).filter(c=>configKey(c)===configKey(requestConfig(request))),progress(request).remaining);return}
   const printRequest=e.target.closest('[data-print-request-line]');
@@ -212,15 +259,23 @@ async function centralStockPage(){
   labelRows('transfers');
  }
  let selection=null;
- function openPicker(mode,id,items,max){
-  selection={mode,id,max,items,opener:document.activeElement};
-  $('pickTitle').textContent=mode==='dispatch'?'Sélection des châssis à expédier':'Châssis physiquement reçus';
+ function openPicker(mode,id,items,max,extra={}){
+  selection={mode,id,max,items,opener:document.activeElement,...extra};
+  $('pickConfirm').textContent=mode==='edit'?'Enregistrer les modifications':'Confirmer la sélection';
+  $('pickTitle').textContent=mode==='edit'?'Modifier l’expédition '+extra.reference:mode==='dispatch'?'Sélection des châssis à expédier':'Châssis physiquement reçus';
   $('pickSummary').textContent=items.length+' chariot(s) éligible(s) · maximum '+max;
-  $('pickRows').innerHTML=items.length?items.map(c=>'<label class="cs-dispatch-row"><span class="cs-dispatch-pick"><input type="checkbox" value="'+esc(c.qr_id)+'"><span><strong>'+esc(c.chassis||c.qr_id)+'</strong><small style="display:block">'+esc([c.engine,c.capacity,c.mast_type,c.lifting_height,c.qr_id].filter(Boolean).join(' · '))+'</small></span></span></label>').join(''):'Aucun châssis éligible.';
-  $('pickError').textContent='';$('pickConfirm').disabled=true;$('pickPrint').hidden=mode!=='dispatch';$('pickPrint').disabled=true;$('pickModal').hidden=false;$('pickClose').focus();
+  $('pickRows').innerHTML=items.length?items.map(c=>'<label class="cs-dispatch-row"><span class="cs-dispatch-pick"><input type="checkbox" value="'+esc(c.qr_id)+'"'+(extra.original?.has(c.qr_id)?' checked':'')+'><span><strong>'+esc(c.chassis||c.qr_id)+(extra.original?.has(c.qr_id)?' · Actuel':'')+'</strong><small style="display:block">'+esc([c.engine,c.capacity,c.mast_type,c.lifting_height,c.qr_id].filter(Boolean).join(' · '))+'</small></span></span></label>').join(''):'Aucun châssis éligible.';
+  $('pickError').textContent='';$('pickConfirm').disabled=true;$('pickPrint').hidden=mode!=='dispatch';$('pickPrint').disabled=true;$('pickModal').hidden=false;
+  if(mode==='edit')updateEditSelection();
+  $('pickClose').focus();
  }
  const picked=()=>[...$('pickRows').querySelectorAll('input:checked')].map(x=>x.value);
- $('pickRows').addEventListener('change',e=>{if(!selection)return;if(busy){e.target.checked=!e.target.checked;return}const ids=picked();if(ids.length>selection.max){e.target.checked=false;msg('Quantité maximale atteinte.',true)}$('pickConfirm').disabled=!picked().length;$('pickPrint').disabled=!picked().length});
+ function updateEditSelection(){
+  const ids=picked(),changed=ids.length!==selection.original.size||ids.some(id=>!selection.original.has(id));
+  $('pickSummary').textContent=ids.length+' / '+selection.max+' sélectionné(s) · Décochez un châssis pour le remplacer. La quantité demandée reste inchangée.';
+  $('pickConfirm').disabled=!ids.length||!changed;
+ }
+ $('pickRows').addEventListener('change',e=>{if(!selection)return;if(busy){e.target.checked=!e.target.checked;return}msg('');const ids=picked();if(ids.length>selection.max){e.target.checked=false;msg('Quantité maximale atteinte.',true)}if(selection.mode==='edit')return updateEditSelection();$('pickConfirm').disabled=!picked().length;$('pickPrint').disabled=!picked().length});
  $('pickClose').addEventListener('click',()=>{if(!busy){$('pickModal').hidden=true;selection?.opener?.focus();selection=null}});
  $('pickPrint').addEventListener('click',()=>{
   if(!selection||selection.mode!=='dispatch'||busy)return;
@@ -232,6 +287,14 @@ async function centralStockPage(){
  });
  $('pickConfirm').addEventListener('click',()=>runAction($('pickConfirm'),async()=>{
   const chosen=selection,ids=picked();if(!chosen||!ids.length||ids.length>chosen.max)return;
+  if(chosen.mode==='edit'){
+   if(ids.length===chosen.original.size&&ids.every(id=>chosen.original.has(id)))return;
+   const names=chosen.items.filter(c=>ids.includes(c.qr_id)).map(c=>c.chassis||c.qr_id);
+   if(!confirm('Remplacer l’expédition '+chosen.reference+' ?\nChâssis retenus : '+names.join(', ')+'\nLes châssis retirés reviendront au stock d’origine. L’ancienne référence restera dans l’historique.'))return;
+   const {error}=await supabaseClient.rpc('edit_showroom_shipment',{p_transfer_id:chosen.id,p_request_id:chosen.requestId,p_qr_ids:ids,p_actor:userLabel()});
+   if(error)throw error;
+   selection=null;$('pickModal').hidden=true;msg('Expédition modifiée.');await load();showRequest(chosen.requestId);return;
+  }
   if(!confirm('Confirmer '+ids.length+' châssis '+(chosen.mode==='dispatch'?'à expédier':'physiquement reçus')+' ?'))return;
   const dispatch=chosen.mode==='dispatch';
   const {error}=await supabaseClient.rpc(dispatch?'dispatch_showroom_request':'receive_showroom_transfer_partial',dispatch?{p_request_id:chosen.id,p_qr_ids:ids,p_created_by_name:userLabel()}:{p_transfer_id:chosen.id,p_qr_ids:ids,p_received_by:userLabel()});
@@ -336,9 +399,9 @@ async function centralStockPage(){
  $('transfers').addEventListener('click',async e=>{
   const receive=e.target.closest('[data-receive]'),cancel=e.target.closest('[data-cancel-transfer]');if(!receive&&!cancel)return;
   if(receive){const transfer=transfers.find(t=>t.id===receive.dataset.receive);if(!transfer)return;const rows=transferLines.filter(l=>l.transfer_id===transfer.id&&!state.received(l,transfer));openPicker('receive',transfer.id,rows,rows.length);return}
-  await runAction(cancel,async()=>{if(!confirm('Annuler ce transfert ?'))return;const {error}=await supabaseClient.rpc('cancel_showroom_transfer',{p_transfer_id:cancel.dataset.cancelTransfer,p_cancelled_by:userLabel()});if(error)throw error;msg('Transfert annulé.');await load()});
+  await cancelTransfer(cancel,cancel.dataset.cancelTransfer);
  });
- $('refresh').addEventListener('click',()=>{msg('');load().catch(e=>msg(e.message,true))});
+ $('refresh').addEventListener('click',()=>{msg('');return load().catch(e=>msg(e.message,true))});
  $('reportDate').value=today();$('reportDate').addEventListener('change',daily);
  try{await load()}catch(e){msg('Chargement impossible : '+e.message,true)}
 }

@@ -2,7 +2,7 @@
 -- Every fixture and simulated claim is rolled back by the inner subtransaction.
 do $test$
 declare
-  a uuid; sh uuid; req uuid; tr uuid;
+  a uuid; sh uuid; req uuid; tr uuid; prior uuid;
   q1 text:='SBI-TEST-'||gen_random_uuid(); q2 text:='SBI-TEST-'||gen_random_uuid();
   q3 text:='SBI-TEST-'||gen_random_uuid();
   specs text:='{"engine":"SBI TEST","capacity":"2T","mast_type":"TEST","lifting_height":"3M"}';
@@ -33,6 +33,36 @@ begin
     exception when raise_exception then
       if sqlerrm <> 'Sélection invalide.' then raise; end if;
     end;
+    prior:=public.dispatch_showroom_request(req,jsonb_build_array(q1),'SBI test');
+    begin
+      perform public.edit_showroom_shipment(prior,req,jsonb_build_array(q3),'SBI test');
+      raise exception 'Invalid replacement accepted' using errcode='XX000';
+    exception when raise_exception then
+      if sqlerrm not like 'Configuration différente%' then raise; end if;
+    end;
+    if not exists(select from public.showroom_transfers where id=prior and status='En attente de réception')
+      or not exists(select from public.showroom_request_lines where request_id=req and qr_id=q1 and transfer_id=prior)
+      or not exists(select from public.chariots where qr_id=q1 and stock='Transfert showroom') then
+      raise exception 'Failed replacement lost original shipment';
+    end if;
+    tr:=public.edit_showroom_shipment(prior,req,jsonb_build_array(q2),'SBI test');
+    if not exists(select from public.showroom_transfers where id=prior and status='Annulé' and cancelled_at is not null)
+      or not exists(select from public.showroom_transfer_lines where transfer_id=prior and qr_id=q1)
+      or not exists(select from public.chariots where qr_id=q1 and stock='STOCK1' and coalesce(client,'')='')
+      or not exists(select from public.showroom_request_lines where transfer_id=tr and request_id=req and qr_id=q2) then
+      raise exception 'Replacement history or stock incorrect';
+    end if;
+    prior:=public.dispatch_showroom_request(req,jsonb_build_array(q1),'SBI test');
+    update public.chariots set status='Réservé',client='SBI TEST CLIENT' where qr_id=q2;
+    perform public.cancel_showroom_transfer(tr,'SBI test');
+    if not exists(select from public.chariots where qr_id=q2 and stock='STOCK2' and status='Réservé' and client='SBI TEST CLIENT')
+      or not exists(select from public.showroom_requests where id=req and status='Partiellement expédiée')
+      or not exists(select from public.showroom_request_lines where request_id=req and transfer_id=prior and qr_id=q1) then
+      raise exception 'Cancellation overwrote a reservation or changed another shipment';
+    end if;
+    perform public.cancel_showroom_transfer(prior,'SBI test');
+    if not exists(select from public.showroom_requests where id=req and status='Nouvelle') then raise exception 'Request did not reopen'; end if;
+    update public.chariots set status='En stock',client=null where qr_id=q2;
     tr:=public.dispatch_showroom_request(req,jsonb_build_array(q1,q2),'SBI test');
     if (select count(*) from public.chariots where qr_id in(q1,q2) and stock='Transfert showroom' and client=(select name from public.showrooms where id=sh))<>2 then raise exception 'Dispatch stock failed'; end if;
     if (select status from public.showroom_requests where id=req)<>'Expédiée' then raise exception 'Dispatch request status failed'; end if;
@@ -45,6 +75,12 @@ begin
     begin
       perform public.cancel_showroom_transfer(tr,'SBI test');
       raise exception 'Partial transfer cancellation accepted' using errcode='XX000';
+    exception when raise_exception then
+      if sqlerrm not like 'Un transfert partiellement réceptionné%' then raise; end if;
+    end;
+    begin
+      perform public.edit_showroom_shipment(tr,req,jsonb_build_array(q2),'SBI test');
+      raise exception 'Partial transfer edit accepted' using errcode='XX000';
     exception when raise_exception then
       if sqlerrm not like 'Un transfert partiellement réceptionné%' then raise; end if;
     end;

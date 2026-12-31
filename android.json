@@ -1,20 +1,20 @@
 [
   {
-    "tag_name": "android-v0.1.120",
+    "tag_name": "android-v0.1.121",
     "draft": false,
-    "body": "## Nouveautés\n- Remind subscribed SBI admins one hour before each delivery trip\n\nMise à jour Android 0.1.120 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 297245e368f1e3262d3605ff73c3070f01aba10f\n\nSHA-256 — b22e04270afef6d7f6f28615138655a528ad24d2b5d5157a9910a139aeef2cc4\n",
+    "body": "## Nouveautés\n- Démarrez un nouvel inventaire sans perdre vos brouillons. Retrouvez chaque brouillon par sa référence et reprenez-le séparément.\n\nMise à jour Android 0.1.121 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — ea5c775c47b435395237f9681d618cd3b4c5d424\n\nSHA-256 — 91f6e9032fd6caed50e6d9361c2e3abb436c533b580001226cb4ef276d68079a\n",
     "assets": [
       {
-        "name": "SBI-Android-0.1.120-preview.apk",
+        "name": "SBI-Android-0.1.121-preview.apk",
         "state": "uploaded",
         "size": 33380425,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.120/SBI-Android-0.1.120-preview.apk"
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.121/SBI-Android-0.1.121-preview.apk"
       },
       {
         "name": "SBI-Web-b4a674d32c3c1ce0a66ad2b972b5dfd3b15df802963a4ee71b00d6a687eaab20.bin",
         "state": "uploaded",
-        "size": 5482109,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.120/SBI-Web-b4a674d32c3c1ce0a66ad2b972b5dfd3b15df802963a4ee71b00d6a687eaab20.bin"
+        "size": 5482316,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.121/SBI-Web-b4a674d32c3c1ce0a66ad2b972b5dfd3b15df802963a4ee71b00d6a687eaab20.bin"
       }
     ]
   }

@@ -49,22 +49,59 @@ async function preloadFleet(id){
 function storageWait(job){
   return Promise.race([job,new Promise(resolve=>setTimeout(resolve,1200))]);
 }
+// A small preference marker selects the fallback only while localStorage is full.
+// Never look up an old IndexedDB session after logout or a change of login mode.
+function sbiUsesAuthDb(){
+  try{return localStorage.getItem(SBI_REMEMBER_KEY)==='idb'}catch(_){return false}
+}
 function sbiInitialRememberPreference(){
   try{if(sessionStorage.getItem('sbi-auth-tab-only')==='1'&&sessionStorage.getItem(SBI_AUTH_STORAGE_KEY))return false}catch(_){}
   try{
     const saved=localStorage.getItem(SBI_REMEMBER_KEY);
-    if(saved!==null)return saved==='true';
-    // Default to a persistent login on new and existing installations.
+    if(saved!==null)return saved==='true'||saved==='idb';
     localStorage.setItem(SBI_REMEMBER_KEY,'true');
-    return true;
-  }catch(_){return true}
+  }catch(_){}
+  return true;
 }
 let SBI_REMEMBER_LOGIN=sbiInitialRememberPreference();
+let sbiAuthDbValue=null;
+function sbiAuthDb(value){
+  return new Promise((resolve,reject)=>{
+    const open=indexedDB.open('sbi-auth',1);
+    open.onupgradeneeded=()=>open.result.createObjectStore('session');
+    open.onerror=()=>reject(open.error);
+    open.onsuccess=()=>{
+      const db=open.result;
+      const tx=db.transaction('session',value===undefined?'readonly':'readwrite');
+      const store=tx.objectStore('session');
+      const request=value===undefined?store.get('active'):value===null?store.delete('active'):store.put(value,'active');
+      tx.oncomplete=()=>resolve(request.result);
+      tx.onabort=()=>reject(tx.error);
+      db.close();
+    };
+  });
+}
+async function sbiForgetAuthDb(){
+  sbiAuthDbValue=null;
+  if(!sbiUsesAuthDb())return;
+  localStorage.removeItem(SBI_REMEMBER_KEY);
+  await sbiAuthDb(null).catch(()=>{});
+}
+// Drafts need synchronous access to the current owner. Supabase reads the
+// committed record on each lookup, including after another tab rotates it.
 const sbiAuthStorage={
-  getItem(key){try{return (SBI_REMEMBER_LOGIN?localStorage:sessionStorage).getItem(key)}catch(_){return null}},
+  getItem(key){
+    if(key===SBI_AUTH_STORAGE_KEY&&SBI_REMEMBER_LOGIN&&sbiUsesAuthDb())return sbiAuthDbValue;
+    try{return (SBI_REMEMBER_LOGIN?localStorage:sessionStorage).getItem(key)}catch(_){return null}
+  },
   async setItem(key,value){
     const preferred=SBI_REMEMBER_LOGIN?localStorage:sessionStorage;
     const alternate=SBI_REMEMBER_LOGIN?sessionStorage:localStorage;
+    if(key===SBI_AUTH_STORAGE_KEY&&SBI_REMEMBER_LOGIN&&sbiUsesAuthDb()){
+      await sbiAuthDb(value);
+      sbiAuthDbValue=value;
+      return;
+    }
     try{preferred.setItem(key,value)}
     catch(error){
       if(!SBI_REMEMBER_LOGIN||key!==SBI_AUTH_STORAGE_KEY||error.name!=='QuotaExceededError')throw error;
@@ -72,18 +109,36 @@ const sbiAuthStorage={
       try{preferred.setItem(key,value)}
       catch(retry){
         if(retry.name!=='QuotaExceededError')throw retry;
-        sessionStorage.setItem('sbi-auth-tab-only','1');
-        sessionStorage.setItem(key,value);
-        SBI_REMEMBER_LOGIN=false;
-        try{localStorage.removeItem(key);localStorage.setItem(SBI_REMEMBER_KEY,'false')}catch(_){}
-        console.warn('Stockage plein : session limitée à cet onglet.');
-        return;
+        try{
+          await sbiAuthDb(value);
+          localStorage.removeItem(key);
+          localStorage.setItem(SBI_REMEMBER_KEY,'idb');
+          sbiAuthDbValue=value;
+        }catch(_){
+          await sbiAuthDb(null).catch(()=>{});
+          sessionStorage.setItem('sbi-auth-tab-only','1');
+          sessionStorage.setItem(key,value);
+          SBI_REMEMBER_LOGIN=false;
+          localStorage.removeItem(key);
+          alert('Stockage indisponible. Votre session prendra fin à la fermeture de SBI.');
+          return;
+        }
       }
     }
     try{alternate.removeItem(key)}catch(_){}
   },
-  removeItem(key){try{localStorage.removeItem(key)}catch(_){}try{sessionStorage.removeItem(key)}catch(_){}}
+  async removeItem(key){
+    try{localStorage.removeItem(key)}catch(_){}
+    try{sessionStorage.removeItem(key)}catch(_){}
+    if(key===SBI_AUTH_STORAGE_KEY)await sbiForgetAuthDb();
+  }
 };
+async function sbiReadAuthItem(key){
+  if(key===SBI_AUTH_STORAGE_KEY&&SBI_REMEMBER_LOGIN&&sbiUsesAuthDb()){
+    sbiAuthDbValue=await sbiAuthDb()||null;
+  }
+  return sbiAuthStorage.getItem(key);
+}
 if(!window.supabase?.createClient){
   const loginMessage=document.getElementById('msg');
   if(loginMessage)loginMessage.textContent='Le service de connexion ne s’est pas chargé. Actualisez la page. Si le problème persiste, vérifiez le réseau ou le bloqueur de scripts.';
@@ -136,7 +191,7 @@ const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHA
     autoRefreshToken:true,
     detectSessionInUrl:true,
     storageKey:SBI_AUTH_STORAGE_KEY,
-    storage:sbiAuthStorage
+    storage:{...sbiAuthStorage,getItem:sbiReadAuthItem}
   }
 });
 const ADMIN_EMAIL="HICHEMDOOOR@GMAIL.COM",LICENSE_COMPANY="SBI";
@@ -579,9 +634,10 @@ async function verifyLicense(options={}){
 
 async function getSession(){
   try{
-    const sessionPromise=supabaseClient.auth.getSession();
-    const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error('SESSION_TIMEOUT')),4000));
-    const {data,error}=await Promise.race([sessionPromise,timeout]);
+    // On cold starts the SDK may still be renewing the access token.
+    // Let it finish instead of treating a slow refresh as a signed-out user.
+    const request=supabaseClient.auth.getSession();
+    const {data,error}=await ($('#loginPanel')?request:withTimeout(request,20000));
     if(error)throw error;
     currentUser=data.session?.user||null;
     if(!currentUser)return false;
@@ -592,7 +648,7 @@ async function getSession(){
       const roleTimeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error('ROLE_TIMEOUT')),3500));
       const {data:s,error:roleError}=await Promise.race([rolePromise,roleTimeout]);
       if(!roleError&&s){
-        if(s.disabled){await supabaseClient.auth.signOut();currentUser=null;return false}
+        if(s.disabled){currentUser=null;await sbiEndSession();return false}
         currentUser.user_metadata.sbi_role=s.role||currentUser.user_metadata.sbi_role||'user';
       }
     }catch(roleErr){
@@ -628,10 +684,16 @@ async function logUserConnection(action){
   }catch(e){console.warn('Journal connexion non enregistré',e)}
 }
 
-function setSbiRememberMode(remember){
-  try{sessionStorage.removeItem('sbi-auth-tab-only')}catch(_){}
+async function setSbiRememberMode(remember){
+  if(!remember)await sbiForgetAuthDb();
+  try{
+    if(remember)sessionStorage.removeItem('sbi-auth-tab-only');
+    else sessionStorage.setItem('sbi-auth-tab-only','1');
+  }catch(_){}
   SBI_REMEMBER_LOGIN=!!remember;
-  try{localStorage.setItem(SBI_REMEMBER_KEY,SBI_REMEMBER_LOGIN?'true':'false')}catch(_){ }
+  if(!SBI_REMEMBER_LOGIN||!sbiUsesAuthDb()){
+    try{localStorage.setItem(SBI_REMEMBER_KEY,SBI_REMEMBER_LOGIN?'true':'false')}catch(_){}
+  }
   // Avoid silently reusing a token from the other storage mode.
   try{(SBI_REMEMBER_LOGIN?sessionStorage:localStorage).removeItem(SBI_AUTH_STORAGE_KEY)}catch(_){ }
 }
@@ -639,6 +701,7 @@ function setSbiRememberMode(remember){
 
 
 function initLoginControls(){const remember=$('#rememberMe');if(remember)remember.checked=SBI_REMEMBER_LOGIN;}
+let sbiLoginAttempt=0;
 async function login(){
   const email=$('#email')?.value.trim(),password=$('#password')?.value,msg=$('#msg');
   const btn=document.querySelector('#loginPanel .login-submit-modern');
@@ -647,11 +710,14 @@ async function login(){
     if(msg)msg.textContent='Le service de connexion ne s’est pas chargé. Actualisez la page.';
     return;
   }
-  setSbiRememberMode($('#rememberMe')?.checked);
+  if(btn?.disabled||$('#loginPanel')?.hasAttribute('aria-busy'))return;
+  sbiLoginAttempt++;
+  const remember=!!$('#rememberMe')?.checked;
   if(msg){msg.className='error';msg.textContent='Connexion à Supabase...'}
   if(btn){btn.disabled=true;btn.setAttribute('aria-busy','true')}
   let stage='auth';
   try{
+    await setSbiRememberMode(remember);
     const authResult=await withTimeout(
       supabaseClient.auth.signInWithPassword({email,password}),12000
     );
@@ -665,8 +731,8 @@ async function login(){
     if(se)throw new Error('Connexion établie, mais vérification du statut du compte impossible : '+(se.message||'erreur Supabase'));
     if(!s)throw new Error('Connexion établie, mais le statut du compte est absent. Contactez l’administrateur.');
     if(s.disabled){
-      await supabaseClient.auth.signOut();
       currentUser=null;
+      await sbiEndSession();
       throw new Error('Accès bloqué : votre compte est désactivé.');
     }
     currentUser=data.user;
@@ -723,36 +789,62 @@ async function forgotPassword(){
   }finally{if(btn)btn.disabled=false}
 }
 
-async function logout(){try{localStorage.removeItem('sbi:offline:'+currentUser?.id)}catch{}try{if(currentUser)await logUserConnection('Déconnexion')}catch(e){}await supabaseClient.auth.signOut();location.href='index.html'}
+async function sbiEndSession(){
+  try{await supabaseClient.auth.signOut()}
+  catch(e){console.warn('Déconnexion distante indisponible.',e)}
+  finally{await sbiAuthStorage.removeItem(SBI_AUTH_STORAGE_KEY)}
+}
+async function logout(){
+  try{localStorage.removeItem('sbi:offline:'+currentUser?.id)}catch{}
+  try{if(currentUser)await logUserConnection('Déconnexion')}catch{}
+  await sbiEndSession();
+  location.replace('index.html');
+}
 async function restoreLoginSession(){
-  await syncMaintenanceConfig();
   const path=location.pathname;
   if(path.split('/').pop()!=='index.html' && !path.endsWith('/') && path!=='')return;
-  // In maintenance mode, redirect immediately without waiting for Supabase.
-  // The admin login is available on maintenance.html. This prevents the login/license spinner from blocking maintenance.
+  const panel=$('#loginPanel'),msg=$('#msg');
+  const saved=()=>sbiAuthStorage.getItem(SBI_AUTH_STORAGE_KEY)||(SBI_REMEMBER_LOGIN&&sbiUsesAuthDb());
+  const attempt=sbiLoginAttempt;
+  const showForm=()=>{
+    panel?.removeAttribute('aria-busy');
+    if(msg?.dataset.restoring){msg.textContent='';delete msg.dataset.restoring}
+  };
   document.getElementById('licenseGate')?.classList.remove('loading-visible');
-  if(maintenanceEnabled()){
-    location.replace('maintenance.html');
-    return;
+  if(saved()){
+    panel?.setAttribute('aria-busy','true');
+    if(msg){msg.dataset.restoring='1';msg.textContent='Restauration de votre session…'}
   }
+  // Keep manual sign-in reachable if the network stalls, without cancelling
+  // the refresh. Never redirect over a new sign-in attempt.
+  const timer=setTimeout(showForm,12000);
   try{
+    await syncMaintenanceConfig();
+    if(maintenanceEnabled()){location.replace('maintenance.html');return}
     applyLicenseCache();
     if(new URLSearchParams(location.search).get('expired')==='1'){
-      verifyLicense();
+      history.replaceState(null,'',location.pathname);
       alert('Session expirée. Veuillez vous reconnecter.');
+      showForm();
+      verifyLicense();
       return;
     }
-    const hasSession=await getSession();
-    if(!hasSession){verifyLicense();return}
-    location.replace('dashboard.html');
+    if(attempt!==sbiLoginAttempt)return;
+    const restored=await getSession();
+    if(attempt!==sbiLoginAttempt)return;
+    if(restored){location.replace('dashboard.html');return}
+    showForm();
+    if(saved()){
+      if(msg)msg.textContent='Connexion interrompue. Actualisez la page pour reprendre votre session.';
+      window.addEventListener('online',()=>{if(attempt===sbiLoginAttempt&&!$('#email')?.value&&!$('#password')?.value)location.reload()},{once:true});
+    }
     verifyLicense();
   }catch(e){
+    showForm();
     console.warn('Restauration automatique de la connexion impossible.',e);
     verifyLicense();
-  }
+  }finally{clearTimeout(timer)}
 }
-
-
 
 const SBI_EXTRA_OPTIONS_DEFAULT=['Écartement des fourches','Pare-brise','Laser','Double roue','Cabine','Cabine AC'];
 const SBI_EXTRA_OPTIONS_STORAGE_KEY='sbi-extra-options-v1';

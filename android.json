@@ -1,20 +1,20 @@
 [
   {
-    "tag_name": "android-v0.1.115",
+    "tag_name": "android-v0.1.116",
     "draft": false,
-    "body": "## Nouveautés\n- Fiche chariot avec résumé, accès rapide aux modifications et nombre de pièces jointes en modes clair et sombre.\n- Préparation facultative en quatre groupes avec progression calculée sur les 19 contrôles existants.\n- Action adaptée au statut du chariot et menu pour les autres opérations.\n\nMise à jour Android 0.1.115 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 7d4c840762874843312b9f522decfc39652d5c22\n\nSHA-256 — 37b0e2c002b713d12e393aa0da28750fb71622697267110dcb0eb1a8d4fa5ee0\n",
+    "body": "## Nouveautés\n- Création de chariots : ignorer les QR ID des fiches commerciales archivées\n\nMise à jour Android 0.1.116 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 581a9a1e2c46729b90a3e5fd54d198394dbcbce0\n\nSHA-256 — 4d3ad8a2b87897375a1332ef823efc9ffc0f96451468ca134b6035a637dad030\n",
     "assets": [
       {
-        "name": "SBI-Android-0.1.115-preview.apk",
+        "name": "SBI-Android-0.1.116-preview.apk",
         "state": "uploaded",
         "size": 33376252,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.115/SBI-Android-0.1.115-preview.apk"
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.116/SBI-Android-0.1.116-preview.apk"
       },
       {
         "name": "SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin",
         "state": "uploaded",
-        "size": 5480747,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.115/SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin"
+        "size": 5480682,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.116/SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin"
       }
     ]
   }

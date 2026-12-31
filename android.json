@@ -1,20 +1,20 @@
 [
   {
-    "tag_name": "android-v0.1.119",
+    "tag_name": "android-v0.1.120",
     "draft": false,
-    "body": "## Nouveautés\n- Refondre l’inventaire du stock et permettre la signature des brouillons entièrement contrôlés\n\nMise à jour Android 0.1.119 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 4b52a12d3046abdf40d0377d27c24d0a0abf2587\n\nSHA-256 — 5084cbee22b83db5e91a7ef99de22c433dc35255c54138c6d887dc147e0db48d\n",
+    "body": "## Nouveautés\n- Remind subscribed SBI admins one hour before each delivery trip\n\nMise à jour Android 0.1.120 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 297245e368f1e3262d3605ff73c3070f01aba10f\n\nSHA-256 — b22e04270afef6d7f6f28615138655a528ad24d2b5d5157a9910a139aeef2cc4\n",
     "assets": [
       {
-        "name": "SBI-Android-0.1.119-preview.apk",
+        "name": "SBI-Android-0.1.120-preview.apk",
         "state": "uploaded",
         "size": 33380425,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.119/SBI-Android-0.1.119-preview.apk"
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.120/SBI-Android-0.1.120-preview.apk"
       },
       {
-        "name": "SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin",
+        "name": "SBI-Web-b4a674d32c3c1ce0a66ad2b972b5dfd3b15df802963a4ee71b00d6a687eaab20.bin",
         "state": "uploaded",
-        "size": 5482140,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.119/SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin"
+        "size": 5482109,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.120/SBI-Web-b4a674d32c3c1ce0a66ad2b972b5dfd3b15df802963a4ee71b00d6a687eaab20.bin"
       }
     ]
   }

@@ -1,20 +1,20 @@
 [
   {
-    "tag_name": "android-v0.1.116",
+    "tag_name": "android-v0.1.117",
     "draft": false,
-    "body": "## Nouveautés\n- Création de chariots : ignorer les QR ID des fiches commerciales archivées\n\nMise à jour Android 0.1.116 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 581a9a1e2c46729b90a3e5fd54d198394dbcbce0\n\nSHA-256 — 4d3ad8a2b87897375a1332ef823efc9ffc0f96451468ca134b6035a637dad030\n",
+    "body": "## Nouveautés\n- Fiche chariot : intégrer l’inspection à la préparation et garder une seule action de livraison\n\nMise à jour Android 0.1.117 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 5e0255f011f615bd57b42f3f3a521698f50092bf\n\nSHA-256 — 22616c4a5eb632f39e1ce0508e294044f549df430564b30126070cdb18f25e55\n",
     "assets": [
       {
-        "name": "SBI-Android-0.1.116-preview.apk",
+        "name": "SBI-Android-0.1.117-preview.apk",
         "state": "uploaded",
         "size": 33376252,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.116/SBI-Android-0.1.116-preview.apk"
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.117/SBI-Android-0.1.117-preview.apk"
       },
       {
         "name": "SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin",
         "state": "uploaded",
-        "size": 5480682,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.116/SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin"
+        "size": 5481235,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.117/SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin"
       }
     ]
   }

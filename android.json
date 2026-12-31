@@ -1,20 +1,20 @@
 [
   {
-    "tag_name": "android-v0.1.118",
+    "tag_name": "android-v0.1.119",
     "draft": false,
-    "body": "## Nouveautés\n- Mark forklifts ready directly without changing the delivery plan\n\nMise à jour Android 0.1.118 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 2db29e359c031957b61f9277f06684e00b6757ec\n\nSHA-256 — 8940764df6688b4ce2cece13c9c203a6f6f7d6cfb9fff6dbb45eea6890ed03b2\n",
+    "body": "## Nouveautés\n- Refondre l’inventaire du stock et permettre la signature des brouillons entièrement contrôlés\n\nMise à jour Android 0.1.119 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 4b52a12d3046abdf40d0377d27c24d0a0abf2587\n\nSHA-256 — 5084cbee22b83db5e91a7ef99de22c433dc35255c54138c6d887dc147e0db48d\n",
     "assets": [
       {
-        "name": "SBI-Android-0.1.118-preview.apk",
+        "name": "SBI-Android-0.1.119-preview.apk",
         "state": "uploaded",
-        "size": 33376252,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.118/SBI-Android-0.1.118-preview.apk"
+        "size": 33380425,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.119/SBI-Android-0.1.119-preview.apk"
       },
       {
         "name": "SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin",
         "state": "uploaded",
-        "size": 5480095,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.118/SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin"
+        "size": 5482140,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.119/SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin"
       }
     ]
   }

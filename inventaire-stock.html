@@ -20,13 +20,13 @@
    <div class="iv-volume"><strong id="stockTotal">…</strong> <span id="stockLabel">équipements</span></div>
    <div>Attribués à un client et non livrés</div>
    <img src="assets/sbi-forklift.svg" alt="">
-   <button id="startInventory" class="iv-btn iv-primary">Démarrer l’inventaire</button>
+   <button id="startInventory" class="iv-btn iv-primary">Nouvel inventaire</button>
   </div>
   <div id="myDraft" class="iv-box" hidden></div>
   <section class="iv-box">
    <div class="iv-line"><h2>Historique</h2><button class="iv-btn" id="reloadHistory">Actualiser</button></div>
    <div class="iv-tools" id="historyTools" hidden>
-    <input id="invReportQuery" type="search" placeholder="Date ou responsable" aria-label="Rechercher dans les 50 derniers inventaires">
+    <input id="invReportQuery" type="search" placeholder="Référence, date ou responsable" aria-label="Rechercher dans les 50 derniers inventaires">
     <select id="historyFilter" aria-label="Filtrer les rapports"><option value="">Tous les rapports</option><option value="draft">Brouillons</option><option value="partial">Partiels</option><option value="missing">Avec absents</option><option value="done">Terminés</option></select>
    </div>
    <div id="inventoryHistory" aria-live="polite">Chargement de l’historique…</div>
@@ -180,18 +180,19 @@ async function stockInventoryPage(){
  const isMine=h=>h.created_by===currentUser.id;
  const kind=h=>h.status==='draft'?'draft':remaining(h)?'partial':'done';
  const dateText=h=>new Date(h.updated_at||h.created_at).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'});
+ const reference=id=>'#'+String(id).slice(0,8).toUpperCase();
  function resumeButton(h){
   const n=remaining(h);
   return `<button class="iv-btn iv-primary" data-resume-draft="${escHtml(h.id)}">${n?'Reprendre':'Signer et terminer'}</button>`;
  }
  function renderHistory(){
   const q=normalize($('invReportQuery').value),f=$('historyFilter').value;
-  const records=history.filter(h=>(!f||(f==='missing'?h.absent_count>0:f===kind(h)))&&normalize(dateText(h)+' '+h.responsible_name).includes(q));
+  const records=history.filter(h=>(!f||(f==='missing'?h.absent_count>0:f===kind(h)))&&normalize(dateText(h)+' '+h.responsible_name+' '+reference(h.id)).includes(q));
   $('inventoryHistory').innerHTML=records.map(h=>{
    const n=remaining(h),id=escHtml(h.id),state=kind(h);
    const label=state==='draft'?'Brouillon':n?'Rapport partiel':h.absent_count?'Écart détecté':'Terminé';
    return `<div class="iv-record">
-    <div><span class="iv-tag ${state!=='done'?'review':h.absent_count?'missing':'done'}">${label}</span> <strong>${escHtml(dateText(h))}</strong>
+    <div><span class="iv-tag ${state!=='done'?'review':h.absent_count?'missing':'done'}">${label}</span> ${escHtml(reference(h.id))} · <strong>${escHtml(dateText(h))}</strong>
     <small>${escHtml(h.responsible_name)} · ${h.total_count} au total · ${quantity(h.present_count,'présent')} · ${quantity(h.absent_count,'absent')} · ${n} à vérifier</small></div>
     <div class="iv-actions">${isMine(h)&&state!=='done'?resumeButton(h):''}<button class="iv-btn" data-history-excel="${id}">Excel</button><button class="iv-btn" data-history-print="${id}">Voir / imprimer</button></div>
    </div>`;
@@ -204,25 +205,40 @@ async function stockInventoryPage(){
   if(data?.historyExcel)downloadInventoryExcel(data.historyExcel);
   if(data?.historyPrint)printHistory(data.historyPrint);
  });
- function showDraft(h){
-  $('myDraft').hidden=!h;
-  $('startInventory').hidden=!!h;
-  $('myDraft').innerHTML=h?`<div class="iv-line"><div><h2>Mon brouillon</h2>${escHtml(dateText(h))} · ${h.total_count-remaining(h)} / ${h.total_count} contrôlés</div>${resumeButton(h)}</div>`:'';
+ function showDrafts(drafts){
+  $('myDraft').hidden=!drafts.length;
+  $('myDraft').innerHTML=drafts.length?`<h2>Mes brouillons (${drafts.length})</h2>
+   <p>Un nouvel inventaire conserve vos brouillons.</p>`+drafts.map(h=>`
+   <div class="iv-record"><div><strong>${escHtml(reference(h.id))}</strong> · ${escHtml(dateText(h))}
+    <small>${escHtml(h.responsible_name)} · ${h.total_count-remaining(h)} / ${h.total_count} contrôlés</small></div>
+    ${resumeButton(h)}</div>`).join(''):'';
+ }
+ async function loadMyDrafts(){
+  const rows=[],size=100;
+  for(;;){
+   const {data,error}=await supabaseClient.from('stock_inventory_history')
+    .select('id,created_at,updated_at,responsible_name,total_count,present_count,absent_count')
+    .eq('created_by',currentUser.id).eq('status','draft')
+    .order('updated_at',{ascending:false}).order('id').range(rows.length,rows.length+size-1);
+   if(error)throw error;
+   rows.push(...data);
+   if(data.length<size)return rows;
+  }
  }
  let historyLoadSequence=0;
  async function loadHistory(){
   const requestId=++historyLoadSequence,host=$('inventoryHistory'),reload=$('reloadHistory');
-  $('historyTools').hidden=true;showDraft(null);
+  $('historyTools').hidden=true;showDrafts([]);
   host.innerHTML='<div class="inv-muted">Chargement de l’historique…</div>';
   if(reload)reload.disabled=true;
   try{
    const query=supabaseClient.from('stock_inventory_history').select('*').order('created_at',{ascending:false}).limit(50);
    const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error('Le serveur ne répond pas après 15 secondes. Réessayez.')),15000));
-   const {data,error}=await Promise.race([query,timeout]);
+   const [{data,error},drafts]=await Promise.race([Promise.all([query,loadMyDrafts()]),timeout]);
    if(requestId!==historyLoadSequence)return;
    if(error)throw error;
    history=Array.isArray(data)?data:[];
-   showDraft(history.find(h=>isMine(h)&&h.status==='draft'));
+   showDrafts(drafts);
    $('historyTools').hidden=!history.length;
    renderHistory();
   }catch(error){
@@ -370,12 +386,8 @@ async function stockInventoryPage(){
   setBusy(true);notice('Chargement de l’inventaire…');
   try{
    const table=()=>supabaseClient.from('stock_inventory_history');
-   const {data:draft,error}=await table().select('*').eq('created_by',currentUser.id).eq('status','draft').order('updated_at',{ascending:false}).limit(1).maybeSingle();
-   if(error)throw error;
-   if(draft&&!id&&!confirm('Vous avez déjà un brouillon. Le reprendre ?')){showDraft(draft);notice('');return}
-   if(draft&&id&&draft.id!==id)throw Error('Terminez votre brouillon avant de reprendre un autre inventaire.');
-   let record=draft;
-   if(id&&!record){
+   let record=null;
+   if(id){
     const {data,error}=await table().select('*').eq('id',id).eq('created_by',currentUser.id).maybeSingle();
     if(error)throw error;
     if(!data||kind(data)==='done')throw Error('Cet inventaire est terminé ou indisponible.');
@@ -385,7 +397,7 @@ async function stockInventoryPage(){
    try{await refreshStock();if(sbiSnapshot.live===0)warning='Stock en cache. Actualisez dès que la connexion est rétablie.'}
    catch(e){if(!record)throw e;warning='Stock indisponible. Seul le contenu du rapport a été chargé.'}
    if(record&&record.status!=='draft'){
-    const {error}=await table().update({status:'draft',updated_at:new Date().toISOString()}).eq('id',record.id).eq('status','completed').select('id').single();
+    const {error}=await table().update({status:'draft',updated_at:new Date().toISOString()}).eq('id',record.id).eq('created_by',currentUser.id).eq('status','completed').select('id').single();
     if(error)throw error;
    }
    draftId=record?.id||null;
@@ -395,7 +407,7 @@ async function stockInventoryPage(){
    active=true;dirty=false;
    $('inventoryHome').hidden=true;$('activeInventory').hidden=false;$('addPanel').open=false;
    resetFilters(record&&counts().review?'review':'all');
-   refreshAddOptions();renderRows();notice(warning);window.scrollTo(0,0);
+   refreshAddOptions();renderRows();notice([draftId?'Brouillon '+reference(draftId):'',warning].filter(Boolean).join(' · '));window.scrollTo(0,0);
   }catch(e){notice('Ouverture impossible. '+e.message)}
   finally{setBusy(false)}
  }
@@ -442,9 +454,9 @@ async function stockInventoryPage(){
   setBusy(true);
   try{
    const table=supabaseClient.from('stock_inventory_history');
-   const result=await (draftId?table.update(payload).eq('id',draftId).eq('status','draft'):table.insert(payload)).select('id').single();
+   const result=await (draftId?table.update(payload).eq('id',draftId).eq('created_by',currentUser.id).eq('status','draft'):table.insert(payload)).select('id').single();
    if(result.error)throw result.error;
-   closeInventory(status==='draft'?'Brouillon enregistré. Vous pouvez le reprendre à tout moment.':
+   closeInventory(status==='draft'?'Brouillon '+reference(result.data.id)+' enregistré. Retrouvez-le dans Mes brouillons.':
     (c.review?'Rapport partiel enregistré.':'Inventaire terminé et archivé.')+' Le stock SBI n’a pas été modifié.');
   }catch(e){alert('Enregistrement impossible. '+(e.message||e))}
   finally{setBusy(false)}

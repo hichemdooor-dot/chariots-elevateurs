@@ -3,6 +3,14 @@ window.SbiFirst=(()=>{
  const el=id=>document.getElementById(id);
  const compact=document.documentElement.classList.contains('apk-home');
  const paths={
+ edit:'M4 16 16 4l4 4L8 20H4zM13 7l4 4',
+ copy:'M9 9h12v12H9z M5 15H3V3h12v2',
+ tick:'m4 12 5 5L20 6',close:'M6 6l12 12M6 18 18 6',
+ dots:'M5 11a1 1 0 1 1 0 2 1 1 0 0 1 0-2M12 11a1 1 0 1 1 0 2 1 1 0 0 1 0-2M19 11a1 1 0 1 1 0 2 1 1 0 0 1 0-2',
+ file:'M5 3h10l4 4v14H5zM15 3v5h4M8 12h8M8 16h5',
+ history:'M3 10a9 9 0 1 1 1 6M3 5v5h5M12 7v6l4 2',
+ wrench:'M14 4a6 6 0 0 0-5 8L3 18l3 3 6-6a6 6 0 0 0 8-7l-4 4-4-4 4-4z',
+ headset:'M3 15v-3a9 9 0 0 1 18 0v5q0 4-5 4h-3M3 12h4v6H3zM21 12h-4v6h4',
  home:'M3 10 12 3l9 7v10H3z M9 20v-7h6v7',
  fleet:'M3 17V7h10v10M6 7V4h5v3M13 12h4l2 4M17 4v12h5M3 18H2M8 18h5M4 18a2 2 0 1 0 4 0a2 2 0 1 0-4 0M13 18a2 2 0 1 0 4 0a2 2 0 1 0-4 0',
  calendar:'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2',
@@ -200,6 +208,136 @@ window.SbiFirst=(()=>{
       <footer><span>${icon('pin',15)} ${esc(stockLabel(c.stock)||'—')}</span><strong>Ouvrir la fiche →</strong></footer></a>`).join('');
    list.prepend(grid);
  }
+ function tool(label,shape,click,button=document.createElement('button')){
+   button.type='button';
+   button.className='machine-tool';
+   button.title=label;
+   button.setAttribute('aria-label',label);
+   button.innerHTML=icon(shape,18);
+   if(click)button.onclick=click;
+   return button;
+ }
+ function copyTool(value,label){
+   const b=tool('Copier '+label,'copy',async()=>{
+     try{
+       await navigator.clipboard.writeText(String(value));
+       b.innerHTML=icon('tick',18);
+       setTimeout(()=>b.innerHTML=icon('copy',18),1500);
+     }catch{window.prompt('Copier '+label,String(value))}
+   });
+   return b;
+ }
+ function identify(details,c,card){
+   const identity=details.querySelector('.detail-panel--identification');
+   const values=identity.querySelector('.detail-panel-values');
+   const capacity=details.querySelector('.detail-panel--characteristics .detail-kv');
+   if(capacity)values.append(capacity.cloneNode(true));
+   const edit=el('edit');
+   const editable=isAdmin()&&edit?.onclick&&edit.style.display!=='none';
+   const rows=new Map([...values.children].map(row=>[row.querySelector('.detail-kv-label').textContent,row]));
+   const chassis=String(c.chassis||'').trim();
+   if(chassis){
+     rows.get('N° châssis')?.remove();
+     card.querySelector('.machine-id').append(copyTool(chassis,'le numéro de châssis'));
+   }
+   for(const [name,row] of rows){
+     const value=row.querySelector('strong');
+     const empty=['—','Non renseigné'].includes(value.textContent);
+     const client=name==='Client',commercial=name==='Commercial responsable';
+     if(commercial)row.firstElementChild.textContent='Commercial';
+     const button=client?el('assignClientBtn'):commercial?el('editCommercialBtn'):null;
+     if(button)row.append(tool(button.textContent,'edit',null,button));
+     else if(editable&&['N° de série','Capacité'].includes(name))
+       row.append(tool('Modifier · '+name,'edit',()=>edit.click()));
+     if(empty&&row.querySelector('button'))value.textContent='À renseigner';
+     if(!empty&&['N° moteur','N° de série'].includes(name))row.append(copyTool(value.textContent,name));
+   }
+   identity.querySelector('.detail-panel-head-actions:empty')?.remove();
+   return identity;
+ }
+ function documentCount(panel,c,tab){
+   if(!panel)return;
+   const count=document.createElement('span');
+   count.hidden=true;
+   count.title='Photos et documents joints';
+   tab.append(count);
+   const files=panel.children[1];
+   function show(n){
+     count.hidden=false;
+     count.textContent=n;
+     count.setAttribute('aria-label',n+' pièces jointes');
+   }
+   // The existing Documents panel refreshes the complete list after uploads.
+   new MutationObserver(()=>{
+     const list=files.querySelector('ul');
+     if(list)show(list.children.length);
+   }).observe(files,{childList:true,subtree:true});
+   supabaseClient.storage.from('sbi-machines').list(String(c.id),{limit:101}).then(({data,error})=>{
+     if(!error&&data&&count.hidden)show(data.length>100?'100+':data.length);
+   }).catch(()=>{});
+ }
+ function profileActions(main,head,summary,c){
+   const actions=head.querySelector('.actions');
+   const dialog=document.createElement('dialog');
+   dialog.id='machineMenu';
+   dialog.setAttribute('aria-labelledby','machineMenuTitle');
+   dialog.innerHTML='<header><h2 id="machineMenuTitle">Actions du chariot</h2></header>';
+   dialog.firstChild.append(tool('Fermer','close',()=>dialog.close()));
+   main.append(dialog);
+   for(const node of [actions,el('assignStockBtn')?.parentElement])if(node)dialog.append(node);
+   const links=document.createElement('div');links.className='fv-buttons';
+   const base=encodeURIComponent(c.qr_id);
+   links.innerHTML=(isAdmin()&&!isDelivered(c)?'<a href="gestion-stock-showrooms.html">Transférer</a>':'')+
+     '<a href="controle-informations.html?qr='+base+'">Contrôler</a>';
+   dialog.append(links);
+   // Close before the chosen handler opens its own confirmation or print window.
+   document.addEventListener('click',event=>{
+     if(dialog.open&&dialog.contains(event.target)&&(event.target===dialog||event.target.closest('button,a')))dialog.close();
+   },true);
+   const dock=document.createElement('div');
+   dock.id='machineActions';
+   const workflow=el('workflowAction');
+   const status=normalizeStatus(c.status);
+   const primary=status==='pret a livrer'&&!getDeliveryPlan(c.qr_id)?el('planDeliveryAction'):workflow;
+   if(primary?.onclick&&primary.style.display!=='none'){
+     if(status==='preparation livraison'){
+       primary.innerHTML=icon('tick',21)+'Marquer prêt';
+     }
+     dock.append(primary);
+   }else{
+     const docs=document.createElement('button');
+     docs.type='button';
+     docs.textContent='Voir les documents';
+     docs.onclick=()=>main.querySelector('.fv-tabs').children[2].click();
+     dock.append(docs);
+   }
+   const menu=tool('Toutes les actions du chariot','dots',()=>dialog.showModal());
+   menu.setAttribute('aria-haspopup','dialog');
+   dock.append(menu);
+   summary.append(dock);
+   let nav=document.querySelector('.ip-mobile');
+   const header=document.querySelector('.ip-bar-top');
+   function measure(){
+     main.style.setProperty('--profile-nav',(nav?.offsetHeight||0)+'px');
+     main.style.setProperty('--profile-head',(header?.offsetHeight||0)+'px');
+     main.style.setProperty('--profile-actions',dock.offsetHeight+'px');
+     document.documentElement.style.setProperty('--machine-clearance',((nav?.offsetHeight||0)+dock.offsetHeight+8)+'px');
+   }
+   const sizes=new ResizeObserver(measure);
+   [nav,header,dock].filter(Boolean).forEach(node=>sizes.observe(node));
+   measure();
+   // Quick creation may be inserted later, once the licence has been verified.
+   function addShortcut(){
+     if(!nav){
+       nav=document.querySelector('.ip-mobile');
+       if(nav)sizes.observe(nav);
+     }
+     const link=el('sbiQuickAdd');
+     if(link&&link.parentElement!==head)head.append(link);
+   }
+   addShortcut();
+   new MutationObserver(addShortcut).observe(document.body,{childList:true});
+ }
  function profile(){
    if(!current||!el('detail')?.querySelector('.detail-panel')||el('fvProfile'))return;
    const c=current;
@@ -208,22 +346,40 @@ window.SbiFirst=(()=>{
    const details=el('detail');
    const card=document.createElement('section');
    card.id='fvProfile';
-   card.innerHTML=`<div class="fv-art">${picture(c)}${badge(c.status)}<button type="button" aria-label="Code QR">${icon('qr')}</button></div>
-    <div class="fv-body"><b>${esc(ref(c))}</b><small>${esc(c.qr_id)} · ${esc(c.equipment_type||c.engine||'Chariot')}</small>
-    <div>${[['Capacité',fmtCapacity(c.capacity)],['Moteur',c.engine],['Hauteur',c.lifting_height]].map(([k,v])=>'<span><small>'+k+'</small><strong>'+esc(v||'—')+'</strong></span>').join('')}</div></div>`;
-   card.querySelector('button').onclick=()=>location.href='qr-codes.html?id='+encodeURIComponent(c.qr_id);
+   const special=isSbiHandlingEquipment(c.engine);
+   const chassis=String(c.chassis||'').trim();
+   card.innerHTML=`<div class="machine-heading">${badge(c.status)}
+     <h1>${esc(displayChariotClient(c)||'Client non renseigné')}</h1>
+     <div class="machine-meta"><span class="machine-id">${chassis?'Châssis ':''}<b>${esc(chassis||ref(c))}</b></span>
+     <span>${icon('pin',17)}${esc(c.stock||'—')}</span></div></div>
+     ${special?icon('fleet',72):'<img src="assets/chariot-editor.webp" alt="">'}`;
+   const summary=document.createElement('div');
+   summary.id='machineSummary';
+   summary.innerHTML=`<section id="inspectionOverview"><header><i>${icon('check')}</i>
+     <h2>Préparation</h2><small>Facultatif</small><strong>—</strong></header>
+     <progress aria-label="Progression de l’inspection"></progress><div class="inspection-links"></div></section>`;
+   summary.prepend(identify(details,c,card));
+   const overview=summary.lastElementChild;
+   if(document.documentElement.classList.contains('fiche-popup-mode'))main.style.setProperty('--profile-head','0px');
+   const extra=document.createElement('div');
+   extra.className='machine-extra';
+   extra.innerHTML=`<span>${esc(c.qr_id)} · ${esc(c.equipment_type||c.engine||'Chariot')}</span>`;
+   extra.prepend(tool('Code QR','qr',()=>location.href='qr-codes.html?id='+encodeURIComponent(c.qr_id)));
    const missing=sbiMissingFields(c);
    const total=Object.keys(sbiAuditLabels).length-(normalizeStatus(c.status)==='en stock'?1:0);
    const progress=document.createElement('div');progress.className='sbi-completion';
    progress.innerHTML='<b>Fiche · '+(total-missing.length)+'/'+total+'</b><progress aria-label="Fiche complétée" max="'+total+'" value="'+(total-missing.length)+'"></progress><small>'+esc(missing.map(k=>sbiAuditLabels[k]).join(' · ')||'Informations complètes')+'</small>';
-   card.append(progress);
+   extra.append(progress);
    const tabs=document.createElement('div');tabs.className='fv-tabs';
    const panel=el('sxMachine'),history=main.querySelector('.detail-history-card');
    const sav=document.createElement('section');sav.className='fv-sav';
    sav.innerHTML='<a href="retours-clients.html">Pannes & retours clients →</a><div></div>';
    const layout=document.createElement('div');layout.className='fv-profile-layout';
    const right=document.createElement('div');right.className='fv-right';
-   details.before(layout);layout.append(card,right);right.append(tabs,details);
+   details.before(layout);layout.append(card,right);right.append(tabs,summary,extra,details);
+   const steps=el('workflowSteps');
+   if(steps){steps.classList.add('detail-workflow-fullwidth');extra.after(steps)}
+   if(!document.documentElement.classList.contains('fiche-popup-mode'))profileActions(main,head,overview,c);
    if(panel)right.append(panel);
    right.append(history,sav);
    const technical='.detail-panel--characteristics,.detail-panel--extra-options';
@@ -233,6 +389,9 @@ window.SbiFirst=(()=>{
    tabs.after(docs);
    async function select(i){
      docs.hidden=i!==2;
+     for(const node of [summary,extra,steps,el('prep')])if(node)node.hidden=i!==0;
+     const dock=el('machineActions');
+     if(dock){if(i===0)overview.append(dock);else tabs.after(dock)}
      [...tabs.children].forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
      details.classList.toggle('fv-hide',i>1);
      for(const row of details.querySelectorAll('.detail-panel'))row.classList.toggle('fv-hide',row.matches(technical)!==(i===1));
@@ -257,32 +416,20 @@ window.SbiFirst=(()=>{
        }catch{delete sav.dataset.loaded;content.textContent='Lecture indisponible. Réessayez.'}
      }
    }
-   ['Général','Technique','Documents','Historique','SAV'].forEach((t,i)=>{
+   ['Aperçu','Technique','Documents','Historique','SAV'].forEach((t,i)=>{
      const b=document.createElement('button');b.type='button';b.textContent=t;
-     b.onclick=()=>select(i);tabs.append(b);
+     b.insertAdjacentHTML('afterbegin',icon(['file','wrench','file','history','headset'][i],18));
+     if(i===2)documentCount(panel,c,b);
+     b.onclick=()=>{
+       select(i);
+       if(tabs.getBoundingClientRect().top<=(document.querySelector('.ip-bar-top')?.offsetHeight||0)+1)
+         tabs.scrollIntoView({block:'start'});
+     };
+     tabs.append(b);
    });
    if(panel)history.querySelector('#historyToggle')?.setAttribute('title','Journal détaillé');
    select(0);
    main.classList.add('fv-profile');
-   const actions=head.querySelector('.actions');
-   if(document.documentElement.classList.contains('fiche-popup-mode'))return;
-   const links=document.createElement('div');links.className='fv-buttons';
-   const base=encodeURIComponent(c.qr_id);
-   links.innerHTML=(isAdmin()&&!isDelivered(c)?'<a href="gestion-stock-showrooms.html">Transférer</a>':'')+'<a href="controle-informations.html?qr='+base+'">Contrôler</a>';
-   right.append(links);
-   const operations=document.createElement('section');operations.className='fv-operate';
-   operations.setAttribute('aria-labelledby','fvOperationsTitle');
-   operations.innerHTML='<h2 id="fvOperationsTitle" style="margin:0;font-size:inherit;font-weight:bold;color:var(--ink)">Actions et avancement</h2>';
-   layout.after(operations);
-   for(const node of [actions,el('assignStockBtn')?.parentElement])if(node)operations.append(node);
-   const edit=el('edit');
-   if(isAdmin()&&edit&&edit.style.display!=='none'){
-     const pencil=document.createElement('button');
-     pencil.type='button';pencil.setAttribute('aria-label','Modifier');
-     pencil.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 16 16 4l4 4L8 20H4zM13 7l4 4"/></svg>';
-     pencil.style.cssText='float:right;background:none;border:0;color:inherit;padding:4px';
-     pencil.onclick=()=>edit.click();card.querySelector('.fv-body').prepend(pencil);
-   }
  }
  function week(root,getEvents){
    let date=new Date();

@@ -4,6 +4,14 @@ const app=require('node:fs').readFileSync(__dirname+'/../js/app.js','utf8');
 const keys=app.match(/^const norm=.*$/m)[0]+'\n'+app.match(/function sbiCapacityKey\(value\)\{[^]*?\n\}/)[0];
 async function mount(status='preparation livraison',plan=true,admin=true,options={}){
  const nodes={prepPart0:{},prepPart1:{},prepCount:{},prepContinue:{},prepRefresh:{},prepSave:{},prepPrint:{},workflowAction:{textContent:'Confirmer',onclick(){},click(){this.called=true}}};
+ const rowsUI=[],bar={},percent={};
+ if(options.summary)nodes.inspectionOverview={querySelector:selector=>({
+   progress:bar,strong:percent,'.inspection-links':{append:row=>rowsUI.push(row)}
+ })[selector]};
+ function shortcut(){
+   const count={};
+   return {type:'',querySelector:()=>count,count,classList:{toggle(key,value){this[key]=value}}};
+ }
  const fields={},note={setAttribute(){}},root={isConnected:true,setAttribute(){},querySelectorAll(selector){
    if(selector!=='[data-field]')return [];
    for(const [,id] of this.innerHTML.matchAll(/id="((?:template|tpl-)[^"]+)"/g))nodes[id]={value:''};
@@ -39,13 +47,13 @@ async function mount(status='preparation livraison',plan=true,admin=true,options
    }
  }};
  const context={window:{addEventListener(){}},current:{id:1,status,qr_id:'EXAMPLE',client:'Client A',chassis:'G1234',serial_number:'XYZG1234',capacity:3,engine:'XINCHAI',color:'BLEU',...options.machine},currentUser:{id:'user'},location:{search:''},URLSearchParams,
-  document:{getElementById:k=>nodes[k],querySelector:k=>k==='.fv-right'?{prepend(){}}:null,querySelectorAll:()=> (options.extras||[]).map(textContent=>({textContent})),createElement:()=>root,addEventListener(){}},
+  document:{getElementById:k=>nodes[k],querySelector:k=>k==='.fv-right'?{prepend(){}}:null,querySelectorAll:()=> (options.extras||[]).map(textContent=>({textContent})),createElement:tag=>tag==='button'?shortcut():root,addEventListener(){}},
   navigator:{onLine:true},setInterval(){},confirm:()=>true,setTimeout,clearTimeout,supabaseClient:db,requireAdmin:()=>admin,requireValidLicense:()=>true,
   isSbiHandlingEquipment:()=>false,fmtCapacity:v=>v+' T',isAdmin:()=>admin,isDelivered:c=>c.status==='livre',getDeliveryPlan:()=>plan,normalizeStatus:s=>s,esc:String};
  vm.runInNewContext(keys+'\n'+source,context);
  context.window.sbiPreparation(context.current);
  await new Promise(r=>setImmediate(r));
- return {root,nodes,fields,rows,note,context,templates};
+ return {root,nodes,fields,rows,note,context,templates,rowsUI,bar,percent};
 }
 test('All five sections use machine data and leave unknown options unconfirmed',async()=>{
  const {root,nodes,fields:f}=await mount();
@@ -193,4 +201,21 @@ test('Concurrent template edits require reload and never overwrite shared values
  await nodes.templateReload.onclick();
  assert.equal(nodes.templateSave.disabled,false);
  assert.equal(nodes['tpl-shift'].value,'CASCADE');
+});
+
+test('Optional overview reflects the same 19 inspection fields and adds no writes on open',async()=>{
+ const saved={machine_id:'1',form:{ok_paint:true,ok_exterior:true},revision:4};
+ const {rowsUI,bar,percent,fields,rows}=await mount('preparation livraison',true,true,{summary:true,rows:[saved]});
+ assert.equal(rows[0].revision,4);
+ assert.equal(bar.max,19);
+ assert.equal(bar.value,2);
+ assert.equal(percent.textContent,'11 %');
+ assert.deepEqual(rowsUI.map(r=>r.count.textContent),['2 / 3','0 / 5','0 / 6','0 / 5']);
+ assert.equal(rowsUI[0].classList.complete,false);
+ fields.ok_color.checked=true;
+ await fields.ok_color.onchange();
+ assert.equal(rowsUI[0].classList.complete,true);
+ assert.equal(percent.textContent,'16 %');
+ assert.equal(rows[0].revision,5);
+ assert.equal(rows[0].form.ok_color,true);
 });

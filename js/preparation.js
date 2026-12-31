@@ -157,47 +157,43 @@
    if(status==='preparation livraison')return advice;
    return [...advice,button.textContent,'workflowAction'];
  }
- function mobileDock(root){
-   const dock=document.querySelector('.fv-profile>.fv-operate');
-   if(!dock||!window.IntersectionObserver)return;
-   const inspection=root.querySelector('details');
-   const phone=window.matchMedia('(max-width: 759px)');
-   const menu=document.createElement('button');
-   menu.id='prepActions';menu.type='button';menu.hidden=true;
-   menu.innerHTML='<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg><span>Actions</span>';
-   dock.append(menu);
-   function expand(open){
-     menu.setAttribute('aria-expanded',String(open));
-     menu.setAttribute('aria-label',open?'Fermer les actions':'Toutes les actions du chariot');
-     dock.classList.toggle('prep-expanded',open);
-   }
-   let visible=false;
-   function sync(){
-     const active=phone.matches&&visible&&inspection.open;
-     const add=by('sbiQuickAdd');
-     if(active===dock.classList.contains('prep-compact')){
-       if(active&&add&&add.parentElement!==dock)dock.append(add);
-       return;
+ // Each shortcut opens the corresponding original fields. Only the inspection
+ // editor can change individual checks, and the workflow never depends on them.
+ function overview(root,boxes){
+   const host=by('inspectionOverview');
+   if(!host)return;
+   const groups=[
+     ['Aspect et peinture',0,3],['Moteur et levage',3,8],
+     ['Cabine et éclairage',8,14],['Sécurité et accessoires',14,items.length]
+   ];
+   const bar=host.querySelector('progress'),percent=host.querySelector('strong');
+   const rows=groups.map(([name,start,end])=>{
+     const points=boxes.slice(start,end);
+     const row=document.createElement('button');
+     row.type='button';
+     row.innerHTML='<i aria-hidden="true"></i><span>'+name+'</span><small></small><b aria-hidden="true">›</b>';
+     row.onclick=()=>{
+       const point=points.find(input=>!input.checked)||points[0];
+       root.querySelector('details').open=true;
+       point.closest('details').open=true;
+       const field=point.closest('.inspection-row');
+       field.tabIndex=-1;
+       field.focus({preventScroll:true});
+       field.scrollIntoView({block:'center'});
+     };
+     host.querySelector('.inspection-links').append(row);
+     return {points,row};
+   });
+   bar.max=boxes.length;
+   return (loaded,count)=>{
+     if(loaded)bar.value=count;
+     percent.textContent=loaded?Math.round(100*count/boxes.length)+' %':'—';
+     for(const {points,row} of rows){
+       const n=points.filter(input=>input.checked).length;
+       row.classList.toggle('complete',loaded&&n===points.length);
+       row.querySelector('small').textContent=(loaded?n:'—')+' / '+points.length;
      }
-     expand(false);
-     menu.hidden=!active;
-     const primary=by('workflowAction');
-     dock.classList.toggle('prep-primary',active&&!!primary?.getClientRects().length);
-     dock.classList.toggle('prep-compact',active);
-     if(active&&add)dock.append(add);
-     else if(add&&dock.contains(add))document.body.append(add);
-   }
-   menu.onclick=()=>expand(!dock.classList.contains('prep-expanded'));
-   document.addEventListener('click',e=>{
-     if(dock.classList.contains('prep-expanded')&&!menu.contains(e.target))expand(false);
-   });
-   document.addEventListener('keydown',e=>{
-     if(e.key==='Escape'&&dock.classList.contains('prep-expanded')){expand(false);menu.focus()}
-   });
-   new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()}).observe(inspection);
-   new MutationObserver(sync).observe(document.body,{childList:true});
-   inspection.addEventListener('toggle',sync);
-   phone.addEventListener('change',sync);
+   };
  }
  window.sbiPreparation=c=>{
    const right=document.querySelector('.fv-right');
@@ -205,21 +201,13 @@
    const machine=String(c.id),user=currentUser.id;
    const admin=isAdmin()&&!isDelivered(c);
    const profile=templateFor(c);
-   const photo=document.querySelector('#fvProfile .fv-art img');
-   if(photo){photo.src='assets/chariot-editor.webp';photo.style.objectFit='contain'}
-   const identity=document.querySelector('#fvProfile .fv-body>b');
-   if(identity){
-     const client=document.createElement('small');
-     client.textContent='Client · '+(displayChariotClient(c)||'Non renseigné');
-     identity.after(client);
-   }
    const [title,hint,label,target]=nextAction(c);
    const root=document.createElement('section');
    root.id='prep';root.setAttribute('data-no-draft','');
    root.innerHTML=`
      <div class="prep-next"><div><small>PROCHAINE ACTION</small><strong>${esc(title)}</strong>
      <span>${esc(hint)}</span></div>${target?`<button type="button" data-go="${target}">${esc(label)} →</button>`:''}</div>
-     <details ${normalizeStatus(c.status)==='preparation livraison'?'open':''}>
+     <details>
        <summary><span>Fiche d’inspection avant livraison</span><b id="prepCount">…</b></summary>
        <div class="prep-inner">
          <progress aria-label="Points inspectés" max="${items.length}"></progress>
@@ -238,9 +226,11 @@
      </details>
      <div class="prep-sync"><small role="status"></small><button type="button" id="prepSave" hidden>Enregistrer</button>
      <button type="button" id="prepRefresh">Actualiser</button></div>`;
-   right.prepend(root);
-   mobileDock(root);
+   const summary=by('machineSummary');
+   if(summary)summary.after(root);
+   else right.prepend(root);
    const fields=[...root.querySelectorAll('[data-field]')],boxes=fields.filter(el=>el.type==='checkbox');
+   const updateOverview=overview(root,boxes);
    const progress=root.querySelector('progress'),note=root.querySelector('.prep-sync [role=status]');
    const more=by('prepContinue'),refresh=by('prepRefresh'),print=by('prepPrint'),retry=by('prepSave');
    const initial=defaults(c);
@@ -357,6 +347,7 @@
      const writable=loaded&&admin&&navigator.onLine&&!conflict;
      fields.forEach(el=>{el.disabled=!writable});
      if(loaded)progress.value=count;
+     updateOverview?.(loaded,count);
      by('prepCount').textContent=(loaded?count:'—')+' / '+items.length;
      [boxes.slice(0,2),boxes.slice(2)].forEach((group,i)=>{
        by('prepPart'+i).textContent=(loaded?group.filter(box=>box.checked).length:'—')+' / '+group.length;

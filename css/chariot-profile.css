@@ -1,0 +1,137 @@
+/* Load before firstView so the shared theme keeps its colours while the
+   fiche controls its own layout, including the embedded preview. */
+@layer machineProfile {
+.fv-profile {--teal:#00836e;--profile-head:66px;--profile-nav:0px;min-width:0}
+.ip-dark .fv-profile {--teal:#4ddac0}
+.fv-profile :is(button,summary){cursor:pointer}
+.fv-profile button:disabled{cursor:default}
+.fv-profile :is(button,a,summary,.inspection-row):focus-visible{outline:3px solid var(--fv-link);outline-offset:-3px}
+.fv-profile .fv-profile-layout{display:block!important;min-width:0}
+.fv-profile .fv-right>[hidden],.fv-profile .fv-tabs [hidden]{display:none!important}
+.fv-profile .detail-page-head{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;margin:0 0 9px!important;gap:4px!important}
+.fv-profile #backToList{font-size:13px!important;min-height:32px!important}
+.fv-profile #sbiQuickAdd{position:static!important;height:36px!important;box-shadow:none!important;padding:0 12px!important;border-radius:10px!important;font-size:13px!important}
+.fiche-popup-mode .fv-profile .detail-page-head{display:none!important}
+.fiche-popup-mode:has(.fv-profile) :is(.ip-top-space,.ip-mobile){display:none!important}
+#fvProfile {
+ position:relative;display:flex;align-items:center;justify-content:space-between;
+ padding:clamp(16px,2.5vw,34px);min-height:185px;isolation:isolate;
+ background:linear-gradient(108deg,#071d30,#143951)!important;
+ color:#fff!important;border:0!important;border-radius:18px!important
+}
+#fvProfile:before{content:"";position:absolute;inset:0;background-image:linear-gradient(#ffffff0c 1px,transparent 1px),linear-gradient(90deg,#ffffff0c 1px,transparent 1px);background-size:24px 24px;mask-image:linear-gradient(90deg,transparent,#000);z-index:-1}
+#fvProfile>img{width:42%;height:94%;position:absolute;right:3%;bottom:2%;object-fit:contain;filter:drop-shadow(0 7px 6px #0005)}
+#fvProfile>.machine-heading{min-width:0;width:57%;overflow-wrap:anywhere}
+#fvProfile h1{font-size:clamp(24px,3vw,42px)!important;letter-spacing:-.035em;line-height:1.15!important;margin:16px 0 10px!important;color:white!important;font-weight:800!important}
+#fvProfile .fv-badge{font:700 14px/1.2 Inter,Arial,sans-serif;padding:7px 12px}
+#fvProfile .fv-badge.orange{background:#ffedb9!important;color:#754700!important}
+#fvProfile .fv-badge.orange:before{background:#ec9906;width:8px;height:8px}
+.machine-meta,.machine-meta>span{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}
+.machine-meta{font-size:16px;gap:5px 14px}
+.machine-meta>span+span{padding-left:14px;border-left:1px solid #ffffff65}
+.machine-meta :is(b,span,button){color:white!important}
+.machine-tool{color:inherit!important;display:inline-grid!important;place-items:center;flex:none;background:transparent!important;border:none!important;padding:0!important;box-shadow:none!important;min-height:34px!important;min-width:34px!important;border-radius:8px!important}
+.machine-tool:hover{background:#8598af25!important}
+.fv-profile .fv-right .fv-tabs{
+ position:sticky;top:var(--profile-head);scroll-margin-top:var(--profile-head);
+ z-index:30;gap:clamp(16px,3vw,40px)!important;margin:3px 0 16px!important;background:var(--base)!important
+}
+.fv-profile .fv-tabs button{display:flex!important;align-items:center;gap:8px;flex:none;font:650 15px/1.3 Inter,Arial,sans-serif!important;min-height:54px!important}
+.fv-profile .fv-tabs button span{font-size:12px;padding:2px 7px;border-radius:15px;background:#899ab32b}
+#machineSummary{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:16px;margin-bottom:14px}
+#machineSummary .detail-panel,#inspectionOverview{order:0!important;margin:0!important;border:1px solid var(--line)!important;background:var(--paper)!important;border-radius:16px!important;min-width:0;box-shadow:var(--fv-shadow)!important}
+#machineSummary header{display:flex!important;align-items:center;gap:10px;padding:14px 18px!important;border-bottom:1px solid var(--line)!important}
+#machineSummary h2{font:750 18px/1.2 Inter,Arial,sans-serif!important;letter-spacing:-.025em;margin:0!important;color:var(--ink)!important}
+#machineSummary header :is(i,.detail-panel-icon){display:grid;place-items:center;width:34px;height:34px;border-radius:10px;color:#1379bd!important;background:#188adb18!important}
+.ip-dark #machineSummary header :is(i,.detail-panel-icon){color:#73c7ff!important}
+#machineSummary .detail-panel-values{padding:0 16px!important}
+#machineSummary .detail-kv{display:flex!important;align-items:center!important;min-height:49px;padding:5px 0!important;gap:7px!important;border:0!important;box-shadow:none!important;border-radius:0!important;margin:0!important}
+#machineSummary .detail-kv+.detail-kv{border-top:1px solid var(--line)!important}
+#machineSummary .detail-kv-label{flex:none;font-size:14px!important;max-width:42%;text-transform:none!important;letter-spacing:normal!important}
+#machineSummary .detail-kv strong{font:700 15px/1.25 Inter,Arial,sans-serif!important;min-width:0;margin-left:auto!important;text-align:right!important}
+#machineSummary .detail-kv:not(:has(button)) strong{margin-right:41px!important}
+#inspectionOverview{display:flex;flex-direction:column;padding:0 18px 15px}
+#inspectionOverview header{padding-inline:0!important;border:0!important}
+#inspectionOverview header small{color:var(--fv-muted);background:var(--base);padding:5px 7px;border-radius:6px;font-size:12px}
+#inspectionOverview strong{margin-left:auto;white-space:nowrap;font-size:20px;color:var(--ink)!important}
+#inspectionOverview progress{display:block;appearance:none;width:100%;height:10px;accent-color:var(--teal);border:0;border-radius:12px;overflow:hidden;background:var(--line)}
+#inspectionOverview progress::-webkit-progress-bar{background:var(--line)}
+#inspectionOverview progress::-webkit-progress-value{background:var(--teal);border-radius:12px}
+.inspection-links{margin:9px 0;flex:1;display:grid}
+.inspection-links button{display:flex!important;gap:10px;align-items:center;width:100%;min-height:46px;padding:6px 0!important;text-align:left!important;font:500 15px/1.3 Inter,Arial,sans-serif!important;box-shadow:none!important;border:none!important;border-radius:0!important;color:var(--ink)!important;background:transparent!important}
+.inspection-links button+button{border-top:1px solid var(--line)!important}
+.inspection-links button:hover span{text-decoration:underline}
+.inspection-links .sbi-button-icon{display:none!important}
+.inspection-links i{display:grid;place-items:center;flex:none;width:21px;height:21px;border-radius:50%;border:2px solid var(--fv-muted)}
+.inspection-links .complete i{background:var(--teal);border-color:var(--teal)}
+.inspection-links .complete i:before{content:"";width:8px;height:4px;border-left:2px solid var(--paper);border-bottom:2px solid var(--paper);transform:translateY(-1px) rotate(-45deg)}
+.inspection-links small{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--fv-muted)!important}
+.inspection-links b{color:var(--fv-muted)!important;font-size:20px}
+#machineActions{display:flex;align-items:stretch;gap:10px;margin-top:auto}
+.fv-right>#machineActions{margin-bottom:14px}
+#machineActions button{border:0!important;border-radius:11px!important;min-height:48px!important;display:flex!important;align-items:center;justify-content:center;box-shadow:none!important}
+#machineActions button:first-child{background:#df4c00!important;color:white!important;flex:1;gap:7px;font:750 16px/1.25 Inter,Arial,sans-serif!important;padding:9px!important;white-space:normal!important}
+#machineActions button:first-child:hover{background:#c44300!important}
+#machineActions button:last-child{background:var(--base)!important;border:1px solid var(--line)!important;color:var(--ink)!important;min-width:54px!important}
+#machineActions button:last-child svg{width:24px;height:24px}
+#machineMenu{width:min(480px,94vw);max-height:82dvh;overflow:auto;overscroll-behavior:contain;background:var(--paper)!important;color:var(--ink)!important;border:1px solid var(--line);border-radius:17px;padding:16px}
+#machineMenu::backdrop{background:#07182685}
+#machineMenu header{display:flex;justify-content:space-between;align-items:center}
+#machineMenu h2{font-size:19px!important;margin:0!important}
+#machineMenu .actions,#machineMenu .fv-buttons{margin:12px 0!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important;position:static!important}
+#machineMenu .btn,#machineMenu .fv-buttons a{display:flex;justify-content:center;align-items:center;white-space:normal!important;text-align:center!important;min-height:46px!important;margin:0!important;font-size:14px!important;padding:10px!important;color:var(--ink)!important;background:var(--base)!important;border:1px solid var(--line)!important}
+#machineMenu .btn:is([hidden],.hidden,[style*="display: none"],[style*="display:none"]){display:none!important}
+.machine-extra{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--ink)}
+.machine-extra .sbi-completion{margin:0!important;flex:1 1 320px}
+.fv-profile #prep .prep-next{margin-bottom:10px;padding:12px 15px}
+.fv-profile #prep .prep-next strong{font-size:16px}
+.fv-profile #prep .prep-next:not(:has(button)){display:none}
+.ip-dark .fv-profile .workflow-card{background:var(--paper)!important;border-color:var(--line)!important}
+.ip-dark .fv-profile .workflow-card :is(.workflow-main-label strong,.workflow-current,.workflow-current b,.workflow-progress-labels){color:var(--ink)!important}
+.fv-profile #prep :is(input,textarea,summary,button){scroll-margin-top:calc(var(--profile-head) + 62px)}
+@media(max-width:1000px){
+ #machineSummary{grid-template-columns:minmax(0,1fr);gap:12px}
+ .fv-profile{padding-bottom:calc(var(--profile-nav) + var(--profile-actions) + 14px)!important}
+ .fv-profile #machineActions{position:fixed;inset:auto 0 var(--profile-nav);z-index:90;background:var(--paper);padding:8px 12px;margin:0;box-shadow:0 -4px 14px #0c1c3012;border-top:1px solid var(--line)}
+ html:has(.fv-profile){scroll-padding-bottom:var(--machine-clearance,155px)}
+ .fv-profile #machineActions button:last-child{min-width:48px!important}
+ .industrial:has(.fv-profile) .ip-mobile{padding:4px 4px max(7px,env(safe-area-inset-bottom))!important}
+ .industrial:has(.fv-profile) .ip-mobile button[data-scan] svg{margin-top:0!important;width:44px!important;height:44px!important;border-width:0!important;border-radius:12px}
+ .fv-profile #prep :is(input,textarea,summary,button){scroll-margin-bottom:12px}
+}
+@media(max-width:720px){
+ .fv-profile{padding-inline:11px!important}
+ #fvProfile{padding:15px 12px;min-height:140px;border-radius:13px!important}
+ #fvProfile h1{font-size:clamp(17px,4.6vw,25px)!important;margin:12px 0 5px!important}
+ #fvProfile .machine-heading{width:62%}
+ #fvProfile>img{right:0;width:40%;height:85%;bottom:3%}
+ #fvProfile .fv-badge{font-size:11px;padding:5px 7px}
+ .machine-meta{font-size:12px;gap:0 5px}
+ .machine-meta>span{gap:3px}
+ .machine-meta>span+span{padding-left:5px}
+ .machine-meta .machine-tool{min-width:30px!important}
+ .fv-profile .fv-right .fv-tabs{gap:10px!important;justify-content:space-between;margin:2px 0 10px!important}
+ .fv-profile .fv-tabs button{font-size:clamp(11px,3.05vw,14px)!important;min-height:44px!important;gap:3px}
+ .fv-profile .fv-tabs button svg{display:none!important}
+ .fv-profile .fv-tabs button span{font-size:10px;padding:2px 5px}
+ #machineSummary header{padding:10px 12px!important;gap:7px}
+ #machineSummary header :is(i,.detail-panel-icon){width:28px;height:28px}
+ #machineSummary h2{font-size:16px!important}
+ #machineSummary .detail-panel-values{padding:0 12px!important}
+ #machineSummary .detail-kv{min-height:41px;padding:1px 0!important;gap:4px!important}
+ #machineSummary .detail-kv strong,#machineSummary .detail-kv-label{font-size:13px!important}
+ #machineSummary .detail-kv:not(:has(button)) strong{margin-right:38px!important}
+ #inspectionOverview{padding:0 12px 5px}
+ #inspectionOverview strong{font-size:17px}
+ #inspectionOverview header small{font-size:11px}
+ .inspection-links{margin:5px 0}
+ .inspection-links button{font-size:14px!important;min-height:44px}
+}
+@media(max-width:380px){
+ .fv-profile .fv-right .fv-tabs{gap:7px!important}
+ #machineSummary .detail-kv strong,#machineSummary .detail-kv-label{font-size:12px!important}
+ #inspectionOverview header{gap:5px!important}
+ #inspectionOverview h2{font-size:14px!important}
+ #inspectionOverview header small{padding:4px;font-size:10px}
+}
+}

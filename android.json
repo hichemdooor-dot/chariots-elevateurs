@@ -1,20 +1,20 @@
 [
   {
-    "tag_name": "android-v0.1.121",
+    "tag_name": "android-v0.1.122",
     "draft": false,
-    "body": "## Nouveautés\n- Démarrez un nouvel inventaire sans perdre vos brouillons. Retrouvez chaque brouillon par sa référence et reprenez-le séparément.\n\nMise à jour Android 0.1.121 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — ea5c775c47b435395237f9681d618cd3b4c5d424\n\nSHA-256 — 91f6e9032fd6caed50e6d9361c2e3abb436c533b580001226cb4ef276d68079a\n",
+    "body": "## Nouveautés\n- Force white paper, black type and visible grid lines on live and saved inventory reports\n\nMise à jour Android 0.1.122 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 406556dd25803fa134b7fe5607d220097666198e\n\nSHA-256 — 17676e11945423b9769d5c4c1fa6f897d0926199685e9fa8c775136348d77f2d\n",
     "assets": [
       {
-        "name": "SBI-Android-0.1.121-preview.apk",
+        "name": "SBI-Android-0.1.122-preview.apk",
         "state": "uploaded",
         "size": 33380425,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.121/SBI-Android-0.1.121-preview.apk"
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.122/SBI-Android-0.1.122-preview.apk"
       },
       {
         "name": "SBI-Web-b4a674d32c3c1ce0a66ad2b972b5dfd3b15df802963a4ee71b00d6a687eaab20.bin",
         "state": "uploaded",
-        "size": 5482316,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.121/SBI-Web-b4a674d32c3c1ce0a66ad2b972b5dfd3b15df802963a4ee71b00d6a687eaab20.bin"
+        "size": 5482506,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.122/SBI-Web-b4a674d32c3c1ce0a66ad2b972b5dfd3b15df802963a4ee71b00d6a687eaab20.bin"
       }
     ]
   }

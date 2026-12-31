@@ -1,20 +1,20 @@
 [
   {
-    "tag_name": "android-v0.1.110",
+    "tag_name": "android-v0.1.111",
     "draft": false,
-    "body": "## Nouveautés\n- Le menu affiche la version active de SBI après une mise à jour OTA. Le bouton Relancer SBI s’actualise dès que la mise à jour est prête.\n\nMise à jour Android 0.1.110 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 0d1122ef27676a6fae834665de88d8144b3aeb49\n\nSHA-256 — 37c778669d03ace6091fbdc205fc31ff9dd23ff5b9761e538eac6ea3d32079c9\n",
+    "body": "## Nouveautés\n- La fiche chariot reprend les cinq rubriques de l’inspection avant livraison, avec 19 points à cocher, observations, enregistrement automati…\n\nMise à jour Android 0.1.111 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 21d8993688f7c57d1fdee755e4a967aba8e06001\n\nSHA-256 — d36c1f170f7a845628e1743d71737d7a6d433a3cede4265ce55df0bd2ed56b2c\n",
     "assets": [
       {
-        "name": "SBI-Android-0.1.110-preview.apk",
+        "name": "SBI-Android-0.1.111-preview.apk",
         "state": "uploaded",
-        "size": 33363881,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.110/SBI-Android-0.1.110-preview.apk"
+        "size": 33367977,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.111/SBI-Android-0.1.111-preview.apk"
       },
       {
         "name": "SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin",
         "state": "uploaded",
-        "size": 5469155,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.110/SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin"
+        "size": 5472751,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.111/SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin"
       }
     ]
   }

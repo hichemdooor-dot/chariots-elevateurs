@@ -31,6 +31,31 @@ initPage(function missionPage(){
       body.style.fontSize=size+'%';
     }
   }
+  let referenceRequest=0;
+  async function suggestReference(ticket,year){
+    const field=form.elements.reference;
+    const current=()=>ticket===referenceRequest&&!editing&&!saving&&!field.value;
+    try{
+      let highest=0;
+      for(let offset=0;current();offset+=500){
+        const {data,error}=await orders().select('reference').eq('user_id',uid)
+          .like('reference','%/'+year).order('reference').range(offset,offset+499);
+        if(error)throw error;
+        if(!current())return;
+        for(const {reference} of data){
+          const match=reference.match(/^(\d+)\s*\/\d{4}$/);
+          if(match&&Number.isSafeInteger(Number(match[1])))highest=Math.max(highest,Number(match[1]));
+        }
+        if(data.length<500)break;
+      }
+      if(!current())return;
+      field.value=String(highest+1).padStart(3,'0')+' /'+year;
+      baseline=JSON.stringify({...JSON.parse(baseline),reference:field.value});
+      render();
+    }catch{
+      if(current())status('Numérotation indisponible. Saisissez la référence manuellement.',true);
+    }
+  }
   function fill(values={},row=null){
     window.sbiDraftBoundary?.();
     const date=new Date(), today=new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,10);
@@ -45,6 +70,8 @@ initPage(function missionPage(){
     status();
     render();
     baseline=stamp();
+    ++referenceRequest;
+    if(!row&&!form.elements.reference.value)suggestReference(referenceRequest,Math.max(2027,date.getFullYear()));
   }
   function changeAllowed(){
     return !saving && (stamp()===baseline||confirm('Quitter cet ordre sans enregistrer les modifications ?'));
@@ -103,7 +130,7 @@ initPage(function missionPage(){
     }
     return form.reportValidity();
   }
-  form.oninput=e=>{e.target.setCustomValidity('');render();status()};
+  form.oninput=e=>{if(e.target===form.elements.reference)++referenceRequest;e.target.setCustomValidity('');render();status()};
   form.onchange=render;
   form.onsubmit=async event=>{
     event.preventDefault();
@@ -185,6 +212,7 @@ initPage(function missionPage(){
   },true);
   document.addEventListener('close',e=>{
     if(e.target.matches('dialog.sbi-draft-ui')&&beforeDraft!==undefined&&stamp()!==beforeDraft){
+      ++referenceRequest;
       editing=null;byId('omMode').textContent='Brouillon';
       byId('omSave').textContent='Enregistrer';
       render();

@@ -53,7 +53,7 @@
 #inspectionOverview{display:flex;flex-direction:column;padding:0 18px 15px}
 #inspectionOverview header{padding-inline:0!important;border:0!important}
 #inspectionOverview header small{color:var(--fv-muted);background:var(--base);padding:5px 7px;border-radius:6px;font-size:12px}
-#inspectionOverview strong{margin-left:auto;white-space:nowrap;font-size:20px;color:var(--ink)!important}
+#inspectionOverview header strong{margin-left:auto;white-space:nowrap;font-size:20px;color:var(--ink)!important}
 #inspectionOverview progress{display:block;appearance:none;width:100%;height:10px;accent-color:var(--teal);border:0;border-radius:12px;overflow:hidden;background:var(--line)}
 #inspectionOverview progress::-webkit-progress-bar{background:var(--line)}
 #inspectionOverview progress::-webkit-progress-value{background:var(--teal);border-radius:12px}
@@ -85,7 +85,22 @@
 .machine-extra .sbi-completion{margin:0!important;flex:1 1 320px}
 .fv-profile #prep .prep-next{margin-bottom:10px;padding:12px 15px}
 .fv-profile #prep .prep-next strong{font-size:16px}
-.fv-profile #prep .prep-next:not(:has(button)){display:none}
+/* The inspection shares the overview's progress bar and action dock. */
+#inspectionOverview #prep{margin:0 0 8px}
+#inspectionOverview #prep>details{padding:0;border:0;border-top:var(--border);border-radius:0;box-shadow:none}
+#inspectionOverview #prep>details>summary{display:flex;align-items:center;gap:8px;min-height:48px;list-style:none;line-height:1.3}
+#inspectionOverview #prep>details>summary::-webkit-details-marker{display:none}
+#inspectionOverview #prep>details>summary::after{content:"";width:7px;height:7px;flex:none;border:solid var(--fv-muted);border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 4px 4px 2px}
+#inspectionOverview #prep>details[open]>summary::after{transform:rotate(225deg);margin-block:4px 0}
+#inspectionOverview #prepCount{margin-left:auto;font-variant-numeric:tabular-nums}
+#inspectionOverview .prep-hint{line-height:1.4;padding:2px 0 5px}
+#inspectionOverview #prep>details:not([open])+.prep-sync:not(:has([role=alert],#prepSave:not([hidden]))){display:none}
+@media(min-width:1001px){
+ #machineSummary:has(#prep>details[open]){grid-template-columns:minmax(0,1fr)}
+ #machineSummary:has(#prep>details[open]) .detail-panel-values{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));column-gap:24px}
+ #inspectionOverview:has(#prep>details[open]) .inspection-links{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}
+ #inspectionOverview:has(#prep>details[open]) .inspection-links button:nth-child(2){border-top:none!important}
+}
 .ip-dark .fv-profile .workflow-card{background:var(--paper)!important;border-color:var(--line)!important}
 .ip-dark .fv-profile .workflow-card :is(.workflow-main-label strong,.workflow-current,.workflow-current b,.workflow-progress-labels){color:var(--ink)!important}
 .fv-profile #prep :is(input,textarea,summary,button){scroll-margin-top:calc(var(--profile-head) + 62px)}
@@ -122,7 +137,7 @@
  #machineSummary .detail-kv strong,#machineSummary .detail-kv-label{font-size:13px!important}
  #machineSummary .detail-kv:not(:has(button)) strong{margin-right:38px!important}
  #inspectionOverview{padding:0 12px 5px}
- #inspectionOverview strong{font-size:17px}
+ #inspectionOverview header strong{font-size:17px}
  #inspectionOverview header small{font-size:11px}
  .inspection-links{margin:5px 0}
  .inspection-links button{font-size:14px!important;min-height:44px}

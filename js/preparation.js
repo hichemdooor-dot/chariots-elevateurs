@@ -159,8 +159,7 @@
  }
  // Each shortcut opens the corresponding original fields. Only the inspection
  // editor can change individual checks, and the workflow never depends on them.
- function overview(root,boxes){
-   const host=by('inspectionOverview');
+ function overview(host,root,boxes){
    if(!host)return;
    const groups=[
      ['Aspect et peinture',0,3],['Moteur et levage',3,8],
@@ -171,6 +170,7 @@
      const points=boxes.slice(start,end);
      const row=document.createElement('button');
      row.type='button';
+     row.setAttribute('aria-controls','inspectionForm');
      row.innerHTML='<i aria-hidden="true"></i><span>'+name+'</span><small></small><b aria-hidden="true">›</b>';
      row.onclick=()=>{
        const point=points.find(input=>!input.checked)||points[0];
@@ -202,15 +202,22 @@
    const admin=isAdmin()&&!isDelivered(c);
    const profile=templateFor(c);
    const [title,hint,label,target]=nextAction(c);
+   const host=by('inspectionOverview');
+   const dock=by('machineActions');
+   const primary=dock?.firstElementChild;
+   // The dock uses the original action IDs, or a Documents button without an ID.
+   const inDock=target&&primary&&(primary.id===target||(target==='docs'&&!primary.id));
+   const advice=inDock
+     ? `<small class="prep-hint">${esc(hint)}</small>`
+     : target ? `<div class="prep-next"><div><small>PROCHAINE ACTION</small><strong>${esc(title)}</strong>
+       <span>${esc(hint)}</span></div><button type="button" data-go="${target}">${esc(label)} →</button></div>` : '';
    const root=document.createElement('section');
    root.id='prep';root.setAttribute('data-no-draft','');
    root.innerHTML=`
-     <div class="prep-next"><div><small>PROCHAINE ACTION</small><strong>${esc(title)}</strong>
-     <span>${esc(hint)}</span></div>${target?`<button type="button" data-go="${target}">${esc(label)} →</button>`:''}</div>
-     <details>
+     <details id="inspectionForm">
        <summary><span>Fiche d’inspection avant livraison</span><b id="prepCount">…</b></summary>
        <div class="prep-inner">
-         <progress aria-label="Points inspectés" max="${items.length}"></progress>
+         ${host?'':`<progress aria-label="Points inspectés" max="${items.length}"></progress>`}
          <small>${admin?'Facultatif · Cochez chaque point vérifié. Enregistrement automatique.':'Lecture seule'}</small>
          <div class="prep-toolbar"><button type="button" id="prepPrint" aria-label="Imprimer / PDF" disabled><span class="prep-wide">Imprimer / </span>PDF</button>
          <button type="button" id="prepContinue" hidden>Point suivant ↓</button></div>
@@ -225,12 +232,14 @@
        </div>
      </details>
      <div class="prep-sync"><small role="status"></small><button type="button" id="prepSave" hidden>Enregistrer</button>
-     <button type="button" id="prepRefresh">Actualiser</button></div>`;
+     <button type="button" id="prepRefresh">Actualiser</button></div>
+     ${advice}`;
    const summary=by('machineSummary');
-   if(summary)summary.after(root);
+   if(host)host.insertBefore(root,dock&&host.contains(dock)?dock:null);
+   else if(summary)summary.after(root);
    else right.prepend(root);
    const fields=[...root.querySelectorAll('[data-field]')],boxes=fields.filter(el=>el.type==='checkbox');
-   const updateOverview=overview(root,boxes);
+   const updateOverview=overview(host,root,boxes);
    const progress=root.querySelector('progress'),note=root.querySelector('.prep-sync [role=status]');
    const more=by('prepContinue'),refresh=by('prepRefresh'),print=by('prepPrint'),retry=by('prepSave');
    const initial=defaults(c);
@@ -346,7 +355,7 @@
      const count=boxes.filter(box=>box.checked).length;
      const writable=loaded&&admin&&navigator.onLine&&!conflict;
      fields.forEach(el=>{el.disabled=!writable});
-     if(loaded)progress.value=count;
+     if(loaded&&progress)progress.value=count;
      updateOverview?.(loaded,count);
      by('prepCount').textContent=(loaded?count:'—')+' / '+items.length;
      [boxes.slice(0,2),boxes.slice(2)].forEach((group,i)=>{

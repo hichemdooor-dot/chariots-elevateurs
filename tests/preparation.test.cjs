@@ -5,12 +5,16 @@ const keys=app.match(/^const norm=.*$/m)[0]+'\n'+app.match(/function sbiCapacity
 async function mount(status='preparation livraison',plan=true,admin=true,options={}){
  const nodes={prepPart0:{},prepPart1:{},prepCount:{},prepContinue:{},prepRefresh:{},prepSave:{},prepPrint:{},workflowAction:{textContent:'Confirmer',onclick(){},click(){this.called=true}}};
  const rowsUI=[],bar={},percent={};
- if(options.summary)nodes.inspectionOverview={querySelector:selector=>({
+ if(options.dock)nodes.machineActions={firstElementChild:{id:options.dock}};
+ if(options.summary)nodes.inspectionOverview={
+   contains:node=>node===nodes.machineActions,
+   insertBefore(editor,before){this.editor=editor;this.before=before},
+   querySelector:selector=>({
    progress:bar,strong:percent,'.inspection-links':{append:row=>rowsUI.push(row)}
  })[selector]};
  function shortcut(){
    const count={};
-   return {type:'',querySelector:()=>count,count,classList:{toggle(key,value){this[key]=value}}};
+   return {type:'',setAttribute(k,v){this[k]=v},querySelector:()=>count,count,classList:{toggle(key,value){this[key]=value}}};
  }
  const fields={},note={setAttribute(){}},root={isConnected:true,setAttribute(){},querySelectorAll(selector){
    if(selector!=='[data-field]')return [];
@@ -218,4 +222,28 @@ test('Optional overview reflects the same 19 inspection fields and adds no write
  assert.equal(percent.textContent,'16 %');
  assert.equal(rows[0].revision,5);
  assert.equal(rows[0].form.ok_color,true);
+});
+
+test('Inspection and shortcuts share one card and keep the original action available',async()=>{
+ for(const [status,plan,dock] of [['reserve',true,'workflowAction'],['pret a livrer',false,'planDeliveryAction']]){
+   const {root,nodes,rowsUI,fields,rows}=await mount(status,plan,true,{summary:true,dock});
+   assert.equal(nodes.inspectionOverview.editor,root);
+   assert.match(root.innerHTML,/id="inspectionForm"/);
+   assert.ok(rowsUI.every(row=>row['aria-controls']==='inspectionForm'));
+   assert.equal(nodes.inspectionOverview.before,nodes.machineActions);
+   assert.doesNotMatch(root.innerHTML,/<progress|data-go=/);
+   assert.match(root.innerHTML,/prep-hint/);
+   const editor={},group={},row={focus(){this.focused=true},scrollIntoView(){}};
+   root.querySelector=selector=>selector==='details'?editor:null;
+   fields.ok_engine.closest=selector=>selector==='details'?group:row;
+   rowsUI[1].onclick();
+   assert.ok(editor.open&&group.open&&row.focused);
+   assert.equal(rows.length,0);
+ }
+ const popup=await mount('reserve',true,true,{summary:true});
+ assert.match(popup.root.innerHTML,/data-go="workflowAction"/);
+ assert.equal(popup.nodes.inspectionOverview.before,null);
+ const blocked=await mount('bloque / non conforme',true,true,{summary:true,dock:'workflowAction'});
+ assert.match(blocked.root.innerHTML,/data-go="history"/);
+ assert.match((await mount()).root.innerHTML,/<progress/);
 });

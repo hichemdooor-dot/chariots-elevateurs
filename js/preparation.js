@@ -103,11 +103,12 @@
    page.innerHTML=sheet(form);
    const style=doc.createElement('style');
    style.media='print';
-   style.textContent=`@page{size:A4 portrait;margin:10mm}
-     html:has(#inspectionPrint),body:has(#inspectionPrint){display:block!important;background:white!important;margin:0!important;padding:0!important;overflow:visible!important;height:auto!important;min-height:0!important;width:auto!important;transform:none!important}
+   // Keep the inset inside the white sheet so Android cannot paint WebView margins navy.
+   style.textContent=`@page{size:A4 portrait;margin:0;background:white}
+     html:has(#inspectionPrint),body:has(#inspectionPrint){display:block!important;background:white!important;color-scheme:only light!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;margin:0!important;padding:0!important;overflow:visible!important;height:auto!important;min-height:0!important;width:auto!important;transform:none!important}
      body:has(#inspectionPrint)>:not(#inspectionPrint),body:has(#inspectionPrint)::before,body:has(#inspectionPrint)::after{display:none!important}
      #inspectionPrint,#inspectionPrint *{all:revert;color:black!important;-webkit-text-fill-color:black!important;overflow-wrap:anywhere;box-sizing:border-box}
-     #inspectionPrint{display:block!important;font:10.5pt/1.2 "Times New Roman",serif!important}
+     #inspectionPrint{display:block!important;background:white!important;padding:10mm;box-decoration-break:clone;-webkit-box-decoration-break:clone;font:10.5pt/1.2 "Times New Roman",serif!important}
      #inspectionPrint .inspection-brand{display:flex;align-items:center;gap:5mm;border-bottom:1px solid;padding-bottom:3mm;font:9pt/1.25 Arial}
      #inspectionPrint img{width:34mm;height:auto}
      #inspectionPrint .inspection-brand b{display:block;font:bold 18pt Arial;border-bottom:2px solid #b51d24;margin-bottom:1mm}

@@ -102,7 +102,10 @@
     <div class="om-title">Personne en mission</div>
     <label class="half">Nom<input name="surname" maxlength="45" required></label>
     <label class="half">Prénom<input name="given" maxlength="45" required></label>
-    <label class="wide">Destination<input name="destination" maxlength="100" required></label>
+    <label class="wide">Destination
+     <input name="destination" list="omWilayas" placeholder="N° ou nom de wilaya, ou adresse libre" autocomplete="off" maxlength="100" required>
+    </label>
+    <datalist id="omWilayas"></datalist>
     <label class="wide">Motif de la mission<textarea name="purpose" rows="2" maxlength="250" required></textarea></label>
     <label>Date de départ<input type="date" name="departure" required></label>
     <label>Retour prévu<input name="returnText" data-uppercase-disabled="1" placeholder="Date ou fin de la mission" maxlength="50" required></label>
@@ -145,6 +148,12 @@
 <script src="js/shell.js?v=20261231-mission"></script>
 <script src="maintenance-config.js?v=7"></script>
 <script src="js/app.js?v=20261231-mission"></script>
+<script>
+// Use the same codes as delivery planning. Keep the original input for saved addresses.
+document.getElementById('omWilayas').replaceChildren(
+  ...CHARIOT_DESTINATION_WILAYAS.map(([code,name])=>new Option(code+' - '+name))
+);
+</script>
 <script src="js/ordre-mission.js?v=1"></script>
 <script src="js/button-icons.js?v=68.0"></script>
 </body></html>

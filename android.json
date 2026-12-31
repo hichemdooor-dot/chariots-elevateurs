@@ -1,20 +1,20 @@
 [
   {
-    "tag_name": "android-v0.1.105",
+    "tag_name": "android-v0.1.106",
     "draft": false,
-    "body": "## Nouveautés\n- « Se souvenir de moi » conserve la session à la réouverture, même si le réseau est lent ou si le stockage local est plein.\n\nMise à jour Android 0.1.105 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 7fd7831308484ff59cdf0c0353c7b9091470ca46\n\nSHA-256 — c0fb7c60c14bd5316549d903e843755e141b811261c4b2237944d1e52d1763ef\n",
+    "body": "## Nouveautés\n- Suggest sequential mission references starting at 001 /2027\n\nMise à jour Android 0.1.106 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 2e31502bdd489b315b2bea43602f7082cbaf2a32\n\nSHA-256 — 8737335ee30bb2cf4715c5aedd55a040fdd35e6f5b369267cd1dec3d43da68e9\n",
     "assets": [
       {
-        "name": "SBI-Android-0.1.105-preview.apk",
+        "name": "SBI-Android-0.1.106-preview.apk",
         "state": "uploaded",
         "size": 33363881,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.105/SBI-Android-0.1.105-preview.apk"
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.106/SBI-Android-0.1.106-preview.apk"
       },
       {
         "name": "SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin",
         "state": "uploaded",
-        "size": 5468679,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.105/SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin"
+        "size": 5469032,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.106/SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin"
       }
     ]
   }

@@ -1,20 +1,20 @@
 [
   {
-    "tag_name": "android-v0.1.106",
+    "tag_name": "android-v0.1.107",
     "draft": false,
-    "body": "## Nouveautés\n- Suggest sequential mission references starting at 001 /2027\n\nMise à jour Android 0.1.106 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 2e31502bdd489b315b2bea43602f7082cbaf2a32\n\nSHA-256 — 8737335ee30bb2cf4715c5aedd55a040fdd35e6f5b369267cd1dec3d43da68e9\n",
+    "body": "## Nouveautés\n- Refresh mission script for automatic numbering\n\nMise à jour Android 0.1.107 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 288d3c67c983a9be09780dddb986937b92f38801\n\nSHA-256 — 1897204ea28c990cd97cec83ea1eb63cede46854b6e1a86bae6173c1dcf7ca7e\n",
     "assets": [
       {
-        "name": "SBI-Android-0.1.106-preview.apk",
+        "name": "SBI-Android-0.1.107-preview.apk",
         "state": "uploaded",
         "size": 33363881,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.106/SBI-Android-0.1.106-preview.apk"
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.107/SBI-Android-0.1.107-preview.apk"
       },
       {
         "name": "SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin",
         "state": "uploaded",
-        "size": 5469032,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.106/SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin"
+        "size": 5469019,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.107/SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin"
       }
     ]
   }

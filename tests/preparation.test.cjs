@@ -1,35 +1,51 @@
 const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm');
 const source=require('node:fs').readFileSync(__dirname+'/../js/preparation.js','utf8');
-async function mount(status='preparation livraison',plan=true,admin=true){
+const app=require('node:fs').readFileSync(__dirname+'/../js/app.js','utf8');
+const keys=app.match(/^const norm=.*$/m)[0]+'\n'+app.match(/function sbiCapacityKey\(value\)\{[^]*?\n\}/)[0];
+async function mount(status='preparation livraison',plan=true,admin=true,options={}){
  const nodes={prepCount:{},prepContinue:{},prepRefresh:{},prepSave:{},prepPrint:{},workflowAction:{textContent:'Confirmer',onclick(){},click(){this.called=true}}};
  const fields={},note={setAttribute(){}},root={isConnected:true,setAttribute(){},querySelectorAll(selector){
    if(selector!=='[data-field]')return [];
+   for(const [,id] of this.innerHTML.matchAll(/id="((?:template|tpl-)[^"]+)"/g))nodes[id]={value:''};
    for(const [,tag,key] of this.innerHTML.matchAll(/(<(?:input|textarea) [^>]*data-field="([^"]+)"[^>]*>)/g)){
      fields[key]={dataset:{field:key},type:tag.includes('type="checkbox"')?'checkbox':'text'};
    }
    return Object.values(fields);
  },querySelector:()=>note,addEventListener(k,fn){this[k]=fn}};
- const rows=[];
+ const rows=options.rows||[],templates=options.templates||[];
  const db={from(table){
-   assert.equal(table,'sbi_delivery_inspections');
-   return {select(){return {eq:(k,v)=>({data:rows.filter(row=>row[k]===v)})}},
-    insert(row){const entry={...row,revision:1};rows.push(entry);return {select:()=>({data:[entry]})}},
-    update({form}){const filters={};return {eq(k,v){filters[k]=v;return this},select(){
-      const index=rows.findIndex(row=>Object.entries(filters).every(([k,v])=>row[k]===v));
-      if(index<0)return {data:[]};
-      const entry={...rows[index],form,revision:rows[index].revision+1};
-      rows[index]=entry;return {data:[entry]};
-    }}}
+   assert.ok(['sbi_inspection_templates','sbi_delivery_inspections'].includes(table));
+   const store=table==='sbi_inspection_templates'?templates:rows;
+   const filters={};
+   const matches=row=>Object.entries(filters).every(([k,v])=>row[k]===v);
+   return {
+     eq(k,v){filters[k]=v;return this},
+     select(){return this},
+     then(resolve){
+       if(options.error&&store===templates)return resolve({error:{code:'503'}});
+       resolve({data:store.filter(matches)});
+     },
+     insert(row){
+       if(store===templates&&store.some(t=>t.engine_key===row.engine_key&&t.capacity_key===row.capacity_key))
+         return {select:()=>({error:{code:'23505'}})};
+       const entry={...row,revision:1};store.push(entry);return {select:()=>({data:[entry]})}
+     },
+     update(changes){return {eq(k,v){filters[k]=v;return this},select(){
+       const index=store.findIndex(matches);
+       if(index<0)return {data:[]};
+       const entry={...store[index],...changes,revision:store[index].revision+1};
+       store[index]=entry;return {data:[entry]};
+     }}}
    }
  }};
- const context={window:{addEventListener(){}},current:{id:1,status,qr_id:'EXAMPLE',client:'Client A',chassis:'G1234',serial_number:'XYZG1234',capacity:3,engine:'XINCHAI',color:'BLEU'},currentUser:{id:'user'},location:{search:''},URLSearchParams,
-  document:{getElementById:k=>nodes[k],querySelector:k=>k==='.fv-right'?{prepend(){}}:null,querySelectorAll:()=>[],createElement:()=>root,addEventListener(){}},
-  navigator:{onLine:true},setInterval(){},setTimeout,clearTimeout,supabaseClient:db,requireAdmin:()=>admin,requireValidLicense:()=>true,
+ const context={window:{addEventListener(){}},current:{id:1,status,qr_id:'EXAMPLE',client:'Client A',chassis:'G1234',serial_number:'XYZG1234',capacity:3,engine:'XINCHAI',color:'BLEU',...options.machine},currentUser:{id:'user'},location:{search:''},URLSearchParams,
+  document:{getElementById:k=>nodes[k],querySelector:k=>k==='.fv-right'?{prepend(){}}:null,querySelectorAll:()=> (options.extras||[]).map(textContent=>({textContent})),createElement:()=>root,addEventListener(){}},
+  navigator:{onLine:true},setInterval(){},confirm:()=>true,setTimeout,clearTimeout,supabaseClient:db,requireAdmin:()=>admin,requireValidLicense:()=>true,
   isSbiHandlingEquipment:()=>false,fmtCapacity:v=>v+' T',isAdmin:()=>admin,isDelivered:c=>c.status==='livre',getDeliveryPlan:()=>plan,normalizeStatus:s=>s,esc:String};
- vm.runInNewContext(source,context);
+ vm.runInNewContext(keys+'\n'+source,context);
  context.window.sbiPreparation(context.current);
  await new Promise(r=>setImmediate(r));
- return {root,nodes,fields,rows,note,context};
+ return {root,nodes,fields,rows,note,context,templates};
 }
 test('All five sections use machine data and leave unknown options unconfirmed',async()=>{
  const {root,nodes,fields:f}=await mount();
@@ -98,4 +114,80 @@ test('Rapid checks during the insert are saved against the returned revision',as
  assert.equal(rows[0].form.ok_tools,true);
  assert.equal(rows[0].form.ok_beacon,true);
  assert.equal(nodes.prepCount.textContent,'2 / 19');
+});
+const openInspection=opts=>mount('preparation livraison',true,true,opts);
+const profile=()=>({engine_key:'XINCHAI',capacity_key:'3000KG',revision:1,
+  equipment:{model:'A',color:'JAUNE',shift:'CASCADE',beacon:'NON',cab:'NON',other:'Laser'}});
+test('Match normalized engine and capacity only. Recorded equipment always wins',async()=>{
+ const templates=[profile()];
+ for(const capacity of ['3 T','3T','3000 KG','3,0T']){
+   const {fields:f}=await openInspection({templates,machine:{engine:' xinchai ',capacity},extras:['Cabine AC','Gyrophare','Pare-brise']});
+   assert.equal(f.shift.value,'CASCADE');
+   assert.equal(f.color.value,'BLEU');
+   assert.equal(f.cab.value,'Cabine AC');
+   assert.equal(f.beacon.value,'OUI');
+   assert.equal(f.other.value,'Pare-brise');
+   assert.equal(f.ok_beacon.checked,false);
+ }
+ for(const machine of [{capacity:'3.8T'},{engine:'ISUZU'},{capacity:''},{engine:null}]){
+   const {fields:f}=await openInspection({templates,machine});
+   assert.equal(f.shift.value,'');
+ }
+});
+test('Only an explicit template save shares technical values, never inspection results',async()=>{
+ const {fields:f,nodes,templates,rows}=await openInspection();
+ f.shift.value='CASCADE';f.sbi.value='A';f.obs_paint.value='Local';f.ok_paint.checked=true;
+ await f.ok_paint.onchange();
+ assert.equal(templates.length,0);
+ nodes.templateCopy.onclick();
+ nodes['tpl-color'].value='';
+ await nodes.templateSave.onclick();
+ assert.deepEqual({...templates[0].equipment},{shift:'CASCADE'});
+ assert.equal(rows.length,1);
+ const next=await openInspection({templates,machine:{id:2,client:'B',chassis:'G1'}});
+ assert.equal(next.fields.client.value,'B');
+ assert.equal(next.fields.chassis.value,'G1');
+ assert.equal(next.fields.shift.value,'CASCADE');
+ assert.equal(next.fields.sbi.value,'');
+ assert.equal(next.fields.obs_paint.value,'');
+ assert.equal(next.fields.ok_paint.checked,false);
+ next.fields.shift.value='LOCAL';next.fields.shift.oninput();await next.fields.shift.onchange();
+ assert.equal(templates[0].equipment.shift,'CASCADE');
+});
+test('Saved inspections, even deliberately blank fields, survive template updates',async()=>{
+ const templates=[profile()],rows=[{machine_id:'1',revision:2,form:{model:'B',shift:'',ok_paint:true}}];
+ const {fields:f,nodes}=await openInspection({templates,rows});
+ nodes['tpl-shift'].value='Autre';
+ await nodes.templateSave.onclick();
+ assert.equal(templates[0].revision,2);
+ await nodes.prepRefresh.onclick();
+ assert.equal(f.model.value,'B');
+ assert.equal(f.shift.value,'');
+ assert.equal(f.ok_paint.checked,true);
+ assert.equal(rows[0].revision,2);
+ assert.equal((await openInspection({templates})).fields.shift.value,'Autre');
+});
+test('No editor for readers or delivered machines. Template outage does not block inspections',async()=>{
+ const templates=[profile()];
+ for(const [status,admin] of [['livre',true],['preparation livraison',false]]){
+   const {fields,nodes}=await mount(status,true,admin,{templates});
+   assert.equal(nodes.templateSave,undefined);
+   assert.equal(fields.shift.value,admin?'':'CASCADE');
+ }
+ const {fields,nodes}=await openInspection({error:true});
+ assert.equal(fields.ok_paint.disabled,false);
+ assert.equal(nodes.templateReload.hidden,false);
+ assert.match(nodes.templateState.textContent,/indisponible/);
+});
+test('Concurrent template edits require reload and never overwrite shared values',async()=>{
+ const templates=[profile()];
+ const {nodes}=await openInspection({templates});
+ templates[0].revision++;
+ nodes['tpl-shift'].value='B';
+ await nodes.templateSave.onclick();
+ assert.equal(templates[0].equipment.shift,'CASCADE');
+ assert.equal(nodes.templateSave.disabled,true);
+ await nodes.templateReload.onclick();
+ assert.equal(nodes.templateSave.disabled,false);
+ assert.equal(nodes['tpl-shift'].value,'CASCADE');
 });

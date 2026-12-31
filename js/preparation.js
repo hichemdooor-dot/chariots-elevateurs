@@ -14,17 +14,53 @@
  const notes=[['parts',"3 - Pièces d'accompagnement commandées"],['tests','4 - Essais de fonctionnement'],['remarks','5 - Autres remarques']];
  const header=[['client','Client'],['equipment','Matériel'],['model','Modèle'],['chassis','N° de châssis'],
    ['place','Lieu'],['date','Date'],['sbi','Représentant SBI'],['customer','Représentant Client']];
+ // Match the fleet's canonical keys, never the editable inspection text.
+ const shared=[['model','Modèle'],...items.slice(2).filter(([key])=>key!=='engine')];
+ function templateFor(c){
+   const engine_key=norm(c.engine),capacity_key=sbiCapacityKey(c.capacity);
+   if(!engine_key||!capacity_key||isDelivered(c))return null;
+   return {engine_key,capacity_key};
+ }
+ function withTemplate(initial,equipment){
+   const result={...initial};
+   for(const [key] of shared){
+     if(!String(result[key]??'').trim()&&typeof equipment[key]==='string')result[key]=equipment[key];
+   }
+   return result;
+ }
+ function templatePanel(c,admin){
+   const label=esc(c.engine)+' · '+esc(c.capacity);
+   return `<details class="prep-template">
+     <summary>Modèle d’inspection · ${label}<span id="templateState" role="status">Lecture…</span></summary>
+     <small>Les valeurs du chariot sont prioritaires. Les fiches déjà enregistrées restent inchangées.</small>
+     <button id="templateReload" type="button" hidden>Recharger le modèle</button>
+     ${admin?`<div id="templateEditor" hidden>
+       <small>Renseignez uniquement les valeurs communes à tous les chariots ${label}. Laissez les autres champs vides.</small>
+       <button id="templateCopy" type="button">Reprendre les options de cette fiche</button>
+       <div class="prep-grid">${shared.map(([key,name])=>`<label>${esc(name)}<input type="text" autocomplete="off" maxlength="140" id="tpl-${key}"></label>`).join('')}</div>
+       <button id="templateSave" type="button">Enregistrer le modèle</button>
+       <small id="templateFeedback" role="status"></small>
+     </div>`:''}
+   </details>`;
+ }
  function defaults(c){
    const special=isSbiHandlingEquipment(c.engine);
    const serial=String(c.serial_number||'').trim(),chassis=String(c.chassis||'').trim();
    const extras=[...document.querySelectorAll('#detail .detail-kv-extra-option strong')].map(el=>el.textContent.trim());
-   const cab=extras.find(v=>/^cabine\b/i.test(v));
+   const recorded={},other=[];
+   for(const extra of extras){
+     const key=norm(extra);
+     const match=shared.find(([k,label])=>!['model','other','color','mast','tires','forks'].includes(k)&&norm(label)===key);
+     if(/^CABINE\b/.test(key))recorded.cab=extra;
+     else if(match)recorded[match[0]]='OUI';
+     else other.push(extra);
+   }
    return {
      client:c.client, equipment:[special?c.engine:'CHARIOT ELEVATEUR',c.capacity&&fmtCapacity(c.capacity)].filter(Boolean).join(' '),
      model:c.model||(special?c.engine:''), chassis:chassis&&serial.toUpperCase().endsWith(chassis.toUpperCase())?serial:chassis,
      place:c.stock,date:new Date().toLocaleDateString('sv-SE',{timeZone:'Africa/Algiers'}),
-     color:c.color,engine:special?'':c.engine,mast:c.mast_type,tires:c.tire_type,forks:c.fork_dimension,cab,
-     other:extras.filter(v=>v!==cab).join(', ')
+     color:c.color,engine:special?'':c.engine,mast:c.mast_type,tires:c.tire_type,forks:c.fork_dimension,...recorded,
+     other:other.join(', ')
    };
  }
  function field(key,name,area=false){
@@ -125,6 +161,7 @@
    if(!right||by('prep')||!currentUser||new URLSearchParams(location.search).has('token'))return;
    const machine=String(c.id),user=currentUser.id;
    const admin=isAdmin()&&!isDelivered(c);
+   const profile=templateFor(c);
    const photo=document.querySelector('#fvProfile .fv-art img');
    if(photo){photo.src='assets/chariot-editor.webp';photo.style.objectFit='contain'}
    const identity=document.querySelector('#fvProfile .fv-body>b');
@@ -146,6 +183,7 @@
          <small>${admin?'Facultatif · Cochez chaque point vérifié. Enregistrement automatique.':'Lecture seule'}</small>
          <div class="prep-toolbar"><button type="button" id="prepPrint" disabled>Imprimer / PDF</button>
          <button type="button" id="prepContinue" hidden>Point suivant ↓</button></div>
+         ${profile?templatePanel(c,admin):''}
          <details class="prep-group"><summary>Informations et représentants</summary>
            <div class="prep-grid">${header.map(([k,n])=>`<label>${n}${field(k,n)}</label>`).join('')}</div>
          </details>
@@ -169,7 +207,108 @@
    function snapshot(){
      return Object.fromEntries(fields.map(el=>[el.dataset.field,el.type==='checkbox'?el.checked:el.value]));
    }
+   // Template changes are explicit and never carry over checks, identities or notes.
+   const templates=()=>supabaseClient.from('sbi_inspection_templates');
+   const matching=query=>query.eq('engine_key',profile.engine_key).eq('capacity_key',profile.capacity_key);
+   let equipment={},templateRevision=null,templateBusy=false,templateReady=false;
+   function showTemplateState(){
+     if(!profile||!templateReady)return;
+     by('templateState').textContent=revision!==null?'Fiche enregistrée · valeurs conservées':
+       Object.keys(equipment).length?'Appliqué aux champs manquants':admin?'Définir les valeurs par défaut':'Aucune valeur par défaut';
+   }
+   function putDefaults(values){
+     for(const [key] of shared)by('tpl-'+key).value=values[key]??'';
+   }
+   function updateNewForm(){
+     if(loaded&&revision===null&&!dirty&&!saving&&!conflict)fill(withTemplate(initial,equipment));
+     showTemplateState();
+   }
+   async function loadTemplate(){
+     if(!profile||templateBusy||!valid())return;
+     templateBusy=true;
+     by('templateReload').hidden=true;
+     by('templateState').textContent='Lecture du modèle…';
+     try{
+       const {data,error}=await matching(templates().select('equipment,revision'));
+       if(error||!data)throw error;
+       if(!valid())return;
+       equipment=data[0]?.equipment||{};
+       templateRevision=data[0]?.revision??null;
+       templateReady=true;
+       if(admin){
+         putDefaults(equipment);
+         by('templateSave').disabled=by('templateCopy').disabled=!loaded||!navigator.onLine;
+         by('templateFeedback').textContent='';
+         by('templateEditor').hidden=false;
+       }
+       updateNewForm();
+     }catch{
+       templateReady=false;
+       by('templateState').textContent='Modèle indisponible · vérifier les options';
+       by('templateReload').hidden=false;
+     }finally{templateBusy=false}
+   }
+   async function saveTemplate(){
+     if(!valid()||!templateReady||templateBusy||!admin||!navigator.onLine||isDelivered(current)||!requireValidLicense()||!requireAdmin())return;
+     const values={};
+     for(const [key] of shared){
+       const value=by('tpl-'+key).value.trim();
+       if(value)values[key]=value;
+     }
+     if(!Object.keys(values).length&&templateRevision===null){
+       by('templateFeedback').textContent='Renseignez au moins une valeur commune.';
+       return;
+     }
+     const action=Object.keys(values).length?'Enregistrer ces valeurs pour les nouvelles inspections':'Effacer les valeurs par défaut';
+     if(!confirm(`${action} · ${c.engine} · ${c.capacity} ?`))return;
+     templateBusy=true;
+     by('templateSave').disabled=by('templateCopy').disabled=true;
+     for(const [key] of shared)by('tpl-'+key).disabled=true;
+     by('templateFeedback').textContent='Enregistrement…';
+     try{
+       const query=templateRevision===null?templates().insert({...profile,equipment:values}):
+         matching(templates().update({equipment:values})).eq('revision',templateRevision);
+       const {data,error}=await query.select('revision');
+       if(!valid())return;
+       if(error?.code==='23505'||(!error&&!data?.length)){
+         templateReady=false;
+         by('templateState').textContent='Modèle modifié ailleurs';
+         by('templateFeedback').textContent='Copiez vos modifications avant de recharger le modèle.';
+         by('templateReload').hidden=false;
+         return;
+       }
+       if(error||data?.length!==1)throw error;
+       equipment=values;
+       templateRevision=data[0].revision;
+       updateNewForm();
+       by('templateFeedback').textContent='Modèle enregistré pour les nouvelles inspections.';
+     }catch{
+       by('templateFeedback').textContent='Enregistrement impossible · réessayez.';
+     }finally{
+       templateBusy=false;
+       if(valid()){
+         by('templateSave').disabled=by('templateCopy').disabled=!templateReady;
+         for(const [key] of shared)by('tpl-'+key).disabled=false;
+       }
+     }
+   }
+   if(profile){
+     by('templateReload').onclick=loadTemplate;
+     if(admin){
+       by('templateCopy').onclick=()=>{
+         if(!loaded||!valid()||!templateReady)return;
+         putDefaults(snapshot());
+         by('templateFeedback').textContent='Vérifiez les valeurs puis enregistrez le modèle.';
+       };
+       by('templateSave').onclick=saveTemplate;
+     }
+   }
    function paint(){
+     if(profile&&admin){
+       by('templateCopy').disabled=!loaded||!templateReady||templateBusy||!navigator.onLine;
+       by('templateSave').disabled=!loaded||!templateReady||templateBusy||!navigator.onLine;
+     }
+     showTemplateState();
      const count=boxes.filter(box=>box.checked).length;
      const writable=loaded&&admin&&navigator.onLine&&!conflict;
      fields.forEach(el=>{el.disabled=!writable});
@@ -204,11 +343,14 @@
      const before=revision,version=edits;
      reading=true;paint();
      try{
-       const {data,error}=await table().select('form,revision').eq('machine_id',machine);
+       const [{data,error}]=await Promise.all([
+         table().select('form,revision').eq('machine_id',machine),
+         !loaded&&profile&&!templateReady?loadTemplate():null
+       ]);
        if(error||!data)throw error;
        if(!valid()||saving||before!==revision||version!==edits||(!manual&&dirty))return;
        if(manual||!loaded||revision!==(data[0]?.revision??null)){
-         fill(data[0]?.form||initial);
+         fill(data[0]?.form||withTemplate(initial,equipment));
          revision=data[0]?.revision??null;
        }
        loaded=true;dirty=false;conflict=false;warning='';

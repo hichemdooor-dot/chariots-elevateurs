@@ -61,3 +61,15 @@
 }
 }
 @media print{#prep{display:none!important}}
+@media screen{
+ @layer firstView{
+  #prep .prep-template{margin:0 0 12px;background:color-mix(in srgb,var(--fv-link) 5%,var(--paper));border-radius:10px;padding:0 12px}
+  #prep .prep-template summary{font-size:14px;padding:12px 0;line-height:1.4}
+  #prep .prep-template summary span{display:block;font-size:12px;font-weight:500;color:var(--fv-muted)!important;margin-top:4px}
+  #prep .prep-template button{width:100%;margin:0 0 12px}
+  #prep #templateSave{background:var(--fv-link)!important;color:var(--paper)!important}
+  #prep .prep-template .prep-grid{margin-top:4px}
+  #prep .prep-template small{padding-bottom:10px}
+  #prep .prep-template small:empty{display:none}
+ }
+}

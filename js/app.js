@@ -436,8 +436,8 @@ function syncChariotShortcut(){
   const link=document.createElement('a');
   link.id='sbiQuickAdd';
   link.href='nouveau-chariot.html';
-  link.setAttribute('aria-label','Nouveau chariot');
-  link.innerHTML='<svg width="23" height="23" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M12 5v14"/></svg><span>Nouveau chariot</span>';
+  link.setAttribute('aria-label','Ajouter un nouveau chariot');
+  link.innerHTML='<svg width="23" height="23" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M12 5v14"/></svg><span class="quick-add-short">Ajouter</span><span class="quick-add-full">Nouveau chariot</span>';
   const style=document.createElement('style');
   style.textContent=`
     #sbiQuickAdd{
@@ -448,17 +448,19 @@ function syncChariotShortcut(){
       color:white!important;background:#006d63!important;border:1px solid #ffffff50;
       font:700 15px/1 Inter,Arial,sans-serif;text-decoration:none;box-shadow:0 5px 18px #001c3240;
     }
+    #sbiQuickAdd .quick-add-short{display:none}
     #sbiQuickAdd:hover{background:#00554e!important}
     #sbiQuickAdd:focus-visible{outline:3px solid #ed862f;outline-offset:3px}
     .ip-dark #sbiQuickAdd{color:#042824!important;background:#60e1ce!important}
     body:has(#sbiQuickAdd)::after{content:"";display:block;height:76px}
     body.menu-open #sbiQuickAdd,
-    body:has(dialog[open],.overlay.open,.card-action-toast.show,[aria-modal=true]:not([hidden],.hidden,[hidden] *,.hidden *,[aria-hidden=true] *),
+    body:has(dialog[open],.overlay.open,.card-action-toast.show,.sbi-popup-open,[aria-modal=true]:not([hidden],.hidden,[aria-hidden=true],[hidden] *,.hidden *,[aria-hidden=true] *),
       .sbi-chariot-edit-frame,.modal.show,.modal.open) #sbiQuickAdd{display:none!important}
     @media(max-width:1000px){
-      #sbiQuickAdd{width:52px;height:52px;padding:0;right:calc(14px + env(safe-area-inset-right));
+      #sbiQuickAdd{height:50px;padding:0 15px 0 12px;gap:5px;right:calc(14px + env(safe-area-inset-right));
         bottom:calc(12px + max(env(safe-area-inset-bottom),var(--nav,0px)) + var(--lift,0px))}
-      #sbiQuickAdd span,body:has(input:focus,textarea:focus,[contenteditable=true]:focus) #sbiQuickAdd{display:none!important}
+      #sbiQuickAdd .quick-add-short{display:inline}
+      #sbiQuickAdd .quick-add-full,body:has(input:focus,textarea:focus,[contenteditable=true]:focus) #sbiQuickAdd{display:none!important}
     }
     @media print{#sbiQuickAdd,body:has(#sbiQuickAdd)::after{display:none!important}}
   `;

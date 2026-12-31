@@ -12,24 +12,31 @@
 .df-letter-body,.df-address,.df-signatures{overflow-wrap:anywhere}
 @media(max-width:650px){.df-grid{grid-template-columns:1fr}.df-wide{grid-column:auto}.df-card{padding:14px}}
 @media print{
- @page{size:A4 portrait;margin:18mm}
- body{background:#fff!important;color:#111!important}
+ /* Keep the margins inside the white sheet, including in the Android WebView. */
+ @page{size:A4 portrait;margin:0;background:#fff}
+ html:root,html body.industrial,#dfDocument{
+  background:#fff!important;color:#111!important;color-scheme:light;
+  margin:0!important;padding:0!important;overflow:visible!important;
+  -webkit-print-color-adjust:exact;print-color-adjust:exact;
+ }
  body > :not(#dfDocument){display:none!important}
  #dfDocument [hidden]{display:none!important}
- #dfDocument #dfBanner{width:100%;height:35mm;object-fit:cover;object-position:center;display:block;margin:0 auto 5mm}
+ #dfDocument .df-letter-head img{width:100%;height:35mm;object-fit:cover;object-position:center;display:block;margin:0 auto 5mm}
  #dfDocument,#dfDocument *{visibility:visible!important}
- #dfDocument{display:block!important;position:absolute;left:0;top:0;width:100%;font:12pt Arial,sans-serif;color:#111}
+ #dfDocument{display:block!important;width:100%;font:12pt Arial,sans-serif}
+ .df-sheet{padding:15mm 18mm;background:#fff}
+ .df-sheet + .df-sheet{page-break-before:always;break-before:page}
  .df-letter-head{text-align:center;margin-bottom:34px}
  .df-letter-head h1{font-size:17pt;margin:0 0 5px}
  .df-letter-head p{font-size:11pt;margin:0}
- .df-address{line-height:1.8;margin-bottom:28px}
+ .df-address{line-height:1.5;margin-bottom:24px}
  .df-subject{font-weight:700;margin:22px 0}
- .df-letter-body{line-height:1.8;text-align:justify}
+ .df-letter-body{line-height:1.5;text-align:justify}
  .df-item{margin:22px 0 26px 12px;font-weight:700}
- .df-signatures{width:100%;border-collapse:collapse;margin-top:65px;table-layout:fixed}
+ .df-signatures{width:100%;border-collapse:collapse;margin-top:12mm;table-layout:fixed;break-inside:avoid}
  .df-signatures th{font-weight:700;text-align:center;padding:9px 5px}
  .df-signatures td{padding:9px 12px;vertical-align:top;height:92px}
- .df-signatures th,.df-signatures td{border:0}
+ .df-signatures th,.df-signatures td{border:0;background:#fff!important;color:#111!important}
 }
 </style><link rel="stylesheet" href="css/industrial.css?v=20261227-mobile3"><script defer src="js/industrial.js?v=20261227-mobile3"></script></head>
 <body class="industrial">
@@ -60,10 +67,12 @@
 </select></label>
 </div>
 <p class="df-hint">Aucune sélection de chariot ou saisie de numéro de châssis n’est nécessaire.</p>
-<div class="df-actions"><button class="btn primary" id="dfPrint" type="button">Imprimer la demande</button><button class="btn light" id="dfReset" type="button">Réinitialiser</button></div>
+<div class="df-actions"><button class="btn primary" id="dfPrint" type="button">Imprimer en 2 exemplaires</button><button class="btn light" id="dfReset" type="button">Réinitialiser</button></div>
+<p class="df-hint">Les deux pages A4 sont déjà incluses. Laissez le nombre de copies sur 1.</p>
 </section></div>
 </main></div>
 <div id="dfDocument" class="df-print">
+<div class="df-sheet">
 <div class="df-letter-head">
 <img id="dfBanner" hidden src="assets/Bannière%20logos%20Hangcha%20et%20SBI.png" alt="Hangcha – SBI">
 <h1>SARL BENOUATAS INDUSTRIE</h1></div>
@@ -88,6 +97,7 @@
 </div>
 <table class="df-signatures"><thead><tr><th>Le Chef de parc</th><th>Responsable de production</th></tr></thead><tbody><tr><td><strong id="dfPSignFrom">Bouanani Hichem</strong><br><br>Signature :</td><td><strong id="dfPSignTo">Maouch Rezik</strong><br><br>Signature :</td></tr></tbody></table>
 </div>
+</div>
 <div class="overlay"><aside class="side" data-nav></aside></div>
 <footer>BENOUATAS INDUSTRIE · ALGÉRIE</footer>
 <script src="js/shell.js?v=20261227-mobile3"></script><script src="maintenance-config.js?v=7"></script><script src="js/app.js?v=20261215-login-safeguards-v2"></script>
@@ -98,6 +108,14 @@ async function demandeFourchesPage(){
  const today=new Date();$('dfDate').value=[today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-');
  const fields=['Item','Amount','Measure','Details'];
  const production=()=>$('dfType').value==='production';
+ // Keep both images mounted so printing never starts a fresh logo request.
+ const copy=$('dfDocument').querySelector('.df-sheet').cloneNode(true);
+ const mirrors=Array.from(copy.querySelectorAll('[id]'),target=>{
+  const source=$(target.id);
+  target.removeAttribute('id');
+  return {source,target};
+ });
+ $('dfDocument').append(copy);
  function setType(){
   const general=production();
   document.querySelectorAll('[data-production],[data-forks]').forEach(label=>{
@@ -127,6 +145,10 @@ async function demandeFourchesPage(){
   const fromName=$('dfFromName').value.trim()||'—';
   $('dfPToName').textContent=toName;$('dfPSignTo').textContent=toName;
   $('dfPFromName').textContent=fromName;$('dfPSignFrom').textContent=fromName;
+  for(const {source,target} of mirrors){
+   target.hidden=source.hidden;
+   if(source.matches('span,strong'))target.textContent=source.textContent;
+  }
  }
  ['dfCapacity','dfLength','dfQuantity','dfUnit','dfHeader'].forEach(id=>$(id).addEventListener('change',update));
  $('dfType').addEventListener('change',setType);
@@ -146,9 +168,9 @@ async function demandeFourchesPage(){
     if(!input.reportValidity())return;
    }
   }
-  const banner=$('dfBanner');
-  if(!banner.hidden && !banner.naturalWidth){
-   try{await banner.decode()}catch{
+  if(!$('dfBanner').hidden){
+   const banners=$('dfDocument').querySelectorAll('.df-letter-head img');
+   try{await Promise.all(Array.from(banners,img=>img.decode()))}catch{
     alert('Impossible de charger l’en-tête Hangcha – SBI. Réessayez ou choisissez Standard.');
     return;
    }

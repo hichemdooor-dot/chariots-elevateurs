@@ -1,20 +1,20 @@
 [
   {
-    "tag_name": "android-v0.1.111",
+    "tag_name": "android-v0.1.112",
     "draft": false,
-    "body": "## Nouveautés\n- La fiche chariot reprend les cinq rubriques de l’inspection avant livraison, avec 19 points à cocher, observations, enregistrement automati…\n\nMise à jour Android 0.1.111 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 21d8993688f7c57d1fdee755e4a967aba8e06001\n\nSHA-256 — d36c1f170f7a845628e1743d71737d7a6d433a3cede4265ce55df0bd2ed56b2c\n",
+    "body": "## Nouveautés\n- Définissez les options communes dans Modèle d’inspection. SBI complète les champs manquants des nouvelles fiches du même moteur et de la mê…\n\nMise à jour Android 0.1.112 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 2ce684ab70e9521f4c2b293dff1e699ad0bd5c94\n\nSHA-256 — 39450c66579496e4652aa67289ef544c282f7872cc807a233a537e14915dfe84\n",
     "assets": [
       {
-        "name": "SBI-Android-0.1.111-preview.apk",
+        "name": "SBI-Android-0.1.112-preview.apk",
         "state": "uploaded",
-        "size": 33367977,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.111/SBI-Android-0.1.111-preview.apk"
+        "size": 33372073,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.112/SBI-Android-0.1.112-preview.apk"
       },
       {
         "name": "SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin",
         "state": "uploaded",
-        "size": 5472751,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.111/SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin"
+        "size": 5474592,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.112/SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin"
       }
     ]
   }

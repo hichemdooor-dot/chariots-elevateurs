@@ -1,20 +1,20 @@
 [
   {
-    "tag_name": "android-v0.1.112",
+    "tag_name": "android-v0.1.113",
     "draft": false,
-    "body": "## Nouveautés\n- Définissez les options communes dans Modèle d’inspection. SBI complète les champs manquants des nouvelles fiches du même moteur et de la mê…\n\nMise à jour Android 0.1.112 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 2ce684ab70e9521f4c2b293dff1e699ad0bd5c94\n\nSHA-256 — 39450c66579496e4652aa67289ef544c282f7872cc807a233a537e14915dfe84\n",
+    "body": "## Nouveautés\n- Print inspection sheets on white A4 with a 10 mm internal inset on Android\n\nMise à jour Android 0.1.113 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 441a720e7d8bcf691507091c14654dff695fec0f\n\nSHA-256 — 51e4e41afa1ea7f03b75c3f9b5f3e16650b3c134c5218736c78b5da389ddb217\n",
     "assets": [
       {
-        "name": "SBI-Android-0.1.112-preview.apk",
+        "name": "SBI-Android-0.1.113-preview.apk",
         "state": "uploaded",
         "size": 33372073,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.112/SBI-Android-0.1.112-preview.apk"
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.113/SBI-Android-0.1.113-preview.apk"
       },
       {
         "name": "SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin",
         "state": "uploaded",
-        "size": 5474592,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.112/SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin"
+        "size": 5474572,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.113/SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin"
       }
     ]
   }

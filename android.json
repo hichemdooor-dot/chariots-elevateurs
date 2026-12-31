@@ -1,20 +1,20 @@
 [
   {
-    "tag_name": "android-v0.1.99",
+    "tag_name": "android-v0.1.100",
     "draft": false,
-    "body": "## Nouveautés\n- Le logo client remplit mieux la fiche grâce au retrait automatique des marges vides, même pour les logos déjà enregistrés.\n- Ajustez la taille ou activez Grand logo. Les réglages sont mémorisés par client sur cet appareil.\n\nMise à jour Android 0.1.99 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — f5b720b4984745825179425e09213881d5fb541a\n\nSHA-256 — b59279798164c2231be5e14cf51380a24dc01b5f92a398f6233a7f5403b6fc57\n",
+    "body": "## Nouveautés\n- Keep the chariot shortcut visible after closing a fiche and show + Ajouter on mobile\n\nMise à jour Android 0.1.100 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 7804807187cfba1ef0e6c3c18b3d1eb86208da09\n\nSHA-256 — 98915d57bc662cbb7032e4b41995fc0bc831919717e072b4612d2619edd371a6\n",
     "assets": [
       {
-        "name": "SBI-Android-0.1.99-preview.apk",
+        "name": "SBI-Android-0.1.100-preview.apk",
         "state": "uploaded",
         "size": 33355532,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.99/SBI-Android-0.1.99-preview.apk"
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.100/SBI-Android-0.1.100-preview.apk"
       },
       {
         "name": "SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin",
         "state": "uploaded",
-        "size": 5458308,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.99/SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin"
+        "size": 5458260,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.100/SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin"
       }
     ]
   }

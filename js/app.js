@@ -1748,7 +1748,7 @@ function renderWorkflowAction(c,planned){
   else if(st==='reserve'){b.textContent='Préparer la livraison';b.style.display='inline-flex';b.title='Préparer sans modification de production.';b.onclick=async()=>{if(await performWorkflowAction(id,'prepare'))location.reload()};
     const other=document.createElement('button');other.type='button';other.className='btn light';other.textContent='Modifier en production';other.onclick=()=>startModificationFromDetail(id);b.after(other)}
   else if(st==='modification production'){b.textContent='Modification terminée';b.style.display='inline-flex';b.className='btn save-ready workflow-preparation-action';b.title='Transférer le chariot vers Préparation livraison.';b.onclick=()=>finishModificationFromDetail(id)}
-  else if(st==='preparation livraison'){b.textContent='Vérifier et marquer prêt';b.style.display='inline-flex';b.title='Marquer la préparation comme terminée.';b.onclick=()=>markReadyToDeliver(id)}
+  else if(st==='preparation livraison'){b.textContent='Marquer prêt à livrer';b.style.display='inline-flex';b.title='Marquer la préparation comme terminée.';b.onclick=()=>markReadyToDeliver(id)}
   else if(st==='pret a livrer'&&isAdmin()){b.textContent='Livrer';b.style.display='inline-flex';b.title='Réservé à l’administrateur.';b.onclick=async()=>{try{const ok=await performWorkflowAction(id,'deliver');if(ok&&!window.sbiPrintRedirect)location.reload()}catch(error){console.error('Livraison impossible',error);alert('Livraison impossible : '+friendlySupabaseError(error))}}}
   else if(st==='bloque / non conforme'){b.textContent='Réintégrer au stock';b.style.display='inline-flex';b.title='Réservé à l’administrateur, après vérification de l’état physique.';b.onclick=async()=>{const ok=await performWorkflowAction(id,'recover-blocked');if(ok)location.reload()}}
 }
@@ -3913,59 +3913,6 @@ function renderWorkflowSteps(c,planned){
     <div class="workflow-progress-labels"><span>Fabrication</span><span>Livré</span></div>
   </section>`;
 }
-function ensureReadinessModalStyles(){
-  if(document.getElementById('sbi-readiness-modal-styles'))return;
-  const style=document.createElement('style');style.id='sbi-readiness-modal-styles';style.textContent=`
-.sbi-readiness-modal-backdrop{position:fixed;inset:0;background:rgba(15,27,39,.52);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10000;backdrop-filter:blur(2px)}
-.sbi-readiness-modal{width:min(520px,100%);max-height:min(760px,92vh);overflow:auto;background:#fff;border:1px solid #dbe5ef;border-radius:18px;box-shadow:0 24px 70px rgba(20,35,50,.24)}
-.sbi-readiness-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:18px 20px 12px;border-bottom:1px solid #e8eef4}.sbi-readiness-head h3{margin:0;font-size:19px;color:#183043}.sbi-readiness-head p{margin:5px 0 0;font-size:12px;color:#6c7d8c}.sbi-readiness-close{border:0;background:transparent;font-size:25px;line-height:1;cursor:pointer;color:#7e8e9d;padding:0 2px}
-.sbi-readiness-body{padding:16px 20px}.sbi-readiness-state{display:flex;align-items:center;gap:9px;padding:11px 12px;border-radius:11px;font-size:13px;font-weight:800;margin-bottom:13px}.sbi-readiness-state.warning{background:#fff4df;color:#8a5a00}.sbi-readiness-edit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.sbi-readiness-field{display:flex;flex-direction:column;gap:6px}.sbi-readiness-field label{font-size:12px;font-weight:800;color:#455868}.sbi-readiness-field label span{display:inline-flex;align-items:center;justify-content:center;min-width:18px;margin-right:4px}.sbi-readiness-field input{width:100%;box-sizing:border-box;border:1px solid #d5e0e9;border-radius:10px;padding:10px 11px;background:#fff;color:#233746;font:inherit}.sbi-readiness-field input:focus{outline:none;border-color:#2d83c5;box-shadow:0 0 0 3px rgba(45,131,197,.12)}.sbi-readiness-note{margin-top:13px;padding:10px 12px;border-radius:10px;background:#f6f9fc;color:#5b6d7b;font-size:12px;line-height:1.45}
-.sbi-readiness-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding:14px 20px 18px;border-top:1px solid #e8eef4}.sbi-readiness-actions .btn{min-height:42px}.sbi-readiness-pass{box-shadow:0 6px 16px rgba(28,117,205,.16)}.sbi-readiness-pass.warning{background:#e08b00;border-color:#e08b00;color:#fff}
-@media(max-width:560px){.sbi-readiness-head,.sbi-readiness-body,.sbi-readiness-actions{padding-left:14px;padding-right:14px}.sbi-readiness-edit-grid{grid-template-columns:1fr}.sbi-readiness-actions{justify-content:stretch}.sbi-readiness-actions .btn{flex:1 1 100%}.sbi-readiness-pass{order:-1}}
-`;document.head.appendChild(style)
-}
-function openReadinessConfirmation(c,plan){
-  ensureReadinessModalStyles();
-  return new Promise(resolve=>{
-    const old=document.getElementById('sbiReadinessModal');if(old)old.remove();
-    const p=plan||{};
-    const values={date:String(p.date||''),time:String(p.time||''),driver:String(p.driver||''),destination:String(p.destination||'')};
-    const escv=v=>esc(String(v||''));
-    const backdrop=document.createElement('div');backdrop.id='sbiReadinessModal';backdrop.className='sbi-readiness-modal-backdrop';
-    backdrop.innerHTML=`<div class="sbi-readiness-modal" role="dialog" aria-modal="true" aria-labelledby="sbiReadinessTitle">
-      <div class="sbi-readiness-head"><div><h3 id="sbiReadinessTitle">Contrôle avant livraison</h3><p>${escv(c?.chassis||c?.qr_id||'Chariot')} · Avant « Prêt à livrer »</p></div><button type="button" class="sbi-readiness-close" aria-label="Fermer">×</button></div>
-      <div class="sbi-readiness-body">
-        <div class="sbi-readiness-state warning"><span>!</span><span>${plan?'Vérifiez la livraison prévue.':'Indiquez une date pour créer une livraison.'}</span></div>
-        <div class="sbi-readiness-note">Vous pouvez compléter ou modifier les informations ci-dessous. Rien n'est obligatoire pour passer à « Prêt à livrer ».</div>
-        <div class="sbi-readiness-edit-grid">
-          <div class="sbi-readiness-field"><label for="sbiReadyDate"><span data-field-state="date">!</span> Date</label><input id="sbiReadyDate" type="date" value="${escv(values.date)}"></div>
-          <div class="sbi-readiness-field"><label for="sbiReadyTime"><span data-field-state="time">!</span> Heure</label><input id="sbiReadyTime" type="time" value="${escv(values.time)}"></div>
-          <div class="sbi-readiness-field"><label for="sbiReadyDriver"><span data-field-state="driver">!</span> Chauffeur</label><input id="sbiReadyDriver" type="text" value="${escv(values.driver)}" placeholder="Chauffeur"></div>
-          <div class="sbi-readiness-field"><label for="sbiReadyDestination"><span data-field-state="destination">!</span> Destination</label><input id="sbiReadyDestination" type="text" value="${escv(values.destination)}" placeholder="Destination"></div>
-        </div>
-      </div>
-      <div class="sbi-readiness-actions"><button type="button" class="btn light" data-cancel>Annuler</button><button type="button" class="btn light" data-skip>Passer sans compléter</button><button type="button" class="btn sbi-readiness-pass" data-pass>Enregistrer et passer</button></div>
-    </div>`;
-    document.body.appendChild(backdrop);
-    const fields={date:backdrop.querySelector('#sbiReadyDate'),time:backdrop.querySelector('#sbiReadyTime'),driver:backdrop.querySelector('#sbiReadyDriver'),destination:backdrop.querySelector('#sbiReadyDestination')};
-    const updateStates=()=>Object.entries(fields).forEach(([key,el])=>{const state=backdrop.querySelector(`[data-field-state="${key}"]`);if(!state)return;state.textContent=String(el?.value||'').trim()?'✓':'!';});
-    Object.values(fields).forEach(el=>el?.addEventListener('input',updateStates));
-    updateStates();
-    const cleanup=value=>{document.removeEventListener('keydown',onKey);backdrop.remove();resolve(value)};
-    const onKey=e=>{if(e.key==='Escape')cleanup(null)};
-    document.addEventListener('keydown',onKey);
-    backdrop.querySelector('.sbi-readiness-close').onclick=()=>cleanup(null);
-    backdrop.querySelector('[data-cancel]').onclick=()=>cleanup(null);
-    backdrop.querySelector('[data-skip]').onclick=()=>cleanup({save:false});
-    backdrop.querySelector('[data-pass]').onclick=()=>{
-      if(!fields.date.value&&!plan){
-        fields.date.focus();alert('Indiquez une date pour créer le planning ou choisissez « Passer sans compléter ».');return;
-      }
-      cleanup({save:true,date:String(fields.date?.value||'').trim(),time:String(fields.time?.value||'').trim(),driver:String(fields.driver?.value||'').trim(),destination:String(fields.destination?.value||'').trim()});};
-    backdrop.addEventListener('click',e=>{if(e.target===backdrop)cleanup(null)});
-    setTimeout(()=>fields.driver?.focus(),20);
-  });
-}
 function deliveryModalStylesLoaded(){return document.getElementById('sbi-delivery-modal-styles')}
 function ensureDeliveryModalStyles(){
   if(deliveryModalStylesLoaded())return;
@@ -4078,12 +4025,13 @@ async function sbiSingleStep(c,action,plan=getDeliveryPlan(c.qr_id)){
   sbiBusyMachines.add(id);
   const machine={...c};
   try{
+    if(ready)return await sbiCommitSteps('ready',[{c:machine,plan,details:{save:false}}]);
     window.sbiDraftBoundary?.();
-    const details=ready?await openReadinessConfirmation(machine,plan):await openDeliveryConfirmation(machine,plan);
+    const details=await openDeliveryConfirmation(machine,plan);
     if(!details)return false;
-    const draft=window.sbiDraftCheckpoint?.(ready?'sbiReadinessModal':'sbiDeliveryForm');
-    if(!await sbiCommitSteps(ready?'ready':'deliver',[{c:machine,plan,details}]))return false;
-    if(!ready||details.save)window.sbiDraftComplete?.(draft);
+    const draft=window.sbiDraftCheckpoint?.('sbiDeliveryForm');
+    if(!await sbiCommitSteps('deliver',[{c:machine,plan,details}]))return false;
+    window.sbiDraftComplete?.(draft);
     if(details.print){
       window.sbiPrintRedirect=true;
       const target=window.top||window;

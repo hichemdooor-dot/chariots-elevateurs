@@ -4523,8 +4523,11 @@ async function insertNewChariot(payload, inventory){
   for(let attempt=0;attempt<5;attempt++){
     const rows=inventory ?? await readSbiMachineIdentities();
     for(const row of rows){
-      const match=/^CH-(\d+)$/i.exec(row.qr_id);
-      if(match)last=Math.max(last,Number(match[1]));
+      // Archived commercial fiches still own their QR IDs.
+      for(const qr of [row.qr_id,row.assigned_from]){
+        const match=/^CH-(\d+)$/i.exec(qr);
+        if(match)last=Math.max(last,Number(match[1]));
+      }
     }
     if(!Number.isSafeInteger(++last))throw new Error('Numéro QR hors limite.');
     payload.qr_id='CH-'+String(last).padStart(4,'0');

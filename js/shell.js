@@ -415,16 +415,16 @@ function menuHTML(){
       link('inventaire-stock.html','Inventaire du stock','<path d="M5 4h14v16H5z"/><path d="m8 11 2 2 5-5M8 17h8"/>'))}
     ${group('commercial','Production',
       link('production.html?gestion','Parc Production','<path d="M3 17V9h6V4h5l3 6v7m-8-8v8M20 3v16h3"/><circle cx="6" cy="18" r="2"/><circle cx="14" cy="18" r="2"/>','production-owner hidden')+
-      link('modification-production.html','Modification production','<path d="M4 7h16v10H4z"/><path d="M8 17v3M16 17v3M7 4h10M9 8l2 2 4-4"/>','admin-only-nav hidden')+
-      link('demande-fourches.html','Demande de fourches','<path d="M5 3v18M5 8h13v4H5M18 8v4M18 12v8M15 20h6"/>')+
-      link('documents-production.html','Fiches de production & essais','<path d="M7 3h8l4 4v14H5V3z"/><path d="M15 3v5h4M8 12h8M8 16h8"/>'))}
+      link('modification-production.html','Modification production','<path d="M4 7h16v10H4z"/><path d="M8 17v3M16 17v3M7 4h10M9 8l2 2 4-4"/>','admin-only-nav hidden'))}
     ${group('livraisons','Planning',
       link('agenda-planning.html','Agenda','<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M7 2v4M17 2v4M3 9h18M8 13h3M8 17h5"/>')+
       link('preparation-livraison.html','Préparation','<path d="M5 3h14v18H5zM8 12l3 3 5-6"/>')+
       link('planning-livraisons.html','Livraisons','<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M7 2v4M17 2v4M3 9h18"/><path d="M8 13h2M12 13h2M16 13h0M8 17h2M12 17h2"/>'))}
     ${group('documents','Documents',
       link('ordre-mission.html','Ordre de mission','<path d="M5 3h10l4 4v14H5zM14 3v5h5M8 11h4m-4 4h2m4 1 2 2 4-5"/>')+
-      link('fiche-livraison.html','Fiche de livraison','<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v5h4M9 12h7M9 16h7"/>'))}
+      link('fiche-livraison.html','Fiche de livraison','<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v5h4M9 12h7M9 16h7"/>')+
+      link('demande-fourches.html','Demande de fourches ou de matériel','<path d="M5 3v18M5 8h13v4H5M18 8v4M18 12v8M15 20h6"/>')+
+      link('documents-production.html','Fiches de production & essais','<path d="M7 3h8l4 4v14H5V3z"/><path d="M15 3v5h4M8 12h8M8 16h8"/>'))}
     ${group('sav','SAV',
       link('retours-clients.html','Pannes & retours clients','<path d="M3 12h4l3 8 4-16 3 8h4"/><circle cx="12" cy="12" r="10"/>'))}
     ${group('settings','Paramètres',

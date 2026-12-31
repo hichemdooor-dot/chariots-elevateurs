@@ -1,20 +1,20 @@
 [
   {
-    "tag_name": "android-v0.1.101",
+    "tag_name": "android-v0.1.102",
     "draft": false,
-    "body": "## Nouveautés\n- Le bouton Parc Production sous « Se connecter » ouvre directement l’écran du code personnel des techniciens.\n\nMise à jour Android 0.1.101 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 4c5f48a69be9c8ef98a14f7607eed30ac48ed3f6\n\nSHA-256 — 8165d833949a1ed4280745ecf3b3be12b9143e97ca1b2c1f66cbd1c28affcdf4\n",
+    "body": "## Nouveautés\n- Ouvrez Ordre de mission depuis Documents, Livraisons ou Dépannage. Retrouvez vos ordres dans Mes ordres pour les modifier, les dupliquer ou…\n\nMise à jour Android 0.1.102 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 6eaaf044818da549b3c0a64ee7df86183f9a9100\n\nSHA-256 — 6a05a208c3f96750e8d0ca79bacd4f0428b89a600f63822e5cf8aac86a3c6d1a\n",
     "assets": [
       {
-        "name": "SBI-Android-0.1.101-preview.apk",
+        "name": "SBI-Android-0.1.102-preview.apk",
         "state": "uploaded",
-        "size": 33355532,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.101/SBI-Android-0.1.101-preview.apk"
+        "size": 33363881,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.102/SBI-Android-0.1.102-preview.apk"
       },
       {
         "name": "SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin",
         "state": "uploaded",
-        "size": 5459432,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.101/SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin"
+        "size": 5467104,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.102/SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin"
       }
     ]
   }

@@ -157,6 +157,48 @@
    if(status==='preparation livraison')return advice;
    return [...advice,button.textContent,'workflowAction'];
  }
+ function mobileDock(root){
+   const dock=document.querySelector('.fv-profile>.fv-operate');
+   if(!dock||!window.IntersectionObserver)return;
+   const inspection=root.querySelector('details');
+   const phone=window.matchMedia('(max-width: 759px)');
+   const menu=document.createElement('button');
+   menu.id='prepActions';menu.type='button';menu.hidden=true;
+   menu.innerHTML='<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg><span>Actions</span>';
+   dock.append(menu);
+   function expand(open){
+     menu.setAttribute('aria-expanded',String(open));
+     menu.setAttribute('aria-label',open?'Fermer les actions':'Toutes les actions du chariot');
+     dock.classList.toggle('prep-expanded',open);
+   }
+   let visible=false;
+   function sync(){
+     const active=phone.matches&&visible&&inspection.open;
+     const add=by('sbiQuickAdd');
+     if(active===dock.classList.contains('prep-compact')){
+       if(active&&add&&add.parentElement!==dock)dock.append(add);
+       return;
+     }
+     expand(false);
+     menu.hidden=!active;
+     const primary=by('workflowAction');
+     dock.classList.toggle('prep-primary',active&&!!primary?.getClientRects().length);
+     dock.classList.toggle('prep-compact',active);
+     if(active&&add)dock.append(add);
+     else if(add&&dock.contains(add))document.body.append(add);
+   }
+   menu.onclick=()=>expand(!dock.classList.contains('prep-expanded'));
+   document.addEventListener('click',e=>{
+     if(dock.classList.contains('prep-expanded')&&!menu.contains(e.target))expand(false);
+   });
+   document.addEventListener('keydown',e=>{
+     if(e.key==='Escape'&&dock.classList.contains('prep-expanded')){expand(false);menu.focus()}
+   });
+   new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()}).observe(inspection);
+   new MutationObserver(sync).observe(document.body,{childList:true});
+   inspection.addEventListener('toggle',sync);
+   phone.addEventListener('change',sync);
+ }
  window.sbiPreparation=c=>{
    const right=document.querySelector('.fv-right');
    if(!right||by('prep')||!currentUser||new URLSearchParams(location.search).has('token'))return;
@@ -182,23 +224,24 @@
        <div class="prep-inner">
          <progress aria-label="Points inspectés" max="${items.length}"></progress>
          <small>${admin?'Facultatif · Cochez chaque point vérifié. Enregistrement automatique.':'Lecture seule'}</small>
-         <div class="prep-toolbar"><button type="button" id="prepPrint" disabled>Imprimer / PDF</button>
+         <div class="prep-toolbar"><button type="button" id="prepPrint" aria-label="Imprimer / PDF" disabled><span class="prep-wide">Imprimer / </span>PDF</button>
          <button type="button" id="prepContinue" hidden>Point suivant ↓</button></div>
          ${profile?templatePanel(c,admin):''}
-         <details class="prep-group"><summary>Informations et représentants</summary>
+         <details class="prep-group"><summary><span class="prep-wide">Informations et représentants</span><span class="prep-phone"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/></svg></i>Infos et représentants</span></summary>
            <div class="prep-grid">${header.map(([k,n])=>`<label>${n}${field(k,n)}</label>`).join('')}</div>
          </details>
-         ${sections.map((name,i)=>`<details class="prep-group" ${i?'':'open'}><summary>${name}</summary>
+         ${sections.map((name,i)=>`<details class="prep-group" ${i?'':'open'}><summary><span class="prep-wide">${name}</span><span class="prep-phone"><i>${i+1}</i>${i?'Options':'Parties inspectées'}<em id="prepPart${i}"></em></span></summary>
            ${items.map((item,j)=>(j<2)===(i===0)?row(item,j):'').join('')}</details>`).join('')}
-         ${notes.map(([k,n])=>`<details class="prep-group"><summary>${esc(n)}</summary>
+         ${notes.map(([k,n],i)=>`<details class="prep-group"><summary><span class="prep-wide">${esc(n)}</span><span class="prep-phone"><i>${i+3}</i>${esc(n.slice(4))}</span></summary>
            ${field(k,n,true)}<label>Observation${field('obs_'+k,'Observation · '+n,true)}</label></details>`).join('')}
        </div>
      </details>
      <div class="prep-sync"><small role="status"></small><button type="button" id="prepSave" hidden>Enregistrer</button>
      <button type="button" id="prepRefresh">Actualiser</button></div>`;
    right.prepend(root);
+   mobileDock(root);
    const fields=[...root.querySelectorAll('[data-field]')],boxes=fields.filter(el=>el.type==='checkbox');
-   const progress=root.querySelector('progress'),note=root.querySelector('[role=status]');
+   const progress=root.querySelector('progress'),note=root.querySelector('.prep-sync [role=status]');
    const more=by('prepContinue'),refresh=by('prepRefresh'),print=by('prepPrint'),retry=by('prepSave');
    const initial=defaults(c);
    const table=()=>supabaseClient.from('sbi_delivery_inspections');
@@ -315,6 +358,9 @@
      fields.forEach(el=>{el.disabled=!writable});
      if(loaded)progress.value=count;
      by('prepCount').textContent=(loaded?count:'—')+' / '+items.length;
+     [boxes.slice(0,2),boxes.slice(2)].forEach((group,i)=>{
+       by('prepPart'+i).textContent=(loaded?group.filter(box=>box.checked).length:'—')+' / '+group.length;
+     });
      more.hidden=!writable||count===items.length;
      print.disabled=!loaded||saving||dirty||conflict;
      if(warning)note.setAttribute('role','alert');
@@ -334,6 +380,7 @@
        const open=!!data['obs_'+key]||btn.getAttribute('aria-expanded')==='true';
        by('prep-'+key).hidden=!open;
        btn.setAttribute('aria-expanded',String(open));
+       btn.classList.toggle('has-note',!!data['obs_'+key]?.trim?.());
        btn.textContent=open?'− Obs.':'+ Obs.';
      });
    }
@@ -383,6 +430,10 @@
    for(const el of fields){
      const changed=()=>{
        if(!loaded||el.disabled)return;
+       if(el.dataset.field.startsWith('obs_')){
+         const button=el.closest('.inspection-row')?.querySelector('[data-note]');
+         button?.classList.toggle('has-note',!!el.value.trim());
+       }
        edits++;dirty=true;warning='';clearTimeout(timer);paint();
        if(el.type==='checkbox')return save();
        timer=setTimeout(save,550);

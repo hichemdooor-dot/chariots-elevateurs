@@ -3,15 +3,15 @@ const source=require('node:fs').readFileSync(__dirname+'/../js/preparation.js','
 const app=require('node:fs').readFileSync(__dirname+'/../js/app.js','utf8');
 const keys=app.match(/^const norm=.*$/m)[0]+'\n'+app.match(/function sbiCapacityKey\(value\)\{[^]*?\n\}/)[0];
 async function mount(status='preparation livraison',plan=true,admin=true,options={}){
- const nodes={prepCount:{},prepContinue:{},prepRefresh:{},prepSave:{},prepPrint:{},workflowAction:{textContent:'Confirmer',onclick(){},click(){this.called=true}}};
+ const nodes={prepPart0:{},prepPart1:{},prepCount:{},prepContinue:{},prepRefresh:{},prepSave:{},prepPrint:{},workflowAction:{textContent:'Confirmer',onclick(){},click(){this.called=true}}};
  const fields={},note={setAttribute(){}},root={isConnected:true,setAttribute(){},querySelectorAll(selector){
    if(selector!=='[data-field]')return [];
    for(const [,id] of this.innerHTML.matchAll(/id="((?:template|tpl-)[^"]+)"/g))nodes[id]={value:''};
    for(const [,tag,key] of this.innerHTML.matchAll(/(<(?:input|textarea) [^>]*data-field="([^"]+)"[^>]*>)/g)){
-     fields[key]={dataset:{field:key},type:tag.includes('type="checkbox"')?'checkbox':'text'};
+     fields[key]={closest:()=>null,dataset:{field:key},type:tag.includes('type="checkbox"')?'checkbox':'text'};
    }
    return Object.values(fields);
- },querySelector:()=>note,addEventListener(k,fn){this[k]=fn}};
+ },querySelector:selector=>selector==='[role=status]'&&nodes.templateState?nodes.templateState:note,addEventListener(k,fn){this[k]=fn}};
  const rows=options.rows||[],templates=options.templates||[];
  const db={from(table){
    assert.ok(['sbi_inspection_templates','sbi_delivery_inspections'].includes(table));
@@ -58,6 +58,7 @@ test('All five sections use machine data and leave unknown options unconfirmed',
  assert.equal(f.shift.value,'');
  assert.equal(f.model.value,'');
  assert.equal(nodes.prepCount.textContent,'0 / 19');
+ assert.equal(nodes.templateState.textContent,'Définir les valeurs par défaut');
  assert.equal(Object.keys(f).filter(k=>k.startsWith('ok_')).length,19);
 });
 test('Inspection does not gate delivery or replace the workflow dock',async()=>{
@@ -81,6 +82,8 @@ test('Keeps stable check keys, observations and representatives through save and
  f.obs_forks.value='À contrôler';f.obs_forks.oninput();
  f.sbi.value='A';f.sbi.oninput();await f.sbi.onchange();
  assert.equal(nodes.prepCount.textContent,'1 / 19');
+ assert.equal(nodes.prepPart0.textContent,'0 / 2');
+ assert.equal(nodes.prepPart1.textContent,'1 / 17');
  assert.equal(rows[0].machine_id,'1');
  assert.equal(rows[0].form.ok_forks,true);
  assert.equal(rows[0].form.obs_forks,'À contrôler');

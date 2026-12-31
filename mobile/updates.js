@@ -20,6 +20,9 @@
 
   const apkVersion = () => info?.version.replace(/-preview$/, '');
 
+  const activeVersion = () => webVersion || apkVersion();
+  const currentMessage = () => 'SBI '+activeVersion()+' est à jour.';
+
   function newer(a, b) {
     const left = a.split('.').map(Number), right = b.split('.').map(Number);
     for (let i=0; i<3; i++) if (left[i] !== right[i]) return left[i] > right[i];
@@ -88,7 +91,7 @@
 
   function render() {
     const label = available ? 'Voir la version '+available.version : 'Vérifier les mises à jour';
-    const version = info ? 'Version '+apkVersion() : 'Version Android';
+    const version = info ? 'Version active '+activeVersion() : 'Version Android';
     for (const button of document.querySelectorAll('.sm-update')) {
       button.disabled = busy;
       button.setAttribute('aria-busy',String(busy));
@@ -174,7 +177,7 @@
         } catch {}
       }
       // A CDN edge can briefly serve an older mirror. Never offer a downgrade.
-      const installed = apkVersion();
+      const installed = activeVersion();
       if (available && newer(available.version,candidate.version)) candidate = available;
       available = newer(candidate.version,installed) ? candidate : null;
       if (available && candidate.runtime && SbiWeb) {
@@ -191,15 +194,15 @@
         pending = status.state === 'pending';
         if (status.state !== 'apk') {
           state = 'ok';
-          message = status.state === 'pending' ? 'Mise à jour prête au prochain démarrage.' :
-            manual ? (status.state === 'busy' ? 'Validation en cours…' : 'SBI est à jour.') : '';
+          message = status.state === 'pending' ? 'Mise à jour prête. À propos de SBI → Relancer SBI.' :
+            manual ? (status.state === 'busy' ? 'Validation en cours…' : currentMessage()) : '';
           await notifyUpdate(null);
           return;
         }
         available = candidate;
       }
       state = 'ok';
-      message = available ? 'Mise à jour Android disponible.' : manual ? 'SBI est à jour.' : '';
+      message = available ? 'Mise à jour Android disponible.' : manual ? currentMessage() : '';
       // One automatic alert per release. Manual checks always show the release notes.
       if (!available) await notifyUpdate(null);
       else prompt = manual || !(await notifyUpdate(available));
@@ -225,7 +228,7 @@
       if (!pending || busy) throw Error('Mise à jour indisponible');
       await SbiWeb.restartForUpdate();
     },
-    versions:()=>({pending,notes:releaseNotes.slice(),apk:apkVersion(),web:webVersion || apkVersion()})
+    versions:()=>({pending,notes:releaseNotes.slice(),apk:apkVersion(),web:activeVersion()})
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',()=>check(),{once:true});
   else check();

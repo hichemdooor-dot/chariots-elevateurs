@@ -309,7 +309,8 @@ dialog.sm-info{width:min(350px,90vw);max-height:85dvh;overflow:auto;box-sizing:b
         dialog.querySelector('[role=status]').textContent=update.disabled?'Vérification en cours…':status.textContent;
       };
       const watcher=new MutationObserver(renderInfo);
-      watcher.observe(footer,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled']});
+      watcher.observe(update,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled']});
+      watcher.observe(status,{childList:true});
       dialog.onclose=()=>{watcher.disconnect();dialog.remove()};
       close.onclick=()=>dialog.close();
       dialog.onkeydown=e=>{if(e.key==='Escape')e.stopPropagation()};

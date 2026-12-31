@@ -13,21 +13,39 @@
 #prep button{color:var(--ink)!important;border:var(--border)!important;border-radius:10px!important;background:var(--paper)!important;font-size:14px;font-weight:700;min-height:44px;max-width:100%;padding:9px 13px;cursor:pointer;white-space:normal!important;display:flex;justify-content:center;align-items:center;gap:4px}
 #prep :is(.prep-next button,#prepContinue){background:#cd4905!important;color:white!important;border:0!important}
 #prep .prep-next button{flex:1 1 155px}
-#prep #prepContinue{width:100%;margin-top:10px}
+#prep .prep-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+#prep .prep-toolbar button{flex:1 1 130px}
+#prep details.prep-group{border:0;border-top:var(--border);border-radius:0;box-shadow:none;padding:0}
+#prep .prep-group summary{font-size:15px;line-height:1.35;padding:14px 0;color:var(--fv-link)!important}
+#prep .prep-grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));margin-bottom:14px}
+#prep .inspection-row{border-top:var(--border);padding:5px 0}
+#prep .prep-line{display:grid;gap:6px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) auto;align-items:center}
+#prep .prep-line label{grid-column:1}
+#prep .prep-line button{grid-column:3;grid-row:1;font-size:13px;min-width:62px;padding:6px;color:var(--fv-link)!important}
+#prep .prep-line button[aria-expanded=true]{color:var(--check)!important}
+#prep .prep-grid label,#prep .prep-group>label{flex-direction:column;align-items:stretch;gap:4px;min-width:0}
+#prep :is(input:not([type=checkbox]),textarea){display:block!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;min-height:42px!important;font-family:inherit;font-weight:400;line-height:1.3;padding:9px!important;font-size:16px!important;color:var(--ink)!important;-webkit-text-fill-color:var(--ink)!important;background:var(--paper)!important;border:1px solid var(--line)!important;border-radius:8px!important;margin:0!important}
+#prep textarea{resize:vertical;min-height:64px!important;margin:5px 0 10px!important}
+#prep .inspection-row textarea{border-left:3px solid var(--check)!important}
+#prep .prep-sync{flex-wrap:wrap}
+#prep .prep-sync small{flex:1 1 130px}
+#prep .prep-group{container-type:inline-size}
+@container (max-width:480px){
+ #prep .prep-line{grid-template-columns:minmax(0,1fr) auto}
+ #prep .prep-line button{grid-column:2}
+ #prep .prep-line input[type=text]{grid-row:2;grid-column:1/-1;margin-bottom:6px!important}
+}
 #prep summary{cursor:pointer;font-size:16px;min-height:30px;padding:4px 0}
 #prep summary b{display:inline-block;margin-left:8px;color:var(--check)!important;white-space:nowrap;font-size:14px}
 #prep progress{width:100%;height:10px;display:block;accent-color:var(--check);margin:8px 0 10px;border-radius:8px;overflow:hidden;border:none}
 #prep progress::-webkit-progress-bar{background:var(--line)}
 #prep progress::-webkit-progress-value{background:var(--check)}
 #prep .prep-inner>small{padding-bottom:10px}
-#prep .prep-line,#prep .prep-sync,#prep .prep-links{display:flex;gap:8px;align-items:center;justify-content:space-between}
-#prep .prep-line{border-top:var(--border)}
+#prep .prep-sync{display:flex;gap:8px;align-items:center;justify-content:space-between}
 #prep label{margin:0!important;display:flex!important;align-items:center;gap:11px;font-size:14px!important;min-height:50px;flex:1;cursor:pointer;background:transparent!important}
 #prep input[type=checkbox]{appearance:auto!important;display:block!important;width:21px!important;height:21px!important;min-height:0!important;flex:none;margin:0!important;accent-color:var(--check);cursor:pointer}
-#prep .prep-line button{width:44px;padding:0;border:none!important;color:var(--fv-muted)!important}
 #prep :focus-visible{outline:3px solid var(--fire)!important;outline-offset:2px}
 #prep .prep-sync button{background:transparent!important;border:none!important;font-size:12px;color:var(--fv-link)!important}
-#prep .prep-links button{flex:1}
 #prep button:disabled{opacity:.6;cursor:wait}
 #prep button:hover{box-shadow:inset 0 0 0 1px var(--fire)}
 .fv-right:has(#prep) .fv-tabs{scroll-margin-top:90px}

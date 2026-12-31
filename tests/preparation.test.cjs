@@ -1,77 +1,101 @@
 const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm');
 const source=require('node:fs').readFileSync(__dirname+'/../js/preparation.js','utf8');
-async function mount(status,plan,admin=true){
- const nodes={prepCount:{},prepContinue:{},prepRefresh:{},workflowAction:{textContent:'Confirmer',onclick(){},click(){this.called=true}}};
- const boxes=['identity','configuration','production','tests','forks','delivery'].map(value=>({value}));
- const note={},root={isConnected:true,setAttribute(){},querySelectorAll:()=>boxes,querySelector:()=>note,addEventListener(k,fn){this[k]=fn}};
+async function mount(status='preparation livraison',plan=true,admin=true){
+ const nodes={prepCount:{},prepContinue:{},prepRefresh:{},prepSave:{},prepPrint:{},workflowAction:{textContent:'Confirmer',onclick(){},click(){this.called=true}}};
+ const fields={},note={setAttribute(){}},root={isConnected:true,setAttribute(){},querySelectorAll(selector){
+   if(selector!=='[data-field]')return [];
+   for(const [,tag,key] of this.innerHTML.matchAll(/(<(?:input|textarea) [^>]*data-field="([^"]+)"[^>]*>)/g)){
+     fields[key]={dataset:{field:key},type:tag.includes('type="checkbox"')?'checkbox':'text'};
+   }
+   return Object.values(fields);
+ },querySelector:()=>note,addEventListener(k,fn){this[k]=fn}};
  const rows=[];
  const db={from(table){
-   assert.equal(table,'sbi_preparation_checks');
-   return {select(){return {eq:()=>({data:rows.slice()})}},
+   assert.equal(table,'sbi_delivery_inspections');
+   return {select(){return {eq:(k,v)=>({data:rows.filter(row=>row[k]===v)})}},
     insert(row){const entry={...row,revision:1};rows.push(entry);return {select:()=>({data:[entry]})}},
-    update({done}){const filters={};return {eq(k,v){filters[k]=v;return this},select(){
+    update({form}){const filters={};return {eq(k,v){filters[k]=v;return this},select(){
       const index=rows.findIndex(row=>Object.entries(filters).every(([k,v])=>row[k]===v));
       if(index<0)return {data:[]};
-      const entry={...rows[index],done,revision:rows[index].revision+1};
+      const entry={...rows[index],form,revision:rows[index].revision+1};
       rows[index]=entry;return {data:[entry]};
     }}}
    }
  }};
- const context={window:{addEventListener(){}},current:{id:1,status,qr_id:'EXAMPLE'},currentUser:{id:'user'},location:{search:''},URLSearchParams,
-  document:{getElementById:k=>nodes[k],querySelector:k=>k==='.fv-right'?{prepend(){}}:null,createElement:()=>root,addEventListener(){}},
-  navigator:{onLine:true},setInterval(){},supabaseClient:db,requireAdmin:()=>admin,requireValidLicense:()=>true,
-  isAdmin:()=>admin,isDelivered:c=>c.status==='livre',getDeliveryPlan:()=>plan,normalizeStatus:s=>s,esc:String};
+ const context={window:{addEventListener(){}},current:{id:1,status,qr_id:'EXAMPLE',client:'Client A',chassis:'G1234',serial_number:'XYZG1234',capacity:3,engine:'XINCHAI',color:'BLEU'},currentUser:{id:'user'},location:{search:''},URLSearchParams,
+  document:{getElementById:k=>nodes[k],querySelector:k=>k==='.fv-right'?{prepend(){}}:null,querySelectorAll:()=>[],createElement:()=>root,addEventListener(){}},
+  navigator:{onLine:true},setInterval(){},setTimeout,clearTimeout,supabaseClient:db,requireAdmin:()=>admin,requireValidLicense:()=>true,
+  isSbiHandlingEquipment:()=>false,fmtCapacity:v=>v+' T',isAdmin:()=>admin,isDelivered:c=>c.status==='livre',getDeliveryPlan:()=>plan,normalizeStatus:s=>s,esc:String};
  vm.runInNewContext(source,context);
  context.window.sbiPreparation(context.current);
  await new Promise(r=>setImmediate(r));
- return {root,nodes,boxes,rows,note};
+ return {root,nodes,fields,rows,note,context};
 }
-test('Optional preparation never gates the delivery action',async()=>{
- const {root,nodes}=await mount('pret a livrer',true);
+test('All five sections use machine data and leave unknown options unconfirmed',async()=>{
+ const {root,nodes,fields:f}=await mount();
+ for(const name of ['Parties inspectée','Options',"Pièces d'accompagnement commandées",'Essais de fonctionnement','Autres remarques'])
+   assert.ok(root.innerHTML.includes(name));
+ assert.equal(f.chassis.value,'XYZG1234');
+ assert.equal(f.client.value,'Client A');
+ assert.equal(f.color.value,'BLEU');
+ assert.equal(f.engine.value,'XINCHAI');
+ assert.equal(f.shift.value,'');
+ assert.equal(f.model.value,'');
+ assert.equal(nodes.prepCount.textContent,'0 / 19');
+ assert.equal(Object.keys(f).filter(k=>k.startsWith('ok_')).length,19);
+});
+test('Inspection does not gate delivery or replace the workflow dock',async()=>{
+ const {root,nodes}=await mount('pret a livrer');
  assert.match(root.innerHTML,/Confirmer la livraison/);
- assert.match(nodes.prepCount.textContent,/0 \/ 6/);
- root.click({target:{closest:()=>({dataset:{go:'workflowAction'}})}});
+ root.click({target:{closest:selector=>selector==='[data-go]'?{dataset:{go:'workflowAction'}}:null}});
  assert.ok(nodes.workflowAction.called);
  assert.match((await mount('pret a livrer',false)).root.innerHTML,/Planifier la livraison/);
+ assert.doesNotMatch((await mount()).root.innerHTML,/data-go="(docs|history|workflowAction)"/);
 });
-test('Read-only and delivered fiches have disabled checks',async()=>{
- for(const state of [await mount('livre',true),await mount('preparation livraison',false,false)])
-  assert.ok(state.boxes.every(b=>b.disabled));
+test('Read-only and delivered fiches disable every inspection field',async()=>{
+ for(const state of [await mount('livre'),await mount('preparation livraison',false,false)]){
+   assert.ok(Object.values(state.fields).every(b=>b.disabled));
+   assert.equal(state.nodes.prepPrint.disabled,false);
+ }
 });
-test('Counts confirmed items, preserves other items and reloads stale revisions',async()=>{
- const {boxes,nodes,rows,note}=await mount('preparation livraison');
- for(const box of boxes.slice(0,4)){box.checked=true;await box.onchange()}
- assert.equal(nodes.prepCount.textContent,'4 / 6 · 67 %');
- boxes[0].checked=false;await boxes[0].onchange();
- assert.equal(nodes.prepCount.textContent,'3 / 6 · 50 %');
- rows[1]={...rows[1],revision:3};
- boxes[1].checked=false;await boxes[1].onchange();
- assert.equal(boxes[1].checked,true);
+test('Keeps stable check keys, observations and representatives through save and refresh',async()=>{
+ const {nodes,fields:f,rows}=await mount();
+ f.ok_forks.value='on';
+ f.ok_forks.checked=true;await f.ok_forks.onchange();
+ f.obs_forks.value='À contrôler';f.obs_forks.oninput();
+ f.sbi.value='A';f.sbi.oninput();await f.sbi.onchange();
+ assert.equal(nodes.prepCount.textContent,'1 / 19');
+ assert.equal(rows[0].machine_id,'1');
+ assert.equal(rows[0].form.ok_forks,true);
+ assert.equal(rows[0].form.obs_forks,'À contrôler');
+ assert.equal(rows[0].revision,2);
+ f.sbi.value='';await nodes.prepRefresh.onclick();
+ assert.equal(f.sbi.value,'A');
+ f.ok_forks.checked=false;await f.ok_forks.onchange();
+ assert.equal(nodes.prepCount.textContent,'0 / 19');
+ assert.equal(rows[0].form.obs_forks,'À contrôler');
+});
+test('Conflicting revision keeps local notes visible and never overwrites another inspection',async()=>{
+ const {fields:f,rows,note,nodes}=await mount();
+ f.ok_paint.checked=true;await f.ok_paint.onchange();
+ rows[0]={...rows[0],revision:3};
+ f.obs_paint.value='Local';f.obs_paint.oninput();await f.obs_paint.onchange();
+ assert.equal(rows[0].form.obs_paint,'');
+ assert.equal(f.obs_paint.value,'Local');
  assert.match(note.textContent,/simultanée/);
+ assert.ok(nodes.prepPrint.disabled);
 });
-test('Preparation keys survive checkbox value changes across saves and refresh',async()=>{
- const {boxes,nodes,rows}=await mount('preparation livraison');
- const keys=['identity','configuration','production','tests','forks','delivery'];
- for(const box of boxes){
-   box.value='on';
-   box.checked=true;
-   await box.onchange();
- }
- assert.deepEqual(rows.map(row=>row.item),keys);
- await nodes.prepRefresh.onclick();
- assert.equal(nodes.prepCount.textContent,'6 / 6 · 100 %');
- for(const box of boxes){
-   box.checked=false;
-   await box.onchange();
- }
- assert.equal(rows.length,6);
- assert.ok(rows.every(row=>!row.done&&row.revision===2));
- assert.equal(nodes.prepCount.textContent,'0 / 6 · 0 %');
-});
-test('Preparation leaves documents and history to tabs and the ready action to the dock',async()=>{
- const {root,nodes}=await mount('preparation livraison',true);
- assert.doesNotMatch(root.innerHTML,/prep-links|data-go="(docs|history|workflowAction)"/);
- assert.match(root.innerHTML,/Vérifier la préparation/);
- assert.equal(typeof nodes.workflowAction.onclick,'function');
- assert.match((await mount('pret a livrer',true)).root.innerHTML,/data-go="workflowAction"/);
+test('Rapid checks during the insert are saved against the returned revision',async()=>{
+ const {fields:f,rows,nodes}=await mount();
+ f.ok_tools.checked=true;
+ const first=f.ok_tools.onchange();
+ f.ok_beacon.checked=true;
+ await f.ok_beacon.onchange();
+ await first;
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(rows.length,1);
+ assert.equal(rows[0].revision,2);
+ assert.equal(rows[0].form.ok_tools,true);
+ assert.equal(rows[0].form.ok_beacon,true);
+ assert.equal(nodes.prepCount.textContent,'2 / 19');
 });

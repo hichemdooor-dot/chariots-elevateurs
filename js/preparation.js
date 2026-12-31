@@ -1,14 +1,103 @@
-// Internal fiche only. No checklist writes to the machine or its workflow.
+// Internal inspection only. Never changes a machine, delivery or production record.
 (()=>{
- const items=[
-   ['identity','Châssis et série','general'],
-   ['configuration','Configuration conforme','tech'],
-   ['production','Fiche de production','production'],
-   ['tests','Tests et essais','tests'],
-   ['forks','Fourches et accessoires','tech'],
-   ['delivery','Documents de livraison','delivery']
- ];
  const by=id=>document.getElementById(id);
+ const items=[
+   ['exterior','Aspect extérieur'],['paint','Peinture'],
+   ['color','Couleur'],['engine','Moteur'],['mast','Mat'],['shift','Translation latérale'],
+   ['tires','Pneus'],['forks','Fourches'],['cab','Cabine'],['workLights','Feu de travail'],
+   ['indicators','Feu clignotant avant'],['rearLights','Feu combinés arrière'],
+   ['exhaust','Echappement'],['beacon','Gyrophare'],['cutoff','Coupe courant'],
+   ['tools','Caisse a outils'],['catalogue','Catalogue'],
+   ['mirrors','Rétroviseur latéraux (2) , Rétroviseur centralpanoramique (1)'],['other','Autre']
+ ];
+ const sections=['1 - Parties inspectée','2 - Options'];
+ const notes=[['parts',"3 - Pièces d'accompagnement commandées"],['tests','4 - Essais de fonctionnement'],['remarks','5 - Autres remarques']];
+ const header=[['client','Client'],['equipment','Matériel'],['model','Modèle'],['chassis','N° de châssis'],
+   ['place','Lieu'],['date','Date'],['sbi','Représentant SBI'],['customer','Représentant Client']];
+ function defaults(c){
+   const special=isSbiHandlingEquipment(c.engine);
+   const serial=String(c.serial_number||'').trim(),chassis=String(c.chassis||'').trim();
+   const extras=[...document.querySelectorAll('#detail .detail-kv-extra-option strong')].map(el=>el.textContent.trim());
+   const cab=extras.find(v=>/^cabine\b/i.test(v));
+   return {
+     client:c.client, equipment:[special?c.engine:'CHARIOT ELEVATEUR',c.capacity&&fmtCapacity(c.capacity)].filter(Boolean).join(' '),
+     model:c.model||(special?c.engine:''), chassis:chassis&&serial.toUpperCase().endsWith(chassis.toUpperCase())?serial:chassis,
+     place:c.stock,date:new Date().toLocaleDateString('sv-SE',{timeZone:'Africa/Algiers'}),
+     color:c.color,engine:special?'':c.engine,mast:c.mast_type,tires:c.tire_type,forks:c.fork_dimension,cab,
+     other:extras.filter(v=>v!==cab).join(', ')
+   };
+ }
+ function field(key,name,area=false){
+   const attrs=`disabled autocomplete="off" data-field="${key}" aria-label="${esc(name)}"`;
+   return area?`<textarea ${attrs} placeholder="${key.startsWith('obs_')?'Observation':'Détails'}" rows="2" maxlength="500"></textarea>`:
+     `<input ${attrs} type="${key==='date'?'date':'text'}" maxlength="140">`;
+ }
+ function row([key,name],i){
+   return `<div class="inspection-row"><div class="prep-line">
+     <label><input disabled type="checkbox" data-field="ok_${key}" autocomplete="off">${esc(name)}</label>
+     ${i>=2?field(key,name):''}
+     <button type="button" data-note="${key}" aria-expanded="false" aria-controls="prep-${key}" aria-label="Observation · ${esc(name)}">+ Obs.</button>
+     </div><div id="prep-${key}" hidden>${field('obs_'+key,'Observation · '+name,true)}</div></div>`;
+ }
+ function sheet(f){
+   const value=k=>esc(f[k]||'');
+   const group=i=>`<tr><th>${sections[i]}</th><th></th><th>${i?'':'Observation'}</th></tr>`;
+   return `<div class="inspection-brand"><img src="${new URL('assets/sbi-benouatas-logo.webp',location.href).href}" alt="SBI">
+     <div><b>SARL BENOUATAS INDUSTRIE</b>Concessionnaire et constructeur de chariots élévateurs Marque HANGCHA<br>
+     Route nationale N°05 Lachbour W de Bordj Bou Arreridj-Algérie</div></div>
+     <div class="inspection-title">FICHE D'INSPECTION AVANT LIVRAISON</div>
+     <div style="font-size:13pt">Client: &nbsp;${value('client')}</div>
+     <div class="inspection-meta"><span>${value('equipment')}</span><span>Modèle: &nbsp;${value('model')}</span><span>N° DE CHASSIS: &nbsp;${value('chassis')}</span></div>
+     <div class="inspection-meta"><span>Lieu: &nbsp;${value('place')}</span><span>Date: &nbsp;${value('date').split('-').reverse().join('/')}</span></div>
+     <div class="inspection-meta"><span>Représentant SBI: ${value('sbi')}</span><span>Représentant Client: ${value('customer')}</span></div>
+     <table><colgroup><col style="width:54%"><col style="width:5%"><col></colgroup><tbody>
+     ${items.map(([key,name],i)=>`${i===0?group(0):i===2?group(1):''}
+       <tr><td>${esc(name)}${f[key]?' : &nbsp;'+value(key):''}</td><td>${f['ok_'+key]?'✓':''}</td><td>${value('obs_'+key)}</td></tr>`).join('')}
+     ${notes.map(([key,name])=>`<tr class="inspection-notes"><td><b>${esc(name)}:</b><br>${value(key)}</td><td></td><td>${value('obs_'+key)}</td></tr>`).join('')}
+     </tbody></table><div class="inspection-sign"><span>SBI :</span><span>Le client :</span></div>`;
+ }
+ async function printInspection(form){
+   // Android prints the top WebView even when the profile is inside a popup.
+   const host=window.frameElement&&window.top.Capacitor?.isNativePlatform?.()?window.top:window;
+   const doc=host.document;
+   doc.getElementById('inspectionPrint')?.remove();
+   const page=doc.createElement('div');
+   page.id='inspectionPrint';
+   page.hidden=true;
+   page.innerHTML=sheet(form);
+   const style=doc.createElement('style');
+   style.media='print';
+   style.textContent=`@page{size:A4 portrait;margin:10mm}
+     html:has(#inspectionPrint),body:has(#inspectionPrint){display:block!important;background:white!important;margin:0!important;padding:0!important;overflow:visible!important;height:auto!important;min-height:0!important;width:auto!important;transform:none!important}
+     body:has(#inspectionPrint)>:not(#inspectionPrint),body:has(#inspectionPrint)::before,body:has(#inspectionPrint)::after{display:none!important}
+     #inspectionPrint,#inspectionPrint *{all:revert;color:black!important;-webkit-text-fill-color:black!important;overflow-wrap:anywhere;box-sizing:border-box}
+     #inspectionPrint{display:block!important;font:10.5pt/1.2 "Times New Roman",serif!important}
+     #inspectionPrint .inspection-brand{display:flex;align-items:center;gap:5mm;border-bottom:1px solid;padding-bottom:3mm;font:9pt/1.25 Arial}
+     #inspectionPrint img{width:34mm;height:auto}
+     #inspectionPrint .inspection-brand b{display:block;font:bold 18pt Arial;border-bottom:2px solid #b51d24;margin-bottom:1mm}
+     #inspectionPrint .inspection-title{text-align:center;font-size:14pt;margin:2mm 0}
+     #inspectionPrint .inspection-meta,#inspectionPrint .inspection-sign{display:flex;justify-content:space-between;gap:4mm;margin:1.4mm 0}
+     #inspectionPrint table{width:99.8%;table-layout:fixed;border-collapse:collapse;font:10.5pt/1.15 "Times New Roman",serif}
+     #inspectionPrint tr,#inspectionPrint .inspection-sign{break-inside:avoid}
+     #inspectionPrint :is(th,td){border:1px solid black;padding:.65mm 1.5mm;height:6.25mm;white-space:pre-wrap}
+     #inspectionPrint th:first-child{text-align:left}
+     #inspectionPrint td:nth-child(2){text-align:center;font-family:sans-serif}
+     #inspectionPrint .inspection-notes td{height:19mm;vertical-align:top}
+     #inspectionPrint .inspection-sign{justify-content:space-around;height:18mm}`;
+   page.append(style);
+   doc.body.append(page);
+   const clear=()=>{
+     page.remove();
+     host.clearTimeout(timeout);
+     host.removeEventListener('afterprint',clear);
+     window.removeEventListener('pagehide',clear);
+   };
+   const timeout=host.setTimeout(clear,300000);
+   host.addEventListener('afterprint',clear);
+   window.addEventListener('pagehide',clear);
+   await page.querySelector('img').decode().catch(()=>{});
+   if(page.isConnected)host.print();
+ }
  function nextAction(c){
    const status=normalizeStatus(c.status);
    if(status==='livre')return ['Consulter le dossier','Retrouvez les documents et les impressions.','Documents','docs'];
@@ -22,7 +111,7 @@
      'en stock':[c.client?.trim()?'Réserver le chariot':'Affecter un client','Ouvrez la fiche pour vérifier le client.'],
      reserve:['Préparer la livraison','Si une modification est nécessaire, utilisez « Modifier en production ».'],
      'modification production':['Terminer la modification','Confirmez la fin des travaux avant la préparation.'],
-     'preparation livraison':['Vérifier la préparation','Les contrôles ci-dessous sont facultatifs.'],
+     'preparation livraison':['Inspection avant livraison','Complétez la fiche avec le client. Cette étape est facultative.'],
      'pret a livrer':['Confirmer la livraison','Vérifiez le chauffeur et la destination avant de livrer.']
    }[status];
    const button=by('workflowAction');
@@ -36,12 +125,6 @@
    if(!right||by('prep')||!currentUser||new URLSearchParams(location.search).has('token'))return;
    const machine=String(c.id),user=currentUser.id;
    const admin=isAdmin()&&!isDelivered(c);
-   const qr=encodeURIComponent(c.qr_id);
-   const destinations={
-     production:'documents-production.html?type=production&qr='+qr,
-     tests:'documents-production.html?type=tests&qr='+qr,
-     delivery:'fiche-livraison.html?qr='+qr
-   };
    const photo=document.querySelector('#fvProfile .fv-art img');
    if(photo){photo.src='assets/chariot-editor.webp';photo.style.objectFit='contain'}
    const identity=document.querySelector('#fvProfile .fv-body>b');
@@ -57,89 +140,146 @@
      <div class="prep-next"><div><small>PROCHAINE ACTION</small><strong>${esc(title)}</strong>
      <span>${esc(hint)}</span></div>${target?`<button type="button" data-go="${target}">${esc(label)} →</button>`:''}</div>
      <details ${normalizeStatus(c.status)==='preparation livraison'?'open':''}>
-       <summary><span>Contrôles de préparation</span><b id="prepCount">…</b></summary>
-       <div class="prep-inner"><progress aria-label="Contrôles réalisés" max="6"></progress>
-       <small>Facultatif · ${admin?'Ces contrôles ne bloquent pas la livraison.':'Lecture seule'}</small>
-       ${items.map(([,name,go])=>`<div class="prep-line">
-         <label><input disabled type="checkbox" autocomplete="off">${name}</label>
-         <button type="button" data-go="${go}" aria-label="Ouvrir · ${name}" title="Ouvrir · ${name}"><svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" aria-hidden="true"><path d="M5 2h9l5 5v15H5zM14 2v6h5M8 12h8M8 16h8"/></svg></button></div>`).join('')}
-       <button type="button" id="prepContinue" hidden>Continuer les contrôles →</button></div>
+       <summary><span>Fiche d’inspection avant livraison</span><b id="prepCount">…</b></summary>
+       <div class="prep-inner">
+         <progress aria-label="Points inspectés" max="${items.length}"></progress>
+         <small>${admin?'Facultatif · Cochez chaque point vérifié. Enregistrement automatique.':'Lecture seule'}</small>
+         <div class="prep-toolbar"><button type="button" id="prepPrint" disabled>Imprimer / PDF</button>
+         <button type="button" id="prepContinue" hidden>Point suivant ↓</button></div>
+         <details class="prep-group"><summary>Informations et représentants</summary>
+           <div class="prep-grid">${header.map(([k,n])=>`<label>${n}${field(k,n)}</label>`).join('')}</div>
+         </details>
+         ${sections.map((name,i)=>`<details class="prep-group" ${i?'':'open'}><summary>${name}</summary>
+           ${items.map((item,j)=>(j<2)===(i===0)?row(item,j):'').join('')}</details>`).join('')}
+         ${notes.map(([k,n])=>`<details class="prep-group"><summary>${esc(n)}</summary>
+           ${field(k,n,true)}<label>Observation${field('obs_'+k,'Observation · '+n,true)}</label></details>`).join('')}
+       </div>
      </details>
-     <div class="prep-sync"><small role="status"></small><button type="button" id="prepRefresh">Actualiser</button></div>`;
+     <div class="prep-sync"><small role="status"></small><button type="button" id="prepSave" hidden>Enregistrer</button>
+     <button type="button" id="prepRefresh">Actualiser</button></div>`;
    right.prepend(root);
-   const inputs=[...root.querySelectorAll('.prep-line input[type=checkbox]')],note=root.querySelector('[role=status]');
-   // Bind each generated control once. Form helpers can rewrite input.value.
-   const keyFor=new Map(inputs.map((box,index)=>[box,items[index][0]]));
-   const progress=root.querySelector('progress'),more=by('prepContinue'),refresh=by('prepRefresh');
-   const table=()=>supabaseClient.from('sbi_preparation_checks');
-   let records=new Map(),loaded=false,saving=false,reading=false,sequence=0,warning='';
+   const fields=[...root.querySelectorAll('[data-field]')],boxes=fields.filter(el=>el.type==='checkbox');
+   const progress=root.querySelector('progress'),note=root.querySelector('[role=status]');
+   const more=by('prepContinue'),refresh=by('prepRefresh'),print=by('prepPrint'),retry=by('prepSave');
+   const initial=defaults(c);
+   const table=()=>supabaseClient.from('sbi_delivery_inspections');
+   let edits=0,revision=null,loaded=false,saving=false,reading=false,dirty=false,conflict=false,warning='',timer;
+   // Keep edits made while a request is in flight. Only replace them on a confirmed reload.
    function valid(){return currentUser?.id===user&&String(current?.id)===machine&&root.isConnected}
+   function snapshot(){
+     return Object.fromEntries(fields.map(el=>[el.dataset.field,el.type==='checkbox'?el.checked:el.value]));
+   }
    function paint(){
-     const count=inputs.filter(box=>records.get(keyFor.get(box))?.done).length;
-     const writable=loaded&&admin&&navigator.onLine&&!saving;
-     inputs.forEach(box=>{
-       box.checked=!!records.get(keyFor.get(box))?.done;
-       box.disabled=!writable;
-     });
+     const count=boxes.filter(box=>box.checked).length;
+     const writable=loaded&&admin&&navigator.onLine&&!conflict;
+     fields.forEach(el=>{el.disabled=!writable});
      if(loaded)progress.value=count;
-     by('prepCount').textContent=loaded?count+' / 6 · '+Math.round(count/6*100)+' %':'— / 6';
-     more.hidden=!writable||count===6;
+     by('prepCount').textContent=(loaded?count:'—')+' / '+items.length;
+     more.hidden=!writable||count===items.length;
+     print.disabled=!loaded||saving||dirty||conflict;
+     if(warning)note.setAttribute('role','alert');
+     else note.setAttribute('role','status');
      refresh.disabled=saving||reading;
-     note.textContent=saving?'Enregistrement…':!navigator.onLine?'Hors ligne · contrôles en lecture seule':warning||(loaded?'Synchronisé':'Lecture…');
+     retry.hidden=!dirty||!writable||saving;
+     note.textContent=warning||(saving?'Enregistrement…':dirty?'Modifications en attente':!navigator.onLine?'Hors ligne · lecture seule':loaded?'Synchronisé':'Lecture…');
+   }
+   function fill(data){
+     fields.forEach(el=>{
+       const key=el.dataset.field,v=data[key];
+       if(el.type==='checkbox')el.checked=v===true;
+       else el.value=String(v??'');
+     });
+     root.querySelectorAll('[data-note]').forEach(btn=>{
+       const key=btn.dataset.note;
+       const open=!!data['obs_'+key]||btn.getAttribute('aria-expanded')==='true';
+       by('prep-'+key).hidden=!open;
+       btn.setAttribute('aria-expanded',String(open));
+       btn.textContent=open?'− Obs.':'+ Obs.';
+     });
    }
    async function read(manual=false){
-     if(!valid()||saving||reading)return;
-     if(!navigator.onLine){paint();return}
-     if(manual)warning='';
-     const seq=++sequence;
+     if(!valid()||saving||reading||!navigator.onLine||(!manual&&(dirty||conflict)))return;
+     if(dirty&&!confirm('Abandonner les modifications non enregistrées et recharger la fiche ?'))return;
+     clearTimeout(timer);
+     const before=revision,version=edits;
      reading=true;paint();
      try{
-       const {data,error}=await table().select('item,done,revision').eq('machine_id',machine);
+       const {data,error}=await table().select('form,revision').eq('machine_id',machine);
        if(error||!data)throw error;
-       if(seq!==sequence||!valid())return;
-       records=new Map(data.map(r=>[r.item,r]));loaded=true;
-       if(warning.startsWith('Lecture impossible'))warning='';
-     }catch{
-       if(seq===sequence)warning='Lecture impossible · actualisez les contrôles.';
-     }finally{reading=false;if(valid())paint()}
+       if(!valid()||saving||before!==revision||version!==edits||(!manual&&dirty))return;
+       if(manual||!loaded||revision!==(data[0]?.revision??null)){
+         fill(data[0]?.form||initial);
+         revision=data[0]?.revision??null;
+       }
+       loaded=true;dirty=false;conflict=false;warning='';
+     }catch{if(!dirty)warning='Lecture impossible · actualisez la fiche.'}
+     finally{reading=false;if(valid())paint()}
    }
-   async function save(box){
-     const item=keyFor.get(box),done=box.checked,prior=records.get(item);
-     if(!valid()||!loaded||saving||!navigator.onLine||!admin||!requireValidLicense()||!requireAdmin()){paint();return}
-     saving=true;sequence++;warning='';paint();
-     let reload=false;
+   async function save(){
+     clearTimeout(timer);
+     if(!dirty||!valid()||saving||conflict||!navigator.onLine||!admin||isDelivered(current)||!requireValidLicense()||!requireAdmin()){paint();return}
+     const form=snapshot();
+     saving=true;dirty=false;warning='';paint();
      try{
-       const query=prior?table().update({done}).eq('machine_id',machine).eq('item',item).eq('revision',prior.revision):
-         table().insert({machine_id:machine,item,done});
-       const {data,error}=await query.select('item,done,revision');
+       const query=revision===null?table().insert({machine_id:machine,form}):
+         table().update({form}).eq('machine_id',machine).eq('revision',revision);
+       const {data,error}=await query.select('revision');
        if(error||data?.length!==1){
-         reload=true;
-         warning=error&&error.code!=='23505'?'Enregistrement non confirmé · vérifiez la case.':'Modification simultanée · vérifiez la case.';
-       }else records.set(item,data[0]);
-     }catch{reload=true;warning='Enregistrement non confirmé · vérifiez la case.'}
-     finally{saving=false;if(valid()){paint();if(reload)read()}}
+         conflict=error?.code==='23505'||(!error&&!data?.length);
+         throw error;
+       }
+       revision=data[0].revision;
+     }catch{
+       dirty=true;
+       warning=conflict?'Modification simultanée · copiez vos modifications avant d’actualiser.':'Enregistrement non confirmé · réessayez.';
+     }finally{
+       saving=false;
+       if(valid()){paint();if(dirty&&!warning)save()}
+     }
    }
-   for(const box of inputs)box.onchange=()=>save(box);
+   for(const el of fields){
+     const changed=()=>{
+       if(!loaded||el.disabled)return;
+       edits++;dirty=true;warning='';clearTimeout(timer);paint();
+       if(el.type==='checkbox')return save();
+       timer=setTimeout(save,550);
+     };
+     if(el.type==='checkbox')el.onchange=changed;
+     else {el.oninput=changed;el.onchange=()=>{if(dirty)return save()}}
+   }
+   retry.onclick=save;
    refresh.onclick=()=>read(true);
+   print.onclick=()=>{if(valid()&&!print.disabled)return printInspection(snapshot())};
    more.onclick=()=>{
-     const next=inputs.find(b=>!b.checked);
-     next?.focus();next?.scrollIntoView({block:'center'});
+     const next=boxes.find(b=>!b.checked);
+     if(!next)return;
+     next.closest('details').open=true;
+     next.focus();next.scrollIntoView({block:'center'});
    };
    root.addEventListener('click',event=>{
+     if(!valid())return;
+     const btn=event.target.closest('[data-note]');
+     if(btn){
+       const panel=by('prep-'+btn.dataset.note);
+       panel.hidden=!panel.hidden;
+       btn.setAttribute('aria-expanded',String(!panel.hidden));
+       btn.textContent=panel.hidden?'+ Obs.':'− Obs.';
+       if(!panel.hidden)panel.querySelector('textarea').focus();
+       return;
+     }
      const go=event.target.closest('[data-go]')?.dataset.go;
-     if(!go||!valid())return;
-     if(destinations[go]){location.assign(destinations[go]);return}
-     const index={general:0,tech:1,docs:2,history:3}[go];
+     if(!go)return;
+     const index={docs:2,history:3}[go];
      if(index!==undefined){
        const tabs=right.querySelector('.fv-tabs');
        tabs.children[index].click();tabs.scrollIntoView({block:'start'});
      }else by(go)?.click();
    });
-   window.addEventListener('online',()=>read());
+   window.addEventListener('online',()=>{paint();dirty?save():read()});
    window.addEventListener('offline',paint);
    window.addEventListener('pageshow',()=>read());
-   document.addEventListener('visibilitychange',()=>{if(!document.hidden)read()});
+   document.addEventListener('visibilitychange',()=>{if(document.hidden){if(dirty)save()}else read()});
    setInterval(()=>{if(!document.hidden&&navigator.onLine)read()},20000);
-   read();
+   paint();read();
  };
 })();

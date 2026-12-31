@@ -1,20 +1,20 @@
 [
   {
-    "tag_name": "android-v0.1.102",
+    "tag_name": "android-v0.1.103",
     "draft": false,
-    "body": "## Nouveautés\n- Ouvrez Ordre de mission depuis Documents, Livraisons ou Dépannage. Retrouvez vos ordres dans Mes ordres pour les modifier, les dupliquer ou…\n\nMise à jour Android 0.1.102 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 6eaaf044818da549b3c0a64ee7df86183f9a9100\n\nSHA-256 — 6a05a208c3f96750e8d0ca79bacd4f0428b89a600f63822e5cf8aac86a3c6d1a\n",
+    "body": "## Nouveautés\n- Les demandes de matériel et de fourches s’impriment sur deux pages A4 blanches avec le même en-tête. Laissez « Copies » sur 1.\n\nMise à jour Android 0.1.103 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — ba64f041c52765a95863c7ecf809adca25e6f359\n\nSHA-256 — 208afc0db6e263615be33f4ad79806d74894013b0811ee592a4a021acd40f57c\n",
     "assets": [
       {
-        "name": "SBI-Android-0.1.102-preview.apk",
+        "name": "SBI-Android-0.1.103-preview.apk",
         "state": "uploaded",
         "size": 33363881,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.102/SBI-Android-0.1.102-preview.apk"
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.103/SBI-Android-0.1.103-preview.apk"
       },
       {
         "name": "SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin",
         "state": "uploaded",
-        "size": 5467104,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.102/SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin"
+        "size": 5467519,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.103/SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin"
       }
     ]
   }

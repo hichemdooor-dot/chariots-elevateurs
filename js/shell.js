@@ -196,7 +196,7 @@ dialog.sm-info{width:min(350px,90vw);max-height:85dvh;overflow:auto;box-sizing:b
     const groups=[...menu.querySelectorAll('.nav-group')];
     const group=id=>menu.querySelector('[data-nav-group="'+id+'"]');
     // Single destinations are direct links, with no redundant expansion step.
-    for(const id of ['pilotage','documents','sav']){
+    for(const id of ['pilotage','sav']){
       const item=group(id);
       item.classList.add('sm-direct');
       item.querySelector('button').remove();
@@ -423,6 +423,7 @@ function menuHTML(){
       link('preparation-livraison.html','Préparation','<path d="M5 3h14v18H5zM8 12l3 3 5-6"/>')+
       link('planning-livraisons.html','Livraisons','<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M7 2v4M17 2v4M3 9h18"/><path d="M8 13h2M12 13h2M16 13h0M8 17h2M12 17h2"/>'))}
     ${group('documents','Documents',
+      link('ordre-mission.html','Ordre de mission','<path d="M5 3h10l4 4v14H5zM14 3v5h5M8 11h4m-4 4h2m4 1 2 2 4-5"/>')+
       link('fiche-livraison.html','Fiche de livraison','<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v5h4M9 12h7M9 16h7"/>'))}
     ${group('sav','SAV',
       link('retours-clients.html','Pannes & retours clients','<path d="M3 12h4l3 8 4-16 3 8h4"/><circle cx="12" cy="12" r="10"/>'))}

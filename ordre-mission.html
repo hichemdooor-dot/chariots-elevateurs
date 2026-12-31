@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SBI — Ordre de mission</title>
+<script src="js/theme-init.js?v=1"></script>
+<link rel="stylesheet" href="css/style.css?v=20261210-search-restore-v1">
+<link rel="stylesheet" href="css/industrial.css?v=20261227-mobile3">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script defer src="js/industrial.js?v=20261227-mobile3"></script>
+<style>
+#om [hidden],#omPrint{display:none!important}
+#om{max-width:1320px;margin:auto;--om-bg:#fff;--om-ink:#112c45;--om-muted:#526980;--om-line:#d6e0eb;--om-tint:#eff5fa;color:var(--om-ink)}
+.ip-dark #om{--om-bg:#122537;--om-ink:#edf5ff;--om-muted:#b1c7da;--om-line:#375067;--om-tint:#1b344b;color-scheme:dark}
+#om .om-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+#om .om-head{justify-content:space-between;margin:0 0 18px}
+#om .om-head h1{margin:4px 0;font-size:clamp(23px,2.1vw,32px);letter-spacing:-.7px;color:inherit}
+#om small,#om .om-note{color:var(--om-muted);font-size:13px;line-height:1.5}
+#om .om-box{background:var(--om-bg);border:1px solid var(--om-line);padding:clamp(14px,1.5vw,22px);border-radius:16px;min-width:0}
+#om .om-grid{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);gap:20px;align-items:start}
+#om .om-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#om label{display:grid;gap:6px;min-width:0;font-weight:650;font-size:13px;color:var(--om-ink)!important;background:none!important}
+#om .wide,#om .om-title{grid-column:1/-1}
+#om .om-title{font-size:15px;font-weight:800;border-bottom:1px solid var(--om-line);padding:7px 0 10px}
+#om .om-title:before{content:"";display:inline-block;width:4px;height:14px;border-radius:3px;background:#f67c21;margin-right:8px;vertical-align:-1px}
+#om input,#om textarea{display:block;width:100%;min-width:0;box-sizing:border-box;color:var(--om-ink)!important;background:var(--om-bg)!important;border:1px solid var(--om-line)!important;border-radius:9px;min-height:44px;padding:10px;font:500 15px/1.4 Inter,Arial,sans-serif;resize:vertical;text-transform:none!important}
+#om :is(button,input,textarea):focus-visible{outline:3px solid #f78c37;outline-offset:2px}
+#om button{cursor:pointer;color:var(--om-ink)!important;background:var(--om-tint)!important;border:1px solid var(--om-line)!important;border-radius:10px;padding:10px 16px;min-height:44px;font-size:14px;font-weight:700}
+#om button:hover{border-color:#ed7620!important}
+#om button:disabled{opacity:.55;cursor:wait}
+#om #omSave{background:#11395c!important;color:#fff!important;border-color:#27567f!important}
+#om #omPrintBtn{background:#ff872e!important;color:#15273c!important;border-color:#ff872e!important}
+#om .om-actions{margin:18px 0 10px}
+#om .om-actions button{flex:auto}
+#om .om-preview{position:sticky;top:85px}
+#om .om-preview .om-row{justify-content:space-between;margin-bottom:12px}
+#omPreview{container-type:inline-size;box-shadow:0 2px 10px #14273e29;background:white;border:1px solid #dce2ec}
+#om .om-message{color:#08765c;font-size:14px;font-weight:650;margin-top:10px;overflow-wrap:anywhere}
+.ip-dark #om .om-message{color:#72e0c5}
+#om .om-message.error{color:#bb3019}
+.ip-dark #om .om-message.error{color:#ffac98}
+#omHistory{margin-bottom:16px}
+#omHistoryList{max-height:38vh;overflow:auto}
+#omHistoryList .om-row{border-bottom:1px solid var(--om-line);padding:12px 0}
+#omHistoryList .om-row>div{flex:1;min-width:125px;overflow-wrap:anywhere}
+#omHistoryList small{display:block}
+#om .om-note{margin-top:10px}
+.om-sheet{position:relative;width:100%;aspect-ratio:210/297;color:#111!important;background:white;font:14px/1.5 Tahoma,Arial,sans-serif;font-size:3.8cqw;text-align:left;overflow-wrap:anywhere}
+.om-sheet img{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;object-fit:fill}
+.om-sheet .om-body{position:absolute;left:9.5%;right:8%;top:15%;font-size:1em;line-height:1.5;color:#111!important}
+.om-sheet .om-heading{text-align:center;text-transform:uppercase;font:bold 1.63em Georgia,serif;margin:7% 0 10%;text-decoration:underline;text-underline-offset:.13em}
+.om-sheet .om-line{margin-bottom:4%}
+.om-sheet .om-pair{display:flex;gap:6%;margin-bottom:9%}
+.om-sheet .om-pair>div{flex:1;min-width:0}
+.om-sheet .om-car{font-size:.82em;margin-top:7%;display:flex;justify-content:space-between;gap:4%}
+.om-sheet .om-sign{text-align:right;padding-right:6%;margin-top:12%;font-weight:bold}
+.om-sheet [data-out]{font-weight:bold;white-space:normal}
+@media(max-width:1090px){
+ #om .om-grid{grid-template-columns:minmax(0,1fr)}
+ #om .om-preview{position:static}
+ #omPreview{max-width:550px;margin:auto}
+}
+@media(max-width:570px){
+ #om .om-fields{gap:12px}
+ #om .om-fields label:not(.half){grid-column:1/-1}
+ #om .om-head>div:last-child{width:100%}
+ #om .om-head button{flex:auto}
+ #om input,#om textarea{font-size:16px!important}
+ #om{padding-bottom:90px}
+}
+@media print{
+ @page{size:A4 portrait;margin:0}
+ html,body.industrial{margin:0!important;padding:0!important;height:auto!important;min-height:0!important;overflow:visible!important;background:white!important;display:block!important}
+ body.industrial>:not(#omPrint),body.industrial::before,body.industrial::after{display:none!important}
+ body.industrial #omPrint{display:block!important;margin:0!important;padding:0!important}
+ #omPrint .om-sheet{width:210mm;height:296.8mm;font-size:17pt;break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ #omPrint .om-sheet+.om-sheet{break-before:page}
+}
+</style>
+</head>
+<body class="industrial">
+<div id="licenseGate" class="license-gate"><div class="license-inner"><img src="assets/sbi-benouatas-logo.webp" alt="SBI"><div class="license-loader"></div><h2>Vérification de la licence...</h2><div id="licenseInfo" class="license-info">Vérification en cours...</div></div></div>
+<header class="ip-bar-top top"><button class="menu-btn mobile-only" onclick="toggleMenu()">☰</button><div class="brand">SBI</div><div class="avatar"></div></header><div class="ip-top-space" aria-hidden="true"></div>
+<div class="layout"><aside class="side desktop" data-nav></aside><main class="content">
+<div id="om" hidden>
+ <div class="om-row om-head">
+  <div><h1>Ordre de mission</h1><small id="omMode">Nouvel ordre</small></div>
+  <div class="om-row"><button id="omBrowse" aria-controls="omHistory" aria-expanded="false">Mes ordres</button><button id="omNew">Nouvel ordre</button></div>
+ </div>
+ <section hidden id="omHistory" class="om-box" data-no-draft>
+  <input type="search" id="omSearch" data-uppercase-disabled="1" aria-label="Rechercher un ordre" placeholder="Référence, nom ou destination">
+  <div id="omHistoryList" aria-live="polite"></div>
+  <button id="omMore" hidden>Afficher la suite</button>
+ </section>
+ <div class="om-grid">
+  <form id="omForm" class="om-box" autocomplete="off">
+   <div class="om-fields">
+    <div class="om-title">Document</div>
+    <label>Référence<input name="reference" required maxlength="40" placeholder="N° / année"></label>
+    <label>Structure<input name="structure" data-uppercase-disabled="1" maxlength="70" required></label>
+    <div class="om-title">Personne en mission</div>
+    <label class="half">Nom<input name="surname" maxlength="45" required></label>
+    <label class="half">Prénom<input name="given" maxlength="45" required></label>
+    <label class="wide">Destination<input name="destination" maxlength="100" required></label>
+    <label class="wide">Motif de la mission<textarea name="purpose" rows="2" maxlength="250" required></textarea></label>
+    <label>Date de départ<input type="date" name="departure" required></label>
+    <label>Retour prévu<input name="returnText" data-uppercase-disabled="1" placeholder="Date ou fin de la mission" maxlength="50" required></label>
+    <div class="om-title">Transport et signature</div>
+    <label>Moyen de transport<input name="vehicle" maxlength="48"></label>
+    <label>Immatriculation<input name="plate" maxlength="30"></label>
+    <label>Lieu de signature<input name="place" maxlength="38" required></label>
+    <label>Date de signature<input name="issued" type="date" required></label>
+   </div>
+   <div class="om-row om-actions"><button id="omSave" type="submit">Enregistrer</button><button id="omPrintBtn" type="button">Imprimer · 2 exemplaires</button></div>
+   <small>Les ordres enregistrés sont accessibles dans « Mes ordres » sur votre compte SBI.</small>
+   <div id="omStatus" class="om-message" role="status"></div>
+  </form>
+  <section class="om-box om-preview">
+   <div class="om-row"><b>Aperçu</b><small>A4 · Portrait</small></div>
+   <div id="omPreview">
+    <div class="om-sheet">
+     <img alt="En-tête SBI et filigrane Hangcha">
+     <div class="om-body">
+      <div>Structure : <span data-out="structure"></span></div>
+      <div>Réf. : <span data-out="reference"></span></div>
+      <div class="om-heading">Ordre de mission</div>
+      <div class="om-pair"><div>Nom : <span data-out="surname"></span></div><div>Prénom : <span data-out="given"></span></div></div>
+      <div class="om-line">Destination : <span data-out="destination"></span></div>
+      <div class="om-line">Motif de la mission : <span data-out="purpose"></span></div>
+      <div class="om-line">Date de départ : <span data-out="departure"></span></div>
+      <div>Date de retour : <span data-out="returnText"></span></div>
+      <div class="om-car"><div>Moyen de transport : <span data-out="vehicle"></span></div><div>Immatriculation : <span data-out="plate"></span></div></div>
+      <div class="om-sign"><span data-out="place"></span> LE <span data-out="issued"></span></div>
+     </div>
+    </div>
+   </div>
+   <div class="om-note" id="omPaper" role="status"></div>
+  </section>
+ </div>
+</div>
+</main></div>
+<div class="overlay"><aside class="side" data-nav></aside></div>
+<div id="omPrint" aria-hidden="true"></div>
+<script src="js/shell.js?v=20261231-mission"></script>
+<script src="maintenance-config.js?v=7"></script>
+<script src="js/app.js?v=20261231-mission"></script>
+<script src="js/ordre-mission.js?v=1"></script>
+<script src="js/button-icons.js?v=68.0"></script>
+</body></html>

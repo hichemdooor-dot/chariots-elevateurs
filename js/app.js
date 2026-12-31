@@ -5632,6 +5632,22 @@ function sbiReturning(){
   return new URLSearchParams(location.search).has('retour')||
     performance.getEntriesByType('navigation')[0]?.type==='back_forward';
 }
+// Pass the prefill to this tab only. Driver details never enter the URL.
+function openMissionOrder(plan, machine){
+  const delivery=plan.kind!=='depannage';
+  const capacity=machine?.capacity ? ' '+fmtCapacity(machine.capacity) : '';
+  const values={
+    given:plan.driver||'', destination:plan.destination||'', departure:plan.date||'',
+    purpose:delivery?'LIVRAISON – CHARIOT ÉLÉVATEUR'+capacity:(plan.title||'DÉPANNAGE'),
+    vehicle:plan.truck||''
+  };
+  try{
+    sessionStorage.setItem('sbi:mission:'+currentUser.id,JSON.stringify(values));
+    location.assign('ordre-mission.html?source=planning');
+  }catch{
+    alert('Impossible de transférer les détails. Ouvrez Ordre de mission dans Documents.');
+  }
+}
 async function deliveryPlanningPage(){
   if(!await session())return;
   await loadChariots();
@@ -5903,7 +5919,7 @@ async function deliveryPlanningPage(){
     }
     const admin=isAdmin();
     visiblePlans=rows;
-    els.list.innerHTML=summary+(rows.length?rows.map((p,index)=>{const c=getMachine(p.qr);const isNearest=!planningFiltersActive&&viewMode==='upcoming'&&index===0;const actionHtml=admin&&!isDelivered(c)?`<div class="delivery-actions">${eligible(p)?'<label class="sbi-select-plan"><input type="checkbox" data-select-plan="'+esc(p.id)+'" '+(selection.has(p.id)?'checked':'')+'> Sélectionner</label>':''}<button class="btn light delivery-move-btn" type="button" data-move-plan="${esc(p.id)}" aria-label="Déplacer la livraison">Déplacer</button>${eligible(p)?`<button class="btn deliver-plan-btn" type="button" data-deliver-plan="${esc(p.qr)}" data-plan-id="${esc(p.id)}">Livrer</button>`:''}<button class="btn light" type="button" data-edit="${esc(p.id)}">Modifier</button><button class="btn light" type="button" data-delete="${esc(p.id)}">Supprimer</button></div>`:`<div class="delivery-actions delivery-readonly-label"><span class="badge">Lecture seule</span></div>`;return `<div class="delivery-row delivery-row-clickable ${isNearest?'delivery-list-nearest':''} ${admin?'':'delivery-row-readonly'}" draggable="${admin&&!isDelivered(c)?'true':'false'}" data-plan-row-id="${esc(p.id)}" title="${admin?'Cliquer sur les informations du chariot pour ouvrir sa fiche • Cliquer ailleurs pour modifier la livraison • Glisser vers un autre jour ou utiliser « Déplacer »':'Consultation du planning (lecture seule)'}"><div class="delivery-time"><span class="delivery-drag-hint" aria-hidden="true">${admin?'↕':'•'}</span>${esc(p.time||'—')}</div><a class="delivery-main delivery-chariot-card-link" href="chariot.html?id=${encodeURIComponent(c?.qr_id||p.qr||'')}&amp;from=planning" aria-label="Ouvrir la fiche du chariot ${esc(c?.chassis||p.qr||'Chariot')}"><div class="delivery-title">${esc(c?.chassis||p.qr||'Chariot')}</div>${planInfo(p,c)}<div class="delivery-meta">${esc(c?.engine||'—')} · ${esc(fmtCapacity(c?.capacity))} · ${esc(c?.client||'Sans client')}</div><div class="delivery-meta"><strong>Couleur :</strong> ${esc(c?.color||'—')}</div>${p.driver?`<div class="delivery-meta"><strong>Chauffeur :</strong> ${esc(p.driver)}</div>`:''}${p.destination?`<div class="delivery-meta"><strong>Destination :</strong> ${esc(p.destination)}</div>`:''}${p.note?`<div class="delivery-meta">${esc(p.note)}</div>`:''}</a>${actionHtml}</div>`}).join(''):`<div class="delivery-empty">${emptyMessage}</div>`);
+    els.list.innerHTML=summary+(rows.length?rows.map((p,index)=>{const c=getMachine(p.qr);const isNearest=!planningFiltersActive&&viewMode==='upcoming'&&index===0;const actionHtml=admin&&!isDelivered(c)?`<div class="delivery-actions">${eligible(p)?'<label class="sbi-select-plan"><input type="checkbox" data-select-plan="'+esc(p.id)+'" '+(selection.has(p.id)?'checked':'')+'> Sélectionner</label>':''}<button class="btn light delivery-move-btn" type="button" data-move-plan="${esc(p.id)}" aria-label="Déplacer la livraison">Déplacer</button>${eligible(p)?`<button class="btn deliver-plan-btn" type="button" data-deliver-plan="${esc(p.qr)}" data-plan-id="${esc(p.id)}">Livrer</button>`:''}<button class="btn light" type="button" data-mission="${esc(p.id)}">Ordre de mission</button><button class="btn light" type="button" data-edit="${esc(p.id)}">Modifier</button><button class="btn light" type="button" data-delete="${esc(p.id)}">Supprimer</button></div>`:`<div class="delivery-actions delivery-readonly-label"><span class="badge">Lecture seule</span></div>`;return `<div class="delivery-row delivery-row-clickable ${isNearest?'delivery-list-nearest':''} ${admin?'':'delivery-row-readonly'}" draggable="${admin&&!isDelivered(c)?'true':'false'}" data-plan-row-id="${esc(p.id)}" title="${admin?'Cliquer sur les informations du chariot pour ouvrir sa fiche • Cliquer ailleurs pour modifier la livraison • Glisser vers un autre jour ou utiliser « Déplacer »':'Consultation du planning (lecture seule)'}"><div class="delivery-time"><span class="delivery-drag-hint" aria-hidden="true">${admin?'↕':'•'}</span>${esc(p.time||'—')}</div><a class="delivery-main delivery-chariot-card-link" href="chariot.html?id=${encodeURIComponent(c?.qr_id||p.qr||'')}&amp;from=planning" aria-label="Ouvrir la fiche du chariot ${esc(c?.chassis||p.qr||'Chariot')}"><div class="delivery-title">${esc(c?.chassis||p.qr||'Chariot')}</div>${planInfo(p,c)}<div class="delivery-meta">${esc(c?.engine||'—')} · ${esc(fmtCapacity(c?.capacity))} · ${esc(c?.client||'Sans client')}</div><div class="delivery-meta"><strong>Couleur :</strong> ${esc(c?.color||'—')}</div>${p.driver?`<div class="delivery-meta"><strong>Chauffeur :</strong> ${esc(p.driver)}</div>`:''}${p.destination?`<div class="delivery-meta"><strong>Destination :</strong> ${esc(p.destination)}</div>`:''}${p.note?`<div class="delivery-meta">${esc(p.note)}</div>`:''}</a>${actionHtml}</div>`}).join(''):`<div class="delivery-empty">${emptyMessage}</div>`);
     syncSelection();
     els.list.querySelectorAll('[data-select-plan]').forEach(box=>box.onchange=()=>{
       if(sending)return syncSelection();
@@ -5916,6 +5932,12 @@ async function deliveryPlanningPage(){
     // Delegate action clicks from the list container so buttons continue working
     // after every re-render and on rows loaded from Agenda synchronization.
     els.list.onclick=e=>{
+      const mission=e.target.closest('[data-mission]');
+      if(mission){
+        const plan=plans.find(p=>String(p.id)===mission.dataset.mission);
+        if(plan&&requireAdmin())openMissionOrder(plan,getMachine(plan.qr));
+        return;
+      }
       const editButton=e.target.closest('[data-edit]');
       if(editButton){e.preventDefault();e.stopPropagation();if(!requireAdmin())return;openEdit(editButton.dataset.edit);return}
       const deleteButton=e.target.closest('[data-delete]');

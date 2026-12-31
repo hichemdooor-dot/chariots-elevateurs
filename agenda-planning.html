@@ -91,9 +91,9 @@
 </main></div>
 <div class="overlay"><aside class="side" data-nav></aside></div>
 <footer>Agenda opérationnel SBI · Données enregistrées dans l’application · © 2026 BENOUATAS INDUSTRIE</footer>
-<script src="js/shell.js?v=20261227-mobile3"></script>
+<script src="js/shell.js?v=20261231-mission"></script>
 <script src="maintenance-config.js?v=agenda-20261028-v6"></script>
-<script src="js/app.js?v=20261227-fv1"></script><script src="js/first-view.js?v=1"></script>
+<script src="js/app.js?v=20261231-mission"></script><script src="js/first-view.js?v=1"></script>
 <script>
 (function(){
 "use strict";
@@ -436,7 +436,7 @@ function render(){
   const cells=cols.map(([k,label],index)=>'<td data-label="'+label+'">'+field(i,k,label)+(index===0&&!service?'<small>'+safe([i.groupLocked?"Activité groupée partielle · lecture seule":"",!i.chassis?i.title:"",tab===1&&!active(i)?i.status:"",tab===1&&i.kind!=="livraison"&&i.date?fmtLong(i.date):""].filter(Boolean).join(" · "))+'</small>':"")+'</td>').join("");
   const row='<tr data-row="'+n+'">'+cells+'<td><button data-action="details" aria-label="Détails" aria-expanded="'+open+'">'+(open?"Fermer":"•••")+'</button></td></tr>';
   if(!open)return row;
-  return row+'<tr class="more" data-row="'+n+'"><td colspan="'+(cols.length+1)+'"><div>'+details.map(([k,label])=>'<label>'+label+field(i,k,label)+'</label>').join("")+(!i.groupLocked&&items.some(x=>x.id===i.id)&&canDeleteActivity(i)?'<button class="remove" data-action="delete">Supprimer</button>':'')+'</div></td></tr>';
+  return row+'<tr class="more" data-row="'+n+'"><td colspan="'+(cols.length+1)+'"><div>'+details.map(([k,label])=>'<label>'+label+field(i,k,label)+'</label>').join("")+(service&&i!==draft?'<button type="button" data-action="mission">Ordre de mission</button>':'')+(!i.groupLocked&&items.some(x=>x.id===i.id)&&canDeleteActivity(i)?'<button class="remove" data-action="delete">Supprimer</button>':'')+'</div></td></tr>';
  }).join("")||'<tr><td class="empty" colspan="'+(cols.length+1)+'">Aucune activité</td></tr>')+"</tbody>";
  $("fleet").innerHTML=machines.filter(m=>!delivered(m)).map(m=>'<option value="'+safe(planningKey(m))+'">'+safe([m.chassis,m.client].filter(Boolean).join(" · "))+'</option>').join("");
 }
@@ -537,8 +537,9 @@ function bind(){
   finally{busy(false);render()}
  };
  $("grid").onclick=async e=>{
-  const action=e.target.dataset.action;if(!action||saveBusy)return;
+  const action=e.target.closest('button')?.dataset.action;if(!action||saveBusy)return;
   const i=rows[e.target.closest("tr").dataset.row];
+  if(action==="mission"){openMissionOrder(i);return}
   if(action==="details"){expanded=expanded===i.id?null:i.id;render();return}
   if(!canDeleteActivity(i)||!confirm("Supprimer cette activité du planning ?"))return;
   busy(true);

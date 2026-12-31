@@ -71,7 +71,7 @@ test('existing rules for inventory, Planning and Showrooms are retained', () => 
       fs.readFileSync('../'+file,'utf8').split('<body').at(-1));
 });
 
-function androidUpdates({versions=['0.1.0-'],accept=false,online=true,SbiPush,SbiWeb,CapacitorHttp}={}) {
+function androidUpdates({web='0.1.2',versions=['0.1.0-'],accept=false,online=true,SbiPush,SbiWeb,CapacitorHttp}={}) {
   const calls=[], listeners={}, downloads=[], prompts=[], storage=new Map();
   const buttons=[0,1].map(()=> {
     const small={},label={},status={dataset:{}};
@@ -91,7 +91,9 @@ function androidUpdates({versions=['0.1.0-'],accept=false,online=true,SbiPush,Sb
     fetch:async url=>{calls.push(url);return {ok:true,json:async()=>releases}},setInterval(){},setTimeout,clearTimeout,AbortController};
   storage.getItem=k=>storage.get(k); storage.removeItem=k=>storage.delete(k); storage.setItem=(k,v)=>storage.set(k,v);
   context.window=context.top=context;
-  vm.runInNewContext(read('js/pwa.js'),context);
+  // Use a fixed active version for simulated releases, or null to exercise the CI stamp.
+  const source=read('js/pwa.js');
+  vm.runInNewContext(web===null ? source : source.replace(/const bundledVersion = '[^']+';/,"const bundledVersion = '"+web+"';"),context);
   return {calls,listeners,buttons,downloads,prompts,releases,context,start:listeners.DOMContentLoaded,manual:context.SbiUpdates.check};
 }
 
@@ -103,10 +105,21 @@ test('Android shows the numeric APK version in both menus and ignores the mislea
   assert.equal(a.calls.length,2);
   assert.equal(a.prompts.length,0);
   for(const b of a.buttons){
-    assert.equal(b.small.textContent,'Version 0.1.2');
-    assert.equal(b.nextElementSibling.textContent,'SBI est à jour.');
+    assert.equal(b.small.textContent,'Version active 0.1.2');
+    assert.equal(b.nextElementSibling.textContent,'SBI 0.1.2 est à jour.');
   }
 });
+test('Android shows the active OTA version and ignores stale APK offers',async()=>{
+  const a=androidUpdates({web:'0.1.108',versions:['0.1.105-preview','0.1.108-preview']});
+  await a.manual();
+  assert.equal(a.context.SbiUpdates.versions().apk,'0.1.2');
+  assert.equal(a.prompts.length,0);
+  for(const b of a.buttons){
+    assert.equal(b.small.textContent,'Version active 0.1.108');
+    assert.equal(b.nextElementSibling.textContent,'SBI 0.1.108 est à jour.');
+  }
+});
+
 test('Android prompts once, compares numbers correctly and only downloads on request',async()=>{
   const a=androidUpdates({versions:['0.1.0-','0.1.10-preview','0.1.3','0.1.99']});
   a.releases[3].draft=true;
@@ -192,12 +205,12 @@ test('signed web updates skip APK prompts, preserve cache and fall back on incom
     if(state==='pending') await updates.restart();
     else await assert.rejects(updates.restart());
     assert.equal(restarts,state==='pending'?1:0);
-    if(state==='pending') assert.match(a.buttons[0].nextElementSibling.textContent,/prochain démarrage/);
+    if(state==='pending') assert.match(a.buttons[0].nextElementSibling.textContent,/Relancer SBI/);
   }
 });
 
 test('About identifies the loaded web release independently of the APK offline',async()=>{
-  const a=androidUpdates({online:false});
+  const a=androidUpdates({online:false,web:null});
   await a.start();
   const info=a.context.SbiUpdates.versions();
   assert.equal(info.apk,'0.1.2');
@@ -309,7 +322,7 @@ test('Android limits automatic retries and offers only the project release page 
     assert.equal(a.buttons[0].disabled,false);
     a.context.fetch=async()=>({ok:true,json:async()=>a.releases});
     await a.manual();
-    assert.equal(a.buttons[0].nextElementSibling.textContent,'SBI est à jour.');
+    assert.equal(a.buttons[0].nextElementSibling.textContent,'SBI 0.1.2 est à jour.');
   }
 });
 

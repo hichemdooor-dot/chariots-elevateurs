@@ -1,20 +1,20 @@
 [
   {
-    "tag_name": "android-v0.1.104",
+    "tag_name": "android-v0.1.105",
     "draft": false,
-    "body": "## Nouveautés\n- Dans Ordre de mission, recherchez une wilaya par numéro ou par nom dans Destination, ou saisissez une adresse libre.\n\nMise à jour Android 0.1.104 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 2632309a396b8c1a96f87cbb899de30830de8ed1\n\nSHA-256 — 80cbfbb794d7335d4c07f3020cedf7f36f1a8a391de245d517937e928f62bead\n",
+    "body": "## Nouveautés\n- « Se souvenir de moi » conserve la session à la réouverture, même si le réseau est lent ou si le stockage local est plein.\n\nMise à jour Android 0.1.105 • Version de test\n\nInstallez le fichier APK sur la version précédente sans désinstaller SBI.\nRévision SBI — 7fd7831308484ff59cdf0c0353c7b9091470ca46\n\nSHA-256 — c0fb7c60c14bd5316549d903e843755e141b811261c4b2237944d1e52d1763ef\n",
     "assets": [
       {
-        "name": "SBI-Android-0.1.104-preview.apk",
+        "name": "SBI-Android-0.1.105-preview.apk",
         "state": "uploaded",
         "size": 33363881,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.104/SBI-Android-0.1.104-preview.apk"
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.105/SBI-Android-0.1.105-preview.apk"
       },
       {
         "name": "SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin",
         "state": "uploaded",
-        "size": 5467733,
-        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.104/SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin"
+        "size": 5468679,
+        "browser_download_url": "https://github.com/hichemdooor-dot/chariots-elevateurs/releases/download/android-v0.1.105/SBI-Web-530f7d3105fcb79711ea977d2c45f92ccabd214c0ea80a4cb17c239b04b7a53e.bin"
       }
     ]
   }
